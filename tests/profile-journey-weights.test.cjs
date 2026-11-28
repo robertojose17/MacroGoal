@@ -14,11 +14,11 @@ function load(source, deps = {}) {
 const helper = load(fs.readFileSync('utils/profileJourneyWeights.ts', 'utf8'), { './calculations': load(calculations) });
 const { resolveGoalWeight, journeyWeightInput, parseJourneyWeight } = helper;
 
-test('accepted outcome is authoritative; only use a valid legacy target when necessary', () => {
-  assert.equal(resolveGoalWeight(77, 80), 77);
-  assert.equal(resolveGoalWeight(null, 80), 80);
-  assert.equal(resolveGoalWeight(NaN, 80), 80);
-  assert.equal(resolveGoalWeight(null, null), null);
+test('the editable profile destination is authoritative, not an accepted plan snapshot', () => {
+  assert.equal(resolveGoalWeight(77), 77);
+  assert.equal(resolveGoalWeight(null), null);
+  assert.equal(resolveGoalWeight(NaN), null);
+  assert.equal(resolveGoalWeight(null), null);
 });
 
 test('unset start weight stays unset; unit changes and unchanged inputs preserve exact kg', () => {
@@ -49,8 +49,8 @@ for (const f of ['app/settings.tsx','app/settings.ios.tsx','app/settings.android
 
 test('Edit Goals validates and safely mirrors the same existing target without altering maintain targets', () => {
   const s = fs.readFileSync('app/edit-goals.tsx', 'utf8');
-  assert.match(s, /const target = resolveGoalWeight\(snapshot\.goal\.target_weight, snapshot\.profile\.goal_weight\)/);
-  assert.match(s, /goalType !== 'maintain' && target !== null .*\{ target_weight: target \}/);
+  assert.match(s, /const target = resolveGoalWeight\(snapshot\.profile\.goal_weight\)/);
+  assert.match(s, /directionChanged && goalType !== 'maintain' && target !== null .*\{ target_weight: target \}/);
 });
 
 for (const f of ['app/settings.tsx','app/settings.ios.tsx','app/settings.android.tsx']) {
@@ -72,9 +72,9 @@ for (const f of ['app/settings.tsx','app/settings.ios.tsx','app/settings.android
       setUser: u=>state.profile=typeof u==='function'?u(state.profile):u, setGoal:g=>state.goal=typeof g==='function'?g(state.goal):g,
       setLoading: active=>state.loading=active,setRefreshing(){},setIsAdmin(){},setAutoShare(){},setCoachActions(){},setLastAdjustMacrosAction(){},
       captureAcceptedEditor:()=>()=>true,
-      refreshAcceptedEditor:async options=>{requests.push(['refresh',JSON.stringify(options)]); return {profile:{...snapshot.profile,goal_weight:68},goal:{...snapshot.goal,target_weight:68}};},
+      refreshAcceptedEditor:async options=>{requests.push(['refresh',JSON.stringify(options)]); return {profile:{...snapshot.profile,goal_weight:68},goal:{...snapshot.goal}};},
       setSaving(){},t:x=>x,Alert:{alert:(...xs)=>alerts.push(xs)},closeEditModal:()=>requests.push(['close']),setShowGoalWeightPrompt(){},
-      saveProfilePatch:async patch=>requests.push(['profile',JSON.stringify(patch)]),emitGoalChanged:id=>requests.push(['event',id]),
+      saveProfilePatch:async patch=>requests.push(['profile',JSON.stringify(patch)]),emitJourneyWeightChanged:id=>requests.push(['event',id]),
       supabase:{auth:{getUser:async()=>({data:{user:{id:'test'}}})},rpc:async(name,args)=>{requests.push([name,JSON.stringify(args)]);return {data:true};},
         from:()=>({select:()=>({eq:()=>({order:()=>({limit:()=>new Promise(()=>{})})})})})},
       ...override};
@@ -85,7 +85,7 @@ for (const f of ['app/settings.tsx','app/settings.ios.tsx','app/settings.android
   }
   test(f + ' real edit handler writes only baseline and skips an unchanged edit',async()=>{
     const fresh=fixture('weight','95,25'); await fresh.run();
-    assert.deepEqual(fresh.requests,[['profile','{"journey_start_weight":95.25}'],['close']]);
+    assert.deepEqual(fresh.requests,[['profile','{"journey_start_weight":95.25}'],['event','test'],['close']]);
     const unchanged=fixture('weight','96.5432'); await unchanged.run();
     assert.deepEqual(unchanged.requests,[['close']]);
     const missingDate=fixture('weight','95'); missingDate.snapshot.profile.journey_start_date=null; await missingDate.run();
@@ -98,7 +98,7 @@ for (const f of ['app/settings.tsx','app/settings.ios.tsx','app/settings.android
     assert.deepEqual(JSON.parse(fresh.requests[0][1]),{p_expected_user_id:'test',p_expected_profile_updated_at:'profile-revision',p_expected_goal_id:'active',p_expected_goal_updated_at:'goal-revision',p_target_weight:68});
     assert.deepEqual(fresh.requests.slice(1),[['event','test'],['close'],['refresh','{"preserveFor":"test"}']]);
     assert.equal(fresh.state.loading,false);
-    assert.equal(fresh.state.goal.target_weight,68);
+    assert.equal(fresh.state.goal.target_weight,70);
     await new Promise(setImmediate);
     assert.equal(fresh.targetReadOwner.current,null);
     const same=fixture('goalWeight','70'); same.snapshot.profile.goal_weight=70; await same.run();
@@ -110,19 +110,20 @@ for (const f of ['app/settings.tsx','app/settings.ios.tsx','app/settings.android
     fresh.context.refreshAcceptedEditor=async options=>{
       assert.equal(options.preserveFor,'test');
       if (++reads===1) throw new Error('temporary transport failure');
-      return {profile:{...fresh.snapshot.profile,goal_weight:68,updated_at:'new-profile'},goal:{...fresh.snapshot.goal,target_weight:68,updated_at:'new-goal'}};
+      return {profile:{...fresh.snapshot.profile,goal_weight:68,updated_at:'new-profile'},goal:{...fresh.snapshot.goal}};
     };
     await fresh.run();
     await new Promise(setImmediate);
     assert.equal(fresh.state.profile.goal_weight,68);
-    assert.equal(fresh.state.goal.target_weight,68);
+    assert.equal(fresh.state.goal.target_weight,70);
     assert.equal(fresh.state.loading,false);
     assert.equal(fresh.alerts[0][0],'profile.goalWeightSaved');
     assert.equal(fresh.targetReadOwner.current,'test');
     fresh.alerts[0][2][0].onPress();
     await new Promise(setImmediate);
     assert.equal(fresh.requests.filter(([name])=>name==='save_profile_goal_weight_v1').length,1);
-    assert.equal(fresh.state.goal.updated_at,'new-goal');
+    assert.equal(fresh.state.profile.updated_at,'new-profile');
+    assert.equal(fresh.state.goal.updated_at,'goal-revision');
     assert.equal(fresh.targetReadOwner.current,null);
   });
   test(f + ' late refresh does not publish state or a retry for a changed account',async()=>{

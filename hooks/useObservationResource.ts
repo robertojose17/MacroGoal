@@ -3,7 +3,7 @@ import { useFocusEffect } from 'expo-router';
 import { AppState } from 'react-native';
 
 import { supabase, SUPABASE_PROJECT_URL, supabasePublicKey } from '@/lib/supabase/client';
-import { subscribeGoalChanged } from '@/utils/goalChangeEvents';
+import { subscribeGoalChanged, subscribeJourneyWeightChanged } from '@/utils/goalChangeEvents';
 import { observationRolloutEnabled, observationAccessValidUntil, requestObservation, type ObservationKind } from '@/utils/dynamicTdeeObservation';
 
 // Cache freshness only; this is not a clinical eligibility threshold.
@@ -94,6 +94,9 @@ export function useObservationResource<T>(kind: ObservationKind, parse: (value: 
       // Queue one read behind any invalidated settings flight, never replay POST.
       refresh();
     });
+    const stopJourney = kind === 'progress' ? subscribeJourneyWeightChanged(actor => {
+      if (actor === owner.current) refresh();
+    }) : undefined;
     const appStateSubscription = AppState.addEventListener('change', next => {
       const active = next === 'active';
       if (active === foreground.current) return;
@@ -104,9 +107,9 @@ export function useObservationResource<T>(kind: ObservationKind, parse: (value: 
     });
     return () => {
       appStateSubscription.remove();
-      mounted.current = false; focused.current = false; reconcileOnFocus.current = false; cancelOutstanding(); subscription.unsubscribe(); unsubscribe();
+      mounted.current = false; focused.current = false; reconcileOnFocus.current = false; cancelOutstanding(); subscription.unsubscribe(); unsubscribe(); stopJourney?.();
     };
-  }, [expectedOwner, refresh, cancelOutstanding]);
+  }, [expectedOwner, kind, refresh, cancelOutstanding]);
   useFocusEffect(useCallback(() => {
     if (expected.current !== expectedOwner) return;
     focused.current = true;

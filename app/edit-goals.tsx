@@ -1,4 +1,4 @@
-import { resolveGoalWeight } from '@/utils/profileJourneyWeights';
+import { resolveGoalWeight, formatJourneyDestination } from '@/utils/profileJourneyWeights';
 import { getAppLocale } from '@/lib/localization';
 
 import React, { useState, useEffect } from 'react';
@@ -116,6 +116,17 @@ export default function EditGoalsScreen() {
     if (!snapshot || editor.pending || editor.busy || formError) return;
 
     try {
+      const directionChanged = goalType !== snapshot.goal.goal_type;
+      const activityChanged = activityLevel !== snapshot.profile.activity_level;
+      const customChanged = macroPreset === 'custom' && [
+        [customProteinPercent, snapshot.goal.protein_g, 4],
+        [customCarbsPercent, snapshot.goal.carbs_g, 4],
+        [customFatsPercent, snapshot.goal.fats_g, 9],
+      ].some(([input, grams, factor]) => Number(input) !== Math.round(Number(grams) * Number(factor) / snapshot.goal.daily_calories * 100));
+      const rateChanged = goalType === 'lose' && lossRateLbsPerWeek !== snapshot.goal.loss_rate_lbs_per_week;
+      if (!directionChanged && !activityChanged && !customChanged && !rateChanged && macroPreset === snapshot.goal.macro_preset) {
+        router.back(); return; // No intent to replace the adaptive plan or its history.
+      }
       console.log('[EditGoals] Calculating new goals...');
 
       // Calculate BMR and TDEE
@@ -154,16 +165,16 @@ export default function EditGoalsScreen() {
         preset: macroPreset,
       });
 
-      const target = resolveGoalWeight(snapshot.goal.target_weight, snapshot.profile.goal_weight);
-      if ((goalType === 'lose' && (target == null || target >= weightKg)) || (goalType === 'gain' && (target == null || target <= weightKg))) throw new Error('Review the target weight before changing goal direction.');
+      const target = resolveGoalWeight(snapshot.profile.goal_weight);
+      if (directionChanged && ((goalType === 'lose' && (target == null || target >= weightKg)) || (goalType === 'gain' && (target == null || target <= weightKg)))) throw new Error('Review the target weight before changing goal direction.');
       if (goalType === 'lose' && (!Number.isFinite(lossRateLbsPerWeek) || lossRateLbsPerWeek <= 0 || lossRateLbsPerWeek > 2)) throw new Error('Review the loss rate.');
       await editor.run('save', {
         userId: snapshot.profile.id, expectedProfileUpdatedAt: snapshot.profile.updated_at,
         expectedGoal: snapshot.goal, operation: 'manual_goal', profile: { activity_level: activityLevel },
         isCurrent: () => editor.isCurrent(snapshot.profile.id),
-        goal: { goal_type: goalType, daily_calories: targetCalories, protein_g: macros.protein,
+        goal: { ...(directionChanged ? { goal_type: goalType } : {}), daily_calories: targetCalories, protein_g: macros.protein,
           carbs_g: macros.carbs, fats_g: macros.fats, fiber_g: macros.fiber, macro_preset: macroPreset,
-          ...(goalType !== 'maintain' && target !== null && (snapshot.goal.target_weight !== target || snapshot.profile.goal_weight !== target) ? { target_weight: target } : {}),
+          ...(directionChanged && goalType !== 'maintain' && target !== null ? { target_weight: target } : {}),
           ...(goalType === 'lose' ? { loss_rate_lbs_per_week: lossRateLbsPerWeek } : {}),
         },
       });
@@ -255,6 +266,9 @@ export default function EditGoalsScreen() {
           {!!saveError && <Text accessibilityRole="alert" accessibilityLiveRegion="polite">{saveError}</Text>}
           {editor.canRetrySave && <TouchableOpacity disabled={saving} onPress={() => { void editor.run('save').catch(() => {}); }}><Text>Retry the same save</Text></TouchableOpacity>}
           <TouchableOpacity disabled={saving} onPress={() => { void editor.review().catch(() => {}); }}><Text>Review current goals</Text></TouchableOpacity>
+          <Text style={[styles.label, { color: isDark ? colors.textDark : colors.text }]}>
+            {t('profile.goalWeight')}: {formatJourneyDestination(loadedSnapshot?.profile.goal_weight, units)}
+          </Text>
           {/* Goal Type */}
           <View style={styles.section}>
             <Text style={[styles.label, { color: isDark ? colors.textDark : colors.text }]}>{t('editGoals.goalLabel')}</Text>

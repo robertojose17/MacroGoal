@@ -29,7 +29,7 @@ CREATE FUNCTION public.touch() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN NEW.
 CREATE TRIGGER touch_user BEFORE UPDATE ON public.users FOR EACH ROW EXECUTE FUNCTION public.touch();
 CREATE TRIGGER touch_goals BEFORE UPDATE ON public.goals FOR EACH ROW EXECUTE FUNCTION public.touch();
 INSERT INTO public.users VALUES ('${owner}','${stamp}',80,70,90,'2026-01-01','America/New_York'), ('${other}','${stamp}',100,90,105,'2026-01-02','America/New_York');
-INSERT INTO public.goals VALUES ('${goal}','${owner}','${stamp}',NULL,'lose',true,1850,155,160,65,2050,'${oldAdjustment}'),
+INSERT INTO public.goals VALUES ('${goal}','${owner}','${stamp}',70,'lose',true,1850,155,160,65,2050,'${oldAdjustment}'),
   ('${otherGoal}','${other}','${stamp}',90,'lose',true,1900,150,170,61,2000,'${oldAdjustment}'),
   ('${pastGoal}','${owner}','${stamp}',75,'lose',false,2010,145,150,67,2110,'${oldAdjustment}');
 INSERT INTO public.check_ins (user_id,weight,date) VALUES ('${owner}',78,current_date-2);
@@ -62,13 +62,18 @@ test('target is atomic, idempotent, authorization-scoped and does not reset the 
     await assert.rejects(call(81), /goal_direction_review_required/);
     await assert.rejects(call('NaN'), /invalid_goal_weight/);
     await assert.rejects(call(68), /fixture mirror rejected/);
-    assert.deepEqual((await db.query('SELECT target_weight FROM goals WHERE is_active')).rows,[{target_weight:null}]);
+    assert.deepEqual((await db.query('SELECT target_weight FROM goals WHERE is_active')).rows,[{target_weight:'70'}]);
+    const immutable = (await db.query('SELECT to_jsonb(goals) AS goal FROM goals WHERE is_active')).rows[0];
     assert.equal((await call(70)).rows[0].saved,true);
     const synced = (await db.query('SELECT u.updated_at AS u, g.updated_at AS g FROM users u JOIN goals g ON g.user_id=u.id AND g.is_active')).rows[0];
-    assert.equal((await call(69, owner, goal, synced.u, synced.g)).rows[0].saved,true);
+    assert.equal((await call(76, owner, goal, synced.u, synced.g)).rows[0].saved,true);
     const captured = (await db.query('SELECT u.updated_at AS u, g.updated_at AS g FROM users u JOIN goals g ON g.user_id=u.id AND g.is_active')).rows[0];
-    assert.equal((await call(69)).rows[0].saved, true);
+    assert.equal((await call(76)).rows[0].saved, true);
     assert.deepEqual((await db.query('SELECT u.updated_at AS u, g.updated_at AS g FROM users u JOIN goals g ON g.user_id=u.id AND g.is_active')).rows[0],captured);
+    assert.deepEqual((await db.query('SELECT to_jsonb(goals) AS goal FROM goals WHERE is_active')).rows[0],immutable);
+    // Use exactly the live chain guard's binding as a SQL assertion.
+    const unchanged = await db.query('SELECT to_jsonb(goals) IS NOT DISTINCT FROM $1::jsonb AS matches_receipt FROM goals WHERE is_active',[JSON.stringify(immutable.goal)]);
+    assert.equal(unchanged.rows[0].matches_receipt,true);
     await db.exec('RESET ROLE');
     const actual = (await db.query(`SELECT g.id,g.daily_calories,g.protein_g,g.carbs_g,g.fats_g,g.base_daily_calories,g.last_adaptive_update::text AS adaptive,
       g.target_weight,u.goal_weight,u.current_weight,u.journey_start_weight,u.journey_start_date::text AS start_date,
@@ -76,12 +81,12 @@ test('target is atomic, idempotent, authorization-scoped and does not reset the 
       (SELECT target_weight FROM goals WHERE id='${pastGoal}') AS past_target,
       (SELECT goal_weight FROM users WHERE id='${other}') AS other_target
       FROM users u JOIN goals g ON g.user_id=u.id AND g.is_active WHERE u.id='${owner}'`)).rows[0];
-    assert.deepEqual(actual,{id:goal,daily_calories:1850,protein_g:155,carbs_g:160,fats_g:65,base_daily_calories:2050,adaptive:'2026-11-20 12:00:00+00',target_weight:'69',goal_weight:'69',current_weight:'80',journey_start_weight:'90',start_date:'2026-01-01',check_in:'78',past_target:'75',other_target:'90'});
+    assert.deepEqual(actual,{id:goal,daily_calories:1850,protein_g:155,carbs_g:160,fats_g:65,base_daily_calories:2050,adaptive:'2026-11-20 12:00:00+00',target_weight:'70',goal_weight:'76',current_weight:'80',journey_start_weight:'90',start_date:'2026-01-01',check_in:'78',past_target:'75',other_target:'90'});
     // Correcting the starting weight affects only its own profile column.
     await role();
     await db.query('UPDATE users SET journey_start_weight=92 WHERE id=$1',[owner]);
     const u = (await db.query('SELECT current_weight, goal_weight, journey_start_weight, journey_start_date::text AS start_date FROM users')).rows[0];
-    assert.deepEqual(u,{current_weight:'80',goal_weight:'69',journey_start_weight:'92',start_date:'2026-01-01'});
+    assert.deepEqual(u,{current_weight:'80',goal_weight:'76',journey_start_weight:'92',start_date:'2026-01-01'});
   } finally { await db.close(); }
 });
 
@@ -124,4 +129,30 @@ test('latest valid owned Dashboard measurement governs target direction for both
     await assert.rejects(directionCall(80), /goal_direction_review_required/);
     assert.equal((await directionCall(83)).rows[0].saved,true);
   } finally { await db.close(); }
+});
+
+test('an existing verified two-adjustment chain still verifies after the exact destination write', async () => {
+  const chainFixture = JSON.parse(fs.readFileSync('tests/rules14-two-chain-fixture.json','utf8'));
+  const {verifyRules14AcceptanceChain} = await import('../release-candidates/tdee-adaptive-review/rules14AcceptanceChain.ts');
+  const source = chainFixture.source, accepted = source.currentGoal;
+  const local = new PGlite();
+  try {
+    await local.exec(fixture);
+    await local.exec(sql);
+    const before = await verifyRules14AcceptanceChain(source,chainFixture.now);
+    assert.equal(before.acceptedCount,2);
+    await local.query('INSERT INTO users VALUES ($1,$2,80,70,90,$3,$4)',[source.ownerId,stamp,source.currentJourneyStartDate,'UTC']);
+    await local.exec('ALTER TABLE goals ADD COLUMN created_at timestamptz, ADD COLUMN fiber_g int, ADD COLUMN macro_preset text, ADD COLUMN loss_rate_lbs_per_week numeric');
+    await local.query('INSERT INTO goals (id,user_id,updated_at,created_at,target_weight,goal_type,is_active,daily_calories,protein_g,carbs_g,fats_g,fiber_g,macro_preset,loss_rate_lbs_per_week,base_daily_calories,last_adaptive_update) VALUES ($1,$2,$3,$4,NULL,$5,true,$6,$7,$8,$9,$10,$11,$12,$13,$14)',
+      [accepted.id,source.ownerId,accepted.updated_at,accepted.created_at,accepted.goal_type,accepted.daily_calories,accepted.protein_g,accepted.carbs_g,accepted.fats_g,accepted.fiber_g,accepted.macro_preset,accepted.loss_rate_lbs_per_week,accepted.base_daily_calories,accepted.last_adaptive_update]);
+    const readPlan = async () => (await local.query("SELECT jsonb_strip_nulls(to_jsonb(g) || jsonb_build_object('updated_at',to_char(updated_at at time zone 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"'),'created_at',to_char(created_at at time zone 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"'),'last_adaptive_update',to_char(last_adaptive_update at time zone 'UTC','YYYY-MM-DD'))) AS plan FROM goals g WHERE g.id=$1",[accepted.id])).rows[0].plan;
+    assert.deepEqual(await readPlan(),accepted);
+    await local.query("SELECT set_config('test.uid',$1,false)",[source.ownerId]);
+    await local.exec('SET ROLE authenticated');
+    const changed = await local.query('SELECT public.save_profile_goal_weight_v1($1,$2,$3,$4,$5) AS saved',[source.ownerId,stamp,accepted.id,accepted.updated_at,76]);
+    assert.equal(changed.rows[0].saved,true);
+    const verified = await verifyRules14AcceptanceChain({...source,currentGoal:await readPlan()},chainFixture.now);
+    assert.deepEqual(verified,before);
+    assert.equal((await local.query('SELECT goal_weight FROM users')).rows[0].goal_weight,'76');
+  } finally { await local.close(); }
 });

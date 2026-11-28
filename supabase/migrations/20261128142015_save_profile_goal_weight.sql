@@ -1,5 +1,6 @@
 -- Additive deployment: apply before an app version that calls this RPC.
--- Matches existing user-then-active-goal lock order, with ownership enforced by caller RLS.
+-- The immutable accepted nutrition plan stays byte-for-byte unchanged.
+-- User-then-active-goal lock order and caller ownership RLS are retained.
 BEGIN;
 CREATE OR REPLACE FUNCTION public.save_profile_goal_weight_v1(
   p_expected_user_id uuid,
@@ -14,7 +15,6 @@ DECLARE
   actor uuid := auth.uid();
   u record;
   g record;
-  existing_target numeric;
   current_weight_kg numeric;
   local_today date;
 BEGIN
@@ -28,24 +28,20 @@ BEGIN
   SELECT id, updated_at, current_weight, goal_weight, timezone INTO u
   FROM public.users WHERE id = actor FOR UPDATE NOWAIT;
   IF NOT FOUND THEN RAISE EXCEPTION 'profile_changed' USING ERRCODE = '40001'; END IF;
-  SELECT id, updated_at, target_weight, goal_type INTO g
+  SELECT id, updated_at, goal_type INTO g
   FROM public.goals WHERE user_id = actor AND is_active IS TRUE FOR UPDATE NOWAIT;
   IF NOT FOUND OR g.id IS DISTINCT FROM p_expected_goal_id THEN
     RAISE EXCEPTION 'goal_changed' USING ERRCODE = '40001';
   END IF;
 
   -- An identical retry after a lost response is safe without re-writing either row.
-  IF g.target_weight IS NOT DISTINCT FROM p_target_weight
-     AND u.goal_weight IS NOT DISTINCT FROM p_target_weight THEN RETURN true; END IF;
+  IF u.goal_weight IS NOT DISTINCT FROM p_target_weight THEN RETURN true; END IF;
   IF u.updated_at IS DISTINCT FROM p_expected_profile_updated_at
      OR g.updated_at IS DISTINCT FROM p_expected_goal_updated_at THEN
     RAISE EXCEPTION 'goal_or_profile_changed' USING ERRCODE = '40001';
   END IF;
 
-  existing_target := CASE WHEN g.target_weight BETWEEN 20 AND 500 THEN g.target_weight
-    WHEN u.goal_weight BETWEEN 20 AND 500 THEN u.goal_weight END;
-  -- Preserve the existing direction rule for an actual change, not for syncing an existing goal.
-  IF existing_target IS DISTINCT FROM p_target_weight AND g.goal_type IN ('lose', 'gain') THEN
+  IF g.goal_type IN ('lose', 'gain') THEN
     local_today := (statement_timestamp() AT TIME ZONE COALESCE(
       (SELECT name FROM pg_catalog.pg_timezone_names WHERE name = u.timezone), 'UTC'
     ))::date;
@@ -65,15 +61,8 @@ BEGIN
     THEN RAISE EXCEPTION 'goal_direction_review_required' USING ERRCODE = '22023'; END IF;
   END IF;
 
-  IF g.target_weight IS DISTINCT FROM p_target_weight THEN
-    UPDATE public.goals SET target_weight = p_target_weight
-    WHERE id = g.id AND user_id = actor AND is_active IS TRUE;
-    IF NOT FOUND THEN RAISE EXCEPTION 'goal_changed' USING ERRCODE = '40001'; END IF;
-  END IF;
-  IF u.goal_weight IS DISTINCT FROM p_target_weight THEN
-    UPDATE public.users SET goal_weight = p_target_weight WHERE id = actor;
-    IF NOT FOUND THEN RAISE EXCEPTION 'profile_changed' USING ERRCODE = '40001'; END IF;
-  END IF;
+  UPDATE public.users SET goal_weight = p_target_weight WHERE id = actor;
+  IF NOT FOUND THEN RAISE EXCEPTION 'profile_changed' USING ERRCODE = '40001'; END IF;
   RETURN true;
 END;
 $$;

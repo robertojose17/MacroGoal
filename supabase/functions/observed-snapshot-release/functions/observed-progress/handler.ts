@@ -66,7 +66,7 @@ export function createObservedProgressHandler(deps:Dependencies) {
       // Observations and accepted targets only. No legacy TDEE/formula, pace target,
       // deadline projection, recommendation or mutation is activated by this route.
       const adaptiveHistory=state.adaptiveHistory.map(h=>({...h,effectiveDate:timeline.find(e=>e.sourceWeekStart===h.weekStart&&e.calorieTarget===h.prescribedCalories)?.effectiveDate??h.effectiveDate}));
-      const dashboardJourney = deriveDashboardJourney({journeyStartDate:profile.journey_start_date,today:todayStr,goalWeightKg:profile.goal_weight,checkIns:data.journeyCheckIns??checkInWeights});
+      const dashboardJourney = deriveDashboardJourney({journeyStartDate:profile.journey_start_date,startingWeightKg:profile.journey_start_weight??null,today:todayStr,goalWeightKg:profile.goal_weight,checkIns:data.journeyCheckIns??checkInWeights});
       const toLbs=(kg:number|null)=>kg===null?null:kg*2.20462262185;
       const start=toLbs(dashboardJourney.startWeightKg),current=toLbs(dashboardJourney.currentWeightKg),goal=toLbs(dashboardJourney.goalWeightKg);
       const progressFraction = observedJourneyProgress(start, goal, current);

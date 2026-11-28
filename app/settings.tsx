@@ -1,5 +1,5 @@
 import { journeyWeightInput, parseJourneyWeight, resolveGoalWeight, validJourneyWeight } from '@/utils/profileJourneyWeights';
-import { emitGoalChanged } from '@/utils/goalChangeEvents';
+import { emitJourneyWeightChanged } from '@/utils/goalChangeEvents';
 import { TdeeDataReadiness } from '@/components/TdeeDataReadiness';
 import { TdeeMacroChoice } from '@/components/TdeeMacroChoice';
 import { PremiumCheckpointScrollView } from '@/components/PremiumCheckpointViewport';
@@ -460,7 +460,7 @@ export default function SettingsScreen() {
         setEditValue(journeyWeightInput(user.journey_start_weight, units === 'imperial' ? 'imperial' : 'metric'));
         break;
       case 'goalWeight':
-        setEditValue(journeyWeightInput(resolveGoalWeight(goal.target_weight, user.goal_weight), units === 'imperial' ? 'imperial' : 'metric'));
+        setEditValue(journeyWeightInput(resolveGoalWeight(user.goal_weight), units === 'imperial' ? 'imperial' : 'metric'));
         break;
       case 'age':
         const age = user.date_of_birth ? calculateAge(user.date_of_birth) : null;
@@ -528,10 +528,10 @@ export default function SettingsScreen() {
         throw new Error('Age alone cannot establish an exact date of birth. Review your birth date before saving.');
       } else if (editingField === 'goalWeight') {
         if (units !== 'imperial' && units !== 'metric') throw new Error(t('profile.verifyWeightUnits'));
-        const original = resolveGoalWeight(snapshot.goal.target_weight, snapshot.profile.goal_weight);
+        const original = resolveGoalWeight(snapshot.profile.goal_weight);
         const target = parseJourneyWeight(editValue, units, original);
         if (target === null) throw new Error(t('profile.invalidJourneyWeight'));
-        if (target === snapshot.goal.target_weight && target === snapshot.profile.goal_weight) {
+        if (target === snapshot.profile.goal_weight) {
           setShowGoalWeightPrompt(false); closeEditModal(); return;
         }
         const auth = await supabase.auth.getUser();
@@ -550,8 +550,7 @@ export default function SettingsScreen() {
         const stillSameAccount = editor.capture();
         targetReadOwner.current = id;
         setUser((previous: typeof user) => previous?.id === id ? { ...previous, goal_weight: target } : previous);
-        setGoal((previous: typeof goal) => previous?.id === snapshot.goal.id && previous?.user_id === id ? { ...previous, target_weight: target } : previous);
-        emitGoalChanged(id);
+        emitJourneyWeightChanged(id);
         setShowGoalWeightPrompt(false); closeEditModal();
         void loadUserData().then((verified) => {
           if (verified === false && stillSameAccount() && screenActive.current && targetReadOwner.current === id) {
@@ -570,7 +569,9 @@ export default function SettingsScreen() {
         await editor.run('save', { userId: snapshot.profile.id, expectedProfileUpdatedAt: snapshot.profile.updated_at, expectedGoal: snapshot.goal, operation: 'manual_goal', profile: {}, isCurrent: current, goal: { loss_rate_lbs_per_week: rate } });
         await loadUserData(); closeEditModal(); return;
       } else throw new Error('Reopen the relevant editor');
-      await saveProfilePatch(patch, snapshot, current); closeEditModal();
+      await saveProfilePatch(patch, snapshot, current);
+      if (editingField === 'weight' && current()) emitJourneyWeightChanged(snapshot.profile.id);
+      closeEditModal();
     } catch (error) { if (current()) Alert.alert('Unable to save', error instanceof Error ? error.message : 'Review your profile'); }
     finally { setSaving(false); }
   };
@@ -670,7 +671,7 @@ export default function SettingsScreen() {
 
   const units = user.preferred_units || 'metric';
   const startingWeight = validJourneyWeight(user.journey_start_weight) ? user.journey_start_weight : null;
-  const goalWeight = resolveGoalWeight(goal?.target_weight, user.goal_weight);
+  const goalWeight = resolveGoalWeight(user.goal_weight);
   const age = user.date_of_birth ? calculateAge(user.date_of_birth) : null;
 
   const subscriptionStatusText = isPremium ? t('profile.premium') : t('profile.free');
