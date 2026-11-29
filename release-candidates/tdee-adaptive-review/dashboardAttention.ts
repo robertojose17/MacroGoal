@@ -16,7 +16,7 @@ export function dashboardAttentionFromSource(raw:unknown,owner:string,premium:bo
   if(d.kind==='attention')return {...result,status:'attention',reason:'review_needed'};
   const baseline=['accepted_history_required','baseline_reconfirmation_required'].includes(d.reason);
   const noChange=['within_product_tolerance','review_cooldown','policy_limit_or_subincrement','total_deficit_limit'].includes(d.reason);
-  const insufficient=['observed_log_days_insufficient','weight_days_insufficient','weight_distribution_insufficient','initial_fourteen_days_not_elapsed','rate_sensitivity_uncertain','logged_intake_mean_unavailable','target_or_trend_unavailable','journey_start_unverified'].includes(d.reason);
+  const insufficient=['observed_log_days_insufficient','weight_days_insufficient','weight_distribution_insufficient','initial_fourteen_days_not_elapsed','rate_sensitivity_uncertain','logged_intake_mean_unavailable','intake_target_adherence_gap','target_or_trend_unavailable','journey_start_unverified'].includes(d.reason);
   return baseline?{...result,status:'none',reason:'baseline_required'}:noChange?{...result,status:'none',reason:'no_change'}:insufficient?{...result,status:'none',reason:'insufficient_data'}:result;
  }catch{return result;}
 }

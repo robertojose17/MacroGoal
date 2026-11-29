@@ -45,6 +45,21 @@ BEGIN
  IF logs->>'status' IS DISTINCT FROM 'observed_logged_days' OR average IS NULL OR average<=0 OR average>10000 OR confirmed<10 OR logs->'validCalorieDayCount' IS DISTINCT FROM logs->'observedDayCount' OR logs->'unknownCalorieDayCount' IS DISTINCT FROM '0'::jsonb THEN reason:='logged_intake_mean_unavailable';EXIT evaluation;END IF;
  current_kcal:=(g->>'daily_calories')::double precision;net:=(h->>'acceptedDeltaKcal')::double precision;
  IF jsonb_typeof(g->'daily_calories') IS DISTINCT FROM 'number' OR current_kcal<>trunc(current_kcal) OR current_kcal NOT BETWEEN (p->>'min_intake_kcal')::double precision AND (p->>'max_intake_kcal')::double precision OR abs(net)>(p->>'max_cumulative_delta_kcal')::double precision THEN reason:='current_target_outside_policy';EXIT evaluation;END IF;
+ -- Same non-scheduled, validated logged days as logged_observed_intake_v1 above.
+ -- Do not put daily totals in the persisted decision or its receipt.
+ IF (SELECT count(*) * 5 >= confirmed * 3 FROM (
+   SELECT m.value->>'date' AS day, sum((i.value->>'calories')::double precision ORDER BY i.ord) AS kcal
+   FROM jsonb_array_elements(c#>'{observation,sources,items}') WITH ORDINALITY AS i(value,ord)
+   JOIN jsonb_array_elements(c#>'{observation,sources,meals}') AS m(value) ON m.value->>'id'=i.value->>'meal_id'
+   WHERE i.value->'is_scheduled'='false'::jsonb AND EXISTS (
+     SELECT 1 FROM jsonb_array_elements(c#>'{readiness,days}') AS d(value)
+     WHERE d.value->'hasValidLoggedIntake'='true'::jsonb
+       AND d.value->>'date'=m.value->>'date'
+       AND d.value->>'date'>=cov->>'startDate' AND d.value->>'date'<cov->>'endDateExclusive'
+   )
+   GROUP BY m.value->>'date'
+ ) daily WHERE 4*daily.kcal<=3*current_kcal)
+ THEN reason:='intake_target_adherence_gap';EXIT evaluation;END IF;
  expenditure:=average-observed*7700/7;desired:=expenditure+target*7700/7;
  low_delta:=average-current_kcal+(target-hi)*7700/7;high_delta:=average-current_kcal+(target-lo)*7700/7;
  IF expenditure<=0 OR expenditure>10000 THEN reason:='energy_estimate_invalid';EXIT evaluation;END IF;

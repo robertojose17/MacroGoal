@@ -346,8 +346,8 @@ function diagnoseObservedSnapshotRateReviewInternal(value:unknown,actor:string,n
   ? {...assessedCoverage,coverageSufficient:false,reason:journey==null?'journey_start_unverified':'initial_fourteen_days_not_elapsed'}
   : assessedCoverage;
  const paceComparison=compareInitialRateToTarget(diagnostic.observedRateKgPerWeek,diagnostic.targetRateKgPerWeek,initialCoverage.coverageSufficient);
- const loggedIntake=observedDayLoggedCalories(value,observation.sources,today,loggingCoverage.status);
- return {...diagnostic,loggingCoverage,initialCoverage,paceComparison,loggedIntake,sourceCapturedAt:observation.capturedAt,sourceFingerprint:observation.sourceFingerprint,
+ const {loggedIntake,observedDailyCalories}=observedDayLoggedCalories(value,observation.sources,today,loggingCoverage.status);
+ return {...diagnostic,loggingCoverage,initialCoverage,paceComparison,loggedIntake,observedDailyCalories,sourceCapturedAt:observation.capturedAt,sourceFingerprint:observation.sourceFingerprint,
   goalId:g.id as string,goalRevision:g.updated_at as string};
 }
 
@@ -420,7 +420,7 @@ function observedDayLoggedCalories(value:Obj,sources:import('../../supabase/func
   observedDayCount:null,validCalorieDayCount:null,unknownCalorieDayCount:null,
   proteinG:null,carbsG:null,fatsG:null,fiberG:null,macroStatus:'not_in_snapshot' as const,
   imputedDays:0,actionable:false as const};
- if(readinessStatus!=='observed_logged_days'||!rec(value.readiness)||!Array.isArray(value.readiness.days))return unknown;
+ if(readinessStatus!=='observed_logged_days'||!rec(value.readiness)||!Array.isArray(value.readiness.days))return {loggedIntake:unknown,observedDailyCalories:[] as number[]};
  const start=dateForDay(dayNumber(today)!-14);
  const knownZero=(item:typeof sources.items[number],field:'calories'|'protein'|'carbs'|'fats'|'fiber')=>
   sources.nutritionEvidenceVersion==='user-entered-v1'&&typeof value.actor==='string'&&
@@ -465,10 +465,10 @@ function observedDayLoggedCalories(value:Obj,sources:import('../../supabase/func
    if(known&&seen.size===dates.size&&Number.isFinite(total))macros[output]=total/dates.size;
   }
  }
- return {...unknown,...macros,status:average===null?'unknown_calories' as const:'observed_logged_days' as const,
+ return {observedDailyCalories:average===null?[]:valid.map(d=>d.sum),loggedIntake:{...unknown,...macros,status:average===null?'unknown_calories' as const:'observed_logged_days' as const,
   macroStatus:!marked?'not_in_snapshot' as const:Object.values(macros).every(v=>v!==null)?'logged_values' as const:'unknown_values' as const,
   observedDayCount:dates.size,validCalorieDayCount:valid.length,unknownCalorieDayCount:unknownCount,
-  averageLoggedCaloriesOnObservedDays:average};
+  averageLoggedCaloriesOnObservedDays:average}};
 }
 
 
