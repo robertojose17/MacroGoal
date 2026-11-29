@@ -45,7 +45,13 @@ export function prepareAcceptedIntakeRateAnchor(source:unknown,actor:string,now:
  if(!hash(r.profile_fingerprint)||!materialEvidenceCurrent(r,source.currentMaterialProfile,actor)||!hash(source.profileBinding)||!hash(source.journeyBinding))return blocked('accepted_profile_provenance_unavailable');
  const accepted=time(g.created_at),updated=time(g.updated_at),profileUpdated=time(r.material_profile_updated_at),receiptAt=time(r.created_at),earliest=accepted+14*86400000;
  if(![accepted,updated,profileUpdated,receiptAt,earliest].every(Number.isSafeInteger)||accepted<0||accepted!==updated||accepted>capture||profileUpdated>capture||receiptAt>capture||earliest>8640000000000000)return blocked('accepted_goal_time_invalid');
- if(!day(p.journey_start_date)||!Number.isSafeInteger(p.journey_restart_count)||(p.journey_restart_count as number)<0||g.start_journey_date!==p.journey_start_date)return blocked('accepted_journey_provenance_unavailable');
+ // For a legacy null only, the immutable receipt may attest the same journey.
+ // Missing evidence, a changed journey, and conflicting non-null dates still fail closed.
+ const m=r.material_profile;
+ const receiptAttestsLegacyJourney=g.start_journey_date===null&&obj(m)&&
+  m.journeyStartDate===p.journey_start_date&&m.journeyRestartCount===p.journey_restart_count;
+ if(!day(p.journey_start_date)||!Number.isSafeInteger(p.journey_restart_count)||(p.journey_restart_count as number)<0||
+  (g.start_journey_date!==p.journey_start_date&&!receiptAttestsLegacyJourney))return blocked('accepted_journey_provenance_unavailable');
  let today:string;
  try{const parts=new Intl.DateTimeFormat('en-US',{timeZone:p.timezone as string,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(capture));today=['year','month','day'].map(k=>parts.find(x=>x.type===k)?.value).join('-');}catch{return blocked('accepted_profile_invalid');}
  if(!day(today)||p.journey_start_date>today||!day(p.date_of_birth)||typeof p.timezone!=='string'||!p.timezone)return blocked('accepted_profile_invalid');

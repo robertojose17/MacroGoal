@@ -16,3 +16,18 @@ function fixture(){return withMaterialEvidence(legacyfixture());}
 test('legacy receipt remains an explicit reconfirmation hold, never retrofitted',()=>{const s=legacyfixture(),before=structuredClone(s);assert.equal(build(s,actor,now).reason,'baseline_reconfirmation_required');assert.deepEqual(s,before);});
 test('telemetry after receipt does not rewrite accepted fingerprint or timestamp',()=>{const s=fixture(),first=build(s,actor,now);s.currentProfile.updated_at=new Date(now).toISOString();s.currentProfileFingerprint='f'.repeat(64);s.currentProfile.last_app_open=new Date(now).toISOString().slice(0,10);assert.deepEqual(build(s,actor,now).anchor,first.anchor);});
 test('each material change blocks initial bootstrap while display or weight logs do not',()=>{for(const [key,value] of Object.entries({ownerId:request,dateOfBirth:'1991-01-01',sex:'female',heightCm:181,onboardingCompleted:false,activityLevel:'active',journeyStartDate:'2026-10-02',journeyRestartCount:1,timezone:'UTC'})){const s=fixture();s.currentMaterialProfile[key]=value;assert.equal(build(s,actor,now).kind,'blocked',key);}const s=fixture();s.currentProfile.current_weight=80;s.currentProfile.preferred_units='imperial';assert.equal(build(s,actor,now).kind,'rate_anchor_draft');});
+test('receipt-attested legacy null keeps original goal snapshot, acceptance and cooldown',()=>{
+ const s=fixture();s.currentGoal.start_journey_date=null;s.receipt.goal_snapshot=structuredClone(s.currentGoal);
+ const original=structuredClone(s);const r=build(s,actor,now);
+ assert.equal(r.kind,'rate_anchor_draft');assert.equal(r.anchor.journeyStartDate,s.currentProfile.journey_start_date);
+ assert.equal(r.anchor.earliestReviewAt,accepted+14*86400000);assert.equal(r.anchor.baselineGoalSnapshot.start_journey_date,null);assert.deepEqual(s,original);
+});
+test('legacy null without matching attested start or restart and conflicting non-null never bootstrap',()=>{
+ for(const mutate of [
+  s=>{delete s.receipt.material_profile.journeyStartDate;delete s.currentMaterialProfile.journeyStartDate;},
+  s=>{s.receipt.material_profile.journeyStartDate='2026-10-01';s.currentMaterialProfile.journeyStartDate='2026-10-01';},
+  s=>{s.receipt.material_profile.journeyRestartCount=2;s.currentMaterialProfile.journeyRestartCount=2;},
+  s=>{delete s.currentGoal.start_journey_date;s.receipt.goal_snapshot=structuredClone(s.currentGoal);},
+  s=>{s.currentGoal.start_journey_date='2026-10-01';s.receipt.goal_snapshot=structuredClone(s.currentGoal);},
+ ]){const s=fixture();s.currentGoal.start_journey_date=null;s.receipt.goal_snapshot=structuredClone(s.currentGoal);mutate(s);assert.equal(build(s,actor,now).kind,'blocked');}
+});

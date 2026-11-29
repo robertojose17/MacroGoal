@@ -80,7 +80,10 @@ BEGIN
  today:=(captured AT TIME ZONE (u->>'timezone'))::date;dob:=(u->>'date_of_birth')::date;start_date:=(u->>'journey_start_date')::date;
  age_years:=extract(year FROM age(today,dob));
  IF dob IS NULL OR start_date IS NULL OR age_years<19 OR age_years>100 OR start_date>today
- OR g->>'start_journey_date' IS DISTINCT FROM u->>'journey_start_date'
+ OR ((g->>'start_journey_date') IS DISTINCT FROM (u->>'journey_start_date')
+     AND NOT coalesce(g->'start_journey_date'='null'::jsonb
+       AND r#>'{material_profile,journeyStartDate}'=u->'journey_start_date'
+       AND r#>'{material_profile,journeyRestartCount}'=u->'journey_restart_count',false))
  OR jsonb_typeof(u->'journey_restart_count') IS DISTINCT FROM 'number' THEN
  RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='accepted_profile_invalid'; END IF;
  n:=(u->>'journey_restart_count')::numeric;

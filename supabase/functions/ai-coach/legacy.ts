@@ -1,3 +1,4 @@
+import { coachCurrentWeight, coachCurrentWeightPrompt } from "./coach-current-weight.ts";
 import {RECOMMENDATION_INSTRUCTIONS,STRUCTURED_MEAL_OUTPUT_INSTRUCTIONS,extractMealRecommendation,recommendationHandoff,recommendationSummary,requestsRemainingMacroBudget,publicFoodSearchRequest,shouldBufferMealResponse,shouldUseStructuredMealOutput} from './meal-recommendation.ts';
 import {savedFoodPreferences,savedFoodContext} from './saved-food-preferences.ts';
 import {MEAL_CONVERSATION_INSTRUCTIONS,extractMealConversation,mealConversationStream} from './meal-conversation.ts';
@@ -265,7 +266,7 @@ const handler = (async (req:Request, control?:{providerFetch:typeof fetch}) => {
       supabase.from("users").select("name, username, sex, date_of_birth, height, current_weight, goal_weight, activity_level, weight_unit, dietary_restrictions, protein_preferences, recipe_styles, disliked_foods").eq("id", userId).maybeSingle(),
       supabase.from("goals").select("daily_calories, protein_g, carbs_g, fats_g, fiber_g, goal_type, macro_preset").eq("user_id", userId).eq("is_active", true).order("created_at", { ascending: false }).limit(1),
       supabase.from("meals").select("date, meal_items(calories, protein, carbs, fats, fiber)").eq("user_id", userId).gte("date", fourteenDaysAgo).lte("date", today).order("date", { ascending: false }),
-      supabase.from("check_ins").select("date, weight").eq("user_id", userId).gte("date", thirtyDaysAgo).order("date", { ascending: false }).limit(30),
+      supabase.from("check_ins").select("date, weight").eq("user_id", userId).gte("date", thirtyDaysAgo).order("date", { ascending: false }).limit(30).lte("date", today),
       supabase.from("coach_memory").select("key, value, category").eq("user_id", userId).order("updated_at", { ascending: false }).limit(50),
       supabase.from("tdee_estimates").select("week_start, estimated_tdee, prescribed_calories, adjustment_amount, avg_calories_eaten, avg_weight_lbs, prev_avg_weight_lbs, data_days_count, adjustment_applied").eq("user_id", userId).order("week_start", { ascending: false }).limit(4),
       supabase.from("tracker_entries").select("date, value, tracker_id, trackers(name, emoji, unit, goal_value)").eq("user_id", userId).gte("date", sevenDaysAgo).lte("date", today).order("date", { ascending: false }),
@@ -294,6 +295,13 @@ const handler = (async (req:Request, control?:{providerFetch:typeof fetch}) => {
         :unavailableMacroDayContext
       :'';
     const checkIns = checkInsResult.data || [];
+    let currentCoachWeight = coachCurrentWeight(checkIns, null, today, !!checkInsResult.error);
+    if (!currentCoachWeight && !checkInsResult.error) {
+      const older = await supabase.from("check_ins").select("date, weight").eq("user_id", userId)
+        .lte("date", today).not("weight", "is", null).gt("weight", 0)
+        .order("date", { ascending: false }).order("id", { ascending: false }).limit(1);
+      currentCoachWeight = coachCurrentWeight(older.data, profile?.current_weight, today, !!older.error);
+    }
     const memoryItems = memoryResult.data || [];
     const tdeeRows = tdeeResult.data || [];
     const trackerEntries = trackerEntriesResult.data || [];
@@ -363,7 +371,7 @@ const handler = (async (req:Request, control?:{providerFetch:typeof fetch}) => {
     }
 
     const profileBlock = profile
-      ? `USER PROFILE:\n- Name: ${(profile as any).name || (profile as any).username || "User"}\n- Age: ${age}\n- Height: ${(profile as any).height ? `${(profile as any).height} cm` : "unknown"}\n- Sex: ${(profile as any).sex || "unknown"}\n- Current weight: ${(profile as any).current_weight ? `${toDisplayWeight((profile as any).current_weight)} ${wUnit}` : "unknown"}\n- Goal weight: ${(profile as any).goal_weight ? `${toDisplayWeight((profile as any).goal_weight)} ${wUnit}` : "unknown"}\n- Activity level: ${(profile as any).activity_level || "unknown"}`
+      ? `USER PROFILE:\n- Name: ${(profile as any).name || (profile as any).username || "User"}\n- Age: ${age}\n- Height: ${(profile as any).height ? `${(profile as any).height} cm` : "unknown"}\n- Sex: ${(profile as any).sex || "unknown"}\n- ${coachCurrentWeightPrompt(currentCoachWeight, wUnit)}\n- Goal weight: ${(profile as any).goal_weight ? `${toDisplayWeight((profile as any).goal_weight)} ${wUnit}` : "unknown"}\n- Activity level: ${(profile as any).activity_level || "unknown"}`
       : "USER PROFILE: Not available";
 
     let nutritionBlock = "RECENT NUTRITION (last 14 days):\n";

@@ -1,7 +1,7 @@
 import { knownNonnegative } from '@/utils/savedMealDraftContract';
 import { getAppLocale } from '@/lib/localization';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Platform, Alert, ActivityIndicator } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -124,6 +124,9 @@ export default function CopyFromPreviousScreen() {
 
   const [loading, setLoading] = useState(true);
   const [copying, setCopying] = useState(false);
+  const [copyUncertain, setCopyUncertain] = useState(false);
+  const copyAttempt = useRef(false);
+  const openDiary = () => router.dismissTo('/(tabs)/(home)/');
   const [datesWithData, setDatesWithData] = useState<DateWithData[]>([]);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [hourGroups, setHourGroups] = useState<HourGroup[]>([]);
@@ -324,11 +327,15 @@ export default function CopyFromPreviousScreen() {
   };
 
   const handleCopy = async () => {
+    if (copyAttempt.current || copyUncertain) return;
     if (selectedEntries.size === 0) {
       Alert.alert(t('copyFromPrevious.noSelection'), t('copyFromPrevious.noSelectionMessage'));
       return;
     }
 
+    copyAttempt.current = true;
+    let writeAttempted = false;
+    let completed = false;
     try {
       setCopying(true);
       const { data: { user } } = await supabase.auth.getUser();
@@ -356,7 +363,7 @@ export default function CopyFromPreviousScreen() {
       });
 
       const selected = Object.values(entriesByMealType).flat();
-      if (!selected.every(entry => [entry.quantity, entry.calories, entry.protein, entry.carbs, entry.fats, entry.fiber].every(knownNonnegative) && entry.quantity > 0)) throw new Error('Some selected foods have unknown nutrition or quantity. Nothing was copied.');
+      if (selected.length !== selectedEntries.size || !selected.every(entry => [entry.quantity, entry.calories, entry.protein, entry.carbs, entry.fats, entry.fiber].every(knownNonnegative) && entry.quantity > 0)) throw new Error('Some selected foods have unknown nutrition or quantity. Nothing was copied.');
       // For each meal type, log each entry via RPC
       for (const mealType of Object.keys(entriesByMealType) as MealType[]) {
         const entries = entriesByMealType[mealType];
@@ -368,12 +375,15 @@ export default function CopyFromPreviousScreen() {
           console.log('[CopyFromPrevious] Calling log_food RPC for entry:', entry.foods?.name, 'mealType:', mealType);
           const current = await supabase.auth.getUser();
           if (current.error || current.data.user?.id !== user.id) throw new Error('Account changed. Review already copied items before continuing.');
-          const { error: rpcError } = await supabase.rpc('log_food', {
+          writeAttempted = true;
+          const { data: receipt, error: rpcError } = await supabase.rpc('log_food', {
             p_user_id: user.id,
             p_date: targetDate,
             p_meal_type: mealType,
             p_food_id: entry.food_id || undefined,
             p_food_item_id: entry.food_item_id ?? undefined,
+            p_food_name: entry.food_name?.trim() || entry.food_items?.name || entry.foods?.name || undefined,
+            p_food_brand: entry.food_brand?.trim() || entry.food_items?.brand || entry.foods?.brand || undefined,
             p_quantity: entry.quantity,
             p_calories: entry.calories,
             p_protein: entry.protein,
@@ -390,6 +400,10 @@ export default function CopyFromPreviousScreen() {
             throw rpcError;
           }
 
+          if (!receipt || typeof receipt !== 'object' || !('meal_item_id' in receipt) ||
+              typeof receipt.meal_item_id !== 'string' || !receipt.meal_item_id) {
+            throw new Error('Copy write receipt missing');
+          }
           console.log('[CopyFromPrevious] log_food RPC completed');
         }
 
@@ -397,6 +411,11 @@ export default function CopyFromPreviousScreen() {
       }
 
       console.log('[CopyFromPrevious] Copy completed successfully!');
+      completed = true;
+      if (Platform.OS === 'web') {
+        openDiary();
+        return;
+      }
       const itemCount = selectedEntries.size;
       const itemWord = itemCount === 1 ? t('home.item') : t('home.items');
       const destLabel = targetDate === toLocalDateString() ? t('common.today') : targetDate;
@@ -408,15 +427,17 @@ export default function CopyFromPreviousScreen() {
             text: t('common.ok'),
             onPress: () => {
               // Navigate back to diary
-              router.dismissTo('/(tabs)/(home)/');
+              openDiary();
             },
           },
         ]
       );
     } catch (error) {
       console.error('[CopyFromPrevious] Error copying entries:', error);
-      Alert.alert(t('common.error'), t('copyFromPrevious.failedToCopy'));
+      if (writeAttempted) setCopyUncertain(true);
+      else Alert.alert(t('common.error'), t('copyFromPrevious.failedToCopy'));
     } finally {
+      if (!writeAttempted && !completed) copyAttempt.current = false;
       setCopying(false);
     }
   };
@@ -699,7 +720,19 @@ export default function CopyFromPreviousScreen() {
           </ScrollView>
 
           {/* Copy Button */}
-          {getSelectedCount() > 0 && (
+          {copyUncertain && (
+            <View accessibilityRole="alert" style={{ padding: 16, gap: 12 }}>
+              <Text style={{ color: isDark ? colors.textDark : colors.text }}>
+                {getAppLocale().startsWith('es')
+                  ? 'No pudimos verificar si se copiaron todos los alimentos. Revisa el diario antes de volver a copiar.'
+                  : 'We could not verify that all foods were copied. Check your diary before copying again.'}
+              </Text>
+              <TouchableOpacity accessibilityRole="button" onPress={openDiary}>
+                <Text style={{ color: colors.primary }}>{getAppLocale().startsWith('es') ? 'Abrir diario' : 'Open diary'}</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+          {!copyUncertain && getSelectedCount() > 0 && (
             <View style={[styles.copyButtonContainer, { backgroundColor: isDark ? colors.backgroundDark : colors.background }]}>
               <TouchableOpacity
                 style={[
