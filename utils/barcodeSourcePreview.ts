@@ -49,7 +49,7 @@ export function sourceDisplayValue(product: unknown, key: string): string {
 export function sourceBasis(product: unknown, spanish: boolean): string {
  if (!object(product)) return '';
  const serving=typeof product.serving_size==='string'?product.serving_size.trim():'';
- if(product.nutrition_data_per==='serving') return spanish ? `Por porción${serving?': '+serving:''} · Open Food Facts` : `Per serving${serving?': '+serving:''} · Open Food Facts`;
+ if(product.nutrition_data_per==='serving') return spanish ? `Por porción${serving?': '+serving:''}` : `Per serving${serving?': '+serving:''}`;
  // Only a coherent explicit mass label justifies the mass-only label. Never infer density.
  const rawQuantity=product.serving_quantity;
  const quantity=(typeof rawQuantity==='number'||typeof rawQuantity==='string') && /^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(String(rawQuantity)) ? Number(rawQuantity) : NaN;
@@ -57,7 +57,7 @@ export function sourceBasis(product: unknown, spanish: boolean): string {
  const mass=product.serving_quantity_unit==='g' && Number.isFinite(quantity) && quantity>0 && quantity<=10000
    && gramLabels.length>0 && gramLabels.every(grams=>grams===quantity)
    && !/\b(?:ml|cl|dl|liters?|litres?|fl\.?\s*oz)\b/i.test(serving);
- return `${spanish?'Por':'Per'} ${mass?'100 g':'100 g / 100 ml'} · Open Food Facts`;
+ return `${spanish?'Por':'Per'} ${mass?'100 g':'100 g / 100 ml'}`;
 }
 
 export function sourceIngredients(value: unknown): string {

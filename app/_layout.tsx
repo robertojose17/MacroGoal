@@ -1,3 +1,4 @@
+import { initializeAds } from "@/utils/mobileAds";
 import { syncProfileTimezone } from '@/utils/profileTimezoneSync';
 import { useCommunityPrivacyRolloutLifecycle } from '@/features/communityPrivacyV2/communityPrivacyRollout';
 
@@ -40,7 +41,6 @@ import WelcomeBackModal from "@/components/WelcomeBackModal";
 import Purchases, { LOG_LEVEL, isPurchasesAvailable, loginRevenueCat, logoutRevenueCat } from "@/utils/purchases";
 import { syncPremiumMembership } from "@/utils/premiumSync";
 import { AFFILIATE_CODE_STORAGE_KEY, setRevenueCatAffiliateCode } from "@/utils/affiliateApi";
-import mobileAds from "@/utils/mobileAds";
 
 // GestureHandlerRootView — native only
 let GestureHandlerRootView: any = null;
@@ -57,10 +57,6 @@ const isExpoGo = Constants.appOwnership === "expo";
 
 function loadPurchases(): { Purchases: any; LOG_LEVEL: any } {
   return { Purchases, LOG_LEVEL };
-}
-
-function loadMobileAds(): any {
-  return mobileAds;
 }
 
 // Prevent auto-hide — we will call hideAsync() immediately on mount.
@@ -128,58 +124,39 @@ function NormalRootLayout() {
   useEffect(() => {
     let mounted = true;
 
-    const runPostInitSideEffects = (resolvedSession: Session | null) => {
-      // Non-blocking: food database
-      initializeFoodDatabase().catch((e) =>
-        console.warn("[App] Food DB init failed:", e)
-      );
+    const pending = new Set<ReturnType<typeof setTimeout>>();
+    function defer(work: () => void, check = () => true) {
+      const timer = setTimeout(() => {
+        pending.delete(timer);
+        if (!mounted || !check()) return;
+        try { work(); } catch (error) { console.warn('[App] Optional startup failed:', error); }
+      }, 0);
+      pending.add(timer);
+    }
 
-      // Non-blocking: AdMob
-      const mobileAdsInstance = loadMobileAds();
-      if (mobileAdsInstance) {
-        mobileAdsInstance
-          .initialize()
-          .then(() => console.log("[App] AdMob initialized"))
-          .catch((err: unknown) =>
-            console.warn("[App] AdMob init failed (non-blocking):", err)
-          );
-      }
-
-      // Non-blocking: RevenueCat (native only)
-      if (isPurchasesAvailable) {
-        const revenueCatConfig = Constants.expoConfig?.extra?.revenueCat;
-        const apiKey = Platform.select({
-          ios: revenueCatConfig?.iosApiKey,
-          android: revenueCatConfig?.androidApiKey,
-        });
-        if (apiKey && !apiKey.includes("YOUR")) {
-          if (resolvedSession?.user?.id) {
-            // Configure AND identify atomically — no anonymous window.
-            loginRevenueCat(resolvedSession.user.id, apiKey, { email: resolvedSession.user.email ?? undefined })
-              .then(() => {
-                // Re-apply any previously validated affiliate code as an RC subscriber attribute
-                return AsyncStorage.getItem(AFFILIATE_CODE_STORAGE_KEY).then((savedCode) => {
-                  if (savedCode) {
-                    console.log("[App] Restoring RC $affiliate_code attribute from storage:", savedCode);
-                    return setRevenueCatAffiliateCode(savedCode);
-                  }
-                });
-              })
-              .then(() => {
-                console.log("[App] Triggering premium sync after cold-start RC login");
-                syncPremiumMembership().catch(console.warn);
-              })
-              .catch((e) => console.warn("[App] loginRevenueCat / affiliate attribute restore failed:", e));
-          } else {
-            // No session yet — INITIAL_SESSION listener below will handle it.
-            console.log("[App] No session at cold start — deferring RC login to auth listener");
-          }
-          if (__DEV__) {
-            try { Purchases.setLogLevel(LOG_LEVEL.DEBUG); } catch (_) {}
-          }
-        }
-      }
+    const runPostInitSideEffects = () => {
+      defer(() => { void initializeFoodDatabase().catch(console.warn); });
+      defer(() => { void initializeAds().catch(console.warn); });
     };
+
+    function identify(session: Session) {
+      const user = session.user;
+      defer(() => {
+        if (!isPurchasesAvailable) return;
+        const rc = Constants.expoConfig?.extra?.revenueCat;
+        const apiKey = Platform.select({ ios: rc?.iosApiKey, android: rc?.androidApiKey });
+        if (!apiKey || apiKey.includes("YOUR")) return;
+        void loginRevenueCat(user.id, apiKey, { email: user.email ?? undefined }).then(async () => {
+          if (!mounted || authOwner !== user.id) return;
+          const code = await AsyncStorage.getItem(AFFILIATE_CODE_STORAGE_KEY);
+          if (!mounted || authOwner !== user.id) return;
+          if (code) await setRevenueCatAffiliateCode(code);
+        }).then(() => {
+          if (mounted && authOwner === user.id) return syncPremiumMembership();
+        }).catch(console.warn);
+        if (__DEV__) { try { Purchases.setLogLevel(LOG_LEVEL.DEBUG); } catch {} }
+      }, () => authOwner === user.id);
+    }
 
     // hasResolved prevents double-calls when both INITIAL_SESSION and
     // getSession() resolve before the 800ms timeout fires.
@@ -198,21 +175,19 @@ function NormalRootLayout() {
       setIsReady(true);
       if (!appOpenedTrackedRef.current) {
         appOpenedTrackedRef.current = true;
-        trackOnboardingEvent('app_opened');
+        defer(() => { void trackOnboardingEvent('app_opened'); });
       }
-      runPostInitSideEffects(resolvedSession);
-
-      // One-time backfill: populate translations column for existing records
+      runPostInitSideEffects();
       if (resolvedSession) {
-        AsyncStorage.getItem('backfill_translations_done').then((done) => {
-          if (!done) {
-            console.log('[App] Triggering backfill-translations edge function');
-            supabase.functions.invoke('backfill-translations').then(() => {
-              AsyncStorage.setItem('backfill_translations_done', '1');
-              console.log('[App] backfill-translations complete');
-            }).catch((e) => console.warn('[App] backfill-translations failed (non-fatal):', e));
-          }
-        }).catch(() => {});
+        identify(resolvedSession);
+        const owner = resolvedSession.user.id;
+        defer(() => {
+          void AsyncStorage.getItem('backfill_translations_done').then(async done => {
+            if (done || !mounted || authOwner !== owner) return;
+            const result = await supabase.functions.invoke('backfill-translations');
+            if (!result.error && mounted && authOwner === owner) await AsyncStorage.setItem('backfill_translations_done', '1');
+          }).catch(console.warn);
+        }, () => authOwner === owner);
       }
     };
 
@@ -247,32 +222,24 @@ function NormalRootLayout() {
 
       if (event === "INITIAL_SESSION") {
         clearTimeout(timeoutId);
-        resolve(newSession, "INITIAL_SESSION");
+        if (!hasResolved) { resolve(newSession, "INITIAL_SESSION"); return; }
+        if (!newSession || authOwner) return;
+        authOwner = newSession.user.id;
+        hasNavigatedRef.current = false;
+        setSession(newSession);
+        identify(newSession);
         return;
       }
 
       if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "USER_UPDATED") {
         const nextOwner = newSession?.user?.id ?? null;
         // Reauthentication of the same account must not eject an active screen.
-        if (nextOwner !== authOwner) hasNavigatedRef.current = false;
+        const changed = nextOwner !== authOwner;
+        if (!hasResolved) { resolve(newSession, event); return; }
+        if (changed) hasNavigatedRef.current = false;
         authOwner = nextOwner;
         setSession(newSession);
-
-        if (newSession?.user?.id) {
-          const revenueCatConfig = Constants.expoConfig?.extra?.revenueCat;
-          const apiKey = Platform.select({
-            ios: revenueCatConfig?.iosApiKey,
-            android: revenueCatConfig?.androidApiKey,
-          });
-          if (apiKey && !apiKey.includes("YOUR")) {
-            loginRevenueCat(newSession.user.id, apiKey, { email: newSession.user.email ?? undefined })
-              .then(() => {
-                console.log("[App] Triggering premium sync after SIGNED_IN RC login");
-                syncPremiumMembership().catch(console.warn);
-              })
-              .catch((e) => console.warn("[App] loginRevenueCat (auth event) failed:", e));
-          }
-        }
+        if (changed && newSession) identify(newSession);
         return;
       }
 
@@ -281,8 +248,8 @@ function NormalRootLayout() {
         authOwner = null;
         setSession(null);
         hasNavigatedRef.current = true;
-        logoutRevenueCat().catch((e) => console.warn("[App] logoutRevenueCat failed:", e));
-        router.replace("/auth/signup");
+        defer(() => { void logoutRevenueCat().catch(console.warn); }, () => authOwner === null);
+        defer(() => router.replace("/auth/signup"), () => authOwner === null);
         return;
       }
     });
@@ -290,6 +257,7 @@ function NormalRootLayout() {
     return () => {
       mounted = false;
       clearTimeout(timeoutId);
+      for (const timer of pending) clearTimeout(timer);
       subscription.unsubscribe();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

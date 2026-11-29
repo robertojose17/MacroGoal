@@ -1,15 +1,17 @@
+import { scanPortionDetailsData } from '@/utils/scannedMeasuredPortion';
 
 import React, { useEffect, useRef, useCallback, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Platform, Linking, TextInput, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Platform, Linking, TextInput, ActivityIndicator, AppState } from 'react-native';
 import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { useIsFocused } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { colors, spacing, borderRadius, typography } from '@/styles/commonStyles';
 import { IconSymbol } from '@/components/IconSymbol';
 import { toLocalDateString } from '@/utils/dateUtils';
 import { supabase, SUPABASE_PROJECT_URL } from '@/lib/supabase/client';
-import { packageBarcodeInput } from '@/utils/packageBarcodeInput';
+import { gs1ProductGtin, hasValidProductGtin, isAmazonInventoryBarcode, packageBarcodeInput } from '@/utils/packageBarcodeInput';
 import { recoveryRouteContext } from '@/utils/recoveryRouteContext';
 import { buildSyntheticOffData } from '@/utils/servingParser';
 
@@ -35,9 +37,7 @@ function retailCameraCode(type: string, data: string): string | null {
       : kind === 'itf14' || kind.endsWith('.itf14') || kind.endsWith('.itf-14') ? [14] : [];
     if (!lengths.includes(code.length)) return null;
   }
-  let sum = 0;
-  for (let i=code.length-2,w=3;i>=0;i--,w=4-w) sum+=Number(code[i])*w;
-  return (10-sum%10)%10===Number(code[code.length-1]) ? code : null;
+  return hasValidProductGtin(code) ? code : null;
 }
 
 export default function BarcodeScannerScreen() {
@@ -45,6 +45,7 @@ export default function BarcodeScannerScreen() {
   const es=i18n.language.startsWith('es');
   const router = useRouter();
   const params = useLocalSearchParams();
+  const isFocused = useIsFocused();
   // Match the app's fixed light-palette policy without an impossible dark comparison.
   const isDark = false;
 
@@ -58,9 +59,13 @@ export default function BarcodeScannerScreen() {
 
   const [webBarcode,setWebBarcode]=useState(''),[webError,setWebError]=useState(''),[webBusy,setWebBusy]=useState(false);
   const lookupGeneration=useRef(0),lookupRequest=useRef<AbortController|null>(null);
-  const nativeLookupActive=useRef(false);
+  const nativeLookupActive=useRef(false),fallbackRouted=useRef(false);
   const [nativeRetry,setNativeRetry]=useState<string|null>(null),[nativeBusy,setNativeBusy]=useState(false);
   const [permission, requestPermission] = useCameraPermissions();
+  const [appActive,setAppActive]=useState(()=>AppState.currentState == null || AppState.currentState==='active');
+  const [closing,setClosing]=useState(false);
+  const [nativeCameraClaimed,setNativeCameraClaimed]=useState(false);
+  const cameraGeneration=useRef(0);
 
   // One-scan lock using ref (doesn't cause re-renders)
   const hasScannedRef = useRef(false);
@@ -78,17 +83,54 @@ export default function BarcodeScannerScreen() {
     };
   }, [mode, context, mealType, date, returnTo, myMealId, planId]);
 
+  // Stop the camera on background/inactive as well as on a navigator blur.
+  // Invalidate callbacks already queued by the old native camera or lookup.
+  useEffect(()=>{
+    if(Platform.OS==='web')return;
+    const subscription=AppState.addEventListener('change',state=>{
+      const active=state==='active';
+      setAppActive(active);
+      if(active)return;
+      cameraGeneration.current++;
+      lookupGeneration.current++;
+      lookupRequest.current?.abort();
+      lookupRequest.current=null;
+      nativeLookupActive.current=false;
+      hasScannedRef.current=false;
+      setNativeCameraClaimed(false);
+      setNativeBusy(false);
+      setNativeRetry(null);
+      fallbackRouted.current=false;
+    });
+    return ()=>subscription.remove();
+  },[]);
+
+  const closeScanner=useCallback(()=>{
+    if(isClosingRef.current)return;
+    isClosingRef.current=true;
+    cameraGeneration.current++;
+    lookupGeneration.current++;
+    lookupRequest.current?.abort();
+    lookupRequest.current=null;
+    setClosing(true);
+    // A directly opened scanner may have no prior screen. Back is otherwise
+    // synchronous and must not wait for the camera or for a barcode request.
+    if(router.canGoBack())router.back();
+    else router.replace('/(tabs)');
+  },[router]);
+
   // Reset state when screen gains focus
   useFocusEffect(
     useCallback(() => {
       console.log('[BarcodeScanner] Screen focused → reset scan state');
       hasScannedRef.current = false;
       isClosingRef.current = false;
+      setClosing(false);
       lookupGeneration.current++;
-      if(Platform.OS==='web')setWebBusy(false);else{nativeLookupActive.current=false;setNativeBusy(false);setNativeRetry(null);}
+      if(Platform.OS==='web')setWebBusy(false);else{nativeLookupActive.current=false;setNativeCameraClaimed(false);setNativeBusy(false);setNativeRetry(null);fallbackRouted.current=false;}
 
       return () => {
-        lookupGeneration.current++;isClosingRef.current=true;lookupRequest.current?.abort();
+        cameraGeneration.current++;lookupGeneration.current++;isClosingRef.current=true;lookupRequest.current?.abort();lookupRequest.current=null;
         console.log('[BarcodeScanner] Screen unfocused');
       };
     }, [])
@@ -106,7 +148,7 @@ export default function BarcodeScannerScreen() {
     const generation=lookupGeneration.current;
     const native=Platform.OS!=='web';
     const current=()=>generation===lookupGeneration.current&&isMountedRef.current&&!isClosingRef.current;
-    if(native){if(nativeLookupActive.current)return;nativeLookupActive.current=true;setNativeRetry(null);setNativeBusy(true);}
+    if(native){if(nativeLookupActive.current)return;nativeLookupActive.current=true;setNativeCameraClaimed(true);setNativeRetry(null);setNativeBusy(true);}
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if(!current())return;
@@ -125,7 +167,7 @@ export default function BarcodeScannerScreen() {
           return await fetch(edgeFnUrl,{
             method:'POST',
             headers:{'Content-Type':'application/json',...(token?{'Authorization':`Bearer ${token}`}:{})},
-            body:JSON.stringify({barcode,review_capability:'label_confirmation_v1',...(native?{strict_scan:'v1'}:{})}),
+            body:JSON.stringify({barcode,review_capability:'label_confirmation_v1',...(native?{strict_scan:'v1',scan_beta_633:'v1',volume_scan:'v1',confirm_catalog_v1:'v1'}:{})}),
             signal:controller.signal,
           });
         } finally {clearTimeout(timeoutId);}
@@ -167,6 +209,15 @@ export default function BarcodeScannerScreen() {
       if(!current())return;
       console.log('[BarcodeScanner] Edge function result — found:', result.found, 'source:', result.source);
 
+      if (native && result.source==='volume_catalog') {
+        const product=scanPortionDetailsData(result.volume);
+        if(!product)throw Error('Invalid measured catalog response');
+        router.push({pathname:'/food-details',params:{...recoveryRouteContext(params),
+          offData:JSON.stringify({...product,code:barcode}),source:'barcode',
+        }});
+        return;
+      }
+
       // A found AI-only read is still a proposal. Never forward its nutrition, ID or unsigned evidence.
       // Existing alias collisions cannot be resolved by the current photo/manual flow.
       if (result.capture_status === 'ambiguous_existing' || result.capture_status === 'identity_reserved') {
@@ -177,10 +228,13 @@ export default function BarcodeScannerScreen() {
       // Present malformed flags are ambiguous contract data, not permission to use a proposal.
       const invalidConfirmationFlag = Object.prototype.hasOwnProperty.call(result, 'requires_label_confirmation')
         && typeof result.requires_label_confirmation !== 'boolean';
-      if (result.requires_label_confirmation === true || invalidConfirmationFlag) {
+      if (result.requires_label_confirmation === true || invalidConfirmationFlag || (native&&result.source==='volume_off')) {
         if (!isMountedRef.current || isClosingRef.current) return;
         router.push({pathname:'/food-photo-capture',params:{
-          ...recoveryRouteContext(params),barcode,type:'new_product',
+          ...recoveryRouteContext(params),barcode,
+          ...(native&&(result.measured_review_v1===true||result.source==='volume_off')
+            ? {type:'known_off',name:String(result.item?.name??''),brand:String(result.item?.brand??'')}
+            : {type:'new_product',...(native?{scannerDiaryOnly:'1',openFrontCamera:'1'}:{})}),
           meal:mealType,date,mode,context,returnTo,mealId:myMealId || '',planId:planId || '',
         }});
         return;
@@ -229,6 +283,8 @@ export default function BarcodeScannerScreen() {
           params: {
             barcode: barcode,
             type: 'new_product',
+            ...(native?{scannerDiaryOnly:'1',openFrontCamera:'1'}:{}),
+            ...(native&&result.measured_review_v1===true?{measuredRecovery:'1'}:{}),
             meal: mealType,
             date: date,
             mode: mode,
@@ -240,9 +296,8 @@ export default function BarcodeScannerScreen() {
         });
       }
     } catch (error: any) {
-      console.error('[BarcodeScanner] ❌ LOOKUP ERROR:', error);
-
       if (!current() || !isMountedRef.current || isClosingRef.current) return;
+      console.error('[BarcodeScanner] ❌ LOOKUP ERROR:', error);
       if(native){setNativeRetry(barcode);return;}
       router.push({
         pathname: '/barcode-lookup',
@@ -261,18 +316,30 @@ export default function BarcodeScannerScreen() {
     } finally {if(current()){if(native){nativeLookupActive.current=false;setNativeBusy(false);}else setWebBusy(false);lookupRequest.current=null;}}
   }, [router, mealType, date, mode, context, returnTo, myMealId, planId, es, params]);
 
-  /**
-   * Handle barcode scan
-   * Claim the scan only after a supported retail code validates.
-   */
-  const handleBarCodeScanned = useCallback(async ({ type, data }: { type: string; data: string }) => {
-    if(hasScannedRef.current || !isMountedRef.current || isClosingRef.current)return;
-    const barcode=retailCameraCode(type,data);
-    if(!barcode)return;
+  const packagePhotoAvailable=!params.itemId&&!params.planId&&(!params.mode||['diary','view'].includes(String(params.mode)))&&!['my_meals_builder','my-meals'].includes(String(params.context));
+  const openPackageFront=useCallback(()=>{
+    if(!packagePhotoAvailable||fallbackRouted.current||nativeLookupActive.current||isClosingRef.current||!isMountedRef.current)return;
+    fallbackRouted.current=true;hasScannedRef.current=true;
+    cameraGeneration.current++;setNativeCameraClaimed(true);
+    router.push({pathname:'/food-photo-capture',params:{...recoveryRouteContext(params),type:'package_photo',openFrontCamera:'1'}});
+  },[packagePhotoAvailable,params,router]);
+
+  const handleBarCodeScanned=useCallback(({type,data,raw}:{type:string;data:string;raw?:string})=>{
+    if(hasScannedRef.current||!isMountedRef.current||isClosingRef.current)return;
+    const barcode=retailCameraCode(type,data)||gs1ProductGtin(type,raw??'')||gs1ProductGtin(type,data);
+    if(!barcode){
+      if(isAmazonInventoryBarcode(type,raw??data)||isAmazonInventoryBarcode(type,data))openPackageFront();
+      return;
+    }
     hasScannedRef.current=true;
     void performLookupAndNavigate(barcode);
-  }, [performLookupAndNavigate]);
+  },[openPackageFront,performLookupAndNavigate]);
 
+  const searchAfterFailure=()=>{
+    if(!nativeRetry||fallbackRouted.current||nativeLookupActive.current||isClosingRef.current||!isMountedRef.current)return;
+    fallbackRouted.current=true;cameraGeneration.current++;
+    router.push({pathname:'/food-search',params:recoveryRouteContext(params)});
+  };
   const submitWebBarcode=()=>{
     if(hasScannedRef.current||isClosingRef.current||!isMountedRef.current)return;
     const barcode=packageBarcodeInput(webBarcode);
@@ -285,7 +352,7 @@ export default function BarcodeScannerScreen() {
   if(Platform.OS==='web')return (
     <SafeAreaView style={[styles.container,{backgroundColor:isDark?colors.backgroundDark:colors.background}]} edges={['top']}>
       <View style={[styles.permissionContainer,{gap:16}]}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={es?'Atrás':'Back'} onPress={()=>{isClosingRef.current=true;lookupGeneration.current++;lookupRequest.current?.abort();router.back();}}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={es?'Atrás':'Back'} onPress={closeScanner}>
           <Text style={{color:isDark?colors.textDark:colors.text}}>{es?'Atrás':'Back'}</Text>
         </TouchableOpacity>
         <Text style={[styles.permissionTitle,{color:isDark?colors.textDark:colors.text}]}>{es?'Ingresa el código del paquete':'Enter the package barcode'}</Text>
@@ -302,10 +369,22 @@ export default function BarcodeScannerScreen() {
     </SafeAreaView>
   );
 
+  const nativeClose=(dark:boolean)=>(<TouchableOpacity
+    testID="barcode-scanner-close"
+    accessibilityRole="button"
+    accessibilityLabel={es?'Cerrar escáner':'Close barcode scanner'}
+    hitSlop={8}
+    style={[styles.closeButton,dark?styles.darkCloseButton:styles.lightCloseButton]}
+    onPress={closeScanner}
+  >
+    <IconSymbol ios_icon_name="xmark" android_material_icon_name="close" size={28} color={dark?'#FFFFFF':colors.text}/>
+  </TouchableOpacity>);
+
   // Show loading while checking permissions
   if (!permission) {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: isDark ? colors.backgroundDark : colors.background }]} edges={['top']}>
+        {nativeClose(false)}
         <View style={styles.loadingContainer}>
           <Text style={[styles.loadingText, { color: isDark ? colors.textDark : colors.text }]}>
             {t('barcodeScanner.checkingPermissions')}
@@ -315,10 +394,11 @@ export default function BarcodeScannerScreen() {
     );
   }
 
-  // Undetermined: show explanation with a single "Continue" button — no dismiss option
+  // Undetermined: allow leaving instead of forcing the permission prompt.
   if (permission.status === 'undetermined') {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: isDark ? colors.backgroundDark : colors.background }]} edges={['top', 'bottom']}>
+        {nativeClose(false)}
         <View style={styles.permissionContainer}>
           <IconSymbol
             ios_icon_name="camera.fill"
@@ -351,10 +431,8 @@ export default function BarcodeScannerScreen() {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: isDark ? colors.backgroundDark : colors.background }]} edges={['top', 'bottom']}>
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => {
-            console.log('[BarcodeScanner] Back pressed from denied screen');
-            router.back();
-          }}>
+          <TouchableOpacity testID="barcode-scanner-close" accessibilityRole="button"
+            accessibilityLabel={es?'Cerrar escáner':'Close barcode scanner'} hitSlop={8} onPress={closeScanner}>
             <IconSymbol
               ios_icon_name="chevron.left"
               android_material_icon_name="arrow-back"
@@ -395,44 +473,33 @@ export default function BarcodeScannerScreen() {
     );
   }
 
-  // Show camera view
+  // A full-screen modal stays mounted underneath Food Details. Do not keep
+  // its native camera session alive under that modal or during a lookup.
+  const cameraLease=cameraGeneration.current;
+  const showCamera=isFocused&&appActive&&!closing&&!nativeCameraClaimed;
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: '#000000' }]} edges={['top']}>
       <View style={styles.cameraContainer}>
-        <CameraView
+        {showCamera&&<CameraView
+          pointerEvents="none"
           style={styles.camera}
           facing="back"
           barcodeScannerSettings={{
-            barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e', 'itf14'],
+            barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e', 'itf14', 'code128', 'code39', 'code93', 'datamatrix', 'qr'],
           }}
-          onBarcodeScanned={handleBarCodeScanned}
-        />
+          onBarcodeScanned={event=>{
+            if(cameraLease!==cameraGeneration.current ||
+              (AppState.currentState!=null&&AppState.currentState!=='active'))return;
+            void handleBarCodeScanned(event);
+          }}
+        />}
 
-        {/* Overlay with scanning frame */}
-        <View style={styles.overlay}>
-          {/* Top overlay */}
-          <View style={styles.overlayTop}>
-            <TouchableOpacity
-              style={styles.closeButton}
-              onPress={() => {
-                console.log('[BarcodeScanner] Close button pressed');
-                isClosingRef.current = true;
-                lookupGeneration.current++;
-                lookupRequest.current?.abort();
-                router.back();
-              }}
-            >
-              <IconSymbol
-                ios_icon_name="xmark"
-                android_material_icon_name="close"
-                size={28}
-                color="#FFFFFF"
-              />
-            </TouchableOpacity>
-          </View>
+        {/* The decorative overlay never competes with the close control. */}
+        <View style={styles.overlay} pointerEvents="box-none">
+          <View style={styles.overlayTop} pointerEvents="none" />
 
           {/* Middle with scanning frame */}
-          <View style={styles.overlayMiddle}>
+          <View style={styles.overlayMiddle} pointerEvents="none">
             <View style={styles.overlayLeft} />
             <View style={styles.scanFrame}>
               <View style={[styles.corner, styles.cornerTopLeft]} />
@@ -444,21 +511,28 @@ export default function BarcodeScannerScreen() {
           </View>
 
           {/* Bottom overlay with instructions */}
-          <View style={styles.overlayBottom}>
-            <View style={styles.instructionsContainer}>
+          <View style={styles.overlayBottom} pointerEvents="box-none">
+            <View style={styles.instructionsContainer} pointerEvents="box-none">
               <Text style={styles.instructionsText}>
-                {t('barcodeScanner.alignBarcode')}
+                {!nativeBusy&&!nativeRetry&&t('barcodeScanner.alignBarcode')}
               </Text>
               <Text style={styles.instructionsSubtext}>
                 {nativeBusy?(es?'Buscando producto…':'Looking up product…'):nativeRetry?(es?'No pudimos completar la búsqueda.':'We couldn’t complete the lookup.'):t('barcodeScanner.autoScanned')}
               </Text>
               {nativeBusy&&<ActivityIndicator color="#FFFFFF"/>}
-              {nativeRetry&&!nativeBusy&&<TouchableOpacity accessibilityRole="button" onPress={()=>{if(nativeLookupActive.current||isClosingRef.current)return;void performLookupAndNavigate(nativeRetry);}}>
+              {!nativeBusy&&!!nativeRetry&&packagePhotoAvailable&&<TouchableOpacity testID="barcode-package-photo" accessibilityRole="button" onPress={openPackageFront} style={styles.searchByName}>
+                <Text style={styles.instructionsSubtext}>{es?'Tomar foto del frente':'Take a photo of the front'}</Text>
+              </TouchableOpacity>}
+              {!nativeBusy&&!!nativeRetry&&<TouchableOpacity testID="barcode-search-by-name" accessibilityRole="button" onPress={searchAfterFailure} style={styles.searchByName}>
+                <Text style={styles.instructionsSubtext}>{es?'Buscar alimento por nombre':'Search by food name'}</Text>
+              </TouchableOpacity>}
+              {nativeRetry&&!nativeBusy&&<TouchableOpacity accessibilityRole="button" onPress={()=>{if(fallbackRouted.current||nativeLookupActive.current||isClosingRef.current)return;void performLookupAndNavigate(nativeRetry);}}>
                 <Text style={styles.instructionsText}>{t('common.tryAgain')}</Text>
               </TouchableOpacity>}
             </View>
           </View>
         </View>
+        {isFocused&&nativeClose(true)}
       </View>
     </SafeAreaView>
   );
@@ -535,16 +609,25 @@ const styles = StyleSheet.create({
   overlayTop: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.6)',
-    paddingTop: Platform.OS === 'android' ? spacing.lg : spacing.md,
-    paddingHorizontal: spacing.md,
   },
   closeButton: {
-    width: 44,
-    height: 44,
+    position: 'absolute',
+    left: spacing.md,
+    width: 52,
+    height: 52,
+    zIndex: 2,
+    elevation: 2,
     borderRadius: borderRadius.full,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  darkCloseButton: {
+    top: Platform.OS === 'android' ? spacing.lg : spacing.md,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+  },
+  lightCloseButton: {
+    top: Platform.OS === 'android' ? spacing.xxl : spacing.xl,
+    backgroundColor: colors.background,
   },
   overlayMiddle: {
     flexDirection: 'row',
@@ -605,6 +688,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: spacing.xl,
   },
+  searchByName: { minHeight:44, justifyContent:'center', paddingHorizontal:12 },
   instructionsContainer: {
     alignItems: 'center',
   },

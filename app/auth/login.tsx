@@ -1,3 +1,4 @@
+import { authEntryDeadline } from '@/utils/authEntryDeadline';
 
 import React, { useState, useEffect, useRef } from 'react';
 import {
@@ -26,12 +27,15 @@ const BG_IMAGE = require('../../assets/images/3ce4e800-3062-4acc-9a7a-16575bc518
 
 export default function LoginScreen() {
   const router = useRouter();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const screenTrackedRef = useRef(false);
+  const authInFlight = useRef(false);
+  const active = useRef(true);
+  useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
 
   useEffect(() => {
     if (screenTrackedRef.current) return;
@@ -41,6 +45,7 @@ export default function LoginScreen() {
   }, []);
 
   const handleLogin = async () => {
+    if (authInFlight.current) return;
     console.log('[Login] Button pressed — starting login process');
     trackOnboardingEvent('auth_login_attempted');
 
@@ -49,16 +54,24 @@ export default function LoginScreen() {
       return;
     }
 
+    authInFlight.current = true;
     setLoading(true);
 
     try {
       console.log('[Login] Step 1: Signing in with password...');
-      console.log('[Login] Email:', email);
-
-      const { data, error } = await supabase.auth.signInWithPassword({
+      const response = await authEntryDeadline(Promise.resolve().then(() => supabase.auth.signInWithPassword({
         email: email.trim().toLowerCase(),
         password,
-      });
+      })).finally(() => { authInFlight.current = false; }), 15000);
+      if (!active.current) return;
+      if (!response) {
+        void trackOnboardingEvent('auth_entry_timeout');
+        Alert.alert(t('auth.loginFailed'), i18n.language.startsWith('es')
+          ? 'El inicio de sesión está tardando. Espera un momento antes de intentarlo de nuevo.'
+          : 'Sign-in is taking longer than expected. Wait a moment before trying again.');
+        return;
+      }
+      const { data, error } = response;
 
       if (error) {
         console.error('[Login] Login error:', error);
@@ -89,9 +102,9 @@ export default function LoginScreen() {
       console.log('[Login] Auth state change will handle navigation via _layout.tsx');
     } catch (error: any) {
       console.error('[Login] Unexpected error:', error);
-      Alert.alert(t('common.error'), t('common.unexpectedError'));
+      if (active.current) Alert.alert(t('common.error'), t('common.unexpectedError'));
     } finally {
-      setLoading(false);
+      if (active.current) setLoading(false);
     }
   };
 

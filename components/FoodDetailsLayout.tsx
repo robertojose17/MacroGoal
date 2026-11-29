@@ -1,3 +1,5 @@
+import {canUseScanDiary,readScanDiaryOnlyPreview} from '@/utils/scanDiaryOnlyPreview';
+import { convertScannedServingAmount, parseScannedPortion, readScannedServingDiary, scaleScannedPortion, scannedServingDiaryFields, scannedServingOptions, type ScannedServingKey } from '@/utils/scannedMeasuredPortion';
 import { sourceReadonly, sourceRouteReadonly, sourceDisplayValue, sourceBasis, sourceNutrientRows, sourceIngredients } from '@/utils/barcodeSourcePreview';
 import { usdaPortionOptions, dedupePracticalServingOptions } from '@/utils/usdaPortionOptions';
 import { resolveCatalogUsdaPortions } from '@/utils/catalogUsdaPortions';
@@ -496,6 +498,9 @@ export default function FoodDetailsLayout({
   const isDark = false;
   const router = useRouter();
   const routeContext = useLocalSearchParams();
+  const hasScanDiaryKey = routeContext.scanDiaryKey!==undefined;
+  const scanDiaryKey = routeContext.scanDiaryKey;
+  const scanDiarySaveLock = useRef(false);
   const usdaHydrationActive = useRef(true);
   const viewGeneration = useRef(createLoadGeneration());
   const viewLoadComplete = useRef(false);
@@ -523,6 +528,21 @@ export default function FoodDetailsLayout({
   const [servingAmount, setServingAmount] = useState(1);
   const [servingUnit, setServingUnit] = useState<ServingUnit>('serving');
   const [numberOfServings, setNumberOfServings] = useState('1');
+  const [measuredUnit, setMeasuredUnit] = useState<ScannedServingKey>('serving');
+  const measuredSaving=useRef(false);
+  const [isMeasuredSaving,setIsMeasuredSaving]=useState(false);
+  const [savedMeasuredEntry,setSavedMeasuredEntry]=useState<{
+    route:string; owner:string; entry:NonNullable<ReturnType<typeof readScannedServingDiary>>;
+    offData:Record<string,unknown>;
+  }|null>(null);
+  const measuredEdit=savedMeasuredEntry?.route===editRouteKey ? savedMeasuredEntry : null;
+  const measuredPreview = useMemo(() => {
+    if (source!=='barcode' || mode!=='view' || itemId || !offData) return null;
+    try {return parseScannedPortion(JSON.parse(offData)?._macrogoal_measured_portion_v1);} catch {return null;}
+  }, [source, mode, itemId, offData]);
+  const measured=measuredEdit?.entry.portion??measuredPreview;
+  const measuredValues=measured?scaleScannedPortion(measured,numberOfServings,measuredUnit):null;
+  const measuredCanSave=!!measuredEdit||(mode==='view'&&!['my_meals_builder','my-meals'].includes(context??''));
   const [selectedServingOptionKey, setSelectedServingOptionKey] = useState('default');
   // In edit mode, the 'default' option gramsPerUnit is derived from the saved DB grams,
   // NOT from extractServingSize — so they stay in sync.
@@ -687,6 +707,16 @@ export default function FoodDetailsLayout({
 
     try {
       let parsedProduct: OpenFoodFactsProduct = JSON.parse(offData);
+      if (measured) {
+        if (!isCurrent()) return;
+        setProduct(parsedProduct);
+        setPer100Macros(null);
+        setIsFav(false);
+        setMeasuredUnit('serving');
+        setNumberOfServings('1');
+        viewLoadComplete.current = true;
+        return;
+      }
       // Provider-only records must never pass through canonical capture, gram inference or logging.
       if (sourceReadonly(parsedProduct)) {
         if (!isCurrent()) return;
@@ -917,6 +947,27 @@ export default function FoodDetailsLayout({
         setSavedCoachServing(null);
         return;
       }
+
+      const savedData = 'off_data' in mealItem && mealItem.off_data && typeof mealItem.off_data==='object' && !Array.isArray(mealItem.off_data)
+        ? mealItem.off_data as Record<string,unknown> : null;
+      if (itemTable!=='saved_meal_items' && savedData && Object.prototype.hasOwnProperty.call(savedData,'_macrogoal_scan_volume_v1')) {
+        const entry=readScannedServingDiary(savedData._macrogoal_scan_volume_v1);
+        if (!entry) {
+          // A broken measured snapshot must not fall through to the weighted-food editor.
+          setProduct(null);
+          Alert.alert(t('common.error'), t('foodDetails.failedToAdd'));
+          router.back();
+          return;
+        }
+        setSavedMeasuredEntry({route:editRouteKey,owner:user.id,entry,offData:savedData});
+        setProduct({product_name:entry.portion.name,brands:entry.portion.brand} as OpenFoodFactsProduct);
+        setPer100Macros(null);
+        setIsFav(false);
+        setMeasuredUnit(entry.key);
+        setNumberOfServings(entry.text);
+        return;
+      }
+      setSavedMeasuredEntry(null);
 
       // Validate saved mass/count before exposing a product that could be saved again.
       const savedTablePortion = 'saved_meal_id' in mealItem ? savedMealPortionForDetails(mealItem) : null;
@@ -1652,8 +1703,74 @@ export default function FoodDetailsLayout({
   };
 
 
+  const assertScanDiaryOwner=(owner:string)=>{
+    if(hasScanDiaryKey&&(source!=='barcode'||!canUseScanDiary(routeContext)||!readScanDiaryOnlyPreview(scanDiaryKey,owner,offData)))throw Error('scan_diary_preview_invalid');
+  };
+  const saveMeasuredToMeal=async()=>{
+    if (!measured || !measuredValues || !measuredCanSave || measuredSaving.current) return;
+    const diaryFields=scannedServingDiaryFields(measured,numberOfServings,measuredUnit);
+    if(!diaryFields)return;
+    const {serving_description,serving_unit,...consumption}=diaryFields;
+    measuredSaving.current=true;
+    setIsMeasuredSaving(true);
+    const {quantity,grams,calories,protein,carbs,fats,fiber}=measuredValues;
+    let saved=false;
+    try {
+      const {data:{user}}=await supabase.auth.getUser();
+      if(!user)throw Error('auth');
+      assertScanDiaryOwner(user.id);
+      if(measuredEdit){
+        if(!itemId||user.id!==measuredEdit.owner||latestEditRoute.current!==measuredEdit.route)throw Error('scan_diary_preview_invalid');
+        const {error}=await supabase.from('meal_items').update({
+          grams,quantity,serving_description,serving_unit,calories,protein,carbs,fats,
+          ...(fiber===null?{}:{fiber}),
+          off_data:foodJsonSnapshot({...measuredEdit.offData,_macrogoal_scan_volume_v1:{portion:measuredEdit.entry.rawPortion,...consumption}}),
+        }).eq('id',itemId);
+        if(error)throw error;
+        saved=true;
+        if(latestEditRoute.current===measuredEdit.route){onSaveComplete?.();router.back();}
+        return;
+      }
+      if(onMealPlanSave){
+        if(hasScanDiaryKey)throw Error('scan_diary_preview_invalid');
+        await onMealPlanSave({food_name:measured.name,brand:measured.brand,quantity,...(grams===null?{}:{grams}),serving_description,calories,protein,carbs,fats,...(fiber===null?{}:{fiber})});
+        saved=true;
+        return;
+      }
+      const targetDate=date||toLocalDateString(new Date());
+      const meal_type=mealType||'breakfast';
+      const mealLookup=()=>supabase.from('meals').select('id').eq('user_id',user.id).eq('date',targetDate).eq('meal_type',meal_type).maybeSingle();
+      const {data:existing,error:lookupError}=await mealLookup();
+      if(lookupError)throw lookupError;
+      let mealId=existing?.id;
+      if(!mealId){
+        const {data,error}=await supabase.from('meals').insert([{user_id:user.id,date:targetDate,meal_type}]).select('id').single();
+        if(error&&error.code!=='23505')throw error;
+        mealId=data?.id??(await mealLookup()).data?.id;
+      }
+      if(!mealId)throw Error('meal_not_found');
+      const rawPortion=JSON.parse(offData??'{}')._macrogoal_measured_portion_v1;
+      const {error}=await supabase.from('meal_items').insert([{
+        meal_id:mealId,food_name:measured.name,food_brand:measured.brand||null,
+        grams,quantity,serving_description,serving_unit,calories,protein,carbs,fats,
+        ...(fiber===null?{}:{fiber}),
+        off_data:{_macrogoal_scan_volume_v1:{portion:rawPortion,...consumption}},
+      }]);
+      if(error)throw error;
+      saved=true;
+      router.back();
+    }catch {
+      Alert.alert(t('common.error'), t('foodDetails.failedToAdd'));
+    }finally{
+      if(!saved)measuredSaving.current=false;
+      setIsMeasuredSaving(false);
+    }
+  };
+
   const handleSave = async () => {
     if (sourceRouteReadonly(offData) || sourceReadonly(product)) return;
+    if (measured) {await saveMeasuredToMeal();return;}
+    if(hasScanDiaryKey&&(scanDiarySaveLock.current||source!=='barcode'||itemId||onMealPlanSave||mode!=='view'||!canUseScanDiary({...routeContext,context})))return;
     console.log('[FoodDetails] Save button pressed');
     if (!product) {
       return;
@@ -1677,12 +1794,15 @@ export default function FoodDetailsLayout({
       return;
     }
 
+    if(hasScanDiaryKey)scanDiarySaveLock.current=true;
+    let previewSaved=false;
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
         Alert.alert(t('common.error'), t('common.loggedIn'));
         return;
       }
+      assertScanDiaryOwner(user.id);
 
       const totalGrams = getTotalGrams();
       const macros = calculateMacros();
@@ -1837,7 +1957,7 @@ export default function FoodDetailsLayout({
         // barcode may be undefined for search results; only include when present
         const foodBarcode = catalogPackageBarcode(product);
         let manualFoodId: string | null = null;
-        if(product._manual_food_id){
+        if(!hasScanDiaryKey&&product._manual_food_id){
           if(product._manual_owner_id!==user.id)throw Error('manual_owner_changed');
           const {data:owned,error}=await supabase.from('foods').select('id,serving_amount,serving_unit,calories,protein,carbs,fats,fiber').eq('id',product._manual_food_id).eq('created_by',user.id).maybeSingle();
           if(error||!owned||owned.serving_amount!==100||owned.serving_unit!=='g'||owned.calories!==nutrition.calories||owned.protein!==nutrition.protein||owned.carbs!==nutrition.carbs||owned.fats!==nutrition.fat||owned.fiber!==nutrition.fiber)throw Error('manual_food_changed');
@@ -1927,13 +2047,13 @@ export default function FoodDetailsLayout({
         } else {
           // ── Upsert to food_items (global catalog) when product present — always populate food_item_id ──
           let foodItemId: string | null = null;
-          if (product) {
+          if (product&&!hasScanDiaryKey) {
             console.log('[FoodDetailsLayout] upsertFoodItem (main branch)', product.code ?? product.product_name);
             foodItemId = await upsertFoodItem(product);
           }
 
           // Step 1: Find or create the food record
-          const { data: existingFood, error: searchError } = manualFoodId ? {data:{id:manualFoodId},error:null} : await supabase
+          const { data: existingFood, error: searchError } = hasScanDiaryKey ? {data:null,error:null} : manualFoodId ? {data:{id:manualFoodId},error:null} : await supabase
             .from('foods')
             .select('id')
             .eq('name', foodName)
@@ -1944,9 +2064,10 @@ export default function FoodDetailsLayout({
             console.error('[FoodDetails] handleSave: food search error:', searchError);
           }
 
-          let foodId: string;
+          let foodId: string|undefined;
 
-          if (existingFood) {
+          if (hasScanDiaryKey) { /* The diary keeps a nutrition snapshot, not a catalog link. */ }
+          else if (existingFood) {
             foodId = existingFood.id;
           } else {
             const { data: newFood, error: insertError } = await supabase
@@ -2010,7 +2131,7 @@ export default function FoodDetailsLayout({
             .from('meal_items')
             .insert([{
               meal_id: mealId,
-              food_id: foodId,
+              ...(foodId ? {food_id:foodId} : {}),
               ...(foodItemId ? { food_item_id: foodItemId } : {}),
               food_name: foodName,
               food_brand: foodBrand || undefined,
@@ -2031,6 +2152,7 @@ export default function FoodDetailsLayout({
             return;
           }
 
+          if(hasScanDiaryKey)previewSaved=true;
           setBannerQueue((prev) => [...prev, { id: Date.now(), message: t('foodDetails.foodAddedToMeal'), timestamp: Date.now() }]);
 
           // ── Log food usage (fire-and-forget) — only when food came from catalog ──
@@ -2048,6 +2170,8 @@ export default function FoodDetailsLayout({
     } catch (error) {
       console.error('Error in handleSave:', error);
       Alert.alert(t('common.error'), t('common.unexpectedError'));
+    } finally {
+      if(hasScanDiaryKey&&!previewSaved)scanDiarySaveLock.current=false;
     }
   };
 
@@ -2072,6 +2196,8 @@ export default function FoodDetailsLayout({
   }
 
   const macros = calculateMacros(true);
+  const saveDisabled=!!measured&&(!measuredValues||!measuredCanSave||isMeasuredSaving);
+  const formatMeasured=(value:number|null|undefined,unit:string)=>value==null?'—':String(Math.round(value*100)/100)+unit;
   const providerOnly = sourceRouteReadonly(offData) || sourceReadonly(product);
 
   const currentBanner = bannerQueue[0];
@@ -2102,7 +2228,7 @@ export default function FoodDetailsLayout({
             {mode === 'ingredient' ? t('foodDetails.addIngredient') : t('foodDetails.title')}
           </Text>
         </View>
-        <TouchableOpacity style={[styles.favoriteButton, providerOnly && {opacity:0.4}]} disabled={providerOnly} accessibilityState={{disabled:providerOnly}} onPress={handleToggleFavorite}>
+        <TouchableOpacity style={[styles.favoriteButton, (providerOnly||!!measured||hasScanDiaryKey) && {opacity:0.4}]} disabled={providerOnly||!!measured||hasScanDiaryKey} accessibilityState={{disabled:providerOnly||!!measured||hasScanDiaryKey}} onPress={handleToggleFavorite}>
           <IconSymbol
             ios_icon_name={isFav ? 'heart.fill' : 'heart'}
             android_material_icon_name={isFav ? 'favorite' : 'favorite-border'}
@@ -2132,7 +2258,25 @@ export default function FoodDetailsLayout({
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: textColor }]}>{t('foodDetails.servingSize')}</Text>
 
-          {providerOnly ? <Text style={{color:textColor}}>{sourceBasis(product, i18n.language.startsWith('es'))}</Text> : <ServingPicker
+          {measured ? <>
+          <ServingPicker
+            options={scannedServingOptions(measured, i18n.language.startsWith('es'))}
+            selectedKey={measuredUnit}
+            quantity={numberOfServings}
+            onOptionChange={option=>{
+              const selected=scannedServingOptions(measured).find(entry=>entry.key===option.key)?.key;
+              if(!selected||selected===measuredUnit)return;
+              const converted=convertScannedServingAmount(measured,numberOfServings,measuredUnit,selected);
+              // When the old entry is incomplete/out of range, never treat it as another unit's quantity.
+              setNumberOfServings(converted??'');
+              setMeasuredUnit(selected);
+            }}
+            onQuantityChange={setNumberOfServings}
+            isDark={isDark}
+          />
+          {measured.basis.unit.toLowerCase()==='ml'&&!scannedServingOptions(measured).some(option=>option.key==='grams')&&
+            <Text style={{color:textColor,marginTop:6}}>{i18n.language.startsWith('es')?'Los gramos no están disponibles: la etiqueta indica el volumen, no el peso.':'Grams are unavailable: this label lists volume, not weight.'}</Text>}
+          </> : providerOnly ? <Text style={{color:textColor}}>{sourceBasis(product, i18n.language.startsWith('es'))}</Text> : <ServingPicker
             options={coachDisplayServingOptions(servingOptions, selectedServingOptionKey, coachDetails)}
             selectedKey={selectedServingOptionKey}
             quantity={numberOfServings}
@@ -2153,29 +2297,30 @@ export default function FoodDetailsLayout({
           <View style={[styles.macroCard, { backgroundColor: cardBackground }]}>
             <View style={styles.macroRow}>
               <Text style={[styles.macroLabel, { color: textColor }]}>{t('common.calories')}</Text>
-              <Text style={[styles.macroValue, { color: textColor }]}>{providerOnly ? sourceDisplayValue(product, 'energy-kcal') : macros.calories + ' ' + t('common.kcal')}</Text>
+              <Text style={[styles.macroValue, { color: textColor }]}>{measured ? formatMeasured(measuredValues?.calories, ' '+t('common.kcal')) : providerOnly ? sourceDisplayValue(product, 'energy-kcal') : macros.calories + ' ' + t('common.kcal')}</Text>
             </View>
             <View style={styles.macroRow}>
               <Text style={[styles.macroLabel, { color: textColor }]}>{t('common.protein')}</Text>
-              <Text style={[styles.macroValue, { color: textColor }]}>{providerOnly ? sourceDisplayValue(product, 'proteins') : macros.protein + t('common.grams')}</Text>
+              <Text style={[styles.macroValue, { color: textColor }]}>{measured ? formatMeasured(measuredValues?.protein, t('common.grams')) : providerOnly ? sourceDisplayValue(product, 'proteins') : macros.protein + t('common.grams')}</Text>
             </View>
             <View style={styles.macroRow}>
               <Text style={[styles.macroLabel, { color: textColor }]}>{t('common.carbs')}</Text>
-              <Text style={[styles.macroValue, { color: textColor }]}>{providerOnly ? sourceDisplayValue(product, 'carbohydrates') : macros.carbs + t('common.grams')}</Text>
+              <Text style={[styles.macroValue, { color: textColor }]}>{measured ? formatMeasured(measuredValues?.carbs, t('common.grams')) : providerOnly ? sourceDisplayValue(product, 'carbohydrates') : macros.carbs + t('common.grams')}</Text>
             </View>
             <View style={styles.macroRow}>
               <Text style={[styles.macroLabel, { color: textColor }]}>{t('common.fats')}</Text>
-              <Text style={[styles.macroValue, { color: textColor }]}>{providerOnly ? sourceDisplayValue(product, 'fat') : macros.fats + t('common.grams')}</Text>
+              <Text style={[styles.macroValue, { color: textColor }]}>{measured ? formatMeasured(measuredValues?.fats, t('common.grams')) : providerOnly ? sourceDisplayValue(product, 'fat') : macros.fats + t('common.grams')}</Text>
             </View>
             <View style={styles.macroRow}>
               <Text style={[styles.macroLabel, { color: textColor }]}>{t('common.fiber')}</Text>
-              <Text style={[styles.macroValue, { color: textColor }]}>{providerOnly ? sourceDisplayValue(product, 'fiber') : product?.nutriments?.['fiber_100g'] == null && product?.nutriments?.['fiber'] == null ? '\u2014' : macros.fiber + t('common.grams')}</Text>
+              <Text style={[styles.macroValue, { color: textColor }]}>{measured ? formatMeasured(measuredValues?.fiber, t('common.grams')) : providerOnly ? sourceDisplayValue(product, 'fiber') : product?.nutriments?.['fiber_100g'] == null && product?.nutriments?.['fiber'] == null ? '\u2014' : macros.fiber + t('common.grams')}</Text>
             </View>
           </View>
         </View>
 
         {/* ── Micronutrients section ── */}
         {(() => {
+          if (measured) return null;
           if (providerOnly) {
             const rows = sourceNutrientRows(product).rows.filter(row => row.amount !== null && !['energy-kcal','proteins','carbohydrates','fat','fiber'].includes(row.key));
             const ingredients = sourceIngredients(product);
@@ -2331,7 +2476,17 @@ export default function FoodDetailsLayout({
           {showCoachDetails&&<><Text style={{color:textColor,lineHeight:22}}>{coachDetails.description}</Text>{savedCoachServing?.owner===coachDetailsOwner&&savedCoachServing?.itemId===itemId&&savedCoachServing.details&&<><Text style={{color:textColor,lineHeight:22,marginTop:8}}>{savedCoachServing.details.portion}{savedCoachServing.details.confirmedMass?` · ${savedCoachServing.details.confirmedMass} g`:''}</Text>{savedCoachServing.details.ingredients.length>0&&<><Text style={{color:textColor,fontWeight:'600',marginTop:8}}>{i18n.language.startsWith('es')?'Ingredientes':'Ingredients'}</Text>{savedCoachServing.details.ingredients.map((x,i)=><Text key={'i'+i} style={{color:textColor,lineHeight:22}}>{x}</Text>)}</>}{savedCoachServing.details.instructions.length>0&&<><Text style={{color:textColor,fontWeight:'600',marginTop:8}}>{i18n.language.startsWith('es')?'Preparación':'Preparation'}</Text>{savedCoachServing.details.instructions.map((x,i)=><Text key={'s'+i} style={{color:textColor,lineHeight:22}}>{i+1}. {x}</Text>)}</>}{savedCoachServing.details.assumptions.length>0&&<><Text style={{color:textColor,fontWeight:'600',marginTop:8}}>{i18n.language.startsWith('es')?'Notas':'Notes'}</Text>{savedCoachServing.details.assumptions.map((x,i)=><Text key={'a'+i} style={{color:textColor,lineHeight:22}}>{x}</Text>)}</>}{savedCoachServing.details.components.length>0&&<><Text style={{color:textColor,fontWeight:'600',marginTop:8}}>{i18n.language.startsWith('es')?'Componentes revisados':'Reviewed components'}</Text>{savedCoachServing.details.components.map((x,i)=><Text key={'c'+i} style={{color:textColor,lineHeight:22}}>{x.quantity} {x.unit} {x.name}{x.grams?` (${x.grams} g)`:''}</Text>)}</>}{savedCoachServing.details.source&&<Text style={{color:isDark?colors.textSecondaryDark:colors.textSecondary,fontSize:13,lineHeight:20}}>{savedCoachServing.details.source}</Text>}</>}<Text style={{color:isDark?colors.textSecondaryDark:colors.textSecondary,fontSize:13,lineHeight:20,marginTop:8}}>{coachDetails.note}</Text></>}
         </View>}
 
-        {source === 'barcode' && (
+        {source === 'barcode' && !hasScanDiaryKey && !itemId && !onMealPlanSave && canUseScanDiary({...routeContext,context}) && (
+          <TouchableOpacity testID="barcode-wrong-product-photo" accessibilityRole="button"
+            style={{minHeight:44,justifyContent:'center',alignItems:'center'}}
+            onPress={()=>router.push({pathname:'/food-photo-capture',params:{...recoveryRouteContext(routeContext),type:'package_photo'}})}>
+            <Text style={{color:isDark?colors.textSecondaryDark:colors.textSecondary,fontSize:14}}>
+              {i18n.language.startsWith('es')?'No es mi producto · Tomar foto del frente':'Not my product · Take a photo of the front'}
+            </Text>
+          </TouchableOpacity>
+        )}
+
+        {source === 'barcode' && !measured && !hasScanDiaryKey && (
           <View style={{ marginTop: 8, marginBottom: 16, alignItems: 'center' }}>
             <TouchableOpacity onPress={() => {
               console.log('[FoodDetails] "Report incorrect data" pressed, navigating to food-photo-capture');
@@ -2369,9 +2524,9 @@ export default function FoodDetailsLayout({
         )}
 
         <TouchableOpacity
-          disabled={providerOnly}
-          accessibilityState={{disabled:providerOnly}}
-          style={[styles.saveButton, { backgroundColor: colors.primary, opacity:providerOnly?0.4:1 }]}
+          disabled={providerOnly||saveDisabled}
+          accessibilityState={{disabled:providerOnly||saveDisabled}}
+          style={[styles.saveButton, { backgroundColor: colors.primary, opacity:providerOnly||saveDisabled?0.4:1 }]}
           onPress={() => {
             console.log('[FoodDetails] Add to Meal / Update button pressed, mode=', mode);
             handleSave();
