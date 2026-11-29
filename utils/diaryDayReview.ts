@@ -12,7 +12,7 @@ export function parseDiaryDayReview(raw:unknown,owner:string,action:DiaryReviewA
  if(raw===null)return null;
  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('diary_review_unverified');
  const value=raw as DiaryDayReview;
- const expected:ReadonlyArray<DiaryDayReview['status']>={claim:['offered'],read:['pending','available'],complete:['complete'],complete_diary:['complete'],incomplete:['pending'],dismiss:[]}[action];
+ const expected:readonly string[]={claim:['offered'],read:['pending','available'],complete:['complete'],complete_diary:['complete'],incomplete:['pending'],dismiss:[]}[action];
  if(value.ownerId!==owner||!diaryReviewDate(value.date)||(date!==undefined&&date!==value.date)||!expected.includes(value.status)||
     typeof value.contentHash!=='string'||!(/^[0-9a-f]{64}$/.test(value.contentHash))||typeof value.canConfirm!=='boolean'||
     ((value.status==='offered'||value.status==='available'||value.status==='complete')&&!value.canConfirm)||
