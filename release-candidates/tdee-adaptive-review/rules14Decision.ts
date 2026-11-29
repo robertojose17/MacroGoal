@@ -55,8 +55,9 @@ function decideRules14Internal(snapshot:unknown,actor:string,history:Rules14Hist
  const current=g.daily_calories,net=history.acceptedDeltaKcal;
  if(!int(current)||current<p.min_intake_kcal||current>p.max_intake_kcal||Math.abs(net)>p.max_cumulative_delta_kcal)return stop('current_target_outside_policy',now);
  // Product data-quality rule, not a diagnosis: at least 60% of observed days
- // at 75% of the current target or less. Daily totals stay server-internal.
- if(d.observedDailyCalories.filter(kcal=>4*kcal<=3*current).length*5>=logs.observedDayCount*3)
+ // at 75% of the current target or less without exact diary confirmation.
+ // Confirmations do not change coverage minimums or other safety checks.
+ if(d.observedDailyCalories.filter(day=>!day.confirmed&&4*day.kcal<=3*current).length*5>=logs.observedDayCount*3)
   return stop('intake_target_adherence_gap',now);
  const expenditure=average-observed*7700/7,desiredIntake=expenditure+target*7700/7;
  const lowDelta=average-current+(target-sensitivity.upperKgPerWeek)*7700/7;

@@ -1,4 +1,13 @@
 {
+  "diaryDayReview": {
+    "manual": "Confirm food log",
+    "question": "Did you log everything you ate yesterday?",
+    "pending": "When you’re done editing this day, confirm that your diary is complete.",
+    "complete": "Yes, it’s complete",
+    "incomplete": "I missed something",
+    "dismiss": "Not now",
+    "unavailable": "Couldn’t confirm this diary yet. Please try again."
+  },
   "common": {
     "save": "Save",
     "cancel": "Cancel",

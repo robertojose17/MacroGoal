@@ -5,7 +5,7 @@ DECLARE result jsonb;n bigint;
 BEGIN
  IF p_owner IS NULL THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='authentication_required';END IF;
  WITH observation AS MATERIALIZED (SELECT tdee_scheduler_private.read_observation(p_owner) value),
- coverage AS MATERIALIZED (SELECT tdee_scheduler_private.read_observed_coverage_v1(p_owner) value),
+ coverage AS MATERIALIZED (SELECT macrogoal_diary_review_private.coverage(p_owner,true) value),
  profile AS MATERIALIZED (SELECT u.* FROM public.users u WHERE u.id=p_owner),
  goal_rows AS MATERIALIZED (SELECT g.* FROM public.goals g WHERE g.user_id=p_owner AND g.is_active=true ORDER BY g.id LIMIT 2),
  goals AS MATERIALIZED (SELECT count(*) n,jsonb_agg(to_jsonb(g) ORDER BY g.id)->0 value FROM goal_rows g)

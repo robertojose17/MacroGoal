@@ -1,4 +1,13 @@
 {
+  "diaryDayReview": {
+    "manual": "Confirmar registro",
+    "question": "¿Registraste todo lo que comiste ayer?",
+    "pending": "Cuando termines de editar este día, confirma que el registro está completo.",
+    "complete": "Sí, está completo",
+    "incomplete": "Me faltó algo",
+    "dismiss": "Ahora no",
+    "unavailable": "No pudimos confirmar el registro. Inténtalo de nuevo."
+  },
   "common": {
     "save": "Guardar",
     "cancel": "Cancelar",

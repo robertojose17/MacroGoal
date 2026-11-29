@@ -420,7 +420,7 @@ function observedDayLoggedCalories(value:Obj,sources:import('../../supabase/func
   observedDayCount:null,validCalorieDayCount:null,unknownCalorieDayCount:null,
   proteinG:null,carbsG:null,fatsG:null,fiberG:null,macroStatus:'not_in_snapshot' as const,
   imputedDays:0,actionable:false as const};
- if(readinessStatus!=='observed_logged_days'||!rec(value.readiness)||!Array.isArray(value.readiness.days))return {loggedIntake:unknown,observedDailyCalories:[] as number[]};
+ if(readinessStatus!=='observed_logged_days'||!rec(value.readiness)||!Array.isArray(value.readiness.days))return {loggedIntake:unknown,observedDailyCalories:[] as {date:string;kcal:number;confirmed:boolean}[]};
  const start=dateForDay(dayNumber(today)!-14);
  const knownZero=(item:typeof sources.items[number],field:'calories'|'protein'|'carbs'|'fats'|'fiber')=>
   sources.nutritionEvidenceVersion==='user-entered-v1'&&typeof value.actor==='string'&&
@@ -442,10 +442,10 @@ function observedDayLoggedCalories(value:Obj,sources:import('../../supabase/func
   day.sum+=item.calories;day.count++;
   if(!Number.isFinite(day.sum))day.unknown=true;
  }
- const valid=[...sums.values()].filter(d=>!d.unknown&&d.count>0&&d.sum>0);
+ const valid=[...sums.entries()].filter(([,d])=>!d.unknown&&d.count>0&&d.sum>0);
  const unknownCount=dates.size-valid.length;
  // Do not cherry-pick known logged days after one logged day becomes unknown.
- const total=valid.reduce((sum,d)=>sum+d.sum,0);
+ const total=valid.reduce((sum,[,d])=>sum+d.sum,0);
  const average=dates.size>0&&unknownCount===0&&Number.isFinite(total)?total/dates.size:null;
  const macros:Record<'proteinG'|'carbsG'|'fatsG'|'fiberG',number|null>={proteinG:null,carbsG:null,fatsG:null,fiberG:null};
  const marked=sources.nutritionFieldsVersion==='logged-macros-v1';
@@ -465,7 +465,8 @@ function observedDayLoggedCalories(value:Obj,sources:import('../../supabase/func
    if(known&&seen.size===dates.size&&Number.isFinite(total))macros[output]=total/dates.size;
   }
  }
- return {observedDailyCalories:average===null?[]:valid.map(d=>d.sum),loggedIntake:{...unknown,...macros,status:average===null?'unknown_calories' as const:'observed_logged_days' as const,
+ const confirmed=new Set(Array.isArray(value.readiness.diaryConfirmedDays)?value.readiness.diaryConfirmedDays:[]);
+ return {observedDailyCalories:average===null?[]:valid.map(([date,d])=>({date,kcal:d.sum,confirmed:confirmed.has(date)})),loggedIntake:{...unknown,...macros,status:average===null?'unknown_calories' as const:'observed_logged_days' as const,
   macroStatus:!marked?'not_in_snapshot' as const:Object.values(macros).every(v=>v!==null)?'logged_values' as const:'unknown_values' as const,
   observedDayCount:dates.size,validCalorieDayCount:valid.length,unknownCalorieDayCount:unknownCount,
   averageLoggedCaloriesOnObservedDays:average}};

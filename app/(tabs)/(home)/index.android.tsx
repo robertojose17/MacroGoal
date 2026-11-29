@@ -1,3 +1,4 @@
+import DiaryDayReviewCard from '@/components/DiaryDayReviewCard';
 import { readActiveGoal, type ActiveGoal } from '@/utils/activeGoal';
 import { subscribeGoalChanged } from '@/utils/goalChangeEvents';
 import { premiumEntry } from '@/utils/premiumCheckpoints';
@@ -1970,6 +1971,7 @@ export default function HomeScreen() {
           </TouchableOpacity>
         </View>
       )}
+      <DiaryDayReviewCard enabled={activeTab === 'tracking'} loading={loading} today={isToday()} date={toLocalDateString(selectedDate)} refreshKey={meals} onOpenDate={setSelectedDate} dark={isDark} />
 
       <View style={{ flex: 1, overflow: 'hidden' }}>
         {activeTab === 'recipes' ? (

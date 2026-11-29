@@ -58,7 +58,7 @@ BEGIN
        AND d.value->>'date'>=cov->>'startDate' AND d.value->>'date'<cov->>'endDateExclusive'
    )
    GROUP BY m.value->>'date'
- ) daily WHERE 4*daily.kcal<=3*current_kcal)
+ ) daily WHERE 4*daily.kcal<=3*current_kcal AND NOT (coalesce(c#>'{readiness,diaryConfirmedDays}','[]'::jsonb) ? daily.day))
  THEN reason:='intake_target_adherence_gap';EXIT evaluation;END IF;
  expenditure:=average-observed*7700/7;desired:=expenditure+target*7700/7;
  low_delta:=average-current_kcal+(target-hi)*7700/7;high_delta:=average-current_kcal+(target-lo)*7700/7;

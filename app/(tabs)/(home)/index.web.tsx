@@ -1,3 +1,4 @@
+import DiaryDayReviewCard from '@/components/DiaryDayReviewCard';
 import { getAppLocale } from '@/lib/localization';
 
 import React, { useState, useCallback, useEffect, useRef } from 'react';
@@ -477,6 +478,7 @@ export default function HomeScreen() {
             />
           </TouchableOpacity>
         </View>
+        <DiaryDayReviewCard enabled loading={loading} today={isTodayBool} date={formatDateForStorage(selectedDate)} refreshKey={meals} onOpenDate={setSelectedDate} dark={isDark} />
 
         {!isTodayBool && (
           <TouchableOpacity
