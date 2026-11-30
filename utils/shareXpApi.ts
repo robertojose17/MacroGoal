@@ -2,7 +2,6 @@
  * Share XP API Client
  *
  * Fetches share stats from the share-stats edge function.
- * Mirrors the pattern from leaderboardApi.ts.
  */
 
 import { supabase, SUPABASE_PROJECT_URL } from '@/lib/supabase/client';

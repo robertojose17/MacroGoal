@@ -5904,38 +5904,6 @@ export type Database = {
         Args: { p_requester_id: string }
         Returns: Json
       }
-      get_leaderboard:
-        | {
-            Args: { p_limit?: number; p_period: string; p_tracker_name: string }
-            Returns: {
-              rank: number
-              total_value: number
-              user_id: string
-              username: string
-            }[]
-          }
-        | {
-            Args: {
-              p_end_date: string
-              p_limit?: number
-              p_start_date: string
-              p_tracker_name: string
-            }
-            Returns: {
-              rank: number
-              total_value: number
-              user_id: string
-              username: string
-            }[]
-          }
-      get_leaderboard_steps: {
-        Args: { p_end_date: string; p_start_date: string }
-        Returns: {
-          total_value: number
-          user_id: string
-          username: string
-        }[]
-      }
       get_outbound_follow_status: {
         Args: { p_target_id: string }
         Returns: Json
@@ -5962,36 +5930,6 @@ export type Database = {
           title: string
         }[]
       }
-      get_user_percentile:
-        | {
-            Args: {
-              p_period: string
-              p_tracker_name: string
-              p_user_id: string
-            }
-            Returns: {
-              community_avg: number
-              percentile: number
-              total_users: number
-              user_rank: number
-              user_total: number
-            }[]
-          }
-        | {
-            Args: {
-              p_end_date: string
-              p_start_date: string
-              p_tracker_name: string
-              p_user_id: string
-            }
-            Returns: {
-              community_avg: number
-              percentile: number
-              total_users: number
-              user_rank: number
-              user_total: number
-            }[]
-          }
       grow_daily_bot_xp: { Args: never; Returns: undefined }
       http: {
         Args: { request: Database["public"]["CompositeTypes"]["http_request"] }
