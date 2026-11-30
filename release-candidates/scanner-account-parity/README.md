@@ -1,0 +1,5 @@
+# Same scanner capability for compatible signed-in accounts
+
+The deployed lookup-barcode v59 and vision-nutrition-extract v102 packages are newer than the historical same-named repository indexes. This release delta changes only the two exact deployed indexes. Keep both active packages' other files, import maps and JWT verification. Stage with `node stage.mjs <exact live package root> <output>`; the script rejects unrelated/stale indexes. Run `SCANNER_CANDIDATE=<output> node --test account-parity.test.cjs`.
+
+Use client capability markers for protocol compatibility, not iOS build number, owner IDs, or plan. Retain authentication and the existing ordinary-account rollout for generic package photo. No shared catalog changes without the existing verified matching food/label, owner-bound expiring proposal, explicit confirmation, canonical precedence and idempotency. Generic front-photo selection stays diary-only. Older clients without measured protocol markers receive the previous response shape. No native build or store action is part of the server release.
