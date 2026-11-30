@@ -1,3 +1,4 @@
+import { readCoachHabits } from "./canonical-habits.ts";
 import { coachCurrentWeight, coachCurrentWeightPrompt } from "./coach-current-weight.ts";
 import {RECOMMENDATION_INSTRUCTIONS,STRUCTURED_MEAL_OUTPUT_INSTRUCTIONS,extractMealRecommendation,recommendationHandoff,recommendationSummary,requestsRemainingMacroBudget,publicFoodSearchRequest,shouldBufferMealResponse,shouldUseStructuredMealOutput} from './meal-recommendation.ts';
 import {savedFoodPreferences,savedFoodContext} from './saved-food-preferences.ts';
@@ -269,7 +270,7 @@ const handler = (async (req:Request, control?:{providerFetch:typeof fetch}) => {
       supabase.from("check_ins").select("date, weight").eq("user_id", userId).gte("date", thirtyDaysAgo).order("date", { ascending: false }).limit(30).lte("date", today),
       supabase.from("coach_memory").select("key, value, category").eq("user_id", userId).order("updated_at", { ascending: false }).limit(50),
       supabase.from("tdee_estimates").select("week_start, estimated_tdee, prescribed_calories, adjustment_amount, avg_calories_eaten, avg_weight_lbs, prev_avg_weight_lbs, data_days_count, adjustment_applied").eq("user_id", userId).order("week_start", { ascending: false }).limit(4),
-      supabase.from("tracker_entries").select("date, value, tracker_id, trackers(name, emoji, unit, goal_value)").eq("user_id", userId).gte("date", sevenDaysAgo).lte("date", today).order("date", { ascending: false }),
+      readCoachHabits(supabase, userId, sevenDaysAgo, today),
       supabase.from("coach_actions").select("action_type, new_value, created_at, status").eq("user_id", userId).order("created_at", { ascending: false }).limit(5),
       // Fetch latest unread insight for returning user open
       supabase.from("coach_daily_insights").select("insight_text, condition_type, created_at").eq("user_id", userId).eq("is_read", false).order("created_at", { ascending: false }).limit(1),
@@ -444,7 +445,7 @@ const handler = (async (req:Request, control?:{providerFetch:typeof fetch}) => {
         trackersBlock += `- ${t.emoji ? t.emoji + " " : ""}${t.name}: ${t.entries.length} entries â€” avg ${avg.toFixed(1)}${t.unit ? " " + t.unit : ""}/day${goalStr}${hitStr}\n`;
       }
     } else {
-      trackersBlock += "- No habit trackers set up yet\n";
+      trackersBlock += trackerEntriesResult.unavailable ? "- Habit data could not be loaded; do not infer zero activity\n" : "- No habit observations logged for this period\n";
     }
 
     // Build memory block grouped by category
