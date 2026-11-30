@@ -168,9 +168,34 @@ export async function deleteTracker(id: string): Promise<void> {
   }
 }
 
+const stepsEntryColumns = 'id,user_id,date,steps,notes,created_at' as const;
+type StepsDay = Pick<Database['public']['Tables']['check_ins']['Row'], 'id'|'user_id'|'date'|'steps'|'notes'|'created_at'>;
+
+async function isOwnedStepsTracker(trackerId: string, owner: string) {
+  const {data,error}=await supabase.from('trackers').select('name,is_default').eq('id',trackerId).eq('user_id',owner).single();
+  if(error || !data) throw error ?? Error('tracker_not_found');
+  return data.is_default && data.name.toLowerCase()==='steps';
+}
+
+function mapStepsEntry(row: StepsDay, trackerId: string, owner: string): TrackerEntry {
+  if(row.user_id!==owner || row.steps===null) throw Error('checkin_scope_mismatch');
+  return {id:row.id,tracker_id:trackerId,user_id:owner,date:row.date,value:row.steps,notes:row.notes,created_at:row.created_at??row.date};
+}
+
+function verifyStepTotal(value: number) {
+  if(!Number.isSafeInteger(value) || value<0 || value>50000) throw Error('checkin_invalid_steps');
+}
+
 export async function listEntries(trackerId: string, limit = 90): Promise<TrackerEntry[]> {
   console.log('[TrackersApi] listEntries()', trackerId);
   const userId = await getCurrentUserId();
+
+  if(await isOwnedStepsTracker(trackerId,userId)) {
+    const {data,error}=await supabase.from('check_ins').select(stepsEntryColumns).eq('user_id',userId)
+      .not('steps','is',null).order('date',{ascending:false}).limit(limit);
+    if(error) throw error;
+    return (data??[]).map(row=>mapStepsEntry(row,trackerId,userId));
+  }
 
   const { data, error } = await supabase
     .from('tracker_entries')
@@ -196,6 +221,15 @@ export async function logEntry(
   console.log('[TrackersApi] logEntry()', trackerId, date, value);
   const userId = await getCurrentUserId();
 
+  if(await isOwnedStepsTracker(trackerId,userId)) {
+    verifyStepTotal(value);
+    const {data,error}=await supabase.from('check_ins')
+      .upsert({user_id:userId,date,steps:value,...(notes===undefined?{}:{notes}),updated_at:new Date().toISOString()},
+        {onConflict:'user_id,date',defaultToNull:false}).select(stepsEntryColumns).single();
+    if(error || !data || data.date!==date || data.steps!==value) throw error ?? Error('checkin_unconfirmed');
+    return mapStepsEntry(data,trackerId,userId);
+  }
+
   const { data, error } = await supabase
     .from('tracker_entries')
     .upsert(
@@ -220,6 +254,15 @@ export async function updateEntry(
   console.log('[TrackersApi] updateEntry()', entryId);
   const userId = await getCurrentUserId();
 
+  if(await isOwnedStepsTracker(trackerId,userId)) {
+    if(data.value!==undefined) verifyStepTotal(data.value);
+    const {data:row,error}=await supabase.from('check_ins')
+      .update({steps:data.value,notes:data.notes,updated_at:new Date().toISOString()}).eq('id',entryId)
+      .eq('user_id',userId).not('steps','is',null).select(stepsEntryColumns).single();
+    if(error || !row) throw error ?? Error('checkin_unconfirmed');
+    return mapStepsEntry(row,trackerId,userId);
+  }
+
   const { data: result, error } = await supabase
     .from('tracker_entries')
     .update({ value: data.value, notes: data.notes })
@@ -242,6 +285,13 @@ export async function deleteEntry(
 ): Promise<void> {
   console.log('[TrackersApi] deleteEntry()', entryId, opts);
   const userId = await getCurrentUserId();
+
+  if(await isOwnedStepsTracker(trackerId,userId)) {
+    const {data,error}=await supabase.from('check_ins').update({steps:null,updated_at:new Date().toISOString()})
+      .eq('id',entryId).eq('user_id',userId).not('steps','is',null).select('id,steps').single();
+    if(error || data?.id!==entryId || data.steps!==null) throw error ?? Error('checkin_unconfirmed');
+    return;
+  }
 
   const { error } = await supabase
     .from('tracker_entries')
@@ -442,4 +492,5 @@ export async function getStats(trackerId: string): Promise<TrackerStats> {
     status,
   };
 }
+
 

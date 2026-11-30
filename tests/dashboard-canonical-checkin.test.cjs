@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),test=require('node:test'),fs=require(
 const root=path.join(__dirname,'..');
 const file=path.join(root,'utils/dashboardCheckIn.ts'), m=new Module(file,module);
 m._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,file);
-const {readDashboardCheckIn,saveDashboardCheckIn,mirrorDashboardCheckIn}=m.exports;
+const {readDashboardCheckIn,saveDashboardCheckIn,mirrorDashboardCheckIn,verifiedDeviceStepTotal}=m.exports;
 const owner='test-user',date='2026-11-30';
 function service(initial,opts={}){
  let record=initial;const calls=[];
@@ -54,10 +54,25 @@ test('compatibility failure cannot undo a confirmed canonical check-in',async()=
 });
 test('actual Dashboard uses canonical completion and only the just-refreshed steps value',()=>{
  const file=path.join(root,'components/CheckInTilesCard.tsx');const src=fs.readFileSync(file,'utf8');
- for(const key of ['readDashboardCheckIn(supabase,userId,today)','todayConfirmed?.went_to_gym===true','saveDashboardCheckIn(supabase,userId,today,change)','checkInId:saved.id','refreshed.steps'])assert.ok(src.includes(key),key);
+ for(const key of ['readDashboardCheckIn(supabase,userId,today)','todayConfirmed?.went_to_gym===true','saveDashboardCheckIn(supabase,userId,today,change)','checkInId:saved.id','verifiedDeviceStepTotal(await stepsHook.refresh(date))'])assert.ok(src.includes(key),key);
  assert.doesNotMatch(src,/listEntries\(|currentSteps = stepsHook.steps/);
  for(const path of [file,root+'/utils/checkInPhotoUpload.ts',root+'/utils/dashboardCheckIn.ts']){
   const d=ts.transpileModule(fs.readFileSync(path,'utf8'),{fileName:path,reportDiagnostics:true,compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022}}).diagnostics;
   assert.deepEqual(d,[]);
  }
+});
+
+
+test('sync updates one canonical steps field without changing same-day weight, gym or notes',async()=>{
+ const s=service({id:'same-row',user_id:owner,date,weight:82,went_to_gym:true,steps:4567,notes:'keep'});
+ await saveDashboardCheckIn(s.db,owner,date,{kind:'steps',total:6000});
+ const row=await saveDashboardCheckIn(s.db,owner,date,{kind:'steps',total:6000});
+ assert.deepEqual([row.id,row.weight,row.went_to_gym,row.steps,row.notes],['same-row',82,true,6000,'keep']);
+ assert.deepEqual(s.calls.filter(x=>typeof x==='string'),['check_ins','check_ins']);
+});
+test('missing or stale measurements never replace a stored count',()=>{
+ for(const steps of [null,0,-1,7.3,50001,NaN])assert.equal(verifiedDeviceStepTotal({available:true,permission:'granted',steps}),null);
+ assert.equal(verifiedDeviceStepTotal({available:true,permission:'denied',steps:4000}),null);
+ assert.equal(verifiedDeviceStepTotal({available:true,permission:'granted',steps:4000,error:'no provider'}),null);
+ assert.equal(verifiedDeviceStepTotal({available:true,permission:'granted',steps:4000}),4000);
 });

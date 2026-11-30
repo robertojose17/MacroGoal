@@ -1,3 +1,4 @@
+import { saveDashboardCheckIn, verifiedDeviceStepTotal } from '@/utils/dashboardCheckIn';
 import { parseWeightInput, weightToKg, weightFromKg, type WeightUnit } from '@/utils/weightUnits';
 import { useWeightDisplayUnit } from '@/hooks/useWeightDisplayUnit';
 import { getAppLocale } from '@/lib/localization';
@@ -1299,17 +1300,17 @@ export default function TrackerDetailScreen() {
     if (stepsRefreshing || !tracker) return;
     setStepsRefreshing(true);
     try {
-      await stepsHook.refresh();
-      const currentSteps = stepsHook.steps;
-      if (currentSteps !== null && currentSteps > 0) {
-        const { logEntry } = await import('@/utils/trackersApi');
-        const today = toLocalDateString(new Date());
-        console.log('[TrackerDetail] Upserting steps entry from Health:', currentSteps);
-        await logEntry(tracker.id, today, currentSteps);
+      const date=new Date();
+      const {data:{user},error}=await supabase.auth.getUser();
+      if(error || !user || tracker.user_id!==user.id) throw Error('checkin_account_changed');
+      const currentSteps=verifiedDeviceStepTotal(await stepsHook.refresh(date));
+      if(currentSteps!==null) {
+        await saveDashboardCheckIn(supabase,user.id,toLocalDateString(date),{kind:'steps',total:currentSteps});
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
         // Reload entries
         const newEntries = await listEntries(tracker.id, 500);
-        setEntries(newEntries);
+        const activeUser=await supabase.auth.getUser();
+        if(activeUser.data.user?.id===user.id)setEntries(newEntries);
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : t('tracker.failedToLoad');
@@ -1746,4 +1747,5 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
 });
+
 

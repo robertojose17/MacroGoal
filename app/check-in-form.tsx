@@ -211,6 +211,7 @@ export default function CheckInFormScreen() {
     checkInData: any,
     entryNotes: string,
   ) => {
+    if (type==='steps') return;
     try {
       console.log('[CheckInForm] Syncing to tracker_entries — type:', type, 'date:', dateString);
       const trackers = await listTrackers();
@@ -225,8 +226,6 @@ export default function CheckInFormScreen() {
         // check_ins always stores weight in kg; tracker unit is always 'lb'
         const weightInKg = checkInData.weight as number;
         trackerValue = weightFromKg(weightInKg, tracker.unit); // honor stored unit, no migration
-      } else if (type === 'steps') {
-        trackerValue = checkInData.steps ?? null;
       } else if (type === 'gym') {
         trackerValue = checkInData.went_to_gym ? 1 : 0;
       }
@@ -1206,4 +1205,5 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
 });
+
 

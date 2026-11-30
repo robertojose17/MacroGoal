@@ -28,12 +28,12 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { borderRadius, colors, spacing } from '@/styles/commonStyles';
 import { toLocalDateString } from '@/utils/dateUtils';
-import { logEntry, listTrackers } from '@/utils/trackersApi';
+import { listTrackers } from '@/utils/trackersApi';
 import { promptForProgressPhoto } from '@/utils/checkInPhotoUpload';
 import { supabase } from '@/lib/supabase/client';
 import { useSteps } from '@/hooks/useSteps';
 import { emitJourneyWeightChanged } from '@/utils/goalChangeEvents';
-import {readDashboardCheckIn, saveDashboardCheckIn, mirrorDashboardCheckIn, type DashboardCheckIn, type DashboardCheckInChange} from '@/utils/dashboardCheckIn';
+import {readDashboardCheckIn, saveDashboardCheckIn, verifiedDeviceStepTotal, mirrorDashboardCheckIn, type DashboardCheckIn, type DashboardCheckInChange} from '@/utils/dashboardCheckIn';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -270,7 +270,7 @@ export default function CheckInTilesCard({ isDark, userId, goal, onXpRefresh }: 
   const todayProtein = Number(goal?.today_protein ?? 0);
 
   const stepsGoal  = stepsTracker?.goal_value ?? 0;
-  const stepsCount = stepsHook.steps ?? 0;
+  const stepsCount = stepsHook.steps ?? todayConfirmed?.steps ?? 0;
 
   const weightPct   = weightEntry ? 100 : 0;
   const stepsPct    = stepsGoal > 0 ? Math.min(100, (stepsCount / stepsGoal) * 100) : 0;
@@ -288,8 +288,7 @@ export default function CheckInTilesCard({ isDark, userId, goal, onXpRefresh }: 
 
   const doneCount = Object.values(percents).filter((p) => p >= 100).length;
 
-  const saveCanonical = useCallback(async (change: DashboardCheckInChange) => {
-    const today=toLocalDateString();
+  const saveCanonical = useCallback(async (change: DashboardCheckInChange, today=toLocalDateString()) => {
     // Serialize weight/gym saves on this card; never let an earlier response
     // overwrite the other field in a later confirmed check-in.
     const flight=pendingSave.current.then(async()=>{
@@ -331,17 +330,14 @@ export default function CheckInTilesCard({ isDark, userId, goal, onXpRefresh }: 
 
   // ── Steps refresh ──────────────────────────────────────────────────────────
   const handleStepsRefresh = async () => {
-    if (stepsRefreshing || !stepsTracker) return;
+    if (stepsRefreshing) return;
     console.log('[CheckInTilesCard] steps refresh triggered');
     setStepsRefreshing(true);
     try {
-      const refreshed = await stepsHook.refresh();
-      const currentSteps = refreshed?.permission==='granted' ? refreshed.steps : null;
-      if (currentSteps !== null && currentSteps > 0) {
-        const today = toLocalDateString(new Date());
-        console.log('[CheckInTilesCard] logging steps entry:', currentSteps);
-        if (owner.current===userId) await logEntry(stepsTracker.id, today, currentSteps);
-      }
+      const date=new Date();
+      const today=toLocalDateString(date);
+      const currentSteps=verifiedDeviceStepTotal(await stepsHook.refresh(date));
+      if (currentSteps!==null && owner.current===userId) await saveCanonical({kind:'steps',total:currentSteps},today);
     } catch (err) {
       console.warn('[CheckInTilesCard] steps refresh failed:', err);
     } finally {
@@ -946,4 +942,5 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
   },
 });
+
 
