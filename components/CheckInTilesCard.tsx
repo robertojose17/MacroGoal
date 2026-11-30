@@ -22,16 +22,18 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { borderRadius, colors, spacing } from '@/styles/commonStyles';
 import { toLocalDateString } from '@/utils/dateUtils';
-import { logEntry, listEntries, listTrackers } from '@/utils/trackersApi';
+import { logEntry, listTrackers } from '@/utils/trackersApi';
 import { promptForProgressPhoto } from '@/utils/checkInPhotoUpload';
 import { supabase } from '@/lib/supabase/client';
 import { useSteps } from '@/hooks/useSteps';
+import { emitJourneyWeightChanged } from '@/utils/goalChangeEvents';
+import {readDashboardCheckIn, saveDashboardCheckIn, mirrorDashboardCheckIn, type DashboardCheckIn, type DashboardCheckInChange} from '@/utils/dashboardCheckIn';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -52,10 +54,6 @@ interface TileConfig {
   labelKey: string;
 }
 
-interface TodayEntry {
-  id: string;
-  value: number;
-}
 
 
 const TILE_CONFIGS: TileConfig[] = [
@@ -222,7 +220,10 @@ export default function CheckInTilesCard({ isDark, userId, goal, onXpRefresh }: 
   const displayUnit = useWeightDisplayUnit(userId);
 
   const [trackers, setTrackers] = useState<any[]>([]);
-  const [todayEntries, setTodayEntries] = useState<Record<string, TodayEntry | null>>({});
+  const [confirmed, setConfirmed] = useState<DashboardCheckIn | null>(null);
+  const readRevision = useRef(0);
+  const pendingSave = useRef<Promise<unknown>>(Promise.resolve());
+  const owner = useRef(userId); owner.current = userId;
   const [loading, setLoading] = useState(true);
   const [stepsRefreshing, setStepsRefreshing] = useState(false);
 
@@ -235,51 +236,32 @@ export default function CheckInTilesCard({ isDark, userId, goal, onXpRefresh }: 
   // Gym quick-log
   const [gymQuickLogging, setGymQuickLogging] = useState(false);
 
-  // ── Load trackers + today entries ──────────────────────────────────────────
-  const loadTrackers = useCallback(async () => {
-    console.log('[CheckInTilesCard] loading trackers for userId:', userId);
-    try {
-      const rawTrackers = await listTrackers();
-      const list = Array.isArray(rawTrackers) ? rawTrackers : [];
-      setTrackers(list);
-
-      const today = toLocalDateString(new Date());
-      const entryResults = await Promise.all(
-        list.map(async (tr: any) => {
-          try {
-            const entries = await listEntries(tr.id, 5);
-            return entries.find((e: any) => e.date === today) ?? null;
-          } catch {
-            return null;
-          }
-        })
-      );
-
-      const map: Record<string, TodayEntry | null> = {};
-      list.forEach((tr: any, i: number) => {
-        const e = entryResults[i];
-        map[tr.id] = e ? { id: e.id, value: Number(e.value) } : null;
-      });
-      setTodayEntries(map);
-      console.log('[CheckInTilesCard] loaded', list.length, 'trackers, today entries:', Object.keys(map).length);
-    } catch (err) {
-      console.warn('[CheckInTilesCard] failed to load trackers:', err);
-    } finally {
+  // Tracker metadata is still needed for history navigation and the steps goal.
+  // Weight and gym completion always comes from today's canonical check-in.
+  useFocusEffect(useCallback(() => {
+    let active=true;
+    const revision=++readRevision.current;
+    const today=toLocalDateString();
+    setLoading(true);
+    setTrackers([]);
+    setConfirmed(null);
+    void Promise.allSettled([listTrackers(),readDashboardCheckIn(supabase,userId,today)]).then(([list,row])=>{
+      if(!active || owner.current!==userId)return;
+      if(list.status==='fulfilled')setTrackers(list.value);
+      if(row.status==='fulfilled' && readRevision.current===revision)setConfirmed(row.value);
       setLoading(false);
-    }
-  }, [userId]);
-
-  useEffect(() => {
-    loadTrackers();
-  }, [loadTrackers]);
+    });
+    return ()=>{active=false;++readRevision.current;};
+  },[userId]));
 
   // ── Derived tracker refs ───────────────────────────────────────────────────
   const weightTracker = trackers.find((tr) => tr.is_default && tr.name.toLowerCase() === 'weight') ?? null;
   const stepsTracker  = trackers.find((tr) => tr.is_default && tr.name.toLowerCase() === 'steps')  ?? null;
   const gymTracker    = trackers.find((tr) => tr.is_default && tr.name.toLowerCase() === 'gym')    ?? null;
 
-  const weightEntry = weightTracker ? (todayEntries[weightTracker.id] ?? null) : null;
-  const gymEntry    = gymTracker    ? (todayEntries[gymTracker.id]    ?? null) : null;
+  const todayConfirmed = confirmed?.user_id===userId && confirmed.date===toLocalDateString() ? confirmed : null;
+  const weightEntry = todayConfirmed?.weight!=null && Number(todayConfirmed.weight)>0 ? Number(todayConfirmed.weight) : null;
+  const gymEntry = todayConfirmed?.went_to_gym===true;
 
   // ── Percentages ────────────────────────────────────────────────────────────
   const dailyCals    = Number(goal?.daily_calories ?? 0);
@@ -306,92 +288,46 @@ export default function CheckInTilesCard({ isDark, userId, goal, onXpRefresh }: 
 
   const doneCount = Object.values(percents).filter((p) => p >= 100).length;
 
-  // ── Shared weight logging logic ────────────────────────────────────────────
+  const saveCanonical = useCallback(async (change: DashboardCheckInChange) => {
+    const today=toLocalDateString();
+    // Serialize weight/gym saves on this card; never let an earlier response
+    // overwrite the other field in a later confirmed check-in.
+    const flight=pendingSave.current.then(async()=>{
+      if(owner.current!==userId || toLocalDateString()!==today) throw Error('checkin_context_changed');
+      const saved=await saveDashboardCheckIn(supabase,userId,today,change);
+      if(owner.current!==userId) return null;
+      ++readRevision.current;
+      setConfirmed(saved);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      onXpRefresh();
+      return saved;
+    });
+    pendingSave.current=flight.catch(()=>{});
+    return flight;
+  },[userId,onXpRefresh]);
+
   const logWeightValue = useCallback(async (parsed: number) => {
-    if (!weightTracker || !displayUnit) return;
-    console.log('[CheckInTilesCard] logWeightValue — tracker:', weightTracker.id, 'value:', parsed);
-    const today = toLocalDateString(new Date());
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    const weightInKg = weightToKg(parsed, displayUnit);
-    const storedValue = weightFromKg(weightInKg, weightTracker.unit);
-    const entry = await logEntry(weightTracker.id, today, storedValue);
-    setTodayEntries((prev) => ({ ...prev, [weightTracker.id]: { id: entry.id, value: Number(entry.value) } }));
-    onXpRefresh();
-
-    const { data: { user: authUser } } = await supabase.auth.getUser();
-    if (authUser) {
-      const { data: existingCheckIn } = await supabase
-        .from('check_ins')
-        .select('id')
-        .eq('user_id', authUser.id)
-        .eq('date', today)
-        .maybeSingle();
-
-      let checkInId: string | null = null;
-      if (existingCheckIn) {
-        console.log('[CheckInTilesCard] updating existing check_in weight — id:', existingCheckIn.id);
-        await supabase
-          .from('check_ins')
-          .update({ weight: weightInKg, updated_at: new Date().toISOString() })
-          .eq('id', existingCheckIn.id);
-        checkInId = existingCheckIn.id;
-      } else {
-        console.log('[CheckInTilesCard] inserting new check_in with weight');
-        const { data: newCheckIn } = await supabase
-          .from('check_ins')
-          .insert({ user_id: authUser.id, date: today, weight: weightInKg })
-          .select('id')
-          .single();
-        checkInId = newCheckIn?.id ?? null;
-      }
-
-      if (checkInId) {
-        console.log('[CheckInTilesCard] weight check-in saved, id:', checkInId);
-      }
+    if (!displayUnit) throw Error('checkin_weight_unit_unavailable');
+    const kg=weightToKg(parsed,displayUnit);
+    const saved=await saveCanonical({kind:'weight',kg});
+    if(!saved)return;
+    emitJourneyWeightChanged(userId);
+    if(weightTracker) {
+      try {
+        await mirrorDashboardCheckIn(supabase,userId,weightTracker.id,saved.date,weightFromKg(kg,weightTracker.unit));
+      } catch (e) { console.warn('[CheckInTilesCard] Legacy weight mirror failed:',e); }
     }
+    if(owner.current===userId)
+      await promptForProgressPhoto(weightFromKg(kg,'lb'),saved.date,{ownerId:userId,checkInId:saved.id}).catch(e=>
+        console.warn('[CheckInTilesCard] Progress photo prompt failed:',e));
+  },[displayUnit,saveCanonical,userId,weightTracker]);
 
-    setTimeout(() => {
-      console.log('[CheckInTilesCard] prompting for progress photo after weight log');
-      promptForProgressPhoto(weightFromKg(weightInKg, 'lb'), today).catch((e) =>
-        console.warn('[CheckInTilesCard] Progress photo prompt failed:', e)
-      );
-    }, 600);
-  }, [weightTracker, displayUnit, onXpRefresh]);
-
-  // ── Shared gym logging logic ───────────────────────────────────────────────
   const logGymWorkout = useCallback(async () => {
-    if (!gymTracker) return;
-    console.log('[CheckInTilesCard] logGymWorkout — tracker:', gymTracker.id);
-    const today = toLocalDateString(new Date());
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    const entry = await logEntry(gymTracker.id, today, 1);
-    setTodayEntries((prev) => ({ ...prev, [gymTracker.id]: { id: entry.id, value: Number(entry.value) } }));
-    onXpRefresh();
-
-    const { data: { user: authUser } } = await supabase.auth.getUser();
-    if (authUser) {
-      const { data: existingCheckIn } = await supabase
-        .from('check_ins')
-        .select('id')
-        .eq('user_id', authUser.id)
-        .eq('date', today)
-        .maybeSingle();
-
-      if (existingCheckIn) {
-        await supabase
-          .from('check_ins')
-          .update({ went_to_gym: true, updated_at: new Date().toISOString() })
-          .eq('id', existingCheckIn.id);
-      } else {
-        await supabase
-          .from('check_ins')
-          .insert({ user_id: authUser.id, date: today, went_to_gym: true });
-      }
-      console.log('[CheckInTilesCard] synced went_to_gym=true to check_ins for date:', today);
-    }
-
-    console.log('[CheckInTilesCard] gym workout logged, entry id:', entry.id);
-  }, [gymTracker, onXpRefresh]);
+    const saved=await saveCanonical({kind:'gym'});
+    if(!saved || !gymTracker)return;
+    try { await mirrorDashboardCheckIn(supabase,userId,gymTracker.id,saved.date,1); }
+    catch (e) { console.warn('[CheckInTilesCard] Legacy gym mirror failed:',e); }
+  },[gymTracker,saveCanonical,userId]);
 
   // ── Steps refresh ──────────────────────────────────────────────────────────
   const handleStepsRefresh = async () => {
@@ -399,13 +335,12 @@ export default function CheckInTilesCard({ isDark, userId, goal, onXpRefresh }: 
     console.log('[CheckInTilesCard] steps refresh triggered');
     setStepsRefreshing(true);
     try {
-      await stepsHook.refresh();
-      const currentSteps = stepsHook.steps;
+      const refreshed = await stepsHook.refresh();
+      const currentSteps = refreshed?.permission==='granted' ? refreshed.steps : null;
       if (currentSteps !== null && currentSteps > 0) {
         const today = toLocalDateString(new Date());
         console.log('[CheckInTilesCard] logging steps entry:', currentSteps);
-        const entry = await logEntry(stepsTracker.id, today, currentSteps);
-        setTodayEntries((prev) => ({ ...prev, [stepsTracker.id]: { id: entry.id, value: Number(entry.value) } }));
+        if (owner.current===userId) await logEntry(stepsTracker.id, today, currentSteps);
       }
     } catch (err) {
       console.warn('[CheckInTilesCard] steps refresh failed:', err);
@@ -494,8 +429,8 @@ export default function CheckInTilesCard({ isDark, userId, goal, onXpRefresh }: 
         console.log('[CheckInTilesCard] weight quick-log button pressed');
         LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
         setInlineWeightVisible((v) => !v);
-        if (!displayUnit || !weightTracker) return;
-        setInlineWeightInput(weightEntry ? String(Number(weightFromKg(weightToKg(Number(weightEntry.value), weightTracker.unit), displayUnit).toFixed(2))) : '');
+        if (!displayUnit) return;
+        setInlineWeightInput(weightEntry!==null ? String(Number(weightFromKg(weightEntry,displayUnit).toFixed(2))) : '');
       }}
     />
   );

@@ -198,16 +198,16 @@ export async function handleQuickPhotoPick(
  * @param weightLbs  weight value in lbs (used to find/create the check_ins row)
  * @param date       YYYY-MM-DD local date string
  */
-export async function promptForProgressPhoto(weightLbs: number, date: string): Promise<void> {
+export async function promptForProgressPhoto(weightLbs: number, date: string, verified?: {ownerId:string;checkInId:string}): Promise<void> {
   console.log('[checkInPhotoUpload] promptForProgressPhoto — weight (lbs):', weightLbs, 'date:', date);
 
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) {
-    console.warn('[checkInPhotoUpload] No authenticated user — skipping photo prompt');
+  if (!user || (verified && verified.ownerId!==user.id)) {
+    console.warn('[checkInPhotoUpload] Owner unavailable — skipping photo prompt');
     return;
   }
 
-  const checkInId = await ensureWeightCheckInRow(user.id, date, weightLbs);
+  const checkInId = verified?.checkInId ?? await ensureWeightCheckInRow(user.id, date, weightLbs);
   if (!checkInId) {
     // ensureWeightCheckInRow already logged the warning
     return;
