@@ -9,7 +9,6 @@ import { computeProgressStatus } from './progressStatus.ts';
 import { computeProjection } from './projection.ts';
 import { computeTDEE } from './tdee.ts';
 import { assembleProgressState } from './assemble.ts';
-import { PROGRESS_CONFIG } from './config.ts';
 import { bearerToken, requireOwnUser, RequestError } from '../_shared/require-own-user.ts';
 
 const corsHeaders = {
@@ -37,12 +36,9 @@ export const legacyHandler = async (req: Request): Promise<Response> => {
     const supabase = createSupabaseClient(`Bearer ${token}`);
     const userId = await requireOwnUser(req, supabase);
     const data = await fetchAllData(supabase, userId);
-    const { profile, activeGoal, allGoals, trackerWeights, checkInWeights, nutritionRaw, tdeeEstimates, todayStr } = data;
+    const { profile, activeGoal, allGoals, checkInWeights, nutritionRaw, tdeeEstimates, todayStr } = data;
 
-    const weightSource = resolveWeightSource(trackerWeights, checkInWeights, PROGRESS_CONFIG.trendWeightMinWeighIns);
-    if (weightSource.usedLegacyFallback) {
-      console.log('[PIE] legacy_weight_fallback');
-    }
+    const weightSource = resolveWeightSource(checkInWeights);
 
     const trendWeightLbs = computeTrendWeight(weightSource.points);
     const weightPace = computeWeightPace(weightSource.points, todayStr);

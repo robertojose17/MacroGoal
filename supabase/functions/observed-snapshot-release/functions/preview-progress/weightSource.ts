@@ -8,63 +8,25 @@ export interface WeightSourceResult {
   usedLegacyFallback: boolean;
 }
 
-export interface TrackerWeightRow {
-  date: string;
-  value: number;
-}
-
 export interface CheckInWeightRow {
   date: string;
   weight: number;
-  updated_at: string;
+  updated_at: string | null;
 }
 
-export function resolveWeightSource(
-  trackerWeights: TrackerWeightRow[],
-  checkInWeights: CheckInWeightRow[],
-  minPointsThreshold: number,
-): WeightSourceResult {
-  if (trackerWeights.length >= minPointsThreshold) {
-    return {
-      points: trackerWeights.map(r => ({
-        date: r.date,
-        weightLbs: Number(r.value),
-      })).sort((a, b) => a.date.localeCompare(b.date)),
-      usedLegacyFallback: false,
-    };
-  }
-
+export function resolveWeightSource(checkInWeights: CheckInWeightRow[]): WeightSourceResult {
   const byDate = new Map<string, CheckInWeightRow>();
   for (const row of checkInWeights) {
+    const kg = Number(row.weight);
+    if (!Number.isFinite(kg) || kg <= 0 || kg > 1000 || !/^\d{4}-\d{2}-\d{2}$/.test(row.date)) continue;
     const existing = byDate.get(row.date);
-    if (!existing || row.updated_at > existing.updated_at) {
-      byDate.set(row.date, row);
-    }
+    if (!existing || (row.updated_at ?? '') > (existing.updated_at ?? '')) byDate.set(row.date, row);
   }
-
-  const legacyPoints: WeightDataPoint[] = Array.from(byDate.values())
-    .map(r => ({
-      date: r.date,
-      weightLbs: Number(r.weight) * 2.20462,
-    }))
-    .sort((a, b) => a.date.localeCompare(b.date));
-
-  if (trackerWeights.length > 0) {
-    const trackerDates = new Set(trackerWeights.map(r => r.date));
-    const mergedLegacy = legacyPoints.filter(p => !trackerDates.has(p.date));
-    const trackerPoints = trackerWeights.map(r => ({
-      date: r.date,
-      weightLbs: Number(r.value),
-    }));
-    const merged = [...trackerPoints, ...mergedLegacy]
-      .sort((a, b) => a.date.localeCompare(b.date));
-    return { points: merged, usedLegacyFallback: true };
-  }
-
-  return {
-    points: legacyPoints,
-    usedLegacyFallback: legacyPoints.length > 0,
-  };
+  const points = Array.from(byDate.values(), row => ({
+    date: row.date,
+    weightLbs: Number(row.weight) / 0.45359237,
+  })).sort((a,b) => a.date.localeCompare(b.date));
+  return { points, usedLegacyFallback: false };
 }
 
 export function daysBetween(dateA: string, dateB: string): number {

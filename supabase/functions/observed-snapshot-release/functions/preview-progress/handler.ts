@@ -6,7 +6,6 @@ import { computeWeightPace } from './weightPace.ts';
 import { aggregateNutritionByDay, computeLoggingReliability } from './loggingReliability.ts';
 import { computeAdherence } from './adherence.ts';
 import { assembleProgressState } from './assemble.ts';
-import { PROGRESS_CONFIG } from './config.ts';
 import { todayInZone } from '../dynamic-tdee/data.ts';
 type Dependencies = { authenticate:(token:string)=>Promise<string|null>; context:(authorization:string)=>Promise<any>;
   read:(owner:string,authorization:string,now:Date)=>Promise<any>; now?:()=>Date };
@@ -32,9 +31,9 @@ export function createPreviewProgressHandler(deps:Dependencies) {
       if(before.fingerprint!==after.fingerprint||before.today!==after.today||data.todayStr!==before.today||
         todayInZone(now,data.profile.timezone)!==before.today||data.profile.journey_start_date!==after.profile?.journey_start_date)
         return reply(409,{error:'context_changed'});
-      const {profile,activeGoal,allGoals,trackerWeights,checkInWeights,nutritionRaw,tdeeEstimates,todayStr}=data;
+      const {profile,activeGoal,allGoals,checkInWeights,nutritionRaw,tdeeEstimates,todayStr}=data;
       const timeline=buildTargetTimeline(allGoals,tdeeEstimates,profile.timezone);
-      const weightSource=resolveWeightSource(trackerWeights,checkInWeights,PROGRESS_CONFIG.trendWeightMinWeighIns);
+      const weightSource=resolveWeightSource(checkInWeights);
       const nutrition=aggregateNutritionByDay(nutritionRaw),loggingResult=computeLoggingReliability(nutrition,todayStr);
       const weightPace=computeWeightPace(weightSource.points,todayStr);
       const last14=nutrition.filter(d=>d.date>=new Date(Date.parse(todayStr+'T12:00:00Z')-14*86400000).toISOString().slice(0,10));

@@ -76,23 +76,10 @@ export async function fetchAllData(
   sixtyDaysAgo.setDate(sixtyDaysAgo.getDate() - 60);
   const sixtyDaysAgoStr = sixtyDaysAgo.toISOString().split('T')[0];
 
-  const { data: trackerData, error: trackerError } = await supabase
-    .from('trackers')
-    .select('id')
-    .eq('user_id', userId)
-    .ilike('name', 'weight')
-    .limit(1)
-    .maybeSingle();
-
-  if (trackerError) throw new Error('Progress data could not be read');
-
-  const weightTrackerId = trackerData?.id ?? null;
-
   const [
     profileResult,
     activeGoalResult,
     allGoalsResult,
-    trackerResult,
     checkInResult,
     nutritionResult,
     tdeeResult,
@@ -117,22 +104,13 @@ export async function fetchAllData(
       .eq('user_id', userId)
       .order('created_at', { ascending: true }),
 
-    weightTrackerId
-      ? supabase
-          .from('tracker_entries')
-          .select('date, value')
-          .eq('user_id', userId)
-          .eq('tracker_id', weightTrackerId)
-          .order('date', { ascending: true })
-          .limit(200)
-      : Promise.resolve({ data: [], error: null }),
-
     supabase
       .from('check_ins')
       .select('date, weight, updated_at')
       .eq('user_id', userId)
-      .not('weight', 'is', null)
-      .order('date', { ascending: true })
+      .gt('weight', 0)
+      .lte('date', todayStr)
+      .order('date', { ascending: false })
       .order('updated_at', { ascending: false })
       .limit(400),
 
@@ -154,7 +132,7 @@ export async function fetchAllData(
   ]);
 
   // Do not turn an authorization or database failure into a plausible estimate.
-  if ([profileResult, activeGoalResult, allGoalsResult, trackerResult,
+  if ([profileResult, activeGoalResult, allGoalsResult,
     checkInResult, nutritionResult, tdeeResult].some(result => result.error)) {
     throw new Error('Progress data could not be read');
   }
@@ -163,7 +141,6 @@ export async function fetchAllData(
     profile: profileResult.data as UserProfile | null,
     activeGoal: activeGoalResult.data as GoalRow | null,
     allGoals: (allGoalsResult.data ?? []) as GoalRow[],
-    trackerWeights: (trackerResult.data ?? []) as Array<{ date: string; value: number }>,
     checkInWeights: (checkInResult.data ?? []) as Array<{ date: string; weight: number; updated_at: string }>,
     nutritionRaw: (nutritionResult.data ?? []) as NutritionMealRow[],
     tdeeEstimates: (tdeeResult.data ?? []) as TdeeEstimateRow[],
