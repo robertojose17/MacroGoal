@@ -7,7 +7,10 @@ export function createDashboardAttentionHandler(p:Ports){return async(req:Reques
  if(req.method==='OPTIONS')return new Response('ok',{headers:attentionHeaders});
  if(req.method!=='GET')return reply(405,{error:'method_not_allowed'});
  const q=new URL(req.url).searchParams;
- if(q.getAll('mode').length!==1||q.get('mode')!=='dashboard-attention-v1'||[...q.keys()].some(k=>k!=='mode'))return reply(400,{error:'invalid_request'});
+ // Native fetch can append a timestamp cache-buster for cache: no-store.
+ // Permit only that single inert transport parameter; the authenticated owner and mode are unchanged.
+ const transport=q.getAll('_');
+ if(q.getAll('mode').length!==1||q.get('mode')!=='dashboard-attention-v1'||transport.length>1||(transport.length===1&&!/^[0-9]{13}$/.test(transport[0]))||[...q.keys()].some(k=>k!=='mode'&&k!=='_'))return reply(400,{error:'invalid_request'});
  const authorization=req.headers.get('authorization')??'',token=authorization.match(/^Bearer (\S+)$/i)?.[1];if(!token)return reply(401,{error:'authentication_required'});
  try{
   const owner=await p.authenticate(token);if(!owner)return reply(401,{error:'authentication_required'});
