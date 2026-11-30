@@ -11,8 +11,8 @@ import {DashboardStatInfo} from './DashboardStatInfo';
 import {dashboardArrivalEstimate,localCalendarDate} from '@/utils/dashboardArrivalEstimate';
 import {canonicalGoalWeight} from '@/utils/canonicalGoalWeight';
 const PRIMARY='#5B9AA8',CHART_HEIGHT=120;
-interface GoalWeightCardProps{userId:string;isDark:boolean;currentWeightKg?:number|null;goalWeightKg?:number|null;startWeightKg?:number|null}
-/** Restored original card layout. Profile fallback props intentionally do not invent observations. */
+interface GoalWeightCardProps{userId:string;isDark:boolean}
+/** The card uses only verified journey observations and its separate saved goal. */
 export default function GoalWeightCard({userId,isDark}:GoalWeightCardProps){
  const {width,fontScale}=useWindowDimensions(),stacked=width<360||fontScale>1.2;
  const {state,loading}=useProgressIntelligence(userId),unit=useWeightDisplayUnit(userId),{t,i18n}=useTranslation(),es=i18n.language.startsWith('es');

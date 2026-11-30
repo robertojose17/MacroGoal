@@ -28,18 +28,14 @@ export async function readPreviewSources(owner: string, authorization: string, n
   if (profile.error || !profile.data) throw new Error('profile_unavailable');
   const today = todayInZone(now, profile.data.timezone);
   const start = dateForDay(dayNumber(today)! - 29);
-  const trackerResult = await db.from('trackers').select('id, unit').eq('user_id', owner).eq('is_default', true).ilike('name', 'weight').limit(2);
-  if (trackerResult.error || !trackerResult.data || trackerResult.data.length > 1) throw new Error('tracker_unavailable');
-  const trackers = trackerResult.data;
-  const [checkIns, trackerWeights, meals] = await Promise.all([
+  const [checkIns, meals] = await Promise.all([
     allRows((a, b) => db.from('check_ins').select('id, date, weight, updated_at, created_at', { count: 'exact' }).eq('user_id', owner).not('weight', 'is', null).gte('date', start).lt('date', today).order('id').range(a, b)),
-    trackers.length ? allRows((a, b) => db.from('tracker_entries').select('id, tracker_id, date, value, created_at', { count: 'exact' }).eq('user_id', owner).eq('tracker_id', trackers[0].id).gte('date', start).lt('date', today).order('id').range(a, b)) : Promise.resolve([]),
     allRows((a, b) => db.from('meals').select('id, date, meal_type', { count: 'exact' }).eq('user_id', owner).gte('date', start).lt('date', today).order('id').range(a, b)),
   ]);
   if (meals.length > 500) throw new Error('meal_limit');
   const items = meals.length ? await allRows((a, b) => db.from('meal_items').select('id, meal_id, calories, is_scheduled', { count: 'exact' }).in('meal_id', meals.map(m => m.id)).eq('is_scheduled', false).order('id').range(a, b)) : [];
   return { timezone: profile.data.timezone, dateOfBirth: profile.data.date_of_birth, journeyStartDate: profile.data.journey_start_date,
-    trackers, trackerWeights, checkIns, meals, items };
+    trackers: [], trackerWeights: [], checkIns, meals, items };
 }
 async function rpc(authorization: string, name: string, params?: Record<string, unknown>): Promise<PreviewContext> {
   const { data, error } = await client(authorization).rpc(name, params);
