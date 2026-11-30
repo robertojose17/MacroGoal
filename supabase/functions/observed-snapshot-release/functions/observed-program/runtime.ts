@@ -40,5 +40,5 @@ export const handleAutomaticObservation = createObservationHandler({
  authenticate:async token=>{const {data,error}=await client().auth.getUser(token);return error?null:data.user?.id??null;},
  context:authorization=>rpc(authorization,'automatic_get_dynamic_tdee_context_v1'),
  settings:async()=>{throw Error('automatic_analysis_enabled');},
- snapshot:async authorization=>{const {data,error}=await client(authorization).rpc('automatic_get_tdee_snapshot_v1');if(error||!data)throw Error('source_error');return data;},
+ snapshot:async authorization=>{const {data,error}=await client(authorization).rpc('automatic_get_daily_burn_checkin_snapshot_v1');if(error||!data)throw Error('source_error');return data;},
 },true);
