@@ -1,4 +1,4 @@
-import { weightFromKg, weightUnit } from '@/utils/weightUnits';
+import { weightFromKg, weightToKg, weightUnit } from '@/utils/weightUnits';
 import type { Database, Json } from '@/lib/supabase/types';
 import { jsonRecord } from './jsonValue';
 import { supabase, SUPABASE_PROJECT_URL, supabasePublicKey } from '@/lib/supabase/client';
@@ -168,260 +168,118 @@ export async function deleteTracker(id: string): Promise<void> {
   }
 }
 
-const stepsEntryColumns = 'id,user_id,date,steps,notes,created_at' as const;
-type StepsDay = Pick<Database['public']['Tables']['check_ins']['Row'], 'id'|'user_id'|'date'|'steps'|'notes'|'created_at'>;
+const entryColumns = 'id,user_id,date,weight,went_to_gym,steps,notes,created_at' as const;
+type CheckInDay = Pick<Database['public']['Tables']['check_ins']['Row'], 'id'|'user_id'|'date'|'weight'|'went_to_gym'|'steps'|'notes'|'created_at'>;
+export type CheckInMetric = 'weight'|'gym'|'steps';
+type MetricField = 'weight'|'went_to_gym'|'steps';
 
-async function isOwnedStepsTracker(trackerId: string, owner: string) {
-  const {data,error}=await supabase.from('trackers').select('name,is_default').eq('id',trackerId).eq('user_id',owner).single();
+async function ownedMetric(trackerId: string, owner: string) {
+  const {data,error}=await supabase.from('trackers').select('name,is_default,unit,goal_value')
+    .eq('id',trackerId).eq('user_id',owner).single();
   if(error || !data) throw error ?? Error('tracker_not_found');
-  return data.is_default && data.name.toLowerCase()==='steps';
+  const kind = data.name.toLowerCase();
+  if (!data.is_default || (kind !== 'weight' && kind !== 'gym' && kind !== 'steps')) throw Error('tracker_not_supported');
+  const field: MetricField = kind === 'gym' ? 'went_to_gym' : kind;
+  return {...data, kind:kind as CheckInMetric, field};
+}
+type Metric = Awaited<ReturnType<typeof ownedMetric>>;
+
+function mapEntry(row: CheckInDay, trackerId: string, owner: string, metric: Metric): TrackerEntry {
+  const stored = row[metric.field];
+  if (!row.id || row.user_id!==owner || stored===null) throw Error('checkin_scope_mismatch');
+  const value = metric.kind==='gym' ? Number(stored) : metric.kind==='weight'
+    ? weightFromKg(Number(stored),weightUnit(metric.unit)) : Number(stored);
+  return {id:row.id,tracker_id:trackerId,user_id:owner,date:row.date,value,notes:row.notes,created_at:row.created_at??row.date};
 }
 
-function mapStepsEntry(row: StepsDay, trackerId: string, owner: string): TrackerEntry {
-  if(row.user_id!==owner || row.steps===null) throw Error('checkin_scope_mismatch');
-  return {id:row.id,tracker_id:trackerId,user_id:owner,date:row.date,value:row.steps,notes:row.notes,created_at:row.created_at??row.date};
+function metricPatch(metric: Metric, value: number): Partial<Pick<CheckInDay, MetricField>> {
+  if (metric.kind==='gym') {
+    if(value!==0 && value!==1) throw Error('checkin_invalid_gym');
+    return {went_to_gym:value===1};
+  }
+  if (metric.kind==='steps') {
+    if(!Number.isSafeInteger(value) || value<0 || value>50000) throw Error('checkin_invalid_steps');
+    return {steps:value};
+  }
+  const kg = weightToKg(value,weightUnit(metric.unit));
+  if(!Number.isFinite(kg) || kg<=0) throw Error('checkin_invalid_weight');
+  return {weight:kg};
 }
 
-function verifyStepTotal(value: number) {
-  if(!Number.isSafeInteger(value) || value<0 || value>50000) throw Error('checkin_invalid_steps');
+async function readEntries(owner:string, trackerId:string, metric:Metric, limit:number, since?:string) {
+  const query = supabase.from('check_ins').select(entryColumns).eq('user_id',owner);
+  if(metric.kind==='gym') query.eq('went_to_gym',true); // Default false is not a recorded workout.
+  else if(metric.kind==='weight') query.gt('weight',0);
+  else query.not('steps','is',null); // A stored zero is a valid check-in.
+  if(since) query.gte('date',since);
+  const {data,error}=await query.order('date',{ascending:false}).limit(limit);
+  if(error) throw error;
+  return (data??[]).map(row=>mapEntry(row,trackerId,owner,metric));
 }
 
 export async function listEntries(trackerId: string, limit = 90): Promise<TrackerEntry[]> {
-  console.log('[TrackersApi] listEntries()', trackerId);
-  const userId = await getCurrentUserId();
-
-  if(await isOwnedStepsTracker(trackerId,userId)) {
-    const {data,error}=await supabase.from('check_ins').select(stepsEntryColumns).eq('user_id',userId)
-      .not('steps','is',null).order('date',{ascending:false}).limit(limit);
-    if(error) throw error;
-    return (data??[]).map(row=>mapStepsEntry(row,trackerId,userId));
-  }
-
-  const { data, error } = await supabase
-    .from('tracker_entries')
-    .select('*')
-    .eq('tracker_id', trackerId)
-    .eq('user_id', userId)
-    .order('date', { ascending: false })
-    .limit(limit);
-
-  if (error) {
-    console.error('[TrackersApi] listEntries error:', error.message);
-    throw new Error(error.message);
-  }
-  return data ?? [];
+  const owner = await getCurrentUserId();
+  return readEntries(owner,trackerId,await ownedMetric(trackerId,owner),limit);
 }
 
-export async function logEntry(
-  trackerId: string,
-  date: string,
-  value: number,
-  notes?: string,
-): Promise<TrackerEntry> {
-  console.log('[TrackersApi] logEntry()', trackerId, date, value);
-  const userId = await getCurrentUserId();
+export async function logEntry(trackerId: string, date: string, value: number, notes?: string): Promise<TrackerEntry> {
+  const owner = await getCurrentUserId();
+  const metric = await ownedMetric(trackerId,owner);
+  const patch = metricPatch(metric,value);
+  const {data,error}=await supabase.from('check_ins')
+    .upsert({user_id:owner,date,...patch,...(notes===undefined?{}:{notes}),updated_at:new Date().toISOString()},
+      {onConflict:'user_id,date',defaultToNull:false}).select(entryColumns).single();
+  if(error || !data || data.date!==date || data[metric.field]!==patch[metric.field]) throw error ?? Error('checkin_unconfirmed');
+  return mapEntry(data,trackerId,owner,metric);
+}
 
-  if(await isOwnedStepsTracker(trackerId,userId)) {
-    verifyStepTotal(value);
-    const {data,error}=await supabase.from('check_ins')
-      .upsert({user_id:userId,date,steps:value,...(notes===undefined?{}:{notes}),updated_at:new Date().toISOString()},
-        {onConflict:'user_id,date',defaultToNull:false}).select(stepsEntryColumns).single();
-    if(error || !data || data.date!==date || data.steps!==value) throw error ?? Error('checkin_unconfirmed');
-    return mapStepsEntry(data,trackerId,userId);
-  }
+export async function updateEntry(trackerId: string, entryId: string, data: Partial<TrackerEntry>): Promise<TrackerEntry> {
+  const owner = await getCurrentUserId();
+  const metric = await ownedMetric(trackerId,owner);
+  const patch:Partial<Pick<CheckInDay, MetricField>> = data.value===undefined?{}:metricPatch(metric,data.value);
+  const query=supabase.from('check_ins')
+    .update({...patch,...(data.notes===undefined?{}:{notes:data.notes}),updated_at:new Date().toISOString()})
+    .eq('id',entryId).eq('user_id',owner);
+  if(data.date) query.eq('date',data.date);
+  if(metric.kind==='gym') query.eq('went_to_gym',true);
+  else query.not(metric.field,'is',null);
+  const {data:row,error}=await query.select(entryColumns).single();
+  if(error || !row || row.id!==entryId || (data.date && row.date!==data.date)
+    || (data.value!==undefined && row[metric.field]!==patch[metric.field])) throw error ?? Error('checkin_unconfirmed');
+  return mapEntry(row,trackerId,owner,metric);
+}
 
-  const { data, error } = await supabase
-    .from('tracker_entries')
-    .upsert(
-      { tracker_id: trackerId, user_id: userId, date, value, notes: notes ?? null },
-      { onConflict: 'tracker_id,date' }
-    )
-    .select()
-    .single();
+export async function deleteEntry(trackerId: string, entryId: string, expectedDate: string): Promise<void> {
+  const owner = await getCurrentUserId();
+  const metric = await ownedMetric(trackerId,owner);
+  const patch = metric.kind==='gym' ? {went_to_gym:false} : metric.kind==='steps' ? {steps:null} : {weight:null};
+  const query=supabase.from('check_ins').update({...patch,updated_at:new Date().toISOString()})
+    .eq('id',entryId).eq('user_id',owner).eq('date',expectedDate);
+  if(metric.kind==='gym') query.eq('went_to_gym',true);
+  else query.not(metric.field,'is',null);
+  const {data,error}=await query.select(entryColumns).single();
+  if(error || !data || data.id!==entryId || data.user_id!==owner || data.date!==expectedDate
+    || data[metric.field]!==patch[metric.field]) throw error ?? Error('checkin_unconfirmed');
+}
 
-  if (error) {
-    console.error('[TrackersApi] logEntry error:', error.message);
-    throw new Error(error.message);
-  }
+export async function moveCheckInMetric(owner:string, id:string, oldDate:string, newDate:string, kind:CheckInMetric, value?:number) {
+  const {data:auth,error:authError}=await supabase.auth.getUser();
+  if(authError || auth.user?.id!==owner) throw Error('checkin_account_changed');
+  const {data,error}=await supabase.rpc('move_checkin_metric_v1',{
+    p_owner:owner,p_id:id,p_from:oldDate,p_to:newDate,p_kind:kind,...(value===undefined?{}:{p_value:value})
+  });
+  if(error?.code==='23505') throw Error('checkin_date_conflict');
+  if(error || !data) throw error ?? Error('checkin_unconfirmed');
   return data;
 }
 
-export async function updateEntry(
-  trackerId: string,
-  entryId: string,
-  data: Partial<TrackerEntry>,
-): Promise<TrackerEntry> {
-  console.log('[TrackersApi] updateEntry()', entryId);
-  const userId = await getCurrentUserId();
-
-  if(await isOwnedStepsTracker(trackerId,userId)) {
-    if(data.value!==undefined) verifyStepTotal(data.value);
-    const {data:row,error}=await supabase.from('check_ins')
-      .update({steps:data.value,notes:data.notes,updated_at:new Date().toISOString()}).eq('id',entryId)
-      .eq('user_id',userId).not('steps','is',null).select(stepsEntryColumns).single();
-    if(error || !row) throw error ?? Error('checkin_unconfirmed');
-    return mapStepsEntry(row,trackerId,userId);
-  }
-
-  const { data: result, error } = await supabase
-    .from('tracker_entries')
-    .update({ value: data.value, notes: data.notes })
-    .eq('id', entryId)
-    .eq('user_id', userId)
-    .select()
-    .single();
-
-  if (error) {
-    console.error('[TrackersApi] updateEntry error:', error.message);
-    throw new Error(error.message);
-  }
-  return result;
-}
-
-export async function deleteEntry(
-  trackerId: string,
-  entryId: string,
-  opts?: { syncCheckIns?: boolean; date?: string },
-): Promise<void> {
-  console.log('[TrackersApi] deleteEntry()', entryId, opts);
-  const userId = await getCurrentUserId();
-
-  if(await isOwnedStepsTracker(trackerId,userId)) {
-    const {data,error}=await supabase.from('check_ins').update({steps:null,updated_at:new Date().toISOString()})
-      .eq('id',entryId).eq('user_id',userId).not('steps','is',null).select('id,steps').single();
-    if(error || data?.id!==entryId || data.steps!==null) throw error ?? Error('checkin_unconfirmed');
-    return;
-  }
-
-  const { error } = await supabase
-    .from('tracker_entries')
-    .delete()
-    .eq('id', entryId)
-    .eq('user_id', userId);
-
-  if (error) {
-    console.error('[TrackersApi] deleteEntry error:', error.message);
-    throw new Error(error.message);
-  }
-
-  // Bidirectional sync: also null-out the weight column on the matching check_ins row.
-  // check_ins has no 'type' column — weight rows are identified by weight IS NOT NULL.
-  // We null the weight field rather than deleting the whole row (the row may have
-  // other fields like steps that should be preserved).
-  if (opts?.syncCheckIns && opts.date) {
-    console.log('[TrackersApi] deleteEntry — nulling check_ins.weight for date:', opts.date);
-    const { error: ciError } = await supabase
-      .from('check_ins')
-      .update({ weight: null })
-      .eq('user_id', userId)
-      .eq('date', opts.date);
-
-    if (ciError) {
-      // Non-fatal: log but don't throw — tracker_entries row is already gone
-      console.warn('[TrackersApi] deleteEntry check_ins sync error:', ciError.message);
-    } else {
-      console.log('[TrackersApi] deleteEntry — check_ins.weight nulled for date:', opts.date);
-    }
-  }
-}
-
-/**
- * Backfill tracker_entries from check_ins for the weight tracker.
- *
- * Mirrors EXACTLY what ProgressCard.loadWeightCheckIns does:
- *   - Table: check_ins
- *   - Columns: date, weight
- *   - Filter: user_id, weight IS NOT NULL
- *   - Conversion: weight (kg) * 2.20462 → lbs  (ProgressCard always does this)
- *
- * The weight tracker unit is 'lb', so every entry is stored in lbs to match
- * the dots shown on the Weight Progress graph.
- */
-export async function backfillWeightFromCheckIns(weightTrackerId: string): Promise<void> {
-  console.log('[TrackersApi] backfillWeightFromCheckIns() trackerId:', weightTrackerId);
-  const userId = await getCurrentUserId();
-  const { data: tracker, error: trackerError } = await supabase.from('trackers')
-    .select('unit').eq('id', weightTrackerId).eq('user_id', userId).single();
-  if (trackerError || !tracker) throw new Error('Weight tracker unavailable');
-  const storageUnit = weightUnit(tracker.unit);
-
-  // Fetch ALL check_ins rows that have a weight value — no date range restriction,
-  // so every dot on the graph gets a matching tracker_entries row.
-  const { data: checkIns, error: ciError } = await supabase
-    .from('check_ins')
-    .select('date, weight')
-    .eq('user_id', userId)
-    .not('weight', 'is', null)
-    .order('date', { ascending: false });
-
-  if (ciError) {
-    console.warn('[TrackersApi] backfillWeightFromCheckIns fetch error:', ciError.message);
-    return;
-  }
-
-  if (!checkIns || checkIns.length === 0) {
-    console.log('[TrackersApi] backfillWeightFromCheckIns — no weight check_ins to backfill');
-    return;
-  }
-
-  console.log('[TrackersApi] backfillWeightFromCheckIns — found', checkIns.length, 'check_ins rows');
-
-  // ProgressCard always converts kg → lbs with * 2.20462 — we do the same so
-  // the value stored here matches the dot position on the graph exactly.
-  const rows = checkIns.map((ci: { date: string; weight: number }) => {
-    const valueLbs = weightFromKg(Number(ci.weight), storageUnit);
-    return {
-      tracker_id: weightTrackerId,
-      user_id: userId,
-      date: ci.date,
-      value: Math.round(valueLbs * 10) / 10, // 1 decimal place, matches graph display
-      notes: null,
-    };
-  });
-
-  const { error: upsertError } = await supabase
-    .from('tracker_entries')
-    .upsert(rows, { onConflict: 'tracker_id,date', ignoreDuplicates: true });
-
-  if (upsertError) {
-    console.warn('[TrackersApi] backfillWeightFromCheckIns upsert error:', upsertError.message);
-  } else {
-    console.log('[TrackersApi] backfillWeightFromCheckIns — upserted', rows.length, 'rows (kg→lbs) successfully');
-  }
-}
-
 export async function getStats(trackerId: string): Promise<TrackerStats> {
-  console.log('[TrackersApi] getStats()', trackerId);
   const userId = await getCurrentUserId();
-
   const now = new Date();
   const thirtyDaysAgo = new Date(now);
   thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-  const thirtyDaysAgoStr = toLocalDateString(thirtyDaysAgo);
-
-  const [entriesResult, trackerResult] = await Promise.all([
-    supabase
-      .from('tracker_entries')
-      .select('date, value, created_at')
-      .eq('tracker_id', trackerId)
-      .eq('user_id', userId)
-      .gte('date', thirtyDaysAgoStr)
-      .order('date', { ascending: false }),
-    supabase
-      .from('trackers')
-      .select('goal_value')
-      .eq('id', trackerId)
-      .eq('user_id', userId)
-      .single(),
-  ]);
-
-  if (entriesResult.error) {
-    console.error('[TrackersApi] getStats entries error:', entriesResult.error.message);
-    throw new Error(entriesResult.error.message);
-  }
-
-  const entries = entriesResult.data ?? [];
-  const tracker = trackerResult.data;
+  const tracker = await ownedMetric(trackerId,userId);
+  const entries = await readEntries(userId,trackerId,tracker,500,toLocalDateString(thirtyDaysAgo));
 
   // All entry dates (for non-streak metrics — backdating still counts here)
   const entryDates = new Set(entries.map((e: { date: string }) => e.date));

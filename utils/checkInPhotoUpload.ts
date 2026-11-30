@@ -121,8 +121,7 @@ export async function uploadCheckInPhoto(checkInId: string, imageUri: string): P
 
 /**
  * Finds or creates a check_ins row for a weight entry.
- * The quick log only writes to tracker_entries; this ensures the photo flow
- * has a check_ins.id to attach to.
+ * Compatibility for callers that do not already pass the confirmed check_ins.id.
  *
  * @param userId  auth user id
  * @param date    YYYY-MM-DD local date string

@@ -5623,6 +5623,10 @@ export type Database = {
       }
     }
     Functions: {
+      move_checkin_metric_v1: {
+        Args: { p_owner: string; p_id: string; p_from: string; p_to: string; p_kind: string; p_value?: number }
+        Returns: string
+      }
       apply_verified_food_correction_v1: {
         Args: { p_expected_revision: number; p_id: string; p_values: Json }
         Returns: Json

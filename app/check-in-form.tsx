@@ -23,7 +23,9 @@ import { useColorScheme } from '@/hooks/useColorScheme';
 import { IconSymbol } from '@/components/IconSymbol';
 import { supabase, SUPABASE_PROJECT_URL } from '@/lib/supabase/client';
 import CalendarDatePicker from '@/components/CalendarDatePicker';
-import { listTrackers, logEntry as logTrackerEntry } from '@/utils/trackersApi';
+import { moveCheckInMetric } from '@/utils/trackersApi';
+import { emitJourneyWeightChanged } from '@/utils/goalChangeEvents';
+import type { Database } from '@/lib/supabase/types';
 import { toLocalDateString } from '@/utils/dateUtils';
 import * as ImagePicker from 'expo-image-picker';
 import { autoShareWeightMilestone } from '@/utils/autoShareAchievements';
@@ -31,6 +33,7 @@ import { useTranslation } from 'react-i18next';
 import { invalidatePIECache } from '@/hooks/useProgressIntelligence';
 
 type CheckInType = 'weight' | 'steps' | 'gym';
+type CheckInUpdate = Database['public']['Tables']['check_ins']['Update'];
 
 export default function CheckInFormScreen() {
   const router = useRouter();
@@ -49,6 +52,7 @@ export default function CheckInFormScreen() {
   
   // Form fields
   const [date, setDate] = useState(new Date());
+  const source = useRef<{date:string;notes:string;goal:string;displayedWeight:string}|null>(null);
   const [showDatePicker, setShowDatePicker] = useState(false);
   
   // Weight fields
@@ -98,6 +102,7 @@ export default function CheckInFormScreen() {
       const localDate = new Date(year, month - 1, day, 12, 0, 0);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(data.date) || localDate.getFullYear() !== year || localDate.getMonth() !== month - 1 || localDate.getDate() !== day) throw new Error('Invalid check-in date');
       console.log('[CheckInForm] 📅 Parsed date:', data.date, '→', localDate.toLocaleDateString(getAppLocale()));
+      source.current={date:data.date,notes:data.notes??'',goal:data.steps_goal?.toString()??'',displayedWeight:''};
       setDate(localDate);
       
       // Weight is ALWAYS stored in kg in the database
@@ -107,7 +112,9 @@ export default function CheckInFormScreen() {
         console.log('[CheckInForm] ⚖️ Weight from DB (always kg):', weightInKg);
         const lbs = weightFromKg(weightInKg, weightDisplayUnit(userWithPrefs.preferred_units));
         console.log('[CheckInForm] Weight display:', lbs, userWithPrefs.preferred_units);
-        setWeight(String(Number(lbs.toFixed(2))));
+        const displayed=String(Number(lbs.toFixed(2)));
+        source.current.displayedWeight=displayed;
+        setWeight(displayed);
       }
       
       setSteps(data.steps?.toString() || '');
@@ -195,53 +202,13 @@ export default function CheckInFormScreen() {
   // When entering steps check-in, automatically request permission once.
   const hasRequestedRef = useRef(false);
   useEffect(() => {
-    if (checkInType !== 'steps') return;
+    if (checkInType !== 'steps' || isEditing) return;
     if (stepsPermission !== 'not_determined') return;
     if (hasRequestedRef.current) return;
     hasRequestedRef.current = true;
     console.log('[CheckInForm] auto-requesting HealthKit steps permission');
     requestStepsPermission();
-  }, [checkInType, stepsPermission, requestStepsPermission]);
-
-  // Sync a check-in entry to tracker_entries so the tracker detail "Recent Entries" stays in sync
-  const syncToTrackerEntries = async (
-    _userId: string,
-    type: CheckInType,
-    dateString: string,
-    checkInData: any,
-    entryNotes: string,
-  ) => {
-    if (type==='steps') return;
-    try {
-      console.log('[CheckInForm] Syncing to tracker_entries — type:', type, 'date:', dateString);
-      const trackers = await listTrackers();
-      const tracker = trackers.find(t => t.name.toLowerCase() === type);
-      if (!tracker) {
-        console.warn('[CheckInForm] No matching tracker found for type:', type);
-        return;
-      }
-
-      let trackerValue: number | null = null;
-      if (type === 'weight') {
-        // check_ins always stores weight in kg; tracker unit is always 'lb'
-        const weightInKg = checkInData.weight as number;
-        trackerValue = weightFromKg(weightInKg, tracker.unit); // honor stored unit, no migration
-      } else if (type === 'gym') {
-        trackerValue = checkInData.went_to_gym ? 1 : 0;
-      }
-
-      if (trackerValue === null) {
-        console.warn('[CheckInForm] No value to sync for type:', type);
-        return;
-      }
-
-      await logTrackerEntry(tracker.id, dateString, trackerValue, entryNotes || undefined);
-      console.log('[CheckInForm] ✅ Synced to tracker_entries — tracker:', tracker.name, 'value:', trackerValue);
-    } catch (e) {
-      // Non-fatal: log but don't block the check-in save
-      console.error('[CheckInForm] Failed to sync to tracker_entries:', e);
-    }
-  };
+  }, [checkInType, isEditing, stepsPermission, requestStepsPermission]);
 
   const handleSave = async () => {
     console.log('[CheckInForm] Save button pressed — type:', checkInType, 'isEditing:', isEditing);
@@ -260,90 +227,86 @@ export default function CheckInFormScreen() {
         setSaving(false);
         return;
       }
-      if (checkInType === 'steps' && liveSteps === null) {
-        Alert.alert(
-          t('checkInForm.stepsNotAvailable'),
-          t('checkInForm.stepsNotAvailableMsg')
-        );
-        setSaving(false);
+      const dateString = toLocalDateString(date);
+      const prior = source.current;
+      if (isEditing && !prior) throw Error('checkin_source_changed');
+
+      // Never relabel today's device total as a historical measurement.
+      const stepsValue = isEditing ? (steps === '' ? null : Number(steps))
+        : dateString === toLocalDateString() ? liveSteps : null;
+      if (checkInType==='steps' &&
+          (stepsValue===null || !Number.isSafeInteger(stepsValue) || stepsValue<0 || stepsValue>50000)) {
+        Alert.alert(t('checkInForm.stepsNotAvailable'), t('checkInForm.stepsNotAvailableMsg'));
         return;
       }
-
-      // Convert date to YYYY-MM-DD format in LOCAL timezone
-      const dateString = toLocalDateString(date);
-      console.log('[CheckInForm] 📅 Saving date:', dateString, '(from', date.toLocaleDateString(getAppLocale()), ')');
-
-      // Build check-in data based on type
-      const checkInData: any = {
-        user_id: authUser.id,
-        date: dateString,
-        notes: notes || null,
-        updated_at: new Date().toISOString(),
-      };
-
-      if (checkInType === 'weight') {
-        // Convert selected display unit to canonical kg for storage
-        const weightValue = parseWeightInput(weight);
-        const weightInKg = weightToKg(weightValue, weightDisplayUnit(user?.preferred_units));
-        console.log('[CheckInForm] Canonical weight for storage:', weightInKg, 'kg');
-        checkInData.weight = weightInKg;
-      } else if (checkInType === 'steps') {
-        checkInData.steps = liveSteps; // already a number from the hook
-        checkInData.steps_goal = stepsGoal ? parseInt(stepsGoal, 10) : null;
-      } else if (checkInType === 'gym') {
-        checkInData.went_to_gym = wentToGym;
-      }
-
-      console.log('[CheckInForm] 💾 Saving check-in data:', checkInData);
-
-      let savedCheckInId: string | null = isEditing ? (checkInId ?? null) : null;
-
-      if (isEditing) {
-        // Update existing check-in
-        const { error } = await supabase
-          .from('check_ins')
-          .update(checkInData)
-          .eq('id', checkInId)
-          .eq('user_id', authUser.id)
-          .select('id').single();
-
-        if (error) {
-          console.error('[CheckInForm] Error updating check-in:', error);
-          Alert.alert(t('common.error'), t('checkInForm.failedToUpdate'));
+      const patch:CheckInUpdate={updated_at:new Date().toISOString()};
+      if (isEditing ? notes !== prior?.notes : notes !== '') patch.notes=notes || null;
+      if (checkInType==='weight') {
+        const input=parseWeightInput(weight);
+        if(!Number.isFinite(input)) {
+          Alert.alert(t('tracker.invalidValue'),t('tracker.invalidValueMsg'));
           return;
         }
-
-        console.log('[CheckInForm] ✅ Check-in updated successfully');
-        await syncToTrackerEntries(authUser.id, checkInType, dateString, checkInData, notes);
+        if(!prior || weight!==prior.displayedWeight) patch.weight=weightToKg(input,weightDisplayUnit(user.preferred_units));
+      } else if (checkInType==='steps') {
+        patch.steps=stepsValue;
+        if(!isEditing || stepsGoal!==prior?.goal) {
+          const goal=stepsGoal.trim()==='' ? null : Number(stepsGoal);
+          if(goal!==null && (!Number.isSafeInteger(goal) || goal<0 || goal>50000)) {
+            Alert.alert(t('tracker.invalidValue'),t('tracker.invalidValueMsg'));
+            return;
+          }
+          patch.steps_goal=goal;
+        }
       } else {
-        // Create new check-in
-        const { data: insertedData, error } = await supabase
-          .from('check_ins')
-          .insert(checkInData)
-          .select('id')
-          .single();
+        patch.went_to_gym=wentToGym;
+      }
 
-        if (error) {
-          console.error('[CheckInForm] Error creating check-in:', error);
-          Alert.alert(t('common.error'), t('checkInForm.failedToCreate'));
+      let savedCheckInId:string;
+      if (checkInId && prior && prior.date!==dateString) {
+        // Notes and goals belong to their day, not the individual measurement.
+        if(patch.notes!==undefined || patch.steps_goal!==undefined || patch.went_to_gym===false) {
+          Alert.alert(t('common.error'),t('tracker.saveBeforeMovingCheckIn', {
+            defaultValue: getAppLocale().toLowerCase().startsWith('es')
+              ? 'Guarda los otros cambios en la fecha original antes de mover el registro.'
+              : 'Save your other changes on the original date before moving this entry.',
+          }));
           return;
         }
-
-        savedCheckInId = insertedData?.id ?? null;
-        console.log('[CheckInForm] ✅ Check-in created successfully, id:', savedCheckInId);
-        if (checkInType === 'weight') {
-          console.log('[CheckInForm] Invalidating PIE cache for userId:', authUser.id);
-          invalidatePIECache(authUser.id);
+        savedCheckInId=await moveCheckInMetric(authUser.id,checkInId,prior.date,dateString,checkInType,
+          patch.weight ?? patch.steps ?? undefined);
+      } else {
+        const columns='id,user_id,date,weight,steps,went_to_gym' as const;
+        const write= supabase.from('check_ins');
+        let result;
+        if(checkInId && prior) {
+          result=await write.update(patch).eq('id',checkInId).eq('user_id',authUser.id).eq('date',prior.date)
+            .select(columns).single();
+        } else {
+          const {data:existing,error}=await write.select(columns).eq('user_id',authUser.id).eq('date',dateString).maybeSingle();
+          if(error) throw error;
+          if(existing) {
+            const update=write.update(patch).eq('id',existing.id).eq('user_id',authUser.id).eq('date',dateString);
+            if(checkInType==='gym') update.not('went_to_gym','is',true);
+            else update.is(checkInType,null);
+            result=await update.select(columns).maybeSingle();
+            if(!result.error && !result.data) throw Error('checkin_date_conflict');
+          } else {
+            result=await write.insert({...patch,user_id:authUser.id,date:dateString}).select(columns).single();
+          }
         }
-        await syncToTrackerEntries(authUser.id, checkInType, dateString, checkInData, notes);
+        const {data,error}=result;
+        if(error?.code==='23505') throw Error('checkin_date_conflict');
+        if(error || !data || data.date!==dateString || data.user_id!==authUser.id) throw error ?? Error('checkin_unconfirmed');
+        savedCheckInId=data.id;
       }
 
-      if (savedCheckInId && checkInType === 'weight' && checkInData.weight != null) {
-        console.log('[CheckInForm] triggering autoShareWeightMilestone (fire-and-forget)');
-        autoShareWeightMilestone();
+      if (checkInType==='weight') {
+        invalidatePIECache(authUser.id);
+        emitJourneyWeightChanged(authUser.id);
+        void autoShareWeightMilestone();
       }
 
-      // For new weight check-ins: show the photo modal instead of immediately going back
       if (!isEditing && checkInType === 'weight' && savedCheckInId) {
         console.log('[CheckInForm] Showing post-save photo modal for check-in:', savedCheckInId);
         setPendingCheckInId(savedCheckInId);
@@ -357,6 +320,10 @@ export default function CheckInFormScreen() {
         [{ text: t('common.ok'), onPress: () => router.back() }],
       );
     } catch (error) {
+      if(error instanceof Error && error.message==='checkin_date_conflict') {
+        Alert.alert(t('tracker.dateConflict'),t('tracker.dateConflictMsg'));
+        return;
+      }
       console.error('[CheckInForm] Error in handleSave:', error);
       Alert.alert(t('common.error'), t('common.unexpectedError'));
     } finally {
@@ -628,7 +595,7 @@ export default function CheckInFormScreen() {
         {/* Steps Fields */}
         {checkInType === 'steps' && (
           <View style={[styles.card, { backgroundColor: isDark ? colors.cardDark : colors.card }]}>
-            <Text style={[styles.label, { color: isDark ? colors.textDark : colors.text }]}>{t('checkInForm.stepsToday')}</Text>
+            <Text style={[styles.label, { color: isDark ? colors.textDark : colors.text }]}>{isEditing ? t('checkInForm.stepsLogged', { defaultValue: getAppLocale().toLowerCase().startsWith('es') ? 'Pasos registrados' : 'Recorded steps' }) : t('checkInForm.stepsToday')}</Text>
             <View
               style={[
                 styles.stepsDisplayCard,
@@ -647,7 +614,9 @@ export default function CheckInFormScreen() {
                 />
               </View>
               <View style={styles.stepsTextColumn}>
-                {stepsLoading && liveSteps === null ? (
+                {isEditing ? (
+                  <Text style={[styles.stepsValue, { color: isDark ? colors.textDark : colors.text }]}>{steps === '' ? '—' : Number(steps).toLocaleString(getAppLocale())}</Text>
+                ) : stepsLoading && liveSteps === null ? (
                   <Text style={[styles.stepsValue, { color: isDark ? colors.textDark : colors.text }]}>
                     {t('common.loading')}
                   </Text>
@@ -690,6 +659,7 @@ export default function CheckInFormScreen() {
                   </>
                 )}
               </View>
+              {!isEditing && (
               <TouchableOpacity
                 style={styles.stepsRefreshButton}
                 onPress={() => {
@@ -705,6 +675,7 @@ export default function CheckInFormScreen() {
                   color={colors.primary}
                 />
               </TouchableOpacity>
+              )}
             </View>
 
             <Text style={[styles.label, { color: isDark ? colors.textDark : colors.text, marginTop: spacing.md }]}>

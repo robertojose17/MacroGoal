@@ -16,7 +16,10 @@ import {
 import { useRouter, useLocalSearchParams, Stack } from 'expo-router';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { colors, spacing, borderRadius } from '@/styles/commonStyles';
-import { listTrackers, listEntries, logEntry, updateEntry, Tracker, TrackerEntry } from '@/utils/trackersApi';
+import { listTrackers, listEntries, logEntry, moveCheckInMetric, updateEntry, Tracker, TrackerEntry } from '@/utils/trackersApi';
+import { weightToKg } from '@/utils/weightUnits';
+import { getAppLocale } from '@/lib/localization';
+import { emitJourneyWeightChanged } from '@/utils/goalChangeEvents';
 import { toLocalDateString } from '@/utils/dateUtils';
 import CalendarDatePicker from '@/components/CalendarDatePicker';
 import { useTranslation } from 'react-i18next';
@@ -125,19 +128,33 @@ export default function LogEntryScreen() {
     setSaving(true);
     setError(null);
     try {
-      if (existingEntry) {
-        console.log('[LogEntry] Updating entry:', existingEntry.id, 'value:', numValue);
-        await updateEntry(trackerId, existingEntry.id, { value: numValue, notes: notes || undefined });
+      if (entryId && !existingEntry) throw Error('checkin_source_changed');
+      const kind = tracker.name.toLowerCase();
+      if (existingEntry && date!==existingEntry.date) {
+        if(kind!=='steps' && kind!=='weight' && kind!=='gym') throw Error('tracker_not_supported');
+        if(notes!==(existingEntry.notes??'') || (kind==='gym' && numValue===0)) {
+          setError(t('tracker.saveBeforeMovingCheckIn', {
+            defaultValue: getAppLocale().toLowerCase().startsWith('es')
+              ? 'Guarda los otros cambios en la fecha original antes de mover el registro.'
+              : 'Save your other changes on the original date before moving this entry.',
+          }));
+          return;
+        }
+        await moveCheckInMetric(existingEntry.user_id,existingEntry.id,existingEntry.date,date,kind,
+          kind==='weight'?weightToKg(numValue,tracker.unit):numValue);
+      } else if (existingEntry) {
+        await updateEntry(trackerId,existingEntry.id,{date,value:numValue,
+          ...(notes===(existingEntry.notes??'') ? {} : {notes:notes||null})});
       } else {
-        console.log('[LogEntry] Creating entry — value:', numValue, 'date:', date);
-        await logEntry(trackerId, date, numValue, notes || undefined);
+        await logEntry(trackerId,date,numValue,notes||undefined);
       }
+      if(kind==='weight') emitJourneyWeightChanged(tracker.user_id);
       console.log('[LogEntry] Entry saved successfully');
       router.back();
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : t('tracker.failedToSaveEntry');
       console.error('[LogEntry] Save error:', msg);
-      setError(msg);
+      setError(msg==='checkin_date_conflict'?t('tracker.dateConflictMsg'):msg);
     } finally {
       setSaving(false);
     }

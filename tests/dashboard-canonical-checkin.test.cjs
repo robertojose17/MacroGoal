@@ -2,19 +2,18 @@ const assert=require('node:assert/strict'),test=require('node:test'),fs=require(
 const root=path.join(__dirname,'..');
 const file=path.join(root,'utils/dashboardCheckIn.ts'), m=new Module(file,module);
 m._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,file);
-const {readDashboardCheckIn,saveDashboardCheckIn,mirrorDashboardCheckIn,verifiedDeviceStepTotal}=m.exports;
+const {readDashboardCheckIn,saveDashboardCheckIn,verifiedDeviceStepTotal}=m.exports;
 const owner='test-user',date='2026-11-30';
 function service(initial,opts={}){
  let record=initial;const calls=[];
  const db={auth:{getUser:async()=>({data:{user:{id:opts.actor??owner}},error:null})},from:(table)=>{
-  calls.push(table);if(!['check_ins','tracker_entries'].includes(table))throw Error('unexpected source');
+  calls.push(table);if(table!=='check_ins')throw Error('unexpected source');
   return {
    select:()=>({eq:(k,v)=>{assert.deepEqual([k,v],['user_id',owner]);return {eq:(k,v)=>{
     assert.deepEqual([k,v],['date',date]);return {maybeSingle:async()=>({data:record,error:opts.readError})};
    }};}}),
    upsert:(patch,config)=>{
     calls.push({table,patch,config});
-    if(table==='tracker_entries')return Promise.resolve({error:opts.mirrorError});
     const previous=record;record={id:'same-row',weight:null,went_to_gym:null,...previous,...patch};
     return {select:()=>({single:async()=>({data:opts.override??record,error:opts.writeError})})};
    },
@@ -45,12 +44,6 @@ test('switched account or rejected/mismatched save cannot mark the check-in comp
  await assert.rejects(saveDashboardCheckIn(failed.db,owner,date,{kind:'weight',kg:80}),/db unavailable/);
  const mismatch=service(null,{override:{id:'row',user_id:owner,date,weight:79}});
  await assert.rejects(saveDashboardCheckIn(mismatch.db,owner,date,{kind:'weight',kg:80}),/unconfirmed/);
-});
-test('compatibility failure cannot undo a confirmed canonical check-in',async()=>{
- const s=service(null,{mirrorError:new Error('tracker unavailable')});
- await saveDashboardCheckIn(s.db,owner,date,{kind:'gym'});
- await assert.rejects(mirrorDashboardCheckIn(s.db,owner,'tracker',date,1),/tracker unavailable/);
- assert.equal((await readDashboardCheckIn(s.db,owner,date)).went_to_gym,true);
 });
 test('actual Dashboard uses canonical completion and only the just-refreshed steps value',()=>{
  const file=path.join(root,'components/CheckInTilesCard.tsx');const src=fs.readFileSync(file,'utf8');

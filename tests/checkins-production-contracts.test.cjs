@@ -30,9 +30,9 @@ test('check-in ownership, date validation and post-upload completion have real c
  const form=fs.readFileSync('app/check-in-form.tsx','utf8');
  const details=fs.readFileSync('app/check-in-details.tsx','utf8');
  assert.match(form,/\.eq\('user_id', userWithPrefs.id\)/);
- assert.match(form,/\.eq\('user_id', authUser.id\)/);
+ assert.match(form,/\.eq\('user_id',\s*authUser.id\)/);
  assert.match(form,/authUser.id !== user.id/);
- assert.match(form,/\.select\('id'\).single\(\)/);
+ assert.match(form,/\.select\(columns\).single\(\)/);
  assert.match(form,/localDate.getMonth\(\) !== month - 1/);
  assert.doesNotMatch(form,/tryAwardProgressPhoto|emitXpRefresh/);
  assert.match(details,/checkInResult.data.user_id !== authUser.id/);

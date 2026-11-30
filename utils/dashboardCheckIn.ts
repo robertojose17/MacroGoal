@@ -33,14 +33,6 @@ export async function saveDashboardCheckIn(db: Database, owner: string, date: st
   return saved;
 }
 
-/** Needed by installed versions and Tracker History. Never reads or decides Dashboard state. */
-export async function mirrorDashboardCheckIn(db: Database, owner: string, trackerId: string, date: string, value: number) {
-  const {error} = await db.from('tracker_entries')
-    .upsert({tracker_id:trackerId,user_id:owner,date,value},{onConflict:'tracker_id,date',defaultToNull:false});
-  if (error) throw error;
-}
-
-
 export function verifiedDeviceStepTotal(result: { available: boolean; permission: string; steps: number | null; error?: string | null } | undefined) {
   if (!result?.available || result.permission !== 'granted' || result.error) return null;
   const steps=result.steps;

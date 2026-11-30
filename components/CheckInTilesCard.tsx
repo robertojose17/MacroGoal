@@ -33,7 +33,7 @@ import { promptForProgressPhoto } from '@/utils/checkInPhotoUpload';
 import { supabase } from '@/lib/supabase/client';
 import { useSteps } from '@/hooks/useSteps';
 import { emitJourneyWeightChanged } from '@/utils/goalChangeEvents';
-import {readDashboardCheckIn, saveDashboardCheckIn, verifiedDeviceStepTotal, mirrorDashboardCheckIn, type DashboardCheckIn, type DashboardCheckInChange} from '@/utils/dashboardCheckIn';
+import {readDashboardCheckIn, saveDashboardCheckIn, verifiedDeviceStepTotal, type DashboardCheckIn, type DashboardCheckInChange} from '@/utils/dashboardCheckIn';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -311,22 +311,14 @@ export default function CheckInTilesCard({ isDark, userId, goal, onXpRefresh }: 
     const saved=await saveCanonical({kind:'weight',kg});
     if(!saved)return;
     emitJourneyWeightChanged(userId);
-    if(weightTracker) {
-      try {
-        await mirrorDashboardCheckIn(supabase,userId,weightTracker.id,saved.date,weightFromKg(kg,weightTracker.unit));
-      } catch (e) { console.warn('[CheckInTilesCard] Legacy weight mirror failed:',e); }
-    }
     if(owner.current===userId)
       await promptForProgressPhoto(weightFromKg(kg,'lb'),saved.date,{ownerId:userId,checkInId:saved.id}).catch(e=>
         console.warn('[CheckInTilesCard] Progress photo prompt failed:',e));
-  },[displayUnit,saveCanonical,userId,weightTracker]);
+  },[displayUnit,saveCanonical,userId]);
 
   const logGymWorkout = useCallback(async () => {
-    const saved=await saveCanonical({kind:'gym'});
-    if(!saved || !gymTracker)return;
-    try { await mirrorDashboardCheckIn(supabase,userId,gymTracker.id,saved.date,1); }
-    catch (e) { console.warn('[CheckInTilesCard] Legacy gym mirror failed:',e); }
-  },[gymTracker,saveCanonical,userId]);
+    await saveCanonical({kind:'gym'});
+  },[saveCanonical]);
 
   // ── Steps refresh ──────────────────────────────────────────────────────────
   const handleStepsRefresh = async () => {

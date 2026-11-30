@@ -1,5 +1,6 @@
 import { saveDashboardCheckIn, verifiedDeviceStepTotal } from '@/utils/dashboardCheckIn';
 import { parseWeightInput, weightToKg, weightFromKg, type WeightUnit } from '@/utils/weightUnits';
+import { emitJourneyWeightChanged } from '@/utils/goalChangeEvents';
 import { useWeightDisplayUnit } from '@/hooks/useWeightDisplayUnit';
 import { getAppLocale } from '@/lib/localization';
 
@@ -30,7 +31,7 @@ import {
   deleteEntry,
   deleteTracker,
   listTrackers,
-  backfillWeightFromCheckIns,
+  moveCheckInMetric,
   updateTrackerGoal,
   updateEntry,
 } from '@/utils/trackersApi';
@@ -293,12 +294,10 @@ function DailyGoalSection({
 // Per-row action buttons for the Gym tracker only (Camera + Calendar, no Pencil).
 function GymEntryActions({
   entry,
-  trackerId,
   isDark,
   onReload,
 }: {
   entry: TrackerEntry;
-  trackerId: string;
   isDark: boolean;
   onReload: () => Promise<void>;
 }) {
@@ -370,35 +369,10 @@ function GymEntryActions({
 
   // ── Ensure a check_in row exists for this gym entry's date ────────────────
   const ensureGymCheckIn = async (userId: string): Promise<string> => {
-    console.log('[TrackerDetail][Gym] ensureGymCheckIn — date:', entry.date);
-    const { data: existing } = await supabase
-      .from('check_ins')
-      .select('id')
-      .eq('user_id', userId)
-      .eq('date', entry.date)
-      .maybeSingle();
-
-    if (existing?.id) {
-      console.log('[TrackerDetail][Gym] Found existing check_in:', existing.id);
-      // Ensure went_to_gym is true on the existing row
-      await supabase.from('check_ins').update({ went_to_gym: true }).eq('id', existing.id);
-
-      return existing.id;
-    }
-
-    console.log('[TrackerDetail][Gym] Inserting new check_in with went_to_gym: true');
-    const { data: inserted, error } = await supabase
-      .from('check_ins')
-      .insert({ user_id: userId, date: entry.date, went_to_gym: true })
-      .select('id')
-      .single();
-
-    if (error || !inserted) {
-      throw new Error(error?.message ?? 'Failed to create check_in for photo');
-    }
-    console.log('[TrackerDetail][Gym] Created new check_in:', inserted.id);
-
-    return inserted.id;
+    const {data,error} = await supabase.from('check_ins').select('id')
+      .eq('id',entry.id).eq('user_id',userId).eq('date',entry.date).eq('went_to_gym',true).single();
+    if(error || data?.id!==entry.id) throw error ?? Error('checkin_source_changed');
+    return data.id;
   };
 
   // ── Camera button handler ─────────────────────────────────────────────────
@@ -485,70 +459,17 @@ function GymEntryActions({
 
     setSavingDate(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('Not authenticated');
-
-      // Check for duplicate date in tracker_entries
-      const { data: conflict } = await supabase
-        .from('tracker_entries')
-        .select('id')
-        .eq('tracker_id', trackerId)
-        .eq('user_id', user.id)
-        .eq('date', newDateStr)
-        .maybeSingle();
-
-      if (conflict) {
-        Alert.alert(t('tracker.dateConflict'), t('tracker.dateConflictMsg'));
-        setSavingDate(false);
-        return;
-      }
-
-      // Update tracker_entries date
-      const { error: teError } = await supabase
-        .from('tracker_entries')
-        .update({ date: newDateStr })
-        .eq('id', entry.id)
-        .eq('user_id', user.id);
-
-      if (teError) throw new Error(teError.message);
-      console.log('[TrackerDetail][Gym] tracker_entries date updated to:', newDateStr);
-
-      // Sync check_ins: find old row by (user_id, old_date) with went_to_gym = true
-      const { data: oldCheckIn } = await supabase
-        .from('check_ins')
-        .select('id, weight, steps, notes')
-        .eq('user_id', user.id)
-        .eq('date', entry.date)
-        .eq('went_to_gym', true)
-        .maybeSingle();
-
-      if (oldCheckIn) {
-        const hasOtherData =
-          oldCheckIn.weight != null ||
-          oldCheckIn.steps != null ||
-          oldCheckIn.notes != null;
-
-        if (!hasOtherData) {
-          // Safe to move the row's date
-          console.log('[TrackerDetail][Gym] Moving check_in date — id:', oldCheckIn.id, 'to:', newDateStr);
-          await supabase.from('check_ins').update({ date: newDateStr }).eq('id', oldCheckIn.id);
-        } else {
-          // Row has other data — set went_to_gym false on old row, upsert new row at new date
-          console.log('[TrackerDetail][Gym] check_in has other data — clearing gym on old row, upserting new');
-          await supabase.from('check_ins').update({ went_to_gym: false }).eq('id', oldCheckIn.id);
-          await supabase.from('check_ins').upsert(
-            { user_id: user.id, date: newDateStr, went_to_gym: true },
-            { onConflict: 'user_id,date' }
-          );
-        }
-      }
-
+      await moveCheckInMetric(entry.user_id,entry.id,entry.date,newDateStr,'gym');
       setShowDateModal(false);
       await onReload();
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       console.log('[TrackerDetail][Gym] Date change saved and entries reloaded');
     } catch (err) {
       const msg = err instanceof Error ? err.message : t('tracker.failedToUpdateDate');
+      if (msg==='checkin_date_conflict') {
+        Alert.alert(t('tracker.dateConflict'),t('tracker.dateConflictMsg'));
+        return;
+      }
       console.error('[TrackerDetail][Gym] handleSaveDate error:', msg);
       Alert.alert(t('common.error'), msg);
     } finally {
@@ -705,33 +626,10 @@ function WeightEntryActions({
 
   // ── Ensure a check_in row exists for this entry's date, return its id ─────
   const ensureCheckIn = async (userId: string): Promise<string> => {
-    console.log('[TrackerDetail] ensureCheckIn — date:', entry.date);
-    const { data: existing } = await supabase
-      .from('check_ins')
-      .select('id')
-      .eq('user_id', userId)
-      .eq('date', entry.date)
-      .maybeSingle();
-
-    if (existing?.id) {
-      console.log('[TrackerDetail] Found existing check_in:', existing.id);
-      return existing.id;
-    }
-
-    // Insert a new check_in with the weight value converted back to kg
-    const weightKg = weightToKg(Number(entry.value), storageUnit);
-    console.log('[TrackerDetail] Inserting new check_in — weight kg:', weightKg);
-    const { data: inserted, error } = await supabase
-      .from('check_ins')
-      .insert({ user_id: userId, date: entry.date, weight: weightKg })
-      .select('id')
-      .single();
-
-    if (error || !inserted) {
-      throw new Error(error?.message ?? 'Failed to create check_in for photo');
-    }
-    console.log('[TrackerDetail] Created new check_in:', inserted.id);
-    return inserted.id;
+    const {data,error} = await supabase.from('check_ins').select('id')
+      .eq('id',entry.id).eq('user_id',userId).eq('date',entry.date).gt('weight',0).single();
+    if(error || data?.id!==entry.id) throw error ?? Error('checkin_source_changed');
+    return data.id;
   };
 
   // ── Camera button handler ─────────────────────────────────────────────────
@@ -825,29 +723,9 @@ function WeightEntryActions({
     }
     setSavingEdit(true);
     try {
-      // Update tracker_entries
-      const weightKg = weightToKg(parsed, displayUnit);
-      await updateEntry(trackerId, entry.id, { value: weightFromKg(weightKg, storageUnit) });
-      console.log('[TrackerDetail] tracker_entries updated — new lbs:', parsed);
-
-      // Sync check_ins: convert lbs → kg
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        const { data: existing } = await supabase
-          .from('check_ins')
-          .select('id')
-          .eq('user_id', user.id)
-          .eq('date', entry.date)
-          .maybeSingle();
-
-        if (existing?.id) {
-          console.log('[TrackerDetail] Updating check_ins weight — id:', existing.id, 'kg:', weightKg);
-          await supabase.from('check_ins').update({ weight: weightKg }).eq('id', existing.id);
-        } else {
-          console.log('[TrackerDetail] Inserting new check_in for edited weight — kg:', weightKg);
-          await supabase.from('check_ins').insert({ user_id: user.id, date: entry.date, weight: weightKg });
-        }
-      }
+      const kg = weightToKg(parsed,displayUnit);
+      await updateEntry(trackerId,entry.id,{date:entry.date,value:weightFromKg(kg,storageUnit)});
+      emitJourneyWeightChanged(entry.user_id);
 
       setShowEditModal(false);
       await onReload();
@@ -881,71 +759,18 @@ function WeightEntryActions({
 
     setSavingDate(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('Not authenticated');
-
-      // Check for duplicate date in tracker_entries
-      const { data: conflict } = await supabase
-        .from('tracker_entries')
-        .select('id')
-        .eq('tracker_id', trackerId)
-        .eq('user_id', user.id)
-        .eq('date', newDateStr)
-        .maybeSingle();
-
-      if (conflict) {
-        Alert.alert(t('tracker.dateConflict'), t('tracker.dateConflictMsg'));
-        setSavingDate(false);
-        return;
-      }
-
-      // Update tracker_entries date
-      const { error: teError } = await supabase
-        .from('tracker_entries')
-        .update({ date: newDateStr })
-        .eq('id', entry.id)
-        .eq('user_id', user.id);
-
-      if (teError) throw new Error(teError.message);
-      console.log('[TrackerDetail] tracker_entries date updated to:', newDateStr);
-
-      // Sync check_ins: find old row by (user_id, old_date) with weight not null
-      const { data: oldCheckIn } = await supabase
-        .from('check_ins')
-        .select('id, weight, steps, went_to_gym, notes')
-        .eq('user_id', user.id)
-        .eq('date', entry.date)
-        .not('weight', 'is', null)
-        .maybeSingle();
-
-      if (oldCheckIn) {
-        const hasOtherData =
-          oldCheckIn.steps != null ||
-          oldCheckIn.went_to_gym != null ||
-          oldCheckIn.notes != null;
-
-        if (!hasOtherData) {
-          // Safe to move the row's date
-          console.log('[TrackerDetail] Moving check_in date — id:', oldCheckIn.id, 'to:', newDateStr);
-          await supabase.from('check_ins').update({ date: newDateStr }).eq('id', oldCheckIn.id);
-        } else {
-          // Row has other data — null the weight on old row, upsert new row at new date
-          console.log('[TrackerDetail] check_in has other data — nulling weight on old row, upserting new');
-          await supabase.from('check_ins').update({ weight: null }).eq('id', oldCheckIn.id);
-          const weightKg = weightToKg(Number(entry.value), storageUnit);
-          await supabase.from('check_ins').upsert(
-            { user_id: user.id, date: newDateStr, weight: weightKg },
-            { onConflict: 'user_id,date' }
-          );
-        }
-      }
-
+      await moveCheckInMetric(entry.user_id,entry.id,entry.date,newDateStr,'weight');
+      emitJourneyWeightChanged(entry.user_id);
       setShowDateModal(false);
       await onReload();
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       console.log('[TrackerDetail] Date change saved and entries reloaded');
     } catch (err) {
       const msg = err instanceof Error ? err.message : t('tracker.failedToUpdateDate');
+      if (msg==='checkin_date_conflict') {
+        Alert.alert(t('tracker.dateConflict'),t('tracker.dateConflictMsg'));
+        return;
+      }
       console.error('[TrackerDetail] handleSaveDate error:', msg);
       Alert.alert(t('common.error'), msg);
     } finally {
@@ -1188,13 +1013,7 @@ export default function TrackerDetailScreen() {
       const found = allTrackers.find(t => t.id === id) ?? null;
       setTracker(found);
 
-      // Backfill check_ins → tracker_entries for the weight tracker before listing entries
-      if (found && found.name.toLowerCase() === 'weight') {
-        console.log('[TrackerDetail] Weight tracker detected — running check_ins backfill');
-        await backfillWeightFromCheckIns(id);
-      }
-
-      const entriesData = await listEntries(id, 500);
+      const entriesData = found ? await listEntries(id,500) : [];
       setEntries(entriesData);
       console.log('[TrackerDetail] Loaded tracker:', found?.name, 'entries:', entriesData.length);
     } catch (e: unknown) {
@@ -1279,10 +1098,10 @@ export default function TrackerDetailScreen() {
   };
 
   const handleDeleteEntry = async (entry: TrackerEntry) => {
-    const isWeightTracker = tracker?.name.toLowerCase() === 'weight';
-    console.log('[TrackerDetail] Delete entry:', entry.id, 'date:', entry.date, 'syncCheckIns:', isWeightTracker);
     try {
-      await deleteEntry(id!, entry.id, isWeightTracker ? { syncCheckIns: true, date: entry.date } : undefined);
+      if (!id) return;
+      await deleteEntry(id,entry.id,entry.date);
+      if(tracker?.name.toLowerCase()==='weight') emitJourneyWeightChanged(entry.user_id);
       setEntries(prev => prev.filter(e => e.id !== entry.id));
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : t('tracker.failedToDeleteEntry');
@@ -1462,7 +1281,6 @@ export default function TrackerDetailScreen() {
                         ) : isGymTracker && tracker ? (
                           <GymEntryActions
                             entry={entry}
-                            trackerId={tracker.id}
                             isDark={isDark}
                             onReload={reloadEntries}
                           />
