@@ -1,4 +1,5 @@
 import { privatePhotoReference } from '@/utils/privatePhotoClient';
+import { progressPhotoWeightLabel, progressPhotoWeightLbs } from '@/utils/progressPhotoWeight';
 import { getAppLocale } from '@/lib/localization';
 import { useTranslation } from 'react-i18next';
 
@@ -30,7 +31,7 @@ import { supabase, SUPABASE_PROJECT_URL } from '@/lib/supabase/client';
 interface CheckInPhoto {
   id: string;
   user_id: string;
-  check_in_id: string;
+  check_in_id: string | null;
   photo_url: string;
   storage_path: string;
   created_at: string;
@@ -100,9 +101,9 @@ function DatePickerModal({ visible, photos, selectedId, isDark, onSelect, onClos
             )}
             renderItem={({ item }) => {
               const isSelected = item.id === selectedId;
-              const weightLbs = weightByCheckInId[item.check_in_id];
-              const weightText = weightLbs != null ? ` · ${weightLbs.toLocaleString(getAppLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} lbs` : '';
-              const displayText = formatDate(item.created_at) + weightText;
+              const weightLbs = progressPhotoWeightLbs(item.check_in_id, weightByCheckInId);
+              const weightText = progressPhotoWeightLabel(weightLbs, getAppLocale());
+              const displayText = `${formatDate(item.created_at)} · ${weightText}`;
               return (
                 <TouchableOpacity
                   style={[
@@ -162,12 +163,15 @@ interface DatePillProps {
 
 function DatePill({ label, isDark, onPress, weightLbs }: DatePillProps) {
   useTranslation();
+  const weightLabel = progressPhotoWeightLabel(weightLbs, getAppLocale());
   const pillBg = isDark ? '#1E2035' : '#F0F2F7';
-  const pillLabel = label + (weightLbs != null ? ` · ${weightLbs.toLocaleString(getAppLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} lbs` : '');
+  const pillLabel = weightLbs == null ? label : `${label} · ${weightLabel}`;
   return (
+    <View style={styles.datePillRow}>
     <TouchableOpacity
       style={[styles.datePill, { backgroundColor: pillBg }]}
       onPress={onPress}
+      accessibilityLabel={`${label} · ${weightLabel}`}
       activeOpacity={0.7}
     >
       <Text style={[styles.datePillText, { color: colors.primary }]}>{pillLabel}</Text>
@@ -178,6 +182,8 @@ function DatePill({ label, isDark, onPress, weightLbs }: DatePillProps) {
         color={colors.primary}
       />
     </TouchableOpacity>
+    {weightLbs == null && <Text accessible={false} style={[styles.missingWeight, { color: isDark ? colors.textSecondaryDark : colors.textSecondary }]}>{weightLabel}</Text>}
+    </View>
   );
 }
 
@@ -338,21 +344,27 @@ function PhotoProgressCardInner({ userId, isDark }: PhotoProgressCardProps) {
 
       setPhotos(sorted);
 
-      // Fetch weights for each check-in
-      const checkInIds = fetched.map((p) => p.check_in_id).filter(Boolean);
-      let weightMap: Record<string, number | null> = {};
-      if (checkInIds.length > 0) {
-        console.log('[PhotoProgressCard] Fetching weights for check-in ids:', checkInIds);
-        const { data: checkIns } = await supabase
-          .from('check_ins')
-          .select('id, weight')
-          .in('id', checkInIds);
-        if (checkIns) {
-          checkIns.forEach((ci: any) => {
-            weightMap[ci.id] = ci.weight != null ? Number(ci.weight) * 2.20462 : null;
-          });
+      // Weight is optional metadata. A missing or unavailable check-in must
+      // never hide a valid photo or substitute a more recent measurement.
+      const checkInIds = [...new Set(fetched.flatMap(p => p.check_in_id ? [p.check_in_id] : []))];
+      const weightMap: Record<string, number | null> = Object.create(null);
+      try {
+        if (checkInIds.length > 0) {
+          const { data: checkIns, error } = await supabase
+            .from('check_ins')
+            .select('id, weight')
+            .eq('user_id', userId)
+            .in('id', checkInIds);
+          if (error) throw error;
+          for (const ci of checkIns ?? []) {
+            const weightKg = ci.weight == null ? null : Number(ci.weight);
+            if (weightKg != null && Number.isFinite(weightKg) && weightKg > 0) {
+              weightMap[ci.id] = weightKg * 2.20462;
+            }
+          }
         }
-        console.log('[PhotoProgressCard] Weight map loaded:', weightMap);
+      } catch (error) {
+        console.warn('[PhotoProgressCard] Linked weight unavailable:', error);
       }
       setWeightByCheckInId(weightMap);
 
@@ -414,8 +426,8 @@ function PhotoProgressCardInner({ userId, isDark }: PhotoProgressCardProps) {
 
   const beforeDateLabel = beforePhoto ? formatDateShort(beforePhoto.created_at) : '';
   const afterDateLabel = afterPhoto ? formatDateShort(afterPhoto.created_at) : '';
-  const beforeWeightLbs = beforePhoto ? (weightByCheckInId[beforePhoto.check_in_id] ?? null) : null;
-  const afterWeightLbs = afterPhoto ? (weightByCheckInId[afterPhoto.check_in_id] ?? null) : null;
+  const beforeWeightLbs = progressPhotoWeightLbs(beforePhoto?.check_in_id, weightByCheckInId);
+  const afterWeightLbs = progressPhotoWeightLbs(afterPhoto?.check_in_id, weightByCheckInId);
 
   const emptyState = photos.length === 0;
   const singlePhoto = photos.length === 1;
@@ -827,6 +839,12 @@ const styles = StyleSheet.create({
   datePillText: {
     fontSize: 12,
     fontWeight: '600',
+  },
+  missingWeight: {
+    marginTop: 2,
+    paddingHorizontal: spacing.xs,
+    fontSize: 11,
+    textAlign: 'center',
   },
   // Modal
   modalOverlay: {

@@ -2,12 +2,16 @@
 export const observationRolloutEnabled = () => process.env.EXPO_PUBLIC_TDEE_MODE === 'observation-v1';
 export type ObservationSession = { access_token: string; user: { id: string } };
 export type ObservationKind = 'program' | 'progress';
+export type DailyBurnNeeds =
+  | {kind:'diary'; dates:string[]; action:'complete'|'review'}
+  | {kind:'weigh_in'; minimumNewDates:number; minimumExtraSpanDays:number; distributed:boolean};
 export interface ObservationEstimate {
   version: 'observed-v1'; observationOnly: true; observationVersion: 'observation-v1';
   status: 'estimated' | 'collecting' | 'paused' | 'stale' | 'unavailable';
   reason: string; kcalPerDay: number | null; asOf: string | null;
   weightTrendKgPerWeek: number | null;
   confidence: 'low' | null; loggingCompleteness: 'unverified';
+  dataNeeds?: DailyBurnNeeds;
   coverage: {
     start: string; end: string; days: number; loggedDays: number; weightDays: number;
     sensitivityKcal: { low: number; high: number };
@@ -36,6 +40,20 @@ function date(value: unknown): string {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
       !Number.isFinite(Date.parse(value + 'T12:00:00Z')) || new Date(value + 'T12:00:00Z').toISOString().slice(0,10) !== value) throw Error('invalid_observation');
   return value;
+}
+// Optional with mixed server versions. Malformed guidance must not hide a valid estimate.
+function parseBurnNeeds(value:unknown,reason:string,asOf:string|null,today:string):DailyBurnNeeds|undefined{
+  if(!isRecord(value))return;
+  if(value.kind==='diary' && asOf && (reason==='missing_intake'&&value.action==='complete'||reason==='possible_partial_logging'&&value.action==='review') && Array.isArray(value.dates) && value.dates.length>0 && value.dates.length<=28){
+    try {
+      const dates=value.dates.map(date);
+      if(dates.every((day,i)=>day<asOf && Date.parse(today)-Date.parse(day)<=29*86400000 && (!i||day>dates[i-1])))return {kind:'diary',action:value.action as 'complete'|'review',dates};
+    }catch{/* omit unverified help */}
+  }
+  if(value.kind==='weigh_in'&&['insufficient_weights','insufficient_history','stale_weight'].includes(reason)&&
+    typeof value.minimumNewDates==='number'&&Number.isInteger(value.minimumNewDates)&&value.minimumNewDates>=1&&value.minimumNewDates<=10&&
+    typeof value.minimumExtraSpanDays==='number'&&Number.isInteger(value.minimumExtraSpanDays)&&value.minimumExtraSpanDays>=0&&value.minimumExtraSpanDays<=21&&typeof value.distributed==='boolean')
+    return {kind:'weigh_in',minimumNewDates:value.minimumNewDates,minimumExtraSpanDays:value.minimumExtraSpanDays,distributed:value.distributed};
 }
 /** Optional server-scoped TDEE authorization deadline. No client identity allowlist. */
 export function observationAccessValidUntil(value: unknown, now = Date.now()): number | undefined {
@@ -83,8 +101,9 @@ export function parseObservationProgram(value: unknown, now = Date.now()): Obser
     if (e.status !== 'estimated' && kcal !== null) throw Error('invalid_observation');
     const status = e.status;
     if (status !== 'estimated' && status !== 'collecting' && status !== 'paused' && status !== 'stale' && status !== 'unavailable') throw Error('invalid_observation');
+    const dataNeeds=status==='estimated'?undefined:parseBurnNeeds(e.dataNeeds,e.reason,asOf,today);
     estimate = { version: 'observed-v1', observationOnly: true, observationVersion:'observation-v1', status,
-      reason:e.reason, kcalPerDay:kcal, asOf, weightTrendKgPerWeek:status === 'estimated' ? e.weightTrendKgPerWeek as number : null, confidence:e.confidence, loggingCompleteness:'unverified', coverage };
+      reason:e.reason, kcalPerDay:kcal, asOf, weightTrendKgPerWeek:status === 'estimated' ? e.weightTrendKgPerWeek as number : null, confidence:e.confidence, loggingCompleteness:'unverified', coverage, ...(dataNeeds?{dataNeeds}:{}) };
   }
   return { version:'dynamic-program-v1', observationOnly:true, observationVersion:'observation-v1', premium:v.premium,
     enabled:v.enabled, reviewDay:v.reviewDay, today, nextReviewDate, reviewDue:false, proposal:null, reviewPeriod:null, reason:v.reason, estimate,

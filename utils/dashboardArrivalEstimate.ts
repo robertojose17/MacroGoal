@@ -1,4 +1,5 @@
 import {deriveDashboardJourney,parseDashboardJourney,type DashboardJourney} from '../release-candidates/tdee-adaptive-review/dashboardJourney';
+import {canonicalGoalWeight} from './canonicalGoalWeight';
 const DAY=86400000;
 export type DashboardArrivalEstimate={status:'estimated';date:string;daysFromLatest:number}|{status:'reached'}|{status:'unavailable';reason:'invalid'|'insufficient'|'direction'|'past'|'horizon'};
 const calendar=(value:string)=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return NaN;const n=Date.parse(value+'T00:00:00Z');return Number.isFinite(n)&&new Date(n).toISOString().slice(0,10)===value?n:NaN;};
@@ -9,9 +10,7 @@ export function dashboardArrivalEstimate(input:DashboardJourney|null|undefined,t
  const d=parseDashboardJourney(input),now=calendar(today);if(!d||!Number.isFinite(now))return hold('invalid');
  const last=d.points.at(-1);if(!last||d.currentWeightKg===null||d.goalWeightKg===null||d.currentWeightDate!==last.date||d.currentWeightKg!==last.kg||d.points.some(p=>calendar(p.date)>now))return hold('invalid');
  if(now-calendar(last.date)>7*DAY)return hold('insufficient');
- if(d.currentWeightKg===d.goalWeightKg)return {status:'reached'};
- const verifiedStart=d.startWeightKg!==null&&d.journeyStartDate!==null&&d.points.some(p=>p.date===d.journeyStartDate&&p.kg===d.startWeightKg);
- if(verifiedStart&&((d.goalWeightKg<d.startWeightKg!&&d.currentWeightKg<d.goalWeightKg)||(d.goalWeightKg>d.startWeightKg!&&d.currentWeightKg>d.goalWeightKg)))return {status:'reached'};
+ if(canonicalGoalWeight(d).reached)return {status:'reached'};
  // Recompute the existing robust observation gates at today's calendar date; never trust a stale cached rate.
  const checked=deriveDashboardJourney({journeyStartDate:d.journeyStartDate,today,goalWeightKg:d.goalWeightKg,checkIns:d.points.map(p=>({date:p.date,weight:p.kg}))});
  const rate=checked.trend.kgPerWeek;if(checked.trend.status!=='estimated'||rate===null||!Number.isFinite(rate))return hold('insufficient');

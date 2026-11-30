@@ -1,6 +1,6 @@
 import { getAppLocale } from '@/lib/localization';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -17,12 +17,14 @@ import { supabase } from '@/lib/supabase/client';
 import { IconSymbol } from '@/components/IconSymbol';
 import CalendarDateRangePicker from '@/components/CalendarDateRangePicker';
 import {
-  calcDailyScore,
   getLabel,
   getLabelColor,
   type ScoreLabel,
 } from '@/utils/consistencyMath';
 import { useTranslation } from 'react-i18next';
+import {useFocusEffect} from 'expo-router';
+import {asCalendarDate,consistencyHistory,type DiaryMeal} from '@/utils/dashboardNutrition';
+import {subscribeGoalChanged} from '@/utils/goalChangeEvents';
 import i18n from '@/lib/i18n';
 
 interface ConsistencyScoreProps {
@@ -32,13 +34,16 @@ interface ConsistencyScoreProps {
 }
 
 interface ScoreBreakdown {
-  score: number;
+  score: number | null;
   label: ScoreLabel;
   totalDays: number;
   trackedDays: number;
   avgCalorieAccuracy: number;
   avgProteinAccuracy: number;
-  insight: string;
+  scoredDays: number;
+  trackedWithTargets: number;
+  calorieOnTargetDays: number;
+  proteinOnTargetDays: number;
   trackedToday: boolean;
 }
 
@@ -162,198 +167,87 @@ export default function ConsistencyScore({ userId, isDark, initialExpanded = fal
   const [rangeStartDate, setRangeStartDate] = useState<string | null>(null);
   const [rangeEndDate, setRangeEndDate] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (userId) {
-      loadJourneyStartDate();
-    } else {
-      // No userId — nothing to load, stop the spinner
-      setLoading(false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId]);
+  const [scope,setScope]=useState<{owner:string;timezone:string;today:string}|null>(null);
+  const [failure,setFailure]=useState<'journey'|'source'|null>(null);
+  const profileRevision=useRef(0);
+  const lastDefault=useRef<{start:string;today:string}|null>(null);
 
-  useEffect(() => {
-    if (userId && journeyStartDate && rangeStartDate && rangeEndDate) {
-      calculateConsistencyScore();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId, journeyStartDate, rangeStartDate, rangeEndDate]);
+  useFocusEffect(useCallback(()=>{
+    let current=true;
+    const load=async()=>{
+      const revision=++profileRevision.current;
+      const latest=()=>current&&revision===profileRevision.current;
+      if(!userId){setLoading(false);return;}
+      setLoading(true);setScoreData(null);setScope(null);setFailure(null);
+      try{
+        const {data:profile,error}=await supabase.from('users')
+          .select('journey_start_date,timezone').eq('id',userId).maybeSingle();
+        if(!latest())return;
+        if(error)throw error;
+        const zone=profile?.timezone;
+        if(!zone)throw Error('timezone_unverified');
+        const parts=new Intl.DateTimeFormat('en-US',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+        const at=(type:string)=>parts.find(p=>p.type===type)?.value;
+        const today=[at('year'),at('month'),at('day')].join('-');
+        const start=asCalendarDate(profile?.journey_start_date);
+        if(!start||start>today){setFailure('journey');setLoading(false);return;}
+        const previous=lastDefault.current;
+        if(previous?.start!==start){setRangeStartDate(start);setRangeEndDate(today);}
+        else if(previous?.today!==today)setRangeEndDate(end=>end===previous?.today?today:end);
+        lastDefault.current={start,today};
+        setJourneyStartDate(start);
+        setScope({owner:userId,timezone:zone,today});
+      }catch{if(latest()){setLoading(false);setFailure('source');}}
+    };
+    void load();
+    const stop=subscribeGoalChanged(owner=>{if(!owner||owner===userId)void load();});
+    return()=>{current=false;stop();};
+  },[userId]));
 
-  const loadJourneyStartDate = useCallback(async () => {
-    try {
-      console.log('[ConsistencyScore] Loading journey start date for user:', userId);
-
-      const [{ data: userData }, { data: goalData }] = await Promise.all([
-        supabase.from('users').select('created_at').eq('id', userId).maybeSingle(),
-        supabase
-          .from('goals')
-          .select('start_date')
-          .eq('user_id', userId)
-          .eq('is_active', true)
-          .order('start_date', { ascending: false })
-          .limit(1)
-          .maybeSingle(),
-      ]);
-
-      let startDate: string;
-      if (goalData?.start_date) {
-        startDate = goalData.start_date;
-        console.log('[ConsistencyScore] Using goal start_date:', startDate);
-      } else if (userData?.created_at) {
-        startDate = userData.created_at.split('T')[0];
-        console.log('[ConsistencyScore] Using user created_at:', startDate);
-      } else {
-        startDate = toLocalDateString();
-        console.log('[ConsistencyScore] Falling back to today:', startDate);
+  useEffect(()=>{
+    let current=true;
+    if(!scope||scope.owner!==userId||!rangeStartDate||!rangeEndDate)return;
+    const end=rangeEndDate>scope.today?scope.today:rangeEndDate;
+    if(rangeStartDate>end){setLoading(false);setFailure('source');return;}
+    const queryPages=async <T,>(page:(first:number,last:number)=>PromiseLike<{data:T[]|null;error:unknown}>)=>{
+      const rows:T[]=[];
+      for(let first=0;first<50_000;first+=500){
+        const {data,error}=await page(first,first+499);
+        if(!current)throw Error('stale_nutrition_scope');
+        if(error||!data)throw error??Error('nutrition_unavailable');
+        rows.push(...data);
+        if(data.length<500)return rows;
       }
-
-      const today = toLocalDateString();
-      setJourneyStartDate(startDate);
-      setRangeStartDate(startDate);
-      setRangeEndDate(today);
-      console.log('[ConsistencyScore] Range initialized:', startDate, '→', today);
-    } catch (error) {
-      console.error('[ConsistencyScore] Error loading journey start date:', error);
-      const today = toLocalDateString();
-      setJourneyStartDate(today);
-      setRangeStartDate(today);
-      setRangeEndDate(today);
-    }
-  }, [userId]);
-
-  const calculateConsistencyScore = useCallback(async () => {
-    try {
-      setLoading(true);
-
-      if (!rangeStartDate || !rangeEndDate) {
-        setLoading(false);
-        return;
-      }
-
-      console.log('[ConsistencyScore] Calculating score for range:', rangeStartDate, '→', rangeEndDate);
-
-      // Fetch meals and active goal in parallel
-      const [{ data: allMeals, error: mealsError }, { data: goalData, error: goalError }] =
-        await Promise.all([
-          supabase
-            .from('meals')
-            .select('id, date, meal_items(id, calories, protein)')
-            .eq('user_id', userId)
-            .gte('date', rangeStartDate)
-            .lte('date', rangeEndDate)
-            .order('date', { ascending: true }),
-          supabase
-            .from('goals')
-            .select('daily_calories, protein_g')
-            .eq('user_id', userId)
-            .eq('is_active', true)
-            .order('created_at', { ascending: false })
-            .limit(1)
-            .maybeSingle(),
+      throw Error('nutrition_limit');
+    };
+    setLoading(true);setScoreData(null);setFailure(null);
+    (async()=>{
+      try{
+        const now=new Date().toISOString();
+        const [meals,goals,adjustments]=await Promise.all([
+          queryPages<DiaryMeal>((a,b)=>supabase.from('meals')
+            .select('date,meal_items(calories,protein,is_scheduled)')
+            .eq('user_id',userId).gte('date',rangeStartDate).lte('date',end).order('id').range(a,b)),
+          queryPages((a,b)=>supabase.from('goals')
+            .select('id,daily_calories,protein_g,base_daily_calories,created_at,is_active,last_adaptive_update')
+            .eq('user_id',userId).lte('created_at',now).order('id').range(a,b)),
+          queryPages((a,b)=>supabase.from('tdee_estimates')
+            .select('id,week_start,created_at,prescribed_calories,adjustment_amount,adjustment_applied,skip_reason')
+            .eq('user_id',userId).eq('adjustment_applied',true).lte('created_at',now).order('id').range(a,b)),
         ]);
-
-      if (mealsError) {
-        console.error('[ConsistencyScore] Error loading meals:', mealsError);
-        setLoading(false);
-        return;
-      }
-      if (goalError) {
-        console.error('[ConsistencyScore] Error loading goal:', goalError);
-      }
-
-      const calorieTarget = goalData?.daily_calories || 2000;
-      const proteinTarget = goalData?.protein_g || 150;
-      console.log('[ConsistencyScore] Targets — calories:', calorieTarget, 'protein:', proteinTarget);
-
-      // Build per-day totals map
-      const dailyData: Record<string, { calories: number; protein: number; hasMeals: boolean }> = {};
-
-      for (const meal of allMeals ?? []) {
-        if (!dailyData[meal.date]) {
-          dailyData[meal.date] = { calories: 0, protein: 0, hasMeals: false };
-        }
-        for (const item of meal.meal_items ?? []) {
-          const cal = parseFloat(String(item.calories || '0'));
-          const prot = parseFloat(String(item.protein || '0'));
-          if (cal > 0 || prot > 0) {
-            dailyData[meal.date].hasMeals = true;
-          }
-          dailyData[meal.date].calories += cal;
-          dailyData[meal.date].protein += prot;
-        }
-      }
-
-      // Generate every date in range
-      const allDates: string[] = [];
-      const cur = new Date(rangeStartDate + 'T00:00:00');
-      const end = new Date(rangeEndDate + 'T00:00:00');
-      while (cur <= end) {
-        allDates.push(toLocalDateString(cur));
-        cur.setDate(cur.getDate() + 1);
-      }
-
-      const totalDays = allDates.length;
-      console.log('[ConsistencyScore] Total days in range:', totalDays);
-
-      // Step 1 — compute DailyScore for every day (missing = 0)
-      let trackedDays = 0;
-      let sumCalPct = 0;
-      let sumProtPct = 0;
-      let sumDailyScore = 0;
-
-      for (const date of allDates) {
-        const day = dailyData[date];
-        const hasTracking = day?.hasMeals ?? false;
-
-        if (hasTracking) {
-          trackedDays++;
-          const calPct = calorieTarget > 0 ? (day.calories / calorieTarget) * 100 : 0;
-          const protPct = proteinTarget > 0 ? (day.protein / proteinTarget) * 100 : 0;
-          sumCalPct += calPct;
-          sumProtPct += protPct;
-        }
-
-        const dayScore = calcDailyScore(
-          hasTracking,
-          day?.calories ?? 0,
-          calorieTarget,
-          day?.protein ?? 0,
-          proteinTarget,
-        );
-        sumDailyScore += dayScore;
-
-        console.log(
-          `[ConsistencyScore] ${date}: tracked=${hasTracking}, score=${dayScore.toFixed(1)}`,
-        );
-      }
-
-      // Step 2 — final score = average over ALL days
-      const score = totalDays > 0 ? Math.round(sumDailyScore / totalDays) : 0;
-
-      // Averages only over tracked days (for display)
-      const avgCalorieAccuracy = trackedDays > 0 ? Math.round(sumCalPct / trackedDays) : 0;
-      const avgProteinAccuracy = trackedDays > 0 ? Math.round(sumProtPct / trackedDays) : 0;
-
-      // Step 3 — label
-      const label = getLabel(score);
-      const insight = buildInsight(label, trackedDays, totalDays, avgCalorieAccuracy, avgProteinAccuracy);
-
-      const today = toLocalDateString();
-      const trackedToday = dailyData[today]?.hasMeals === true;
-
-      console.log('[ConsistencyScore] Final score:', score, '| Label:', label);
-      console.log('[ConsistencyScore] Tracked days:', trackedDays, '/', totalDays);
-      console.log('[ConsistencyScore] Avg calorie accuracy:', avgCalorieAccuracy, '%');
-      console.log('[ConsistencyScore] Avg protein accuracy:', avgProteinAccuracy, '%');
-      console.log('[ConsistencyScore] Tracked today:', trackedToday);
-
-      setScoreData({ score, label, totalDays, trackedDays, avgCalorieAccuracy, avgProteinAccuracy, insight, trackedToday });
-      setLoading(false);
-    } catch (error) {
-      console.error('[ConsistencyScore] Error calculating score:', error);
-      setLoading(false);
-    }
-  }, [userId, rangeStartDate, rangeEndDate]);
+        const timestamp=(value:string|null)=>{
+          if(!value||!Number.isFinite(Date.parse(value)))throw Error('nutrition_history_timestamp_unverified');
+          return value;
+        };
+        const value=consistencyHistory({meals,
+          goals:goals.map(goal=>({...goal,created_at:timestamp(goal.created_at),is_active:goal.is_active===true})),
+          adjustments:adjustments.map(adjustment=>({...adjustment,created_at:timestamp(adjustment.created_at),adjustment_applied:adjustment.adjustment_applied===true})),
+          start:rangeStartDate,end,today:scope.today,timezone:scope.timezone});
+        if(current){setScoreData({...value,label:getLabel(value.score??0)});setLoading(false);}
+      }catch{if(current){setFailure('source');setLoading(false);}}
+    })();
+    return()=>{current=false;};
+  },[userId,scope,rangeStartDate,rangeEndDate]);
 
   const handleDateRangeSelect = (startDate: Date, endDate: Date) => {
     const startStr = toLocalDateString(startDate);
@@ -365,7 +259,7 @@ export default function ConsistencyScore({ userId, isDark, initialExpanded = fal
 
   const handleResetToJourneyStart = () => {
     if (journeyStartDate) {
-      const today = toLocalDateString();
+      const today = scope?.today ?? toLocalDateString();
       console.log('[ConsistencyScore] Reset to journey start:', journeyStartDate, '→', today);
       setRangeStartDate(journeyStartDate);
       setRangeEndDate(today);
@@ -404,7 +298,7 @@ export default function ConsistencyScore({ userId, isDark, initialExpanded = fal
 
   const isCustomRange = () => {
     if (!rangeStartDate || !rangeEndDate || !journeyStartDate) return false;
-    const today = toLocalDateString();
+    const today = scope?.today ?? toLocalDateString();
     return rangeStartDate !== journeyStartDate || rangeEndDate !== today;
   };
 
@@ -425,14 +319,17 @@ export default function ConsistencyScore({ userId, isDark, initialExpanded = fal
     );
   }
 
-  if (!scoreData) return null;
+  const es=i18n.language.startsWith('es');
+  if (!scoreData) return <View style={[styles.card,{backgroundColor:isDark?colors.cardDark:'#FFFFFF'}]}>
+    <Text style={[styles.cardTitle,{color:isDark?colors.textDark:colors.text}]}>{t('consistency.title')}</Text>
+    <Text style={[styles.subtitle,{color:isDark?colors.textSecondaryDark:colors.textSecondary}]}>
+      {failure==='journey' ? (es?'Falta confirmar la fecha de inicio de tu journey.':'Your journey start date is not verified.') : (es?'No se pudieron verificar el diario y las metas.':'Your diary and targets could not be verified.')}
+    </Text>
+  </View>;
 
-  const labelColor = getLabelColor(scoreData.label);
+  const labelColor = scoreData.score===null ? colors.textSecondary : getLabelColor(scoreData.label);
   const dateRangeText = getDateRangeText();
   const customRange = isCustomRange();
-  const trackedText = `${scoreData.trackedDays} / ${scoreData.totalDays} ${t('consistency.daysTracked')}`;
-  const calAccText = `${scoreData.avgCalorieAccuracy}%`;
-  const protAccText = `${scoreData.avgProteinAccuracy}%`;
   const todayStatusText = scoreData.trackedToday ? t('consistency.logged') : t('consistency.noTrackingYet');
   const todayStatusColor = scoreData.trackedToday
     ? colors.success
@@ -451,7 +348,7 @@ export default function ConsistencyScore({ userId, isDark, initialExpanded = fal
   const tooltips: Record<string, { title: string; explanation: string }> = {
     score: {
       title: t('consistency.tooltipScoreTitle'),
-      explanation: t('consistency.tooltipScoreExplanation'),
+      explanation: t('consistency.tooltipScoreExplanation') + (es?' Los días sin registro valen cero. Los días registrados sin metas históricas verificadas no se puntúan.':' Days without food logs score zero. Logged days without verified historical targets are not scored.'),
     },
     today: {
       title: t('consistency.tooltipTodayTitle'),
@@ -499,10 +396,10 @@ export default function ConsistencyScore({ userId, isDark, initialExpanded = fal
         >
           <View style={[styles.scoreCircle, { borderColor: labelColor + '40' }]}>
             <Text style={[styles.scoreValue, { color: labelColor }]}>
-              {scoreData.score}
+              {scoreData.score ?? "—"}
             </Text>
             <Text style={[styles.scoreLabelText, { color: labelColor }]}>
-              {t(scoreData.label === 'Locked In' ? 'localization.shared.lockedIn' : scoreData.label === 'On Track' ? 'localization.shared.onTrack' : 'localization.shared.slipping')}
+              {scoreData.score===null ? (es?'Sin datos':'No data') : t(scoreData.label === 'Locked In' ? 'localization.shared.lockedIn' : scoreData.label === 'On Track' ? 'localization.shared.onTrack' : 'localization.shared.slipping')}
             </Text>
           </View>
           <View style={styles.titleContainer}>
@@ -518,7 +415,9 @@ export default function ConsistencyScore({ userId, isDark, initialExpanded = fal
               </TouchableOpacity>
             </View>
             <Text style={[styles.subtitle, { color: isDark ? colors.textSecondaryDark : colors.textSecondary }]}>
-              {buildInsight(scoreData.label, scoreData.trackedDays, scoreData.totalDays, scoreData.avgCalorieAccuracy, scoreData.avgProteinAccuracy)}
+              {scoreData.scoredDays<scoreData.totalDays
+                ? (es?`${scoreData.scoredDays}/${scoreData.totalDays} días puntuados; faltan metas históricas verificadas.`:`${scoreData.scoredDays}/${scoreData.totalDays} days scored; some historical targets could not be verified.`)
+                : buildInsight(scoreData.label, scoreData.trackedDays, scoreData.totalDays, scoreData.avgCalorieAccuracy, scoreData.avgProteinAccuracy)}
             </Text>
           </View>
           {!initialExpanded && (
@@ -577,7 +476,7 @@ export default function ConsistencyScore({ userId, isDark, initialExpanded = fal
               >
                 <View style={styles.statCellHeader}>
                   <Text style={[styles.statValue, { color: colors.calories }]}>
-                    {`${scoreData.trackedDays} / ${scoreData.totalDays} ${t('consistency.days')}`}
+                    {`${scoreData.calorieOnTargetDays} / ${scoreData.trackedWithTargets} ${t('consistency.days')}`}
                   </Text>
                   <Text style={{ fontSize: 12, color: isDark ? '#555' : '#C0C0C0' }}>ⓘ</Text>
                 </View>
@@ -595,7 +494,7 @@ export default function ConsistencyScore({ userId, isDark, initialExpanded = fal
               >
                 <View style={styles.statCellHeader}>
                   <Text style={[styles.statValue, { color: colors.protein }]}>
-                    {`${scoreData.trackedDays} / ${scoreData.totalDays} ${t('consistency.days')}`}
+                    {`${scoreData.proteinOnTargetDays} / ${scoreData.trackedWithTargets} ${t('consistency.days')}`}
                   </Text>
                   <Text style={{ fontSize: 12, color: isDark ? '#555' : '#C0C0C0' }}>ⓘ</Text>
                 </View>

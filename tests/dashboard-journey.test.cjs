@@ -15,7 +15,7 @@ test('parser rejects unsupported, malformed, nonfinite and false estimated resul
 test('one outlier does not turn an otherwise consistent trend into plateau',()=>{const d=derive({...base,checkIns:rows.map((r,i)=>i===4?{...r,weight:83}:r)});assert.ok(Math.abs(d.trend.kgPerWeek+.7)<1e-10);});
 test('restored dashboard card keeps chart, progress, ETA without duplicate speed with no invented values',()=>{const s=fs.readFileSync(path.join(root,'components/GoalWeightCard.tsx'),'utf8');for(const token of ['WeightProgressMiniChart','styles.progressSection','styles.estSection','goalWeightCard.estArrival','conditional estimate','explanation={details}'])assert.ok(s.includes(token),token);assert.ok(!s.includes('maintenanceCalories: 2000'));assert.ok(!s.includes('propCurrent ??'));});
 test('full ProgressCard retains four cards, chart, carousel, and tooltips',()=>{const s=fs.readFileSync(path.join(root,'components/ProgressCard.tsx'),'utf8');for(const token of ['statProgress','statMomentum','statTimeline','statTarget','<Svg','pagingEnabled','<Modal'])assert.ok(s.includes(token));});
-test('new observations contain no duplicate weight entry and burn is secondary',()=>{const s=fs.readFileSync(path.join(root,'components/ObservedActivityCard.tsx'),'utf8');assert.ok(s.indexOf('Weight trend')<s.indexOf('Daily Burn'));assert.ok(!/check-in-form|Log weight|Registrar peso/.test(s));});
+test('new observations contain no duplicate weight entry and burn is secondary',()=>{const s=fs.readFileSync(path.join(root,'components/ObservedActivityCard.tsx'),'utf8');assert.ok(s.indexOf('Weight trend')<s.indexOf('Daily Burn'));assert.match(s,/router.push\('\/check-in-form'\)/);assert.match(s,/<TdeeDashboardReviewCard/);});
 function weightUnits(){const file=path.join(root,'utils/weightUnits.ts');const m=new Module(file,module);m._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,file);return m.exports;}
 function renderComponent(name,unit,rate,observed={estimate:null,program:null,loading:false,error:null}){
  const journey=derive({...base,checkIns:rows});journey.trend.kgPerWeek=rate;journey.currentWeightKg=journey.goalWeightKg=70;journey.startWeightKg=rate===0?70:80;
@@ -23,6 +23,8 @@ function renderComponent(name,unit,rate,observed={estimate:null,program:null,loa
  const native={StyleSheet:{create:x=>x,hairlineWidth:1},Platform:{select:x=>x.ios},useWindowDimensions:()=>({width:375,fontScale:1}),View:'View',Text:'Text',ScrollView:'ScrollView',TouchableOpacity:'TouchableOpacity',ActivityIndicator:'ActivityIndicator',Modal:'Modal',Pressable:'Pressable'};
  const file=path.join(root,'components',name+'.tsx'),m=new Module(file,module);m.require=id=>{
  if(id==='./DashboardStatInfo'){const filename=path.join(root,'components/DashboardStatInfo.tsx'),child=new Module(filename,module);child.require=m.require;child._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{jsx:ts.JsxEmit.React,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,filename);return child.exports;}
+ if(id==='expo-router')return {useRouter:()=>({push:()=>{}})};
+ if(id==='./TdeeDashboardReviewCard')return {TdeeDashboardReviewCard:()=>null};
  if(id==='react')return react;if(id==='react-native')return native;if(id==='react-native-svg')return {default:'Svg',Path:'Path',Circle:'Circle',Line:'Line',Text:'SvgText'};
  if(id==='react-i18next')return {useTranslation:()=>({i18n:{language:'en'},t:x=>x})};if(id==='expo-linear-gradient')return {LinearGradient:'LinearGradient'};
  if(id==='@/hooks/useProgressIntelligence')return {useProgressIntelligence:()=>({state,loading:false,error:null,refresh:()=>{}})};
@@ -30,6 +32,7 @@ function renderComponent(name,unit,rate,observed={estimate:null,program:null,loa
  if(id==='@/styles/commonStyles')return {colors:{}};if(id==='./ProgressCard')return {WeightProgressMiniChart:'WeightProgressMiniChart'};
  if(id==='@/hooks/useDynamicTdee')return {useDynamicTdee:()=>observed};
  if(id==='@/utils/dashboardBurnStatus')return load('utils/dashboardBurnStatus.ts');
+ if(id==='@/utils/canonicalGoalWeight')return load('utils/canonicalGoalWeight.ts');
  if(id==='@/utils/dashboardArrivalEstimate')return load('utils/dashboardArrivalEstimate.ts');
  if(id==='@/utils/automaticBurnExplanation')return load('utils/automaticBurnExplanation.ts');
  if(id==='@/utils/tdeePresentation')return {observationStatus:()=> 'collecting',observationStatusText:()=> 'Collecting'};

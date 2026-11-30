@@ -21,12 +21,12 @@ import PhotoProgressCard from '@/components/PhotoProgressCard';
 import ConsistencyScore from '@/components/ConsistencyScore';
 import GoalWeightCard from '@/components/GoalWeightCard';
 import ObservedActivityCard from '@/components/ObservedActivityCard';
-import { TdeeDashboardReviewCard } from '@/components/TdeeDashboardReviewCard';
 import { subscribeGoalChanged } from '@/utils/goalChangeEvents';
 import CheckInTilesCard from '@/components/CheckInTilesCard';
 
 import { supabase } from '@/lib/supabase/client';
 import { toLocalDateString } from '@/utils/dateUtils';
+import { consumedNutrition } from '@/utils/dashboardNutrition';
 import { useStreakStatus } from '@/hooks/useStreakStatus';
 import { useWidget } from '@/contexts/WidgetContext';
 import { usePremium } from '@/hooks/usePremium';
@@ -341,26 +341,13 @@ export default function DashboardScreen() {
     try {
       const { data: mealsData, error: mealsError } = await supabase
         .from('meals')
-        .select(`meal_items (calories, protein, carbs, fats, fiber)`)
+        .select('meal_items(calories, protein, is_scheduled)')
         .eq('user_id', userId)
         .eq('date', date);
 
       if (mealsError) throw mealsError;
-      let totalCals = 0;
-      let totalP = 0;
-
-      if (mealsData && mealsData.length > 0) {
-        mealsData.forEach((meal: any) => {
-          if (meal.meal_items) {
-            meal.meal_items.forEach((item: any) => {
-              totalCals += item.calories || 0;
-              totalP += item.protein || 0;
-            });
-          }
-        });
-      }
-
-      return { date, total_calories: totalCals, total_protein: totalP };
+      const { calories, protein } = consumedNutrition(mealsData ?? []);
+      return { date, total_calories: calories, total_protein: protein };
     } catch (error) {
       console.error('[Dashboard] Error loading today summary:', error);
       return null;
@@ -522,7 +509,7 @@ export default function DashboardScreen() {
         {/* ── Consistency Score ── */}
         {user && (
           <CardErrorBoundary label="ConsistencyScore">
-            <ConsistencyScore userId={user.id} isDark={isDark} />
+            <ConsistencyScore key={user.id} userId={user.id} isDark={isDark} />
           </CardErrorBoundary>
         )}
 
@@ -541,7 +528,6 @@ export default function DashboardScreen() {
 
         {/* Additions sit below the complete restored weight section. */}
         {user && <CardErrorBoundary label="ObservedActivityCard"><ObservedActivityCard userId={user.id} isDark={isDark} /></CardErrorBoundary>}
-        {user && <CardErrorBoundary label="TdeeDashboardReviewCard"><TdeeDashboardReviewCard ownerId={user.id} isDark={isDark} /></CardErrorBoundary>}
 
         {/* ── Check-In Tiles Card ── */}
         {user && (

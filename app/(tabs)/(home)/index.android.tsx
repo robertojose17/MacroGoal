@@ -1,3 +1,4 @@
+import {useDiaryReviewDate} from '@/utils/diaryReviewDate';
 import DiaryDayReviewCard from '@/components/DiaryDayReviewCard';
 import { readActiveGoal, type ActiveGoal } from '@/utils/activeGoal';
 import { subscribeGoalChanged } from '@/utils/goalChangeEvents';
@@ -152,6 +153,8 @@ export default function HomeScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [selectedDate, setSelectedDate] = useState(new Date());
+  const openReviewDate = useCallback((date:Date)=>{setActiveTab('tracking');setSelectedDate(date);},[]);
+  useDiaryReviewDate(openReviewDate);
   const [error, setError] = useState<string | null>(null);
 
   // ── Planning state ──

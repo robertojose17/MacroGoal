@@ -1,3 +1,4 @@
+import {useDiaryReviewDate} from '@/utils/diaryReviewDate';
 import DiaryDayReviewCard from '@/components/DiaryDayReviewCard';
 import { getAppLocale } from '@/lib/localization';
 
@@ -89,6 +90,7 @@ export default function HomeScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [selectedDate, setSelectedDate] = useState(new Date());
+  useDiaryReviewDate(setSelectedDate);
   const [error, setError] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {

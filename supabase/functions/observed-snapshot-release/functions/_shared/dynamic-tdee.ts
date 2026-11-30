@@ -23,6 +23,9 @@ export interface DynamicTdeeResult {
   sensitivityKcal: { low: number; high: number } | null;
   weightTrendKgPerWeek: number | null;
 }
+export type DailyBurnNeeds =
+  | {kind:'diary'; dates:string[]; action:'complete'|'review'}
+  | {kind:'weigh_in'; minimumNewDates:number; minimumExtraSpanDays:number; distributed:boolean};
 export interface TdeeWeight { date: string; kg: number }
 export interface TdeeIntake { date: string; calories: number; mealTypes: number }
 export const DAY_MS = 86400000;
@@ -78,7 +81,7 @@ function hasSustainedStep(weights: { day: number; kg: number }[]): boolean {
 const round50 = (n: number) => Math.round(n / 50) * 50;
 export function estimateDynamicTdee(input: {
   today: string; weights: TdeeWeight[]; intake: TdeeIntake[];
-}): DynamicTdeeResult {
+}, needs?: (needs: DailyBurnNeeds) => void): DynamicTdeeResult {
   const today = dayNumber(input.today);
   if (today === null) return emptyTdee('invalid_data');
   const base = emptyTdee('insufficient_weights', 'collecting');
@@ -94,20 +97,25 @@ export function estimateDynamicTdee(input: {
   }
   weights.sort((a, b) => a.day - b.day);
   base.weightDays = weights.length;
-  if (!weights.length) return base;
+  if (!weights.length) { needs?.({kind:'weigh_in',minimumNewDates:10,minimumExtraSpanDays:21,distributed:true}); return base; }
   const last = weights[weights.length - 1];
   base.asOf = dateForDay(last.day);
-  if (today - last.day > 3) return { ...base, status: 'stale', reason: 'stale_weight' };
+  if (today - last.day > 3) { needs?.({kind:'weigh_in',minimumNewDates:1,minimumExtraSpanDays:0,distributed:false}); return { ...base, status: 'stale', reason: 'stale_weight' }; }
   const first = weights[0];
   const span = last.day - first.day;
   base.windowStart = dateForDay(first.day); base.windowDays = span;
-  if (span < 21) return { ...base, reason: 'insufficient_history' };
-  if (weights.length < 10) return base;
+  if (span < 21) { needs?.({kind:'weigh_in',minimumNewDates:Math.max(1,10-weights.length),minimumExtraSpanDays:21-span,distributed:true}); return { ...base, reason: 'insufficient_history' }; }
+  if (weights.length < 10) { needs?.({kind:'weigh_in',minimumNewDates:10-weights.length,minimumExtraSpanDays:0,distributed:true}); return base; }
   // At least two weigh-ins in every seven-day block, including the final week.
+  let deficient = 0;
   for (let end = last.day; end - first.day >= 7; end -= 7) {
-    if (weights.filter(w => w.day > end - 7 && w.day <= end).length < 2) return base;
+    deficient += Math.max(0,2-weights.filter(w => w.day > end - 7 && w.day <= end).length);
   }
-  for (let i = 1; i < weights.length; i++) if (weights[i].day - weights[i - 1].day > 7) return base;
+  const longGap=weights.some((w,i)=>i>0 && w.day-weights[i-1].day>7);
+  if(deficient || longGap) {
+    needs?.({kind:'weigh_in',minimumNewDates:Math.max(deficient,1),minimumExtraSpanDays:0,distributed:true});
+    return base;
+  }
   const daily = new Map<number, TdeeIntake>();
   for (const d of input.intake) {
     const day = dayNumber(d.date);
@@ -120,14 +128,18 @@ export function estimateDynamicTdee(input: {
   }
   base.loggedDays = daily.size;
   // No zero-filling, averaging only logged days, or assuming missing weekends match weekdays.
-  if (daily.size !== span) return { ...base, status: 'paused', reason: 'missing_intake' };
+  if (daily.size !== span) {
+    needs?.({kind:'diary',action:'complete',dates:Array.from({length:span},(_,i)=>first.day+i).filter(day=>!daily.has(day)).map(dateForDay)});
+    return { ...base, status: 'paused', reason: 'missing_intake' };
+  }
   const values = [...daily.values()];
   const medianIntake = median(values.map(d => d.calories));
   // Conservative data-quality gates, NOT nutrition recommendations or proof of completeness.
   // One-meal patterns and fasting need a future explicit complete-day workflow.
-  if (values.some(d => d.calories < 800 || d.calories > 6000 ||
-    d.calories < medianIntake * 0.6 || d.mealTypes < 2)) {
-    return { ...base, status: 'paused', reason: 'possible_partial_logging' };
+  const needsReview=[...daily].filter(([,d])=>d.calories<800||d.calories>6000||d.calories<medianIntake*.6||d.mealTypes<2);
+  if(needsReview.length){
+    needs?.({kind:'diary',action:'review',dates:needsReview.map(([day])=>day).sort((a,b)=>a-b).map(dateForDay)});
+    return { ...base, status:'paused',reason:'possible_partial_logging' };
   }
   const slope = slopeOf(weights);
   if (slope === null) return base;

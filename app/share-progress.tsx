@@ -26,6 +26,7 @@ import { TouchableOpacity } from 'react-native';
 import * as Sharing from 'expo-sharing';
 import { toLocalDateString } from '@/utils/dateUtils';
 import { calcDailyScore } from '@/utils/consistencyMath';
+import { readShareGoalWeight } from '@/utils/shareCanonicalGoalWeight';
 
 const PHOTOS_ENDPOINT = `${SUPABASE_PROJECT_URL}/functions/v1/check-in-photos`;
 
@@ -57,7 +58,7 @@ async function loadPhotoTransform(photoId: string | null): Promise<PhotoTransfor
 
 interface CardData {
   consistencyScore: number;
-  weightGoalProgress: number;
+  weightGoalProgress: number | null;
   weightLost: number;
   dayStreak: number;
   motivationalLine: string;
@@ -82,7 +83,7 @@ function formatPhotoDate(value?: string): string {
 }
 
 export default function ShareProgressScreen() {
-  const { t } = useTranslation();
+  const { t,i18n } = useTranslation();
   const router = useRouter();
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
@@ -184,99 +185,6 @@ export default function ShareProgressScreen() {
       return 0;
     }
   }, []);
-
-  const calculateWeightGoalProgress = async (
-    userId: string,
-    userData: any
-  ): Promise<{ weightGoalProgress: number; weightLost: number }> => {
-    const KG_TO_LBS = 2.20462;
-    try {
-      console.log('[ShareProgress] === WEIGHT GOAL PROGRESS CALCULATION ===');
-
-      // Fetch check-ins and weight tracker entries in parallel
-      const [{ data: checkIns }, { data: weightTracker }] = await Promise.all([
-        supabase
-          .from('check_ins')
-          .select('weight, date')
-          .eq('user_id', userId)
-          .not('weight', 'is', null)
-          .order('date', { ascending: true }),
-        supabase
-          .from('trackers')
-          .select('id')
-          .eq('user_id', userId)
-          .eq('name', 'weight')
-          .maybeSingle(),
-      ]);
-
-      console.log('[ShareProgress] Check-ins found:', checkIns?.length ?? 0);
-      console.log('[ShareProgress] Weight tracker id:', weightTracker?.id ?? null);
-
-      // Fetch tracker entries if tracker exists
-      let lastTrackerEntryLbs: number | null = null;
-      let lastTrackerEntryKg: number | null = null;
-      if (weightTracker?.id) {
-        const { data: trackerEntries } = await supabase
-          .from('tracker_entries')
-          .select('value')
-          .eq('tracker_id', weightTracker.id)
-          .order('date', { ascending: true });
-
-        console.log('[ShareProgress] Tracker entries found:', trackerEntries?.length ?? 0);
-
-        if (trackerEntries && trackerEntries.length > 0) {
-          lastTrackerEntryLbs = trackerEntries[trackerEntries.length - 1].value as number;
-          lastTrackerEntryKg = lastTrackerEntryLbs / KG_TO_LBS;
-          console.log('[ShareProgress] Last tracker entry (lbs):', lastTrackerEntryLbs, '-> kg:', lastTrackerEntryKg);
-        }
-      }
-
-      // Resolve startKg and activeWeightKg (used for weightGoalProgress only)
-      const startKg: number | null = checkIns && checkIns.length > 0 ? (checkIns[0].weight as number) : null;
-      const lastCheckInKg: number | null = checkIns && checkIns.length > 0 ? (checkIns[checkIns.length - 1].weight as number) : null;
-      const activeWeightKg: number | null = lastTrackerEntryKg ?? lastCheckInKg ?? null;
-
-      console.log('[ShareProgress] startKg:', startKg, 'activeWeightKg:', activeWeightKg);
-
-      // Resolve goal weight
-      const resolvedGoalKg = parseFloat(userData?.goal_weight);
-      if (!userData?.goal_weight || isNaN(resolvedGoalKg)) {
-        console.log('[ShareProgress] No valid goal_weight, returning 0');
-        return { weightGoalProgress: 0, weightLost: 0 };
-      }
-
-      if (startKg == null || activeWeightKg == null) {
-        console.log('[ShareProgress] Missing startKg or activeWeightKg, returning 0');
-        return { weightGoalProgress: 0, weightLost: 0 };
-      }
-
-      // Apply GoalWeightCard formula (unchanged)
-      const totalRange = Math.abs(startKg - resolvedGoalKg) || 1;
-      const progress = Math.min(1, Math.max(0, Math.abs(startKg - activeWeightKg) / totalRange));
-      const progressPct = Math.round(progress * 100);
-
-      // weightLost: match check-ins tab WeightTrend logic exactly
-      // users.current_weight (kg) is the profile starting weight; latest tracker entry is in lbs
-      const profileWeightKg = parseFloat(String(userData?.current_weight));
-      const profileWeightLbs = !isNaN(profileWeightKg) ? profileWeightKg * KG_TO_LBS : null;
-      const latestLbs = lastTrackerEntryLbs;
-      let weightLost = 0;
-      if (profileWeightLbs != null && latestLbs != null) {
-        const deltaLbs = latestLbs - profileWeightLbs;
-        weightLost = deltaLbs < 0 ? Math.round(Math.abs(deltaLbs) * 10) / 10 : 0;
-        console.log('[ShareProgress] profileWeightLbs:', profileWeightLbs, 'latestLbs:', latestLbs, 'deltaLbs:', deltaLbs);
-      } else {
-        console.log('[ShareProgress] weightLost fallback: profileWeightLbs=', profileWeightLbs, 'latestLbs=', latestLbs);
-      }
-
-      console.log('[ShareProgress] progressPct:', progressPct, 'weightLost (lbs):', weightLost);
-
-      return { weightGoalProgress: progressPct, weightLost };
-    } catch (error) {
-      console.error('[ShareProgress] Error calculating weight goal progress:', error);
-      return { weightGoalProgress: 0, weightLost: 0 };
-    }
-  };
 
   const calculateRecentDeficit = async (userId: string): Promise<number> => {
     try {
@@ -424,7 +332,7 @@ export default function ShareProgressScreen() {
       // Run independent calculations in parallel
       const [consistencyScore, weightResult, dayStreak, calorieDeficit] = await Promise.all([
         calculateConsistencyScore(authUser.id, startDate, goal.protein_g || 150),
-        calculateWeightGoalProgress(authUser.id, userData),
+        readShareGoalWeight(supabase, authUser.id, userData).catch(() => ({weightGoalProgress:null,weightLost:0})),
         calculateDayStreak(authUser.id, startDate),
         calculateRecentDeficit(authUser.id),
       ]);
@@ -559,6 +467,12 @@ export default function ShareProgressScreen() {
 
       const motivationalLine = getMotivationalLine(consistencyScore, weightLost, dayStreak);
 
+      const latestAuth = await supabase.auth.getUser();
+      if (latestAuth.error || latestAuth.data.user?.id !== authUser.id) {
+        setCardData(null);
+        setLoading(false);
+        return;
+      }
       setCardData({
         consistencyScore,
         weightGoalProgress,
@@ -717,6 +631,13 @@ export default function ShareProgressScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
+        {cardData.weightGoalProgress !== null && (
+          <Text style={{color:textColor,textAlign:'center',marginBottom:spacing.sm}}>
+            {i18n.language.startsWith('es')
+              ? `Progreso hacia tu peso meta: ${cardData.weightGoalProgress}%`
+              : `Progress toward your goal weight: ${cardData.weightGoalProgress}%`}
+          </Text>
+        )}
         {/* ── Progress card ── */}
         <>
           {/* Off-screen full-res capture target */}

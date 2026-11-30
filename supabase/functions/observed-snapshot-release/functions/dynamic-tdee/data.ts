@@ -1,5 +1,5 @@
 import type {UserEnteredNutritionEvidence} from './nutrient-evidence.ts';
-import { dayNumber, dateForDay, emptyTdee, estimateDynamicTdee, hasSupportedAdultAge, type DynamicTdeeResult, type TdeeWeight } from '../_shared/dynamic-tdee.ts';
+import { dayNumber, dateForDay, emptyTdee, estimateDynamicTdee, hasSupportedAdultAge, type DailyBurnNeeds, type DynamicTdeeResult, type TdeeWeight } from '../_shared/dynamic-tdee.ts';
 export interface DataSources {
   timezone: string; dateOfBirth: string | null; journeyStartDate?: string | null;
   nutritionFieldsVersion?: 'logged-macros-v1';
@@ -47,7 +47,7 @@ function collectLatest(map: Map<string, LatestReading>, date: string, kg: number
   if (!previous || at > previous.at) map.set(date, {kg, at, conflict:false});
   else if (at === previous.at && kg !== previous.kg) previous.conflict = true;
 }
-export function estimateFromSources(data: DataSources, now: Date): DynamicTdeeResult {
+export function estimateFromSources(data: DataSources, now: Date, needs?: (needs: DailyBurnNeeds) => void): DynamicTdeeResult {
   let today: string;
   try { today = todayInZone(now, data.timezone); } catch { return emptyTdee('invalid_data'); }
   if (!hasSupportedAdultAge(data.dateOfBirth, today)) return emptyTdee('unsupported_age');
@@ -76,7 +76,7 @@ export function estimateFromSources(data: DataSources, now: Date): DynamicTdeeRe
     if (calories > 0 && meal.meal_type) day.types.add(meal.meal_type);
     daily.set(meal.date, day);
   }
-  return estimateDynamicTdee({ today, weights, intake: [...daily].map(([date, d]) => ({ date, calories: d.calories, mealTypes: d.types.size })) });
+  return estimateDynamicTdee({ today, weights, intake: [...daily].map(([date, d]) => ({ date, calories: d.calories, mealTypes: d.types.size })) },needs);
 }
 
 /** Same dated sources as the estimator. Never use an old profile weight for lean-body macros. */

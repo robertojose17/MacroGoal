@@ -1,6 +1,6 @@
 import { estimateFromSources, todayInZone } from '../dynamic-tdee/data.ts';
 import { observedRateDiagnostic } from './rateDiagnostic.ts';
-import { emptyTdee, type DynamicTdeeResult } from '../_shared/dynamic-tdee.ts';
+import { emptyTdee, type DailyBurnNeeds, type DynamicTdeeResult } from '../_shared/dynamic-tdee.ts';
 import { parseObservedSnapshot, parseObservationContext } from './snapshot.ts';
 import { observationHeaders as previewHeaders } from './dispatcher.ts';
 
@@ -25,14 +25,14 @@ export interface ObservationDependencies {
 const knownErrors = new Set(['authentication_required','observation_unavailable','premium_required','invalid_request','profile_unavailable']);
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: previewHeaders });
 const markedEstimate = (estimate: DynamicTdeeResult) => ({ ...estimate, observationOnly: true, observationVersion: 'observation-v1' });
-function view(context: ObservationContext, estimate: DynamicTdeeResult | null, rateDiagnostic?: ReturnType<typeof observedRateDiagnostic>) {
+function view(context: ObservationContext, estimate: DynamicTdeeResult | null, rateDiagnostic?: ReturnType<typeof observedRateDiagnostic>, needs?:DailyBurnNeeds) {
   return {
     ...(context.accessValidUntil === undefined ? {} : {accessValidUntil:context.accessValidUntil}),
     ...(rateDiagnostic === undefined ? {} : {rateDiagnostic}),
     ...(context.analysisMode === undefined ? {} : {analysisMode:context.analysisMode}),
     version: 'dynamic-program-v1', observationOnly: true, observationVersion: 'observation-v1', premium: context.premium, enabled: context.enabled,
     reviewDay: context.reviewDay, today: context.today, nextReviewDate: context.nextReviewDate,
-    reviewDue: false, currentGoal: context.currentGoal, estimate: estimate ? markedEstimate(estimate) : null,
+    reviewDue: false, currentGoal: context.currentGoal, estimate: estimate ? {...markedEstimate(estimate),...(needs?{dataNeeds:needs}:{})} : null,
     reason: !context.premium ? 'premium_required' : !context.enabled ? 'disabled' : 'observation_only',
     proposal: null, reviewPeriod: null,
   };
@@ -46,6 +46,9 @@ export function createObservationHandler(deps: ObservationDependencies, automati
     if (req.method === 'OPTIONS') return new Response('ok', { headers: previewHeaders });
     if (!['GET','POST'].includes(req.method)) return reply(405, { error: 'method_not_allowed' });
     const params = new URL(req.url).searchParams;
+    // Native GET adds a millisecond cache-buster. It is not request data.
+    const cacheBusters = params.getAll('_');
+    if (automatic && req.method === 'GET' && cacheBusters.length === 1 && /^[0-9]{13}$/.test(cacheBusters[0])) params.delete('_');
     const requestedView = params.get('view') ?? 'program';
     if (params.getAll('mode').length !== 1 || params.get('mode') !== (automatic ? 'automatic-program-v1' : 'observed-program-v1') || params.getAll('view').length > 1 || !['program','estimate'].includes(requestedView) ||
       [...params.keys()].some(k => !['mode','view'].includes(k))) return reply(400, { error: 'invalid_request' });
@@ -80,12 +83,13 @@ export function createObservationHandler(deps: ObservationDependencies, automati
       const snapshot = parseObservedSnapshot(await deps.snapshot(authorization), owner);
       let context = snapshot.context;
       let estimate: DynamicTdeeResult | null = null;
+      let needs:DailyBurnNeeds|undefined;
       let rateDiagnostic: ReturnType<typeof observedRateDiagnostic> | undefined;
       if (context.premium && context.enabled) {
         const now = new Date(snapshot.capturedAt);
         const sources = snapshot.sources!;
         if (todayInZone(now, sources.timezone) !== context.today) return reply(409, { error: 'context_changed' });
-        estimate = estimateFromSources(sources, now);
+        estimate = estimateFromSources(sources, now, automatic ? value=>{needs=value;} : undefined);
       }
       // The atomic snapshot may omit the caller-scoped access expiry. Re-read
       // the authoritative context even when observations are disabled; otherwise
@@ -96,7 +100,7 @@ export function createObservationHandler(deps: ObservationDependencies, automati
       context = current;
       if (context.premium && context.enabled && requestedView === 'program')
         rateDiagnostic = observedRateDiagnostic(snapshot, owner, Date.now());
-      return reply(200, requestedView === 'estimate' ? {...markedEstimate(estimate ?? emptyTdee()),...(context.accessValidUntil === undefined ? {} : {accessValidUntil:context.accessValidUntil})} : view(context, estimate, rateDiagnostic));
+      return reply(200, requestedView === 'estimate' ? {...markedEstimate(estimate ?? emptyTdee()),...(context.accessValidUntil === undefined ? {} : {accessValidUntil:context.accessValidUntil})} : view(context, estimate, rateDiagnostic, needs));
     } catch (error) {
       const message = error instanceof Error ? error.message : '';
       const safe = knownErrors.has(message) ? message : 'source_error';
