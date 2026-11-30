@@ -1,3 +1,5 @@
+import { readShareGoalWeight } from '@/utils/shareCanonicalGoalWeight';
+import { readDashboardCheckIn } from '@/utils/dashboardCheckIn';
 import { PremiumCheckpointScrollView } from '@/components/PremiumCheckpointViewport';
 import { PremiumCheckpointInline } from '@/components/PremiumCheckpointInline';
 import { premiumEntry } from '@/utils/premiumCheckpoints';
@@ -1992,88 +1994,24 @@ function ComposerSheet({
       }
       stats.push({ key: 'consistency_score', label: 'localization.checkins.weeklyConsistency', emoji: '📊', value: consistencyScore, selected: false });
 
-      // Weight goal progress — mirror GoalWeightCard exactly
-      // Uses users.goal_weight as target, earliest check-in as start, latest tracker/check-in as current
+      // Match the same check-in interpretation as Dashboard and Share My Progress.
       try {
-        const [userRes, allCheckInsRes, weightTrackerRes] = await Promise.all([
-          supabase.from('users').select('goal_weight, current_weight').eq('id', currentUserId).maybeSingle(),
-          supabase.from('check_ins').select('date, weight').eq('user_id', currentUserId).not('weight', 'is', null).order('date', { ascending: true }),
-          supabase.from('trackers').select('id').eq('user_id', currentUserId).eq('name', 'weight').eq('is_default', true).maybeSingle(),
-        ]);
-
-        const goalWeightKg = userRes.data?.goal_weight != null ? Number(userRes.data.goal_weight) : null;
-        const checkInPoints = (allCheckInsRes.data ?? []).map((c: any) => ({ date: c.date, weight: Number(c.weight) }));
-
-        // Start weight = earliest check-in (same as Dashboard)
-        const startKg = checkInPoints.length > 0 ? checkInPoints[0].weight : null;
-
-        // Current weight = latest tracker entry OR latest check-in
-        let activeWeightKg: number | null = null;
-        if (weightTrackerRes.data?.id) {
-          const { data: latestEntry } = await supabase
-            .from('tracker_entries')
-            .select('value, date')
-            .eq('tracker_id', weightTrackerRes.data.id)
-            .eq('user_id', currentUserId)
-            .order('date', { ascending: false })
-            .limit(1)
-            .maybeSingle();
-          if (latestEntry?.value != null) {
-            // tracker_entries stores lbs, convert to kg
-            activeWeightKg = Number(latestEntry.value) / 2.20462;
-          }
-        }
-        if (activeWeightKg == null && checkInPoints.length > 0) {
-          activeWeightKg = checkInPoints[checkInPoints.length - 1].weight;
-        }
-
-        if (goalWeightKg != null && startKg != null && activeWeightKg != null && startKg !== goalWeightKg) {
-          const totalRange = Math.abs(startKg - goalWeightKg) || 1;
-          const progress = Math.min(1, Math.max(0, Math.abs(startKg - activeWeightKg) / totalRange));
-          const pct = Math.round(progress * 100);
-          console.log('[Community] Weight goal pct (Dashboard formula):', pct, '% — startKg:', startKg, 'activeKg:', activeWeightKg, 'goalKg:', goalWeightKg);
-          stats.push({ key: 'weight_goal_pct', label: 'localization.checkins.weightProgress', emoji: '🎯', value: pct, selected: false });
-        } else {
-          console.log('[Community] Weight goal pct skipped — goalWeightKg:', goalWeightKg, 'startKg:', startKg, 'activeWeightKg:', activeWeightKg);
-        }
+        const {data:profile,error}=await supabase.from('users').select('id,timezone,journey_start_date,goal_weight').eq('id',currentUserId).maybeSingle();
+        if(error)throw error;
+        const {weightGoalProgress}=await readShareGoalWeight(supabase,currentUserId,profile,today);
+        if(weightGoalProgress!==null)
+          stats.push({key:'weight_goal_pct',label:'localization.checkins.weightProgress',emoji:'🎯',value:weightGoalProgress,selected:false});
       } catch (weightGoalErr) {
-        console.log('[Community] Weight goal pct error (non-fatal):', weightGoalErr);
+        console.warn('[Community] Weight progress data not available:',weightGoalErr);
       }
 
-      // Optional steps unavailable: no health_metrics relation exists in production.
-
-      // Today's gym check-in — check trackers table for gym-type tracker with entry today
+      // A weight-only or steps-only check-in is not a gym visit.
       try {
-        const gymTrackerRes = await supabase
-          .from('trackers')
-          .select('id')
-          .eq('user_id', currentUserId)
-          .ilike('name', '%gym%')
-          .maybeSingle();
-        let gymCheckedIn = false;
-        if (gymTrackerRes.data?.id) {
-          const gymEntryRes = await supabase
-            .from('tracker_entries')
-            .select('id, value')
-            .eq('tracker_id', gymTrackerRes.data.id)
-            .eq('user_id', currentUserId)
-            .eq('date', todayStr)
-            .maybeSingle();
-          gymCheckedIn = gymEntryRes.data != null && (gymEntryRes.data.value ?? 0) > 0;
-        } else {
-          // Fallback: check check_ins table for today
-          const checkInTodayRes = await supabase
-            .from('check_ins')
-            .select('id')
-            .eq('user_id', currentUserId)
-            .eq('date', todayStr)
-            .maybeSingle();
-          gymCheckedIn = checkInTodayRes.data != null;
-        }
-        console.log('[Community] Gym checked in today:', gymCheckedIn);
-        stats.push({ key: 'gym_checked_in', label: 'localization.checkins.todayGym', emoji: gymCheckedIn ? '💪' : '⏳', value: gymCheckedIn ? 'Trained' : 'Not yet', selected: false });
+        const row=await readDashboardCheckIn(supabase,currentUserId,todayStr);
+        const trained=row?.went_to_gym===true;
+        stats.push({key:'gym_checked_in',label:'localization.checkins.todayGym',emoji:trained?'💪':'⏳',value:trained?'Trained':'Not yet',selected:false});
       } catch (gymErr) {
-        console.log('[Community] Gym data not available (non-fatal):', gymErr);
+        console.warn('[Community] Gym data not available:',gymErr);
       }
 
       console.log('[Community] Progress stats loaded:', stats.length, 'items');
