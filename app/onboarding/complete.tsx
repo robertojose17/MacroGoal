@@ -1,3 +1,6 @@
+import OnboardingBirthCalendar from '@/components/OnboardingBirthCalendar';
+import { calendarAge, profileCalendarToday } from '@/utils/birthDate';
+import { OnboardingEntry } from '@/features/onboarding/entryContext';
 import { metricLossRateLabel } from '@/utils/weightUnits';
 import { PremiumCheckpointInline } from '@/components/PremiumCheckpointInline';
 import type { PremiumFlow } from '@/utils/premiumCheckpointContract';
@@ -123,6 +126,19 @@ export default function CompleteOnboardingScreen() {
   const [dislikedFoods, setDislikedFoods] = useState('');
 
   const onboarding = useInitialOnboarding();
+  const entry = React.useContext(OnboardingEntry);
+  const birthToday = () => {
+    try { return profileCalendarToday(onboarding.snapshot?.profile.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone); }
+    catch { return profileCalendarToday('UTC'); }
+  };
+  const enterSavedAccount = async () => {
+    if (!entry.owner || !await entry.confirmOnboarding(entry.owner)) {
+      Alert.alert(t('common.error'),t('onboarding.entryNotVerified',{defaultValue:'We could not verify your setup. Please try again.'}));
+      return false;
+    }
+    router.replace('/(tabs)/coach');
+    return true;
+  };
   // Preview is read-only. The user must explicitly accept these targets before
   // the atomic production RPC can write profile + goal together.
   const previewResult = useMemo(() => {
@@ -243,6 +259,10 @@ export default function CompleteOnboardingScreen() {
   const handleStartTrial = async (premiumFlow: PremiumFlow) => {
     console.log('[Onboarding] Start Free Trial pressed');
     await trackPaywallActionOnce('trial', sessionIdRef.current ?? undefined);
+    if (!onboarding.saved || !entry.owner || !await entry.confirmOnboarding(entry.owner)) {
+      Alert.alert(t('common.error'),t('onboarding.entryNotVerified',{defaultValue:'We could not verify your setup. Please try again.'}));
+      return;
+    }
     router.push(premiumEntry('onboarding_complete', false, premiumFlow));
   };
 
@@ -251,8 +271,8 @@ export default function CompleteOnboardingScreen() {
     await trackPaywallActionOnce('skip', sessionIdRef.current ?? undefined);
     console.log('[Onboarding] Skip trial → navigating to coach tab for first launch');
     const { data: { user } } = await supabase.auth.getUser();
-    if (user) await AsyncStorage.setItem(`first_launch_done_${user.id}`, 'true');
-    router.replace('/(tabs)/coach');
+    if (!onboarding.saved || user?.id !== entry.owner || !await enterSavedAccount()) return;
+    void AsyncStorage.setItem(`first_launch_done_${user.id}`, 'true').catch(() => {});
   };
 
   // ─── Helpers ───────────────────────────────────────────────────────────────
@@ -289,9 +309,9 @@ export default function CompleteOnboardingScreen() {
   if (onboarding.loading || onboarding.blocked || (!onboarding.snapshot && onboarding.error)) {
     return <View style={[styles.fullScreen, { backgroundColor: DARK_BG, justifyContent: 'center', padding: 24 }]}>
       {onboarding.loading ? <ActivityIndicator size="large" color={PRIMARY} /> : <>
-        <Text style={styles.s9ErrorText}>{onboarding.error}</Text>
-        <TouchableOpacity style={styles.primaryBtn} onPress={() => onboarding.blocked ? router.replace('/settings') : void onboarding.review()}>
-          <Text style={styles.primaryBtnText}>{onboarding.blocked ? 'Open Settings' : 'Verify account again'}</Text>
+        <Text style={styles.s9ErrorText}>{onboarding.priorComplete ? t('onboarding.setupAlreadyVerified',{defaultValue:'Your setup was already saved.'}) : onboarding.error}</Text>
+        <TouchableOpacity style={styles.primaryBtn} onPress={() => onboarding.priorComplete ? void enterSavedAccount() : void onboarding.review()}>
+          <Text style={styles.primaryBtnText}>{onboarding.priorComplete ? t('onboarding.continueArrow') : t('onboarding.retryProfile',{defaultValue:'Verify account again'})}</Text>
         </TouchableOpacity>
       </>}
     </View>;
@@ -337,6 +357,7 @@ export default function CompleteOnboardingScreen() {
             sex={sex}
             setSex={setSex}
             dateOfBirth={dateOfBirth}
+            today={birthToday()}
             setDateOfBirth={setDateOfBirth}
             units={units}
             setUnits={setUnits}
@@ -668,6 +689,7 @@ function Step3({
   sex,
   setSex,
   dateOfBirth,
+  today,
   setDateOfBirth,
   units,
   setUnits,
@@ -676,13 +698,15 @@ function Step3({
   sex: Sex | null;
   setSex: (v: Sex) => void;
   dateOfBirth: string;
+  today: string;
   setDateOfBirth: (v: string) => void;
   units: 'metric' | 'imperial';
   setUnits: (v: 'metric' | 'imperial') => void;
   onNext: () => void;
 }) {
   const { t } = useTranslation();
-  const ctaDisabled = !sex || !/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth);
+  const age = calendarAge(dateOfBirth,today);
+  const ctaDisabled = !sex || age === null || age < 18 || age > 120;
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.flex1}>
       <PremiumCheckpointScrollView
@@ -715,18 +739,8 @@ function Step3({
           })}
         </View>
 
-        {/* Exact date of birth, never a fabricated January 1 from age */}
-        <Text style={styles.fieldLabel}>{t('onboarding.dateOfBirth', { defaultValue: 'Date of birth (YYYY-MM-DD)' })}</Text>
-        <TextInput
-          style={styles.bigInput}
-          placeholder="YYYY-MM-DD"
-          placeholderTextColor="rgba(255,255,255,0.3)"
-          keyboardType="numbers-and-punctuation"
-          maxLength={10}
-          value={dateOfBirth}
-          onChangeText={setDateOfBirth}
-          returnKeyType="done"
-        />
+        <Text style={styles.fieldLabel}>{t('onboarding.birthCalendarTitle', { defaultValue: 'Date of birth' })}</Text>
+        <OnboardingBirthCalendar value={dateOfBirth} today={today} onChange={setDateOfBirth} />
 
         {/* Units */}
         <Text style={styles.fieldLabel}>{t('onboarding.preferredUnits')}</Text>

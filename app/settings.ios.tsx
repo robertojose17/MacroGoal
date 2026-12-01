@@ -1,3 +1,5 @@
+import OnboardingBirthCalendar from '@/components/OnboardingBirthCalendar';
+import { calendarAge, profileCalendarToday } from '@/utils/birthDate';
 import { journeyWeightInput, parseJourneyWeight, resolveGoalWeight, validJourneyWeight } from '@/utils/profileJourneyWeights';
 import { emitJourneyWeightChanged } from '@/utils/goalChangeEvents';
 import { PremiumCheckpointScrollView } from '@/components/PremiumCheckpointViewport';
@@ -48,7 +50,7 @@ const RECIPE_STYLE_OPTIONS = [
   { label: 'Freezer Friendly', value: 'freezer-friendly' },
 ];
 
-type EditField = 'name' | 'height' | 'weight' | 'goalWeight' | 'age' | 'sex' | 'activity' | 'lossRate' | 'startDate' | null;
+type EditField = 'name' | 'height' | 'weight' | 'goalWeight' | 'sex' | 'activity' | 'lossRate' | 'startDate' | null;
 type AccordionSection = 'profile' | 'goal' | null;
 
 export default function SettingsScreen() {
@@ -88,6 +90,7 @@ export default function SettingsScreen() {
   const [openSection, setOpenSection] = useState<AccordionSection>(null);
 
   // Edit modal state
+  const birthEdit = useRef<{snapshot:GoalEditorSnapshot;current:()=>boolean} | null>(null);
   const [editingField, setEditingField] = useState<EditField>(null);
   const [editValue, setEditValue] = useState('');
   const [editValue2, setEditValue2] = useState(''); // For feet/inches
@@ -383,16 +386,9 @@ export default function SettingsScreen() {
     }
   };
 
-  const calculateAge = (dob: string) => {
-    if (!dob) return null;
-    const birthDate = new Date(dob);
-    const today = new Date();
-    let age = today.getFullYear() - birthDate.getFullYear();
-    const monthDiff = today.getMonth() - birthDate.getMonth();
-    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
-      age--;
-    }
-    return age;
+  const profileDay = (timezone?: string | null) => {
+    try { return profileCalendarToday(timezone || Intl.DateTimeFormat().resolvedOptions().timeZone); }
+    catch { return profileCalendarToday('UTC'); }
   };
 
   const formatHeight = (heightCm: number, units: string) => {
@@ -440,10 +436,7 @@ export default function SettingsScreen() {
       case 'goalWeight':
         setEditValue(journeyWeightInput(resolveGoalWeight(user.goal_weight), units === 'imperial' ? 'imperial' : 'metric'));
         break;
-      case 'age':
-        const age = user.date_of_birth ? calculateAge(user.date_of_birth) : null;
-        setEditValue(age ? age.toString() : '');
-        break;
+
 
     }
 
@@ -460,12 +453,26 @@ export default function SettingsScreen() {
     let query = supabase.from('users').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', snapshot.profile.id);
     query = snapshot.profile.updated_at === null ? query.is('updated_at', null) : query.eq('updated_at', snapshot.profile.updated_at);
     const result = await query.select('*').maybeSingle();
-    if (result.error || !result.data || !current()) throw new Error('Profile changed or result could not be verified. Reopen and review.');
+    if (result.error || !result.data || (patch.date_of_birth !== undefined && result.data.date_of_birth !== patch.date_of_birth) || !current()) throw new Error('Profile changed or result could not be verified. Reopen and review.');
     const fresh = await editor.refresh();
     if (!current()) throw new Error('Screen changed');
     setUser(fresh.profile); setGoal(fresh.goal);
     Alert.alert('Profile saved', 'Accepted targets were not recalculated. Open Edit Goals to review any target changes.');
   };
+  const setProfileBirthDate = async (date: string) => {
+    const request=birthEdit.current;
+    birthEdit.current=null;
+    if (!request || !request.current() || saving || editor.busy || editor.pending ||
+        editor.snapshot?.profile.id!==request.snapshot.profile.id || targetReadOwner.current) return;
+    const {snapshot,current}=request;
+    const age=calendarAge(date,profileDay(snapshot.profile.timezone));
+    if (age===null || age<18 || age>120 || date===snapshot.profile.date_of_birth) return;
+    setSaving(true);
+    try { await saveProfilePatch({date_of_birth:date},snapshot,current); }
+    catch { if (current()) Alert.alert(t('common.error'),t('onboarding.entryNotVerified')); }
+    finally { if (current()) setSaving(false); }
+  };
+
   const saveFieldDirectly = async (field: EditField, value: string) => {
     const snapshot = editor.snapshot, current = editor.capture();
     if (!snapshot || saving || editor.busy || editor.pending) return;
@@ -500,8 +507,6 @@ export default function SettingsScreen() {
         if (initial === snapshot.profile.journey_start_weight) { closeEditModal(); return; }
         if (!snapshot.profile.journey_start_date) throw new Error(t('profile.missingJourneyDate'));
         patch.journey_start_weight = initial;
-      } else if (editingField === 'age') {
-        throw new Error('Age alone cannot establish an exact date of birth. Review your birth date before saving.');
       } else if (editingField === 'goalWeight') {
         if (units !== 'imperial' && units !== 'metric') throw new Error(t('profile.verifyWeightUnits'));
         const original = resolveGoalWeight(snapshot.profile.goal_weight);
@@ -648,7 +653,6 @@ export default function SettingsScreen() {
   const units = user.preferred_units || 'metric';
   const startingWeight = validJourneyWeight(user.journey_start_weight) ? user.journey_start_weight : null;
   const goalWeight = resolveGoalWeight(user.goal_weight);
-  const age = user.date_of_birth ? calculateAge(user.date_of_birth) : null;
 
   const subscriptionStatusText = isPremium ? t('profile.premium') : t('profile.free');
   console.log('[Profile iOS] Displaying subscription status:', subscriptionStatusText, '(isPremium:', isPremium, ')');
@@ -820,12 +824,18 @@ export default function SettingsScreen() {
                   isDark={isDark}
                   highlight={!user.username}
                 />
-                <EditableSettingItem
-                  label={t('profile.age')}
-                  value={age ? t('profile.years', { age }) : t('profile.tapToSet')}
-                  onPress={() => openEditModal('age')}
-                  isDark={isDark}
-                  highlight={!age}
+                <OnboardingBirthCalendar value={user.date_of_birth ?? ''} today={profileDay(user.timezone)}
+                  onChange={day => { void setProfileBirthDate(day); }}
+                  renderTrigger={(open, display) => <EditableSettingItem
+                    label={t('onboarding.birthCalendarTitle')}
+                    value={user.date_of_birth?.endsWith('-01-01') ? t('onboarding.confirmLegacyBirthDay', {date: display}) : display} isDark={isDark}
+                    highlight={!user.date_of_birth}
+                    onPress={() => {
+                      if (saving || editor.busy || editor.pending || !editor.snapshot || targetReadOwner.current) return;
+                      birthEdit.current={snapshot:editor.snapshot,current:editor.capture()};
+                      open();
+                    }}
+                  />}
                 />
                 <EditableSettingItem
                   label={t('profile.sex')}
@@ -1468,7 +1478,6 @@ export default function SettingsScreen() {
               {editingField === 'height' && t('profile.editHeight')}
               {editingField === 'weight' && t('profile.editStartingWeight')}
               {editingField === 'goalWeight' && t('profile.editGoalWeight')}
-              {editingField === 'age' && t('profile.editAge')}
               {editingField === 'lossRate' && t('profile.editLossRate')}
             </Text>
 
@@ -1508,7 +1517,6 @@ export default function SettingsScreen() {
                   editingField === 'name' ? t('profile.yourFirstName') :
                   editingField === 'height' ? (units === 'imperial' ? t('profile.inches') : 'cm') :
                   editingField === 'weight' || editingField === 'goalWeight' ? (units === 'imperial' ? 'lbs' : 'kg') :
-                  editingField === 'age' ? t('profile.years', { age: '' }).trim() :
                   editingField === 'lossRate' ? (units === 'metric' ? t('profile.kgPerWeek') : t('profile.lbsPerWeek')) : ''
                 }
                 placeholderTextColor={isDark ? colors.textSecondaryDark : colors.textSecondary}

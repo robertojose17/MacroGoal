@@ -1,3 +1,6 @@
+import { establishOnboardingProfile } from '@/features/onboarding/entryGate';
+import { authEntryDeadline } from '@/utils/authEntryDeadline';
+import { syncProfileTimezone } from '@/utils/profileTimezoneSync';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { supabase } from '@/lib/supabase/client';
@@ -20,6 +23,7 @@ export function useInitialOnboarding() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [blocked, setBlocked] = useState(false);
+  const [priorComplete, setPriorComplete] = useState(false);
   const [saved, setSaved] = useState(false);
   const [recoveredInput, setRecoveredInput] = useState<Pick<NutritionGoalSaveInput, 'operation' | 'goal' | 'profile'> | null>(null);
   const [, render] = useState(0);
@@ -32,12 +36,12 @@ export function useInitialOnboarding() {
   const load = useCallback(async (review = false) => {
     const epoch = revision.current, read = ++readRevision.current;
     const latest = () => active.current && revision.current === epoch && readRevision.current === read;
-    setLoading(true); setError(null);
+    setLoading(true); setError(null); setBlocked(false); setPriorComplete(false);
     try {
-      const auth = await supabase.auth.getUser();
+      const auth = await authEntryDeadline(supabase.auth.getUser(),8000);
       if (!latest()) return;
-      const id = auth.data.user?.id;
-      if (auth.error || !id || auth.data.user?.is_anonymous) throw new Error('Sign in to verify your account before continuing.');
+      const id = auth?.data.user?.id;
+      if (!auth || auth.error || !id || auth.data.user?.is_anonymous) throw new Error('Sign in to verify your account before continuing.');
       if (owner.current && owner.current !== id) { setBlocked(true); throw new Error('Account changed. Close this screen and reopen onboarding.'); }
       owner.current = id;
       const bound = acceptedGoalSessionFor(id); goalSession.current = bound; controller.current = bound.save;
@@ -52,16 +56,44 @@ export function useInitialOnboarding() {
       if (review && controller.current.ownsPending() && !await controller.current.discardAsync()) throw new Error('The previous result is uncertain. Retry that exact request first.');
       if (review) { await bound.recover(() => current(id, epoch) && latest()); setRecoveredInput(null); }
       if (review) { snapshotRef.current = null; setSnapshot(null); }
-      const [profile, goal] = await Promise.all([
-        supabase.from('users').select('*').eq('id', id).maybeSingle(),
-        supabase.from('goals').select('*').eq('user_id', id).eq('is_active', true).maybeSingle(),
+      const scoped = () => current(id, epoch) && latest();
+      const readProfile = async () => await authEntryDeadline(
+        supabase.from('users').select('*').eq('id',id).maybeSingle(), 8000,
+      ) ?? {data:null,error:new Error('profile_lookup_timeout')};
+      const profile = await establishOnboardingProfile(id, readProfile, async () => {
+        const verified = await authEntryDeadline(supabase.auth.getUser(), 8000);
+        const local = await authEntryDeadline(supabase.auth.getSession(), 4000);
+        if (!scoped() || verified?.error || verified?.data.user?.id !== id || local?.data.session?.user.id !== id)
+          return {data:null,error:new Error('identity_changed')};
+        const accountName = verified.data.user.user_metadata?.name;
+        const name = typeof accountName === 'string' ? accountName.trim().slice(0,100) : '';
+        return await authEntryDeadline(supabase.functions.invoke('create-user-profile', {
+          body:{name},headers:{Authorization:`Bearer ${local.data.session.access_token}`},
+        }),8000) ?? {data:null,error:new Error('profile_creation_timeout')};
+      }, scoped);
+      if (!scoped()) return;
+      if (profile.onboarding_completed && !controller.current.hasPending()) {
+        setPriorComplete(true);
+        setBlocked(true);
+        return;
+      }
+      // Verify the device-zone update before capturing the profile revision;
+      // the root does not race a background timezone update during onboarding.
+      if (!await authEntryDeadline(syncProfileTimezone(id,scoped).then(()=>true),8000)) throw new Error('profile_timezone_unverified');
+      const [latestProfile, goal, latestAuth] = await Promise.all([
+        readProfile(),
+        authEntryDeadline(supabase.from('goals').select('*').eq('user_id', id).eq('is_active', true).maybeSingle(),8000),
+        authEntryDeadline(supabase.auth.getUser(),8000),
       ]);
-      const latestAuth = await supabase.auth.getUser();
-      if (!current(id, epoch) || !latest()) return;
-      if (latestAuth.error || latestAuth.data.user?.id !== id) { setBlocked(true); throw new Error('Account changed. Reopen onboarding.'); }
-      if (profile.error || goal.error || !profile.data || profile.data.id !== id || (goal.data !== null && !validGoal(goal.data, id))) throw new Error('Unable to verify the current profile and goal. Nothing was saved.');
-      if (profile.data.onboarding_completed && !controller.current.hasPending()) { setBlocked(true); throw new Error('Onboarding is already complete. Review your goals in Settings instead.'); }
-      const next = { profile: { ...profile.data }, goal: goal.data ? { ...goal.data } : null };
+      if (!scoped()) return;
+      if (latestAuth?.error || latestAuth?.data.user?.id !== id) throw new Error('Account changed. Reopen onboarding.');
+      if (latestProfile.error || !goal || goal.error || !latestProfile.data || latestProfile.data.id !== id ||
+          !latestProfile.data.timezone || (goal.data !== null && !validGoal(goal.data, id)))
+        throw new Error('Unable to verify the current profile and goal. Nothing was saved.');
+      if (latestProfile.data.onboarding_completed && !controller.current.hasPending()) {
+        setPriorComplete(true); setBlocked(true); return;
+      }
+      const next = { profile: { ...latestProfile.data }, goal: goal.data ? { ...goal.data } : null };
       snapshotRef.current = next; setSnapshot(next);
     } catch (failure) {
       if (latest()) setError(message(failure));
@@ -111,7 +143,7 @@ export function useInitialOnboarding() {
       if (active.current && owner.current === id && controller.current === target) { setSaving(target.isBusy()); render(n => n + 1); }
     }
   }, [blocked, current]);
-  return { snapshot, loading, saving, error, blocked, saved, recoveredInput, run,
+  return { snapshot, loading, saving, error, blocked, priorComplete, saved, recoveredInput, run,
     pending: controller.current?.hasPending() ?? false,
     canRetry: controller.current?.pendingScope() === 'initial_onboarding' && controller.current.canRetry(),
     review: () => load(true), clearError: () => setError(null) };

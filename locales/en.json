@@ -93,6 +93,7 @@
     "profile": "Profile"
   },
   "auth": {
+    "signUpTakingLonger": "Signup is taking longer than expected. Wait a moment before trying again.",
     "welcome": "Welcome",
     "signIn": "Sign In",
     "signUp": "Sign Up",
@@ -2224,6 +2225,11 @@
     "boostExplanation": "Your streak boost stacks with Premium (1.5x) for a maximum of 3.0x XP on every action. A 365-day streak + Premium is the fastest path to the top ranks."
   },
   "onboarding": {
+    "confirmLegacyBirthDay": "{{date}} · check if estimated",
+    "birthCalendarTitle": "Date of birth",
+    "entryNotVerified": "We could not verify your setup. Please try again.",
+    "setupAlreadyVerified": "Your setup was already saved.",
+    "retryProfile": "Verify account again",
     "welcome": "Welcome to Macro Goal",
     "letsGetStarted": "Let's get started",
     "whatIsYourGoal": "What is your goal?",

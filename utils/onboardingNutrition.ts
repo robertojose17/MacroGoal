@@ -2,6 +2,7 @@ import type { Database } from '@/lib/supabase/types';
 import type { ActivityLevel, GoalType } from '@/types';
 import { calculateBMR, calculateTDEE, calculateTargetCalories, calculateMacrosWithPreset } from './calculations';
 import type { GoalPatch, ProfilePatch, NutritionGoalSaveInput } from './saveNutritionGoal';
+import { calendarAge, dateYearsAgo, profileCalendarToday, validCalendarDay as dateOnly } from './birthDate';
 import { fail, validGoal } from './nutritionGoalRequest';
 type UserRow = Database['public']['Tables']['users']['Row'];
 export type OnboardingNutritionForm = {
@@ -17,8 +18,14 @@ function numberText(text: string, min: number, max: number) {
   if (!Number.isFinite(value) || value < min || value > max) fail('invalid_numeric_input');
   return value;
 }
-function dateOnly(value: string) {
-  return /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
+/** Balanced fallback keeps the accepted calorie target exact in whole grams. */
+export function balancedOnboardingMacros(calories: number) {
+  if (!Number.isInteger(calories) || calories < 1200 || calories > 10000) return fail('below_product_reference');
+  const protein = Math.round(calories * 0.30 / 4);
+  const residue = calories % 4;
+  const fats = residue + 4 * Math.round((calories * 0.30 / 9 - residue) / 4);
+  const carbs = (calories - 4 * protein - 9 * fats) / 4;
+  return {protein, carbs, fats, fiber: Math.round(calories / 1000 * 14)};
 }
 /** Pure preparation only: no persistence, inferred dates, historical backfill or automatic recommendations. */
 export function prepareOnboardingNutrition(form: OnboardingNutritionForm, snapshot: OnboardingNutritionSnapshot, now: Date) {
@@ -27,13 +34,11 @@ export function prepareOnboardingNutrition(form: OnboardingNutritionForm, snapsh
   if (stored.updated_at !== null && !Number.isFinite(Date.parse(stored.updated_at))) fail('profile_review_required');
   if (snapshot.goal !== null && !validGoal(snapshot.goal, stored.id)) fail('goal_review_required');
   let today: string;
-  try {
-    const parts = new Intl.DateTimeFormat('en-US', { timeZone: stored.timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now);
-    today = ['year', 'month', 'day'].map(type => parts.find(p => p.type === type)?.value).join('-');
-  } catch { return fail('profile_timezone_required'); }
-  if (!dateOnly(today) || !dateOnly(form.dateOfBirth)) fail('date_of_birth_required');
-  const age = Number(today.slice(0, 4)) - Number(form.dateOfBirth.slice(0, 4)) - (today.slice(5) < form.dateOfBirth.slice(5) ? 1 : 0);
-  if (age < 18 || age > 120 || form.dateOfBirth < `${Number(today.slice(0, 4)) - 120}${today.slice(4)}`) fail('adult_profile_required');
+  try { today = profileCalendarToday(stored.timezone, now); }
+  catch { return fail('profile_timezone_required'); }
+  const age = calendarAge(form.dateOfBirth, today);
+  if (age === null) fail('date_of_birth_required');
+  if (age < 18 || age > 120 || form.dateOfBirth < dateYearsAgo(today,120)) fail('adult_profile_required');
   if (form.sex !== 'male' && form.sex !== 'female') fail('sex_required');
   if (!form.activityLevel || !['sedentary', 'light', 'moderate', 'active', 'very_active'].includes(form.activityLevel)) fail('activity_required');
   if (!['lose', 'gain', 'maintain'].includes(form.goalType) || !['metric', 'imperial'].includes(form.units)) fail('invalid_goal_input');
@@ -55,11 +60,18 @@ export function prepareOnboardingNutrition(form: OnboardingNutritionForm, snapsh
   }
   if (typeof form.dislikedFoods !== 'string' || form.dislikedFoods.length > 2000) fail('invalid_preferences');
   const calories = calculateTargetCalories(calculateTDEE(calculateBMR(weight, height, age, form.sex), form.activityLevel), form.goalType, form.goalType === 'lose' ? form.lossRateLbsPerWeek : undefined);
-  if (calories < (form.sex === 'female' ? 1200 : 1500) || calories > 10000) fail('below_product_reference');
+  if (!Number.isInteger(calories) || calories < (form.sex === 'female' ? 1200 : 1500) || calories > 10000) fail('below_product_reference');
   if (snapshot.goal && calories < snapshot.goal.daily_calories) fail('goal_reduction_requires_review');
-  const macros = calculateMacrosWithPreset(calories, weight, 'lean_body');
-  if (Object.values(macros).some(n => !Number.isInteger(n) || n < 0 || n > 10000) || Math.abs(macros.protein * 4 + macros.carbs * 4 + macros.fats * 9 - calories) > 10) fail('inconsistent_macro_targets');
-  const goal: GoalPatch = { goal_type: form.goalType, goal_intensity: 1, target_weight: target, daily_calories: calories, protein_g: macros.protein, carbs_g: macros.carbs, fats_g: macros.fats, fiber_g: macros.fiber, macro_preset: 'lean_body', loss_rate_lbs_per_week: form.goalType === 'lose' ? form.lossRateLbsPerWeek : null };
+  const fits = (m: ReturnType<typeof calculateMacrosWithPreset>) =>
+    Object.values(m).every(n => Number.isInteger(n) && n >= 0 && n <= 10000) &&
+    Math.abs(m.protein * 4 + m.carbs * 4 + m.fats * 9 - calories) <= 10;
+  const lean = calculateMacrosWithPreset(calories, weight, 'lean_body');
+  // Eligibility matches the Settings selector: protein and fat alone must
+  // fit before tolerating ordinary rounding in the remaining carbohydrates.
+  const preset = fits(lean) && lean.protein * 4 + lean.fats * 9 <= calories ? 'lean_body' : 'balanced';
+  const macros = preset === 'lean_body' ? lean : balancedOnboardingMacros(calories);
+  if (!fits(macros)) fail('inconsistent_macro_targets');
+  const goal: GoalPatch = { goal_type: form.goalType, goal_intensity: 1, target_weight: target, daily_calories: calories, protein_g: macros.protein, carbs_g: macros.carbs, fats_g: macros.fats, fiber_g: macros.fiber, macro_preset: preset, loss_rate_lbs_per_week: form.goalType === 'lose' ? form.lossRateLbsPerWeek : null };
   const profile: ProfilePatch = { sex: form.sex, date_of_birth: form.dateOfBirth, height, current_weight: weight, activity_level: form.activityLevel, preferred_units: form.units, dietary_restrictions: [...form.dietaryRestrictions], protein_preferences: [...form.proteinPreferences], recipe_styles: [...form.recipeStyles], disliked_foods: form.dislikedFoods, onboarding_completed: true };
   if (!hasDate && !hasWeight) { profile.journey_start_date = today; profile.journey_start_weight = weight; }
   const weeks = form.goalType === 'maintain' ? 0 : Math.round(Math.abs(weight - target) * 2.20462 / (form.goalType === 'lose' ? form.lossRateLbsPerWeek : 0.5));

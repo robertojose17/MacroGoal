@@ -17,6 +17,7 @@ import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
+import { authEntryDeadline } from '@/utils/authEntryDeadline';
 import { supabase } from '@/lib/supabase/client';
 import { trackEvent } from '@/utils/analytics';
 import { trackOnboardingEvent } from '@/utils/onboardingAnalytics';
@@ -39,6 +40,7 @@ export default function SignUpScreen() {
   const scrollViewRef = useRef<ScrollView>(null);
   const confirmPasswordRef = useRef<View>(null);
   const screenTrackedRef = useRef(false);
+  const authInFlight = useRef(false);
 
   useEffect(() => {
     if (screenTrackedRef.current) return;
@@ -48,6 +50,7 @@ export default function SignUpScreen() {
   }, []);
 
   const handleSignUp = async () => {
+    if (authInFlight.current) return;
     console.log('[SignUp] Button pressed — starting signup process');
     trackOnboardingEvent('auth_signup_attempted');
 
@@ -66,6 +69,7 @@ export default function SignUpScreen() {
       return;
     }
 
+    authInFlight.current = true;
     setLoading(true);
 
     try {
@@ -74,14 +78,16 @@ export default function SignUpScreen() {
       const redirectUrl = Linking.createURL('/auth/verify');
       console.log('[SignUp] Email verification redirect URL:', redirectUrl);
 
-      const { data: authData, error: authError } = await supabase.auth.signUp({
-        email,
+      const response = await authEntryDeadline(supabase.auth.signUp({
+        email:email.trim().toLowerCase(),
         password,
-        options: {
-          data: { name },
-          emailRedirectTo: redirectUrl,
-        },
-      });
+        options:{data:{name:name.trim()},emailRedirectTo:redirectUrl},
+      }).finally(()=>{authInFlight.current=false;}),15000);
+      if(!response){
+        Alert.alert(t('auth.signUpFailed'),t('auth.signUpTakingLonger',{defaultValue:'Signup is taking longer than expected. Wait a moment before trying again.'}));
+        return;
+      }
+      const {data:authData,error:authError}=response;
 
       if (authError) {
         console.error('[SignUp] Auth error:', authError);
@@ -97,8 +103,7 @@ export default function SignUpScreen() {
         return;
       }
 
-      console.log('[SignUp] ✅ Auth user created:', authData.user.id);
-      await trackEvent('account_created');
+      void trackEvent('account_created').catch(() => {});
       trackOnboardingEvent('auth_signup_completed', undefined, { userId: authData.user.id });
 
       const emailConfirmationRequired = !authData.session;
@@ -122,97 +127,7 @@ export default function SignUpScreen() {
         return;
       }
 
-      console.log('[SignUp] ✅ Session established immediately (email confirmation disabled)');
-      console.log('[SignUp] Step 2: Creating user profile via Edge Function...');
-
-      let profileCreated = false;
-      let retryCount = 0;
-      const maxRetries = 3;
-
-      while (!profileCreated && retryCount < maxRetries) {
-        try {
-          console.log(`[SignUp] Profile creation attempt ${retryCount + 1}/${maxRetries}`);
-
-          const { data: edgeFunctionData, error: edgeFunctionError } =
-            await supabase.functions.invoke('create-user-profile', {
-              body: { name },
-            });
-
-          if (edgeFunctionError) {
-            console.error(
-              `[SignUp] Edge Function error (attempt ${retryCount + 1}):`,
-              edgeFunctionError
-            );
-            console.log('[SignUp] Falling back to direct insert...');
-
-            const { data: existingUser } = await supabase
-              .from('users')
-              .select('id')
-              .eq('id', authData.user.id)
-              .maybeSingle();
-
-            if (existingUser) {
-              console.log('[SignUp] ✅ Profile already exists');
-              profileCreated = true;
-              break;
-            }
-
-            const { error: profileError } = await supabase.from('users').insert({
-              id: authData.user.id,
-              email: authData.user.email,
-              name,
-              user_type: 'free',
-              onboarding_completed: false,
-            });
-
-            if (profileError) {
-              console.error(
-                `[SignUp] Profile creation error (attempt ${retryCount + 1}):`,
-                profileError
-              );
-
-              if (profileError.code === '23505') {
-                console.log('[SignUp] ✅ Profile already exists (duplicate key)');
-                profileCreated = true;
-                break;
-              }
-
-              retryCount++;
-              if (retryCount < maxRetries) {
-                const waitTime = retryCount * 2000;
-                console.log(`[SignUp] Waiting ${waitTime}ms before retry...`);
-                await new Promise((resolve) => setTimeout(resolve, waitTime));
-              }
-            } else {
-              console.log('[SignUp] ✅ Profile created successfully via direct insert');
-              profileCreated = true;
-            }
-          } else {
-            console.log('[SignUp] ✅ Profile created successfully via Edge Function');
-            profileCreated = true;
-          }
-        } catch (error) {
-          console.error(
-            `[SignUp] Exception during profile creation (attempt ${retryCount + 1}):`,
-            error
-          );
-          retryCount++;
-          if (retryCount < maxRetries) {
-            await new Promise((resolve) => setTimeout(resolve, 2000));
-          }
-        }
-      }
-
-      if (!profileCreated) {
-        console.error('[SignUp] ❌ Failed to create profile after all retries');
-        // Profile creation failed but auth succeeded — _layout.tsx will route
-        // to onboarding since onboarding_completed will be false/missing.
-        console.log('[SignUp] Auth state change will handle navigation via _layout.tsx');
-        setLoading(false);
-        return;
-      }
-
-      console.log('[SignUp] ✅ Signup complete — auth state change will handle navigation via _layout.tsx');
+      // The authenticated entry gate sends this owner to onboarding. It provisions and confirms the profile once.
     } catch (error: any) {
       console.error('[SignUp] Unexpected error:', error);
       Alert.alert(t('common.error'), t('auth.unexpectedSignUpError'));

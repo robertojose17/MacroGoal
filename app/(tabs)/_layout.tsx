@@ -1,8 +1,10 @@
 
-import React from 'react';
+import React, {useContext} from 'react';
+import { OnboardingEntry } from '@/features/onboarding/entryContext';
+import { mayOpenTabs } from '@/features/onboarding/entryGate';
 import { useFirstAppNotificationPrompt } from '@/hooks/useFirstAppNotificationPrompt';
-import { View } from 'react-native';
-import { Tabs } from 'expo-router';
+import { ActivityIndicator, View } from 'react-native';
+import { Redirect, Tabs } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { IconSymbol } from '@/components/IconSymbol';
 import { colors } from '@/styles/commonStyles';
@@ -10,6 +12,15 @@ import { useColorScheme } from '@/hooks/useColorScheme';
 import { AdBannerFooter } from '@/components/AdBannerFooter';
 
 export default function TabLayout() {
+  const {owner,gate} = useContext(OnboardingEntry);
+  if (!mayOpenTabs(owner,gate)) {
+    if (!owner && gate.state==='unauthenticated') return <Redirect href="/auth/signup" />;
+    if (owner && gate.owner === owner && gate.state !== 'checking') return <Redirect href="/onboarding/complete" />;
+    return <View style={{flex:1,justifyContent:'center'}}><ActivityIndicator /></View>;
+  }
+  return <VerifiedTabs />;
+}
+function VerifiedTabs() {
   useFirstAppNotificationPrompt();
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';

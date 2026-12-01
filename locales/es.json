@@ -93,6 +93,7 @@
     "profile": "Perfil"
   },
   "auth": {
+    "signUpTakingLonger": "Crear la cuenta está tardando. Espera un momento antes de intentarlo de nuevo.",
     "welcome": "Bienvenido",
     "signIn": "Iniciar Sesión",
     "signUp": "Registrarse",
@@ -2224,6 +2225,11 @@
     "boostExplanation": "Tu impulso de racha se combina con Premium (1.5x) para un máximo de 3.0x XP en cada acción. Una racha de 365 días + Premium es el camino más rápido hacia los rangos más altos."
   },
   "onboarding": {
+    "confirmLegacyBirthDay": "{{date}} · revisa si es estimada",
+    "birthCalendarTitle": "Fecha de nacimiento",
+    "entryNotVerified": "No pudimos verificar tu configuración. Inténtalo de nuevo.",
+    "setupAlreadyVerified": "Tu configuración ya está guardada.",
+    "retryProfile": "Volver a verificar la cuenta",
     "welcome": "Bienvenido a Macro Goal",
     "letsGetStarted": "Comencemos",
     "whatIsYourGoal": "¿Cuál es tu objetivo?",

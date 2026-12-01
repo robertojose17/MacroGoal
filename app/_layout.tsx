@@ -1,3 +1,6 @@
+import { OnboardingEntry } from "@/features/onboarding/entryContext";
+import { mayOpenTabs, type EntryGate } from "@/features/onboarding/entryGate";
+import { authEntryDeadline } from "@/utils/authEntryDeadline";
 import { initializeAds } from "@/utils/mobileAds";
 import { syncProfileTimezone } from '@/utils/profileTimezoneSync';
 import { useCommunityPrivacyRolloutLifecycle } from '@/features/communityPrivacyV2/communityPrivacyRollout';
@@ -107,6 +110,22 @@ function NormalRootLayout() {
   useCommunityPrivacyRolloutLifecycle();
   const [session, setSession] = useState<Session | null>(null);
   const [isReady, setIsReady] = useState(false);
+  const [gate, setGate] = useState<EntryGate>({owner:null,state:'checking'});
+  const pathAtEntry = usePathname();
+  const pathRef = React.useRef(pathAtEntry);
+  pathRef.current = pathAtEntry;
+  const activeOwner = React.useRef<string | null>(null);
+  const gateRef = React.useRef(gate);
+  gateRef.current = gate;
+  const confirmOnboarding = React.useCallback(async (owner: string) => {
+    try {
+      if (!owner || activeOwner.current !== owner) return false;
+      const result = await authEntryDeadline(supabase.from('users').select('id,onboarding_completed').eq('id',owner).maybeSingle(), 7000);
+      if (!result || result.error || result.data?.id !== owner || result.data.onboarding_completed !== true || activeOwner.current !== owner) return false;
+      setGate({owner,state:'verified'});
+      return true;
+    } catch { return false; }
+  }, []);
   const hasNavigatedRef = React.useRef(false);
   const appOpenedTrackedRef = React.useRef(false);
   const [showWelcomeBack, setShowWelcomeBack] = useState(false);
@@ -171,6 +190,7 @@ function NormalRootLayout() {
         resolvedSession?.user?.id ?? "none"
       );
       authOwner = resolvedSession?.user?.id ?? null;
+      activeOwner.current = authOwner;
       setSession(resolvedSession);
       setIsReady(true);
       if (!appOpenedTrackedRef.current) {
@@ -225,6 +245,7 @@ function NormalRootLayout() {
         if (!hasResolved) { resolve(newSession, "INITIAL_SESSION"); return; }
         if (!newSession || authOwner) return;
         authOwner = newSession.user.id;
+        activeOwner.current = authOwner;
         hasNavigatedRef.current = false;
         setSession(newSession);
         identify(newSession);
@@ -238,6 +259,7 @@ function NormalRootLayout() {
         if (!hasResolved) { resolve(newSession, event); return; }
         if (changed) hasNavigatedRef.current = false;
         authOwner = nextOwner;
+        activeOwner.current = authOwner;
         setSession(newSession);
         if (changed && newSession) identify(newSession);
         return;
@@ -246,6 +268,8 @@ function NormalRootLayout() {
       if (event === "SIGNED_OUT") {
         console.log("[Navigation] SIGNED_OUT → /auth/signup");
         authOwner = null;
+        activeOwner.current = null;
+        setGate({owner:null,state:'unauthenticated'});
         setSession(null);
         hasNavigatedRef.current = true;
         defer(() => { void logoutRevenueCat().catch(console.warn); }, () => authOwner === null);
@@ -267,7 +291,7 @@ function NormalRootLayout() {
   // refreshes do not rebase an open goal form or share a cache across accounts.
   useEffect(() => {
     const owner = session?.user.id;
-    if (!owner) return;
+    if (!owner || !mayOpenTabs(owner,gate)) return;
     let active = true, busy = false;
     const sync = async () => {
       if (!active || busy) return;
@@ -279,108 +303,61 @@ function NormalRootLayout() {
     void sync();
     const subscription = AppState.addEventListener('change', (nextState: AppStateStatus) => { if (nextState === 'active') void sync(); });
     return () => { active = false; subscription.remove(); };
-  }, [session?.user.id]);
+  }, [session?.user.id, gate]);
 
-  // ─── Navigation guard ─────────────────────────────────────────────────────
-  // Runs once isReady flips to true. Does NOT wait for segments — on cold
-  // start segments is [] which caused the old guard to bail and leave the
-  // blank index.tsx spinner on screen forever.
+  // One owner-scoped entry decision, with no dashboard fallback on failures.
+  const entryOwner = session?.user.id ?? null;
   useEffect(() => {
-    if (!isReady || !languageHydrated) return;
-    if (hasNavigatedRef.current) return;
-
-    console.log("[Navigation] isReady=true, session:", session?.user?.id ?? "none");
-
+    if (!isReady || !languageHydrated || hasNavigatedRef.current) return;
+    let mounted = true;
+    const current = () => mounted && activeOwner.current === entryOwner;
     const navigate = async () => {
-      // No session → go to auth immediately, no DB query needed.
-      if (!session) {
-        console.log("[Navigation] No session → /auth/signup");
+      if (!entryOwner) {
+        if (!current()) return;
         hasNavigatedRef.current = true;
-        router.replace("/auth/signup");
+        setGate({owner:null,state:'unauthenticated'});
+        if (!['/auth/verify','/auth/signup','/auth/login','/auth/welcome'].includes(pathRef.current)) router.replace('/auth/signup');
         return;
       }
-
-      // Has session → check onboarding status, with a 3s safety timeout.
+      let profileVerified = false;
       try {
-        console.log("[Navigation] Session found, checking onboarding status...");
-        const result = await Promise.race([
-          supabase
-            .from("users")
-            .select("onboarding_completed")
-            .eq("id", session.user.id)
-            .maybeSingle(),
-          new Promise<{ data: null; error: Error }>((resolve) =>
-            setTimeout(
-              () => resolve({ data: null, error: new Error("timeout") }),
-              3000
-            )
-          ),
-        ]);
-
-        if (!result.data || result.error) {
-          console.log("[Navigation] No user row or timeout → /onboarding/complete");
-          router.replace("/onboarding/complete");
-        } else if (result.data.onboarding_completed) {
-          // ── Gap detection: check if user has been away 30+ days ──────────
-          try {
-            const { data: gapData } = await supabase
-              .from('users')
-              .select('last_app_open')
-              .eq('id', session.user.id)
-              .maybeSingle();
-
-            if (gapData?.last_app_open) {
-              const lastOpen = new Date(gapData.last_app_open + 'T00:00:00');
-              const today = new Date();
-              today.setHours(0, 0, 0, 0);
-              const diffDays = Math.floor(
-                (today.getTime() - lastOpen.getTime()) / (1000 * 60 * 60 * 24)
-              );
-              console.log('[Navigation] Days since last app open:', diffDays);
-              if (diffDays >= 30) {
-                console.log('[Navigation] Gap detected:', diffDays, 'days — showing welcome back modal');
-                setWelcomeBackUserId(session.user.id);
-                setShowWelcomeBack(true);
-              }
-            } else {
-              console.log('[Navigation] last_app_open is null — new user or first time, skipping gap check');
-            }
-
-            // Always update last_app_open (fire and forget)
-            void Promise.resolve(supabase
-              .from('users')
-              .update({ last_app_open: toLocalDateString(new Date()) })
-              .eq('id', session.user.id))
-              .then(({ error }) => { if (error) throw error; })
-              .catch((e: unknown) => console.warn('[Navigation] last_app_open update failed:', e));
-          } catch (gapErr) {
-            console.warn('[Navigation] Gap check failed (non-fatal):', gapErr);
-          }
-          // ─────────────────────────────────────────────────────────────────
-
-          const firstLaunchDone = await AsyncStorage.getItem(`first_launch_done_${session.user.id}`);
-          if (!firstLaunchDone) {
-            console.log("[Navigation] First launch after onboarding → /(tabs)/coach");
-            await AsyncStorage.setItem(`first_launch_done_${session.user.id}`, 'true');
-            router.replace('/(tabs)/coach');
-          } else {
-            console.log("[Navigation] Onboarding done → /(tabs)/(home)/");
-            router.replace("/(tabs)/(home)/");
-          }
-        } else {
-          console.log("[Navigation] Onboarding incomplete → /onboarding/complete");
-          router.replace("/onboarding/complete");
+        const result = await authEntryDeadline(supabase.from('users').select('id,onboarding_completed,last_app_open').eq('id',entryOwner).maybeSingle(), 7000);
+        if (!current()) return;
+        profileVerified = !!result && !result.error && result.data?.id === entryOwner;
+        if (!result || result.error || result.data?.id !== entryOwner || result.data.onboarding_completed !== true) {
+          setGate({owner:entryOwner,state:profileVerified?'incomplete':'unavailable'});
+          hasNavigatedRef.current = true;
+          router.replace('/onboarding/complete');
+          return;
         }
-      } catch (e) {
-        console.error("[Navigation] Unexpected error, falling back to home:", e);
-        router.replace("/(tabs)/(home)/");
+        setGate({owner:entryOwner,state:'verified'});
+        const lastOpen = result.data.last_app_open;
+        if (lastOpen) {
+          const last = new Date(lastOpen + 'T00:00:00');
+          const today = new Date(); today.setHours(0,0,0,0);
+          if (Math.floor((today.getTime()-last.getTime())/86400000)>=30) {
+            setWelcomeBackUserId(entryOwner);
+            setShowWelcomeBack(true);
+          }
+        }
+        void Promise.resolve(supabase.from('users').update({last_app_open:toLocalDateString(new Date())}).eq('id',entryOwner)).catch(() => {});
+        const firstLaunchDone = await authEntryDeadline(AsyncStorage.getItem(`first_launch_done_${entryOwner}`), 1000).catch(() => undefined);
+        if (!current()) return;
+        hasNavigatedRef.current = true;
+        if (firstLaunchDone === null) {
+          void AsyncStorage.setItem(`first_launch_done_${entryOwner}`,'true').catch(() => {});
+          router.replace('/(tabs)/coach');
+        } else router.replace('/(tabs)/(home)/');
+      } catch {
+        if (!current()) return;
+        setGate({owner:entryOwner,state:'unavailable'});
+        hasNavigatedRef.current = true;
+        router.replace('/onboarding/complete');
       }
-      hasNavigatedRef.current = true;
     };
-
-    navigate();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isReady, session, languageHydrated]);
+    void navigate();
+    return () => { mounted = false; };
+  }, [isReady, entryOwner, languageHydrated]);
 
   // ─── OneSignal notification click handler ────────────────────────────────
   // Deferred to ensure OneSignal.initialize() (called in NotificationContext)
@@ -400,7 +377,7 @@ function NormalRootLayout() {
               | { screen?: string; action?: string }
               | undefined;
             console.log("[OneSignal] Notification clicked — data:", data);
-            if (!data) return;
+            if (!data || !mayOpenTabs(activeOwner.current,gateRef.current)) return;
             if (data.screen === "dashboard" || data.screen === "missions") {
               console.log("[OneSignal] Deep linking to dashboard");
               router.push("/(tabs)/dashboard");
@@ -430,13 +407,13 @@ function NormalRootLayout() {
 
     Linking.getInitialURL().then((url) => {
       if (url) {
-        console.log("[DeepLink] Initial URL:", url);
+
         handleDeepLink(url);
       }
     });
 
     const subscription = Linking.addEventListener("url", (event) => {
-      console.log("[DeepLink] Received URL:", event.url);
+
       handleDeepLink(event.url);
     });
 
@@ -447,15 +424,15 @@ function NormalRootLayout() {
 
   const handleDeepLink = async (url: string) => {
     try {
-      console.log("[DeepLink] Processing URL:", url);
-      const { hostname, path, queryParams } = Linking.parse(url);
-      console.log("[DeepLink] Parsed:", { hostname, path, queryParams });
+
+      const { hostname, path } = Linking.parse(url);
 
       // Widget quick-action deep links
       // macrogoal://food-search  → hostname="food-search"
       // macrogoal://barcode-scanner → hostname="barcode-scanner"
       // macrogoal://quick-add → hostname="quick-add"
       const action = hostname || path?.replace(/^\//, "");
+      if (!mayOpenTabs(activeOwner.current, gateRef.current)) return;
 
       if (action === "food-search") {
         console.log("[DeepLink] Navigating to /food-search");
@@ -527,6 +504,7 @@ function NormalRootLayout() {
         <StatusBar style="dark" animated />
         <ThemeProvider value={CustomDefaultTheme}>
           <WidgetProvider>
+            <OnboardingEntry.Provider value={{owner:entryOwner,gate,confirmOnboarding}}>
             <Stack screenOptions={{ headerShown: false }}>
                 <Stack.Screen name="index" options={{ headerShown: false }} />
 
@@ -705,6 +683,7 @@ function NormalRootLayout() {
                   }}
                 />
               </Stack>
+            </OnboardingEntry.Provider>
           </WidgetProvider>
         </ThemeProvider>
 
