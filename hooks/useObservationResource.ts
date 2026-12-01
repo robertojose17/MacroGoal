@@ -81,12 +81,22 @@ export function useObservationResource<T>(kind: ObservationKind, parse: (value: 
   refreshRead.current = refresh;
   useEffect(() => {
     mounted.current = true; owner.current = null; setSnapshot(null);
+    let authRefresh: ReturnType<typeof setTimeout> | undefined;
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       const next = session?.user.id ?? null;
       if (next === owner.current) return;
+      if (authRefresh !== undefined) clearTimeout(authRefresh);
       cancelOutstanding(); reconcileOnFocus.current = false; owner.current = next;
       setSnapshot(null); setLoading(false); setError(null);
-      if (next && (!expected.current || expected.current === next)) refresh();
+      if (next && focused.current && foreground.current && (!expected.current || expected.current === next)) {
+        // The Supabase auth callback can hold the SDK's session lock. Read
+        // again on the next task, after the callback has returned.
+        const authEpoch = epoch.current;
+        authRefresh = setTimeout(() => {
+          authRefresh = undefined;
+          if (mounted.current && epoch.current === authEpoch && owner.current === next && (!expected.current || expected.current === next)) refresh();
+        }, 0);
+      }
     });
     const unsubscribe = subscribeGoalChanged(changedOwner => {
       if (changedOwner !== undefined && changedOwner !== owner.current) return;
@@ -107,6 +117,7 @@ export function useObservationResource<T>(kind: ObservationKind, parse: (value: 
     });
     return () => {
       appStateSubscription.remove();
+      if (authRefresh !== undefined) clearTimeout(authRefresh);
       mounted.current = false; focused.current = false; reconcileOnFocus.current = false; cancelOutstanding(); subscription.unsubscribe(); unsubscribe(); stopJourney?.();
     };
   }, [expectedOwner, kind, refresh, cancelOutstanding]);

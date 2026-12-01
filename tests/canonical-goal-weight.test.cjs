@@ -37,7 +37,7 @@ test('actual Share data reader owner/date-scopes canonical check-ins and matches
  await assert.rejects(readShareGoalWeight(fakeDb(),'other',profile,now),/profile_unavailable/);
  const dash=fs.readFileSync(path.join(root,'components/GoalWeightCard.tsx'),'utf8');
  const card=fs.readFileSync(path.join(root,'app/share-progress.tsx'),'utf8');
- assert.match(dash,/canonicalGoalWeight\(d\)/);
+ assert.match(dash,/goalWeightCardMetrics\(d\)/);
  assert.match(card,/readShareGoalWeight\(supabase, authUser.id, userData\)/);
  assert.doesNotMatch(card,/tracker_entries|userData\?\.current_weight/);
 });
@@ -49,4 +49,24 @@ test('Share walks more than 500 check-ins with a stable date cursor',async()=>{
  const db={from:name=>{assert.equal(name,'check_ins');const q={select:()=>q,eq:()=>q,not:()=>q,lte:()=>q,order:()=>q,gt:(field,value)=>{assert.equal(field,'date');cursor=value;return q;},limit:async size=>{pages++;return {data:rows.filter(x=>cursor===null||x.date>cursor).slice(0,size),error:null};}};return q;}};
  const r=await readShareGoalWeight(db,'owner',{...profile,journey_start_date:first},now);
  assert.equal(r.weightGoalProgress,67);assert.equal(pages,2);assert.equal(cursor,rows[499].date);
+});
+
+const {goalWeightCardMetrics}=load('utils/canonicalGoalWeight.ts');
+test('Day 1 renders the saved baseline without mistaking older or missing check-ins for a current measurement',()=>{
+ const journey=deriveDashboardJourney({journeyStartDate:profile.journey_start_date,startingWeightKg:100,today,goalWeightKg:77,checkIns:[checkIns[0]]});
+ const d=goalWeightCardMetrics(journey);
+ assert.deepEqual(d.baseline,{date:'2026-11-12',kg:100});
+ assert.deepEqual([d.currentKg,d.goalKg,d.percent,d.remainingKg,d.reached,d.weightLostKg],[null,77,0,23,false,null]);
+ assert.deepEqual(journey.points,[]);
+ assert.equal(goalWeightCardMetrics({...journey,startWeightKg:null}).percent,null);
+ assert.equal(goalWeightCardMetrics({...journey,goalWeightKg:100}).reached,false);
+ assert.equal(goalWeightCardMetrics({...journey,goalWeightKg:null}).percent,null);
+});
+test('First canonical current-journey weigh-in takes over without publishing setup to share or analytics',()=>{
+ const input={journeyStartDate:profile.journey_start_date,startingWeightKg:100,today,goalWeightKg:77,checkIns};
+ const d=deriveDashboardJourney(input),raw=canonicalGoalWeight(d),card=goalWeightCardMetrics(d);
+ assert.deepEqual(card,{...raw,baseline:null});
+ assert.equal(card.start.kg,80);
+ assert.equal(card.currentKg,78);
+ assert.equal(card.percent,67);
 });

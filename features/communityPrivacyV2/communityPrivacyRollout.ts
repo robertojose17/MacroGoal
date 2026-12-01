@@ -28,6 +28,7 @@ const controller = createCommunityPrivacyRolloutController({
 export const getCommunityPrivacyActivation = controller.getSnapshot;
 export const getCommunityPrivacyScope = controller.getScope;
 export const retryCommunityPrivacyRollout = controller.retry;
+export const revalidateCommunityPrivacyOwner = controller.revalidateOwner;
 export function useCommunityPrivacyRollout() {
   return useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
 }

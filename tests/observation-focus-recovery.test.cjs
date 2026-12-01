@@ -112,7 +112,9 @@ test('triple focus discards both older GET completions and publishes only the la
 test('changing expected owner during a flight prevents stale response publication', async () => {
   const h = harness({ expectedOwner: 'owner', deferred: true }); await flush(); h.expected('other'); h.render(); h.resolve(0, { wrong: true }); await flush();
   assert.equal(h.render().value, null); assert.equal(h.render().error, 'account_changed'); assert.equal(h.calls.length, 1);
-  h.auth({ user: { id: 'other' }, access_token: 'other-token' }); await flush(); assert.equal(h.calls[1].input.expectedOwner, 'other'); h.resolve(1, { owner: 'other' }); await flush(); assert.equal(h.render().value.owner, 'other'); h.unmount();
+  h.auth({ user: { id: 'other' }, access_token: 'other-token' }); await flush();
+  assert.equal(h.calls.length, 1, 'do not read within the auth callback task');
+  h.advance(0); await flush(); assert.equal(h.calls[1].input.expectedOwner, 'other'); h.resolve(1, { owner: 'other' }); await flush(); assert.equal(h.render().value.owner, 'other'); h.unmount();
 });
 test('own goal change during POST reconciles once without navigating or replaying settings', async () => {
   const h = harness({ deferred: true }); await flush(); h.resolve(0); await flush();

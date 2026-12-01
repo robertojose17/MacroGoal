@@ -3,7 +3,7 @@ import { mayOpenTabs, type EntryGate } from "@/features/onboarding/entryGate";
 import { authEntryDeadline } from "@/utils/authEntryDeadline";
 import { initializeAds } from "@/utils/mobileAds";
 import { syncProfileTimezone } from '@/utils/profileTimezoneSync';
-import { useCommunityPrivacyRolloutLifecycle } from '@/features/communityPrivacyV2/communityPrivacyRollout';
+import { revalidateCommunityPrivacyOwner, useCommunityPrivacyRolloutLifecycle } from '@/features/communityPrivacyV2/communityPrivacyRollout';
 
 import '@/lib/i18n';
 import { languageReady } from '@/lib/i18n';
@@ -122,6 +122,7 @@ function NormalRootLayout() {
       if (!owner || activeOwner.current !== owner) return false;
       const result = await authEntryDeadline(supabase.from('users').select('id,onboarding_completed').eq('id',owner).maybeSingle(), 7000);
       if (!result || result.error || result.data?.id !== owner || result.data.onboarding_completed !== true || activeOwner.current !== owner) return false;
+      revalidateCommunityPrivacyOwner(owner);
       setGate({owner,state:'verified'});
       return true;
     } catch { return false; }

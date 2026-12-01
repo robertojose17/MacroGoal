@@ -519,6 +519,7 @@ export default function DashboardScreen() {
             <GoalWeightCard
               userId={user.id}
               isDark={isDark}
+              savedPlan={goal}
             />
           </CardErrorBoundary>
         )}

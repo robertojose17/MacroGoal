@@ -1,6 +1,7 @@
 import { getAppLocale } from '@/lib/localization';
 import { ConfiguredFollowerActions } from '@/features/communityPrivacyV2/ConfiguredFollowerActions';
 import { CommunityPrivacyRolloutBoundary } from '@/features/communityPrivacyV2/CommunityPrivacyRolloutBoundary';
+import { OwnerProfilePersonalSurface } from '@/features/communityPrivacyV2/OwnerProfilePersonalSurface';
 import { withCommunityPrivacyScope } from '@/features/communityPrivacyV2/communityPrivacyRollout';
 import type { CommunityPrivacyActivation, CommunityPrivacyScope } from '@/features/communityPrivacyV2/communityPrivacyRollout';
 import { remainingCommunityReads } from '@/features/communityPrivacyV2Compatibility/configuredRemainingReads';
@@ -109,8 +110,8 @@ async function scopedAcceptedConnectionCount(scope: CommunityPrivacyScope, actor
 }
 
 export default function ProfileScreen() {
-  return <CommunityPrivacyRolloutBoundary>{activation => activation.mode === 'protected'
-    ? <ProtectedReaderBoundary scopeKey={activation.scopeKey}><OwnerProfileBody activation={activation} /></ProtectedReaderBoundary>
+  return <CommunityPrivacyRolloutBoundary unavailable={state => <OwnerProfilePersonalSurface checking={state.status==='pending'} />}>{activation => activation.mode === 'protected'
+    ? <ProtectedReaderBoundary scopeKey={activation.scopeKey} unavailable={checking => <OwnerProfilePersonalSurface checking={checking} />}><OwnerProfileBody activation={activation} /></ProtectedReaderBoundary>
     : <OwnerProfileBody activation={activation} />}</CommunityPrivacyRolloutBoundary>;
 }
 
@@ -149,6 +150,7 @@ function OwnerProfileBody({ activation }: { activation: CommunityPrivacyActivati
 
   // Posts feed
   const [posts, setPosts] = useState<any[]>([]);
+  const [postsState, setPostsState]=useState<'loading'|'ready'|'unavailable'>('loading');
   const [commentsPost, setCommentsPost] = useState<any>(null);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const postActionLocks = useRef(new Set<string>());
@@ -334,7 +336,7 @@ function OwnerProfileBody({ activation }: { activation: CommunityPrivacyActivati
   const loadData = async () => {
     const revision = ++profileRead.current;
     ++nutritionRead.current; ++scoreRead.current;
-    setGoal(null); setConsistencyScore(null); setNutritionTotals(null); setPosts([]);
+    setGoal(null); setConsistencyScore(null); setNutritionTotals(null); setPosts([]); setPostsState('loading');
     const isCurrent = () => profileFocused.current && revision === profileRead.current;
     const followerCountSequence = privacyProtected ? ++followerCountRefresh.current : 0;
     return withCommunityPrivacyScope(async scope => {
@@ -355,39 +357,22 @@ function OwnerProfileBody({ activation }: { activation: CommunityPrivacyActivati
       setCurrentUserId(authUser.id);
       console.log('[Profile] loadData — fetching data for user:', authUser.id);
 
-      const [
-        userResult,
-        postsResult,
-        followersResult,
-        followingResult,
-        goalsResult,
-      ] = await Promise.all([
+      // The account is already verified. Draw the personal header and Settings
+      // independently of post/follow reads, which can time out separately.
+      setUser(authUser);
+      setLoading(false);
+      const [userResult,goalsResult]=await Promise.all([
         scope.request(supabase.from('users').select('*').eq('id', authUser.id).maybeSingle()),
-        scope.request(supabase.from('social_posts').select('id', { count: 'exact', head: true }).eq('user_id', authUser.id)),
-        privacyProtected ? scopedAcceptedConnectionCount(scope, authUser.id, 'followers') : scope.request(supabase.from('social_follows').select('id', { count: 'exact', head: true }).eq('following_id', authUser.id)),
-        privacyProtected ? scopedAcceptedConnectionCount(scope, authUser.id, 'following') : scope.request(supabase.from('social_follows').select('id', { count: 'exact', head: true }).eq('follower_id', authUser.id)),
         scope.request(supabase.from('goals').select('*').eq('user_id', authUser.id).eq('is_active', true).maybeSingle()),
       ]);
       scope.assertCurrent();
       if (!isCurrent()) return;
 
-      console.log('[Profile] loadData — user result:', userResult.error ? userResult.error.message : 'ok');
-      console.log('[Profile] loadData — posts count:', postsResult.count, postsResult.error?.message);
-      console.log('[Profile] loadData — followers count:', followersResult.count, followersResult.error?.message);
-      console.log('[Profile] loadData — following count:', followingResult.count, followingResult.error?.message);
-      console.log('[Profile] loadData — goals result:', goalsResult.error ? goalsResult.error.message : 'ok');
-
-      if (userResult.data) {
+      if (!userResult.error && userResult.data?.id === authUser.id) {
         setUser({ ...authUser, ...userResult.data });
       } else {
         setUser(authUser);
       }
-
-      setPostsCount(postsResult.count ?? 0);
-      if (!privacyProtected || followerCountSequence === followerCountRefresh.current) {
-        setFollowersCount(privacyProtected ? followersResult.count : (followersResult.error ? 0 : (followersResult.count ?? 0)));
-      }
-      setFollowingCount(privacyProtected ? followingResult.count : (followingResult.error ? 0 : (followingResult.count ?? 0)));
 
       let verifiedGoal: ActiveGoal | null = null;
       if (!goalsResult.error && goalsResult.data?.user_id === authUser.id && goalsResult.data.is_active === true) {
@@ -395,13 +380,24 @@ function OwnerProfileBody({ activation }: { activation: CommunityPrivacyActivati
       }
       setGoal(verifiedGoal);
 
-      // Load nutrition and consistency score in parallel
-      await Promise.all([
+      void Promise.allSettled([
         loadNutritionData(authUser.id, nutritionRange, customStartDate, customEndDate),
         loadConsistencyScore(authUser.id),
       ]);
+
+      const [postsResult,followersResult,followingResult]=await Promise.all([
+        scope.request(supabase.from('social_posts').select('id', { count: 'exact', head: true }).eq('user_id', authUser.id)),
+        privacyProtected ? scopedAcceptedConnectionCount(scope, authUser.id, 'followers') : scope.request(supabase.from('social_follows').select('id', { count: 'exact', head: true }).eq('following_id', authUser.id)),
+        privacyProtected ? scopedAcceptedConnectionCount(scope, authUser.id, 'following') : scope.request(supabase.from('social_follows').select('id', { count: 'exact', head: true }).eq('follower_id', authUser.id)),
+      ]);
       scope.assertCurrent();
       if (!isCurrent()) return;
+
+      setPostsCount(postsResult.count ?? 0);
+      if (!privacyProtected || followerCountSequence === followerCountRefresh.current) {
+        setFollowersCount(privacyProtected ? followersResult.count : (followersResult.error ? 0 : (followersResult.count ?? 0)));
+      }
+      setFollowingCount(privacyProtected ? followingResult.count : (followingResult.error ? 0 : (followingResult.count ?? 0)));
 
       // Load posts feed
       const { data: postsData, error: postsError } = await scope.request(supabase
@@ -427,8 +423,10 @@ function OwnerProfileBody({ activation }: { activation: CommunityPrivacyActivati
       const likedIds = new Set(likes.data?.map(row => row.post_id));
       const savedIds = new Set(saves.data?.map(row => row.post_id));
       setPosts(ownPosts.map(post => ({ ...post, liked_by_me: likedIds.has(post.id), saved_by_me: savedIds.has(post.id) })));
+      setPostsState('ready');
       postActionUncertain.current.clear();
     } catch (err) {
+      if (isCurrent()) setPostsState('unavailable');
       console.error('[Profile] loadData — unexpected error:', err);
     } finally {
       if (isCurrent()) { setLoading(false); setRefreshing(false); }
@@ -456,7 +454,7 @@ function OwnerProfileBody({ activation }: { activation: CommunityPrivacyActivati
       if (actorRef.current === id) { setCurrentUserId(id); return; }
       if (actorRef.current !== id) {
         ++profileRead.current; ++nutritionRead.current; ++scoreRead.current;
-        setGoal(null); setConsistencyScore(null); setNutritionTotals(null); setPosts([]); setUser(null);
+        setGoal(null); setConsistencyScore(null); setNutritionTotals(null); setPosts([]); setPostsState('loading'); setUser(null);
       }
       actorRef.current = id; setCurrentUserId(id);
       if (id && profileFocused.current) void latestProfileLoad.current?.();
@@ -1131,7 +1129,9 @@ function OwnerProfileBody({ activation }: { activation: CommunityPrivacyActivati
             <View style={[styles.emptyState, { backgroundColor: cardBg, borderColor: cardBorderColor }]}>
               <IconSymbol ios_icon_name="star.fill" android_material_icon_name="star" size={40} color={colors.textSecondary} />
               <Text style={[styles.emptyStateText, { color: secondaryText }]}>
-                {t('localization.profileUi.emptyAchievements')}
+                {postsState==='ready' ? t('localization.profileUi.emptyAchievements')
+                 : postsState==='loading' ? (getAppLocale().startsWith('es')?'Cargando publicaciones…':'Loading posts…')
+                 : (getAppLocale().startsWith('es')?'Tus ajustes siguen disponibles.':'Your settings are still available.')}
               </Text>
             </View>
           ) : (

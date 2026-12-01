@@ -8,22 +8,25 @@ import {displaySignedRateKg,type WeightUnit} from '@/utils/weightUnits';
 import type {DashboardJourney} from '@/release-candidates/tdee-adaptive-review/dashboardJourney';
 interface ProgressCardProps{userId:string;isDark:boolean;layout?:'carousel'|'stacked'}
 const day=(d:string)=>Date.parse(d+'T00:00:00Z')/86400000;
-function WeightChart({data,unit,isDark,height=220,mini=false}:{data:DashboardJourney|null|undefined;unit:WeightUnit|null;isDark:boolean;height?:number;mini?:boolean}){
+type ChartBaseline={date:string;kg:number};
+function WeightChart({data,unit,isDark,height=220,mini=false,baseline}:{data:DashboardJourney|null|undefined;unit:WeightUnit|null;isDark:boolean;height?:number;mini?:boolean;baseline?:ChartBaseline|null}){
  const [width,setWidth]=useState(280),{i18n}=useTranslation(),es=i18n.language.startsWith('es'),color=isDark?'#E5E7EB':'#475569';
  const points=data?.points??[],goal=data?.goalWeightKg;
- if(!unit||points.length===0)return <View style={{minHeight:height,justifyContent:'center'}}><Text style={{color,fontSize:12}}>{mini?'--':es?'Sin pesajes verificados para graficar':'No verified weigh-ins to chart'}</Text></View>;
- const vals=points.map(p=>displaySignedRateKg(p.kg,unit)),g=goal==null?null:displaySignedRateKg(goal,unit),all=g===null?vals:[...vals,g],min=Math.min(...all),max=Math.max(...all),pad=Math.max((max-min)*.12,.5),lo=min-pad,hi=max+pad;
- const left=mini?3:42,right=mini?28:10,top=10,bottom=26,w=Math.max(80,width),cw=Math.max(30,w-left-right),ch=height-top-bottom,first=day(points[0].date),last=day(points.at(-1)!.date),span=Math.max(1,last-first);
+ const setup=mini&&points.length===0?baseline:null;
+ if(!unit||(points.length===0&&!setup))return <View style={{minHeight:height,justifyContent:'center'}}><Text style={{color,fontSize:12}}>{mini?'--':es?'Sin pesajes verificados para graficar':'No verified weigh-ins to chart'}</Text></View>;
+ const vals=points.map(p=>displaySignedRateKg(p.kg,unit)),g=goal==null?null:displaySignedRateKg(goal,unit),chartWeights=setup?[displaySignedRateKg(setup.kg,unit)]:vals,all=g===null?chartWeights:[...chartWeights,g],min=Math.min(...all),max=Math.max(...all),pad=Math.max((max-min)*.12,.5),lo=min-pad,hi=max+pad;
+ const left=mini?3:42,right=mini?28:10,top=10,bottom=26,w=Math.max(80,width),cw=Math.max(30,w-left-right),ch=height-top-bottom,first=day(setup?.date??points[0].date),last=day(setup?.date??points.at(-1)!.date),span=Math.max(1,last-first);
  const x=(date:string)=>left+(day(date)-first)/span*cw,y=(value:number)=>top+(hi-value)/(hi-lo)*ch;
  const path=points.map((p,i)=>`${i?'L':'M'}${x(p.date)},${y(vals[i])}`).join(' ');
- return <View onLayout={e=>setWidth(e.nativeEvent.layout.width)} accessibilityLabel={es?'Gráfica de pesajes registrados y peso objetivo':'Recorded weigh-ins and goal-weight chart'}>
+ return <View onLayout={e=>setWidth(e.nativeEvent.layout.width)} accessibilityLabel={setup?(es?'Punto de partida guardado y peso objetivo; todavía sin pesajes':'Saved starting point and goal weight; no weigh-ins yet'):(es?'Gráfica de pesajes registrados y peso objetivo':'Recorded weigh-ins and goal-weight chart')}>
   <Svg width="100%" height={height} viewBox={`0 0 ${w} ${height}`}>
    {(mini?[0,1/3,2/3,1]:[0,.5,1]).map(t=>{const v=hi-(hi-lo)*t;return <React.Fragment key={t}><Line x1={left} y1={y(v)} x2={w-right} y2={y(v)} stroke={isDark?'#374151':'#E5E7EB'} strokeWidth={1} strokeDasharray={mini?'3 3':undefined}/><SvgText x={mini?w-right+4:left-4} y={y(v)+3} textAnchor={mini?'start':'end'} fontSize={mini?8:10} fill={color}>{v.toFixed(1)}</SvgText></React.Fragment>;})}
    {g!==null&&<Line x1={left} x2={w-right} y1={y(g)} y2={y(g)} stroke={mini?'#53B77B':'#5B9AA8'} strokeDasharray="4 4" strokeWidth={1.5}/>}
    {mini&&points.length>1&&<Path d={`${path} L${x(points.at(-1)!.date)},${top+ch} L${x(points[0].date)},${top+ch} Z`} fill={isDark?'rgba(91,154,168,0.12)':'rgba(83,183,123,0.12)'} stroke="none"/>}
    {(!mini||points.length>1)&&<Path d={path} stroke={mini?'#5B9AA8':'#F59E0B'} strokeWidth={mini?1.6:2} fill="none"/>}
+   {setup&&<Circle cx={left+5} cy={y(chartWeights[0])} r={4} fill={isDark?'#1C1C1E':'#F7F8FA'} stroke={isDark?'#A5D2DA':'#3F7580'} strokeWidth={2}/> }
    {points.map((p,i)=><Circle key={p.date} cx={x(p.date)} cy={y(vals[i])} r={mini?2.8:3} fill={mini?'#FA8860':'#F59E0B'} stroke={mini?(isDark?'#1C1C1E':'#F7F8FA'):undefined} strokeWidth={mini?1:0}/>)}
-   <SvgText x={left} y={height-7} fontSize={9} fill={color}>{points[0].date.slice(5)}</SvgText>{(!mini||points.length>1)&&<SvgText x={w-right} y={height-7} textAnchor="end" fontSize={9} fill={color}>{points.at(-1)!.date.slice(5)}</SvgText>}
+   <SvgText x={left} y={height-7} fontSize={9} fill={color}>{(setup?.date??points[0].date).slice(5)}</SvgText>{(!mini||points.length>1)&&<SvgText x={w-right} y={height-7} textAnchor="end" fontSize={9} fill={color}>{points.at(-1)!.date.slice(5)}</SvgText>}
   </Svg>
   {!mini&&<Text style={{color,fontSize:11}}>{unit} · {es?'Registrado':'Recorded'} ● {g===null?'':` · ${es?'Objetivo':'Goal'} ┄`}</Text>}
  </View>;
@@ -32,9 +35,9 @@ export function ObservedWeightSummary({state,isDark,displayUnit}:{state:Progress
  const {i18n}=useTranslation(),es=i18n.language.startsWith('es'),d=state?.dashboardJourney,color=isDark?'#FFF':'#202124';
  return <View style={styles.summary}>{[es?'Inicial':'Start',es?'Actual':'Current',es?'Objetivo':'Goal'].map((label,i)=>{const kg=[d?.startWeightKg,d?.currentWeightKg,d?.goalWeightKg][i];return <View key={label}><Text style={{color}}>{label}</Text><Text style={[styles.value,{color}]}>{kg==null||!displayUnit?'--':`${displaySignedRateKg(kg,displayUnit).toFixed(1)} ${displayUnit}`}</Text></View>;})}</View>;
 }
-export function WeightProgressMiniChart({userId,isDark,height=120,state,displayUnit}:{userId:string;isDark:boolean;height?:number;state?:ProgressState|null;displayUnit?:WeightUnit|null}){
+export function WeightProgressMiniChart({userId,isDark,height=120,state,displayUnit,baseline}:{userId:string;isDark:boolean;height?:number;state?:ProgressState|null;displayUnit?:WeightUnit|null;baseline?:ChartBaseline|null}){
  // Mounted standalone callers still receive owner-scoped observations; a passed state is never another account's fallback.
- return state===undefined?<StandaloneMini userId={userId} isDark={isDark} height={height}/>:<WeightChart data={state?.dashboardJourney} unit={displayUnit??null} isDark={isDark} height={height} mini/>;
+ return state===undefined?<StandaloneMini userId={userId} isDark={isDark} height={height}/>:<WeightChart data={state?.dashboardJourney} unit={displayUnit??null} isDark={isDark} height={height} mini baseline={baseline}/>;
 }
 function StandaloneMini({userId,isDark,height}:{userId:string;isDark:boolean;height:number}){const {state}=useProgressIntelligence(userId),unit=useWeightDisplayUnit(userId);return <WeightChart data={state?.dashboardJourney} unit={unit} isDark={isDark} height={height} mini/>;}
 export default function ProgressCard({userId,isDark,layout='carousel'}:ProgressCardProps){

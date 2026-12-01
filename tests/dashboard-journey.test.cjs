@@ -17,9 +17,9 @@ test('restored dashboard card keeps chart, progress, ETA without duplicate speed
 test('full ProgressCard retains four cards, chart, carousel, and tooltips',()=>{const s=fs.readFileSync(path.join(root,'components/ProgressCard.tsx'),'utf8');for(const token of ['statProgress','statMomentum','statTimeline','statTarget','<Svg','pagingEnabled','<Modal'])assert.ok(s.includes(token));});
 test('new observations contain no duplicate weight entry and burn is secondary',()=>{const s=fs.readFileSync(path.join(root,'components/ObservedActivityCard.tsx'),'utf8');assert.ok(s.indexOf('Weight trend')<s.indexOf('Daily Burn'));assert.match(s,/router.push\('\/check-in-form'\)/);assert.match(s,/<TdeeDashboardReviewCard/);});
 function weightUnits(){const file=path.join(root,'utils/weightUnits.ts');const m=new Module(file,module);m._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,file);return m.exports;}
-function renderComponent(name,unit,rate,observed={estimate:null,program:null,loading:false,error:null}){
+function renderComponent(name,unit,rate,observed={estimate:null,program:null,loading:false,error:null},intro=null){
  const journey=derive({...base,checkIns:rows});journey.trend.kgPerWeek=rate;journey.currentWeightKg=journey.goalWeightKg=70;journey.startWeightKg=rate===0?70:80;
- const state={dashboardJourney:journey},react={createElement:(type,props,...children)=>typeof type==='function'?type({...props,children}):({type,props,children}),useState:v=>[v,()=>{}],useEffect:()=>{},useLayoutEffect:()=>{},useRef:v=>({current:v})};react.default=react;
+ const state={dashboardJourney:intro?.journey??journey},react={createElement:(type,props,...children)=>typeof type==='function'?type({...props,children}):({type,props,children}),useState:v=>[v,()=>{}],useEffect:()=>{},useLayoutEffect:()=>{},useRef:v=>({current:v})};react.default=react;react.Fragment='Fragment';
  const native={StyleSheet:{create:x=>x,hairlineWidth:1},Platform:{select:x=>x.ios},useWindowDimensions:()=>({width:375,fontScale:1}),View:'View',Text:'Text',ScrollView:'ScrollView',TouchableOpacity:'TouchableOpacity',ActivityIndicator:'ActivityIndicator',Modal:'Modal',Pressable:'Pressable'};
  const file=path.join(root,'components',name+'.tsx'),m=new Module(file,module);m.require=id=>{
  if(id==='./DashboardStatInfo'){const filename=path.join(root,'components/DashboardStatInfo.tsx'),child=new Module(filename,module);child.require=m.require;child._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{jsx:ts.JsxEmit.React,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,filename);return child.exports;}
@@ -29,17 +29,18 @@ function renderComponent(name,unit,rate,observed={estimate:null,program:null,loa
  if(id==='react-i18next')return {useTranslation:()=>({i18n:{language:'en'},t:x=>x})};if(id==='expo-linear-gradient')return {LinearGradient:'LinearGradient'};
  if(id==='@/hooks/useProgressIntelligence')return {useProgressIntelligence:()=>({state,loading:false,error:null,refresh:()=>{}})};
  if(id==='@/hooks/useWeightDisplayUnit')return {useWeightDisplayUnit:()=>unit};if(id==='@/utils/weightUnits')return weightUnits();
- if(id==='@/styles/commonStyles')return {colors:{}};if(id==='./ProgressCard')return {WeightProgressMiniChart:'WeightProgressMiniChart'};
+ if(id==='@/styles/commonStyles')return {colors:{}};if(id==='./ProgressCard'){if(!intro)return {WeightProgressMiniChart:'WeightProgressMiniChart'};const filename=path.join(root,'components/ProgressCard.tsx'),child=new Module(filename,module);child.require=m.require;child._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{jsx:ts.JsxEmit.React,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,filename);return child.exports;}
  if(id==='@/hooks/useDynamicTdee')return {useDynamicTdee:()=>observed};
  if(id==='@/utils/dashboardBurnStatus')return load('utils/dashboardBurnStatus.ts');
  if(id==='@/utils/canonicalGoalWeight')return load('utils/canonicalGoalWeight.ts');
  if(id==='@/utils/dashboardArrivalEstimate')return load('utils/dashboardArrivalEstimate.ts');
  if(id==='@/utils/automaticBurnExplanation')return load('utils/automaticBurnExplanation.ts');
+ if(id==='@/utils/dashboardBurnGuidance')return load('utils/dashboardBurnGuidance.ts');
  if(id==='@/utils/tdeePresentation')return {observationStatus:()=> 'collecting',observationStatusText:()=> 'Collecting'};
  throw Error('Unexpected module '+id);
  };
  m._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{jsx:ts.JsxEmit.React,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,file);
- return JSON.stringify(m.exports.default({userId:'synthetic-owner',isDark:false,layout:'stacked'}));
+ return JSON.stringify(m.exports.default({userId:'synthetic-owner',isDark:false,layout:'stacked',savedPlan:intro?.plan}));
 }
 test('actual UI render functions support loss, zero/maintenance, gain and goal reached in kg/lb without throwing',()=>{for(const component of ['GoalWeightCard','ProgressCard','ObservedActivityCard'])for(const unit of ['kg','lb'])for(const rate of [-.7,0,.7]){const rendered=renderComponent(component,unit,rate);assert.ok(rendered.includes(unit),`${component}/${unit}/${rate}`);assert.ok(!rendered.includes('NaN'));if(component==='ObservedActivityCard'){const numeric=(rate>0?'+':'')+weightUnits().displaySignedRateKg(rate,unit).toFixed(2);assert.ok(rendered.includes(JSON.stringify(numeric)),`observed signed number ${numeric} missing`);}if(component==='GoalWeightCard'){const numeric=Number(weightUnits().displaySignedRateKg(70,unit).toFixed(1)).toString();assert.ok(rendered.includes(JSON.stringify(numeric)),`verified goal number ${numeric} missing`);}}});
 test('signed kg/lb rate conversion is reversible and zero safe',()=>{const u=weightUnits();assert.equal(u.displaySignedRateKg(0,'lb'),0);assert.ok(Math.abs(u.displaySignedRateKg(-.7,'lb')*u.KG_PER_LB+.7)<1e-10);});
@@ -75,3 +76,16 @@ test('real info modal web Escape listener handles fade-in once and cleans up on 
  for(const args of [['web',null,'owner-A'],['web','owner-A','owner-B'],['ios','owner-A','owner-A'],['android','owner-A','owner-A']]){const inactive=fixture(...args);assert.equal(inactive.added.length,0);assert.equal(inactive.cleanup,undefined);}
 });
 
+
+test('actual day-one Goal Weight card shows 0%, a labeled plan, and exactly one hollow baseline dot in kg and lb',()=>{
+ const {localCalendarDate}=load('utils/dashboardArrivalEstimate.ts');
+ const today=localCalendarDate(new Date());
+ const journey=derive({journeyStartDate:today,startingWeightKg:80,today,goalWeightKg:75,checkIns:[]});
+ const plan={user_id:'synthetic-owner',is_active:true,start_journey_date:today,goal_type:'lose',target_weight:75,loss_rate_lbs_per_week:1};
+ for(const unit of ['kg','lb']){
+  const rendered=renderComponent('GoalWeightCard',unit,0,undefined,{journey,plan});
+  assert.match(rendered,/"0%"/);assert.match(rendered,/Planned arrival/);assert.match(rendered,/Saved starting point and goal weight; no weigh-ins yet/);
+  assert.match(rendered,/Starting point/);assert.equal((rendered.match(/"type":"Circle"/g)||[]).length,1);
+  assert.match(rendered,/"r":4/);assert.doesNotMatch(rendered,/"type":"Path"|NaN/);
+ }
+});

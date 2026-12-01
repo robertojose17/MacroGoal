@@ -3080,9 +3080,31 @@ function AutoShareSettingsModal({ visible, onClose, isDark, currentUserId }: Aut
 export default function CommunityScreen() {
   // The boundary resolves server eligibility before either data-effect tree mounts.
   // With both compile-time switches off it is inert and renders the legacy tree.
-  return <CommunityPrivacyRolloutBoundary>{activation => activation.mode === 'protected'
+  return <CommunityPrivacyRolloutBoundary unavailable={state => <CommunityShell preparing={state.status==='pending'} signedOut={state.status==='signed_out'} />}>{activation => activation.mode === 'protected'
     ? <CommunityReadProvider activation={activation}><CommunityScreenContent suppressAutomaticSharing={activation.rollout === 'pair'} /></CommunityReadProvider>
     : <CommunityScreenContent />}</CommunityPrivacyRolloutBoundary>;
+}
+
+/** Keep the Social tab open, but do not mount any readers while protection is unresolved. */
+function CommunityShell({preparing,signedOut=false}:{preparing:boolean;signedOut?:boolean}) {
+  const isDark=useColorScheme()==='dark';
+  const insets=useSafeAreaInsets();
+  const {t,i18n}=useTranslation();
+  const es=(i18n.resolvedLanguage??i18n.language).startsWith('es');
+  const fg=isDark?colors.textDark:colors.primaryText;
+  const muted=isDark?colors.textSecondaryDark:colors.textSecondary;
+  return <View style={[styles.root,{backgroundColor:isDark?colors.backgroundDark:colors.primaryBackground}]}>
+    <View style={[styles.header,{paddingTop:Math.max(insets.top+8,24),borderBottomColor:isDark?colors.borderDark:colors.border}]}>
+      <Text accessibilityRole="header" style={[styles.headerTitle,{color:fg}]}>{t('localization.checkins.community')}</Text>
+    </View>
+    <View style={styles.emptyState}>
+      {preparing&&<ActivityIndicator color={colors.primary} />}
+      <Text accessibilityLiveRegion="polite" style={[styles.emptyStateText,{color:muted}]}>{signedOut
+        ?(es?'Inicia sesión para ver a tus amigos.':'Sign in to see your friends.')
+        :preparing?(es?'Estamos preparando tu comunidad.':'Getting your community ready…')
+        :(es?'Si perdiste la conexión, vuelve a abrir Social cuando estés en línea.':'If you lost your connection, reopen Social when you’re online.')}</Text>
+    </View>
+  </View>;
 }
 
 function CommunityScreenContent({ suppressAutomaticSharing = false }: { suppressAutomaticSharing?: boolean }) {
@@ -3094,6 +3116,7 @@ function CommunityScreenContent({ suppressAutomaticSharing = false }: { suppress
   const { runtime: communityPrivacy, state: communityPrivacyState } = useCommunityReadEnvironment();
   const communityPrivacyEnabled = communityPrivacy !== null;
   const privacyCopy = communityReadStrings(i18n.resolvedLanguage ?? i18n.language ?? 'en');
+  const socialSpanish=(i18n.resolvedLanguage??i18n.language).startsWith('es');
   const privacyPremiumRef = useRef(isPremium);
   privacyPremiumRef.current = isPremium;
   const [privacyViewKey, setPrivacyViewKey] = useState('');
@@ -4164,12 +4187,7 @@ function CommunityScreenContent({ suppressAutomaticSharing = false }: { suppress
   // ─────────────────────────────────────────────────────────────────────────────
 
   if (communityPrivacyEnabled && (!communityPrivacyState.scopeKey || privacyViewKey !== communityPrivacyState.viewKey)) {
-    return <View style={[styles.root, { backgroundColor: bgColor }]}>
-      {communityPrivacyState.status === 'loading' || privacyViewKey !== communityPrivacyState.viewKey
-        ? <ActivityIndicator color={colors.primary} />
-        : <View style={{ padding: spacing.lg }}><Text style={{ color: textColor }}>{privacyCopy.unavailable}</Text>
-            <TouchableOpacity onPress={() => { communityPrivacy?.deactivate(); communityPrivacy?.activate(); }}><Text style={{ color: colors.primary }}>{privacyCopy.retry}</Text></TouchableOpacity></View>}
-    </View>;
+    return <CommunityShell preparing={communityPrivacyState.status==='loading'||privacyViewKey!==communityPrivacyState.viewKey} />;
   }
 
   return (
@@ -4497,7 +4515,9 @@ function CommunityScreenContent({ suppressAutomaticSharing = false }: { suppress
           {following.length === 0 ? (
             <View style={styles.emptyState}>
               <Text style={[styles.emptyStateText, { color: secondaryColor }]}>
-                {communityPrivacyEnabled && privacyErrors.friends ? privacyCopy.unavailable : t('localization.checkins.noFollowing')}
+                {communityPrivacyEnabled && privacyErrors.friends ? privacyCopy.unavailable
+                  : followingCount === null ? (socialSpanish?'Cargando amigos…':'Loading friends…')
+                  : socialSpanish?'Busca a tu primer amigo por nombre de usuario.':'Find your first friend by username.'}
               </Text>
             </View>
           ) : (

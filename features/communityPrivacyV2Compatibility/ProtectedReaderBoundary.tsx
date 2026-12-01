@@ -9,7 +9,7 @@ import { createSupabaseInboxAuthBinding } from '../communityPrivacyV2/supabaseIn
 
 /** Mounted only by the enabled branch. Scope loss removes the body (and all
  * retained profile/comments/modal state) before an old response can be rendered. */
-export function ProtectedReaderBoundary({ children, scopeKey = '' }: { children: React.ReactNode; scopeKey?: string }) {
+export function ProtectedReaderBoundary({ children, scopeKey = '', unavailable }: { children: React.ReactNode; scopeKey?: string; unavailable?: (checking: boolean) => React.ReactNode }) {
   useTranslation();
   const binding = useMemo(() => createSupabaseInboxAuthBinding(supabase.auth), []);
   const auth = useSyncExternalStore(binding.subscribe, binding.getSnapshot, binding.getSnapshot);
@@ -26,6 +26,7 @@ export function ProtectedReaderBoundary({ children, scopeKey = '' }: { children:
     const unobserve = observeCommunityWindowFocus(Platform.OS, AppState, () => setWindowFocused(false), () => setWindowFocused(true));
     return () => { changes.remove(); unobserve(); };
   }, []);
+  if ((!active || !auth.session) && unavailable) return <>{unavailable(active && auth.status==='loading')}</>;
   if (!active || !auth.session) return <View accessibilityRole="summary">
     {active && auth.status === 'loading' ? <ActivityIndicator /> :
       <Text>{active ? t('localization.social.sign_in_to_view_this_content') : t('localization.social.content_hidden_while_this_screen_is_inactive')}</Text>}

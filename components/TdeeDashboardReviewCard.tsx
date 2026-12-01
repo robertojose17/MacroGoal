@@ -22,12 +22,11 @@ export function TdeeDashboardReviewCard({ownerId,isDark}:{ownerId?:string;isDark
   if(after.error||after.data.user?.id!==actor||profile.error||profile.data?.id!==actor||goals.error||goals.data?.length!==1||goals.data[0].user_id!==actor||goals.data[0].is_active!==true)throw Error('rules14_goal_unavailable');
   return {profile:profile.data,goal:goals.data[0]};
  },[ownerId]);
- const status=api.error||api.value?.status==='unavailable' ? label('Review pending','Revisión pendiente')
-   : api.loading ? label('Checking for adjustments…','Comprobando ajustes…')
+ const unchanged=label('Your calorie and macro targets stay the same for now','Tus metas de calorías y macros no cambian por ahora');
+ const status=api.loading ? label('Checking for adjustments…','Comprobando ajustes…')
    : view.attention ? label('Adjustment recommended','Ajuste recomendado')
    : api.value?.reason==='no_change' ? label('No adjustment needed','No hace falta ajustar')
-   : api.value?.reason==='insufficient_data' ? label('Collecting more data','Recopilando más datos')
-   : label('Review pending','Revisión pendiente');
+   : unchanged;
  // A transient failure should be quiet and retried once, not presented as a
  // recommendation or as proof that no adjustment is needed.
  const attempted=React.useRef(false);
@@ -40,6 +39,7 @@ export function TdeeDashboardReviewCard({ownerId,isDark}:{ownerId?:string;isDark
  },[api.error,api.value?.status,api.refresh]);
  return <View style={{gap:8}}>
   <Text accessibilityLiveRegion="polite" style={{color:text,fontSize:13,fontWeight:'600'}}>{status}</Text>
+  {api.value?.reason==='insufficient_data'&&<Text style={{color:text,fontSize:12}}>{label('Keep logging meals and weight in Check-ins. See Daily Burn for details on what is missing.','Sigue registrando comidas y peso en Check-ins. Consulta Daily Burn para ver qué datos faltan.')}</Text>}
   {view.attention&&<View style={{padding:16,gap:10,borderRadius:16,backgroundColor:isDark?colors.cardDark:colors.card}}>
    <Text style={{color:text}}>{view.premium?label('Your recorded data indicates a target review is worth considering. Review the proposal before choosing whether to change anything.','Tus datos registrados indican que conviene revisar tus metas. Revisa la propuesta antes de elegir si deseas cambiar algo.'):label('Your recorded data indicates a target review is worth considering. Premium lets you review a recommendation and choose whether to accept it. Your current targets have not changed.','Tus datos registrados indican que conviene revisar tus metas. Premium permite revisar una recomendación y elegir si la aceptas. Tus metas actuales no han cambiado.')}</Text>
    {!view.premium&&<PremiumCheckpointInline source="feature_gate" screen="dashboard">{flow=><TouchableOpacity accessibilityRole="button" onPress={()=>router.push(premiumEntry('feature_gate',false,flow))} style={{padding:12,borderWidth:1,borderColor:colors.primary,borderRadius:10}}><Text style={{color:colors.primary}}>{label('Explore Premium','Ver Premium')}</Text></TouchableOpacity>}</PremiumCheckpointInline>}

@@ -131,6 +131,20 @@ export function createCommunityPrivacyRolloutController(dependencies: CommunityP
     auth?.stop(); auth = null;
     invalidate('pending');
   }
+  // Onboarding writes the profile without changing the auth token. Recheck using the
+  // existing binding, but only if it still belongs to the owner just confirmed.
+  function revalidateOwner(ownerId: string) {
+    if (!dependencies.requested || !running || !auth || !ownerId) return;
+    const state = auth.getSnapshot();
+    if (state.status === 'error' && !state.session) {
+      // Recover the normal verified auth state; a refresh cannot grant a scope.
+      void auth.refresh();
+      return;
+    }
+    if (state.status !== 'ready' || state.session?.userId !== ownerId.toLowerCase()) return;
+    if (snapshot.status === 'ready' && snapshot.actorId === state.session.userId) return;
+    void onAuthChange();
+  }
   function retry() {
     if (!dependencies.requested || !running || !auth) return;
     invalidate('pending');
@@ -171,7 +185,7 @@ export function createCommunityPrivacyRolloutController(dependencies: CommunityP
       release() { released = true; scopes.delete(abort); abort.abort(); },
     };
   }
-  return { start, stop, retry, getSnapshot, getScope,
+  return { start, stop, retry, revalidateOwner, getSnapshot, getScope,
     subscribe(listener: () => void) {
       if (!dependencies.requested) return () => {};
       listeners.add(listener); return () => { listeners.delete(listener); };

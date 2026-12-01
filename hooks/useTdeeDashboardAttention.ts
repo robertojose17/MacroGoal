@@ -25,12 +25,23 @@ export function useTdeeDashboardAttention(ownerId?:string){
   }catch{if(state.current.mounted&&state.current.epoch===rev){setValue(null);setError(true);}}
   finally{clearTimeout(timer);if(state.current.mounted&&state.current.epoch===rev){flight.current=null;setLoading(false);}}
  },[invalidate]);
- useEffect(()=>{state.current.mounted=true;const {data}=supabase.auth.onAuthStateChange((_event,session)=>{if(session?.user.id!==state.current.ownerId){invalidate();setError(false);}else if(state.current.focused)void refresh();});
+ useEffect(()=>{state.current.mounted=true;
+  let authRefresh:ReturnType<typeof setTimeout>|undefined;
+  const {data}=supabase.auth.onAuthStateChange((_event,session)=>{
+   if(authRefresh!==undefined)clearTimeout(authRefresh);
+   const actor=session?.user.id;
+   if(!actor||actor!==state.current.ownerId){invalidate();setError(false);return;}
+   // Awaiting another auth read within the auth event can deadlock the SDK.
+   if(state.current.focused)authRefresh=setTimeout(()=>{
+    authRefresh=undefined;
+    if(state.current.ownerId===actor)void refresh();
+   },0);
+  });
   const app=AppState.addEventListener('change',next=>{state.current.foreground=next==='active';invalidate();if(next==='active')void refresh();});
   const stop=subscribeGoalChanged(actor=>{if(!actor||actor===state.current.ownerId){invalidate();void refresh();}});
-  return()=>{state.current.mounted=false;data.subscription.unsubscribe();app.remove();stop();invalidate();};
+  return()=>{state.current.mounted=false;if(authRefresh!==undefined)clearTimeout(authRefresh);data.subscription.unsubscribe();app.remove();stop();invalidate();};
  },[refresh,invalidate]);
  useFocusEffect(useCallback(()=>{state.current.focused=true;void refresh();return()=>{state.current.focused=false;invalidate();};},[ownerId,refresh,invalidate]));
- const current=value?.ownerId===ownerId&&Date.now()>=Date.parse(value.capturedAt)&&Date.now()<value.expiresAt?value:null;
+ const current=value&&value.ownerId===ownerId&&Date.now()>=Date.parse(value.capturedAt)&&Date.now()<value.expiresAt?value:null;
  return {value:current,loading,error,refresh};
 }

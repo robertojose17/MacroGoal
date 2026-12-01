@@ -19,3 +19,18 @@ export function canonicalGoalWeight(journey: DashboardJourney | null | undefined
     weightLostKg:start && currentKg!==null && range!==null && range<0 ? Math.max(0,start.kg-currentKg) : null,
   };
 }
+
+/** Dashboard presentation only. A saved setup baseline is never a weigh-in. */
+export function goalWeightCardMetrics(journey:DashboardJourney|null|undefined) {
+  const measured = canonicalGoalWeight(journey);
+  const baseline = !measured.start && journey?.points.length===0 && journey.journeyStartDate && journey.startWeightKg!==null
+    ? {date:journey.journeyStartDate,kg:journey.startWeightKg} : null;
+  if (!baseline) {
+    if(journey?.journeyStartDate&&journey.points.length===0)
+      return {...measured,baseline,currentKg:null,reached:false,fraction:null,percent:null,remainingKg:null};
+    return {...measured,baseline};
+  }
+  return {...measured,start:baseline,baseline,currentKg:null,reached:false,
+    fraction:measured.goalKg===null ? null : 0,percent:measured.goalKg===null ? null : 0,
+    remainingKg:measured.goalKg===null ? null : Math.abs(measured.goalKg-baseline.kg)};
+}

@@ -1,5 +1,6 @@
 import {deriveDashboardJourney,parseDashboardJourney,type DashboardJourney} from '../release-candidates/tdee-adaptive-review/dashboardJourney';
 import {canonicalGoalWeight} from './canonicalGoalWeight';
+import {KG_PER_LB} from './weightUnits';
 const DAY=86400000;
 export type DashboardArrivalEstimate={status:'estimated';date:string;daysFromLatest:number}|{status:'reached'}|{status:'unavailable';reason:'invalid'|'insufficient'|'direction'|'past'|'horizon'};
 const calendar=(value:string)=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return NaN;const n=Date.parse(value+'T00:00:00Z');return Number.isFinite(n)&&new Date(n).toISOString().slice(0,10)===value?n:NaN;};
@@ -20,4 +21,29 @@ export function dashboardArrivalEstimate(input:DashboardJourney|null|undefined,t
  const arrival=calendar(last.date)+days*DAY;if(arrival<now)return hold('past');
  if(arrival-now>365*DAY)return hold('horizon');
  return {status:'estimated',date:new Date(arrival).toISOString().slice(0,10),daysFromLatest:days};
+}
+
+export type SavedGoalPace = Readonly<{
+  user_id?: unknown; is_active?: unknown; goal_type?: unknown; loss_rate_lbs_per_week?: unknown;
+  target_weight?: unknown; start_journey_date?: unknown;
+}>;
+
+/** A plan date is a setup illustration, never a date inferred from fabricated measurements. */
+export function dashboardGoalArrival(journey:DashboardJourney|null|undefined,today:string,ownerId:string,plan?:SavedGoalPace|null):DashboardArrivalEstimate|{status:'planned';date:string} {
+  const observed=dashboardArrivalEstimate(journey,today);
+  if(observed.status!=='unavailable'||observed.reason==='direction'||observed.reason==='past'||observed.reason==='horizon')return observed;
+  const d=parseDashboardJourney(journey),now=calendar(today);
+  if(!d||!Number.isFinite(now)||!ownerId||plan?.user_id!==ownerId||plan.is_active!==true||
+    !d.journeyStartDate||d.journeyStartDate!==plan.start_journey_date||d.journeyStartDate>today||
+    d.startWeightKg===null||d.goalWeightKg===null||typeof plan.target_weight!=='number'||!Number.isFinite(plan.target_weight)||
+    Math.abs(plan.target_weight-d.goalWeightKg)>1e-6||plan.goal_type!=='lose'||
+    typeof plan.loss_rate_lbs_per_week!=='number'||!Number.isFinite(plan.loss_rate_lbs_per_week)||
+    plan.loss_rate_lbs_per_week<=0||plan.loss_rate_lbs_per_week>2||d.startWeightKg<=d.goalWeightKg||
+    d.points.some(p=>p.date<d.journeyStartDate!||p.date>today)||d.trend.status==='estimated'||
+    (d.points.length>0&&(d.currentWeightDate!==d.points.at(-1)!.date||d.currentWeightKg!==d.points.at(-1)!.kg)))return observed;
+  const days=Math.ceil((d.startWeightKg-d.goalWeightKg)*7/(plan.loss_rate_lbs_per_week*KG_PER_LB)-1e-9);
+  if(!Number.isSafeInteger(days)||days<1||days>365)return observed;
+  const arrival=calendar(d.journeyStartDate)+days*DAY;
+  if(arrival<now||arrival-now>365*DAY)return observed;
+  return {status:'planned',date:new Date(arrival).toISOString().slice(0,10)};
 }
