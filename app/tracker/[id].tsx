@@ -20,7 +20,7 @@ import {
   ActivityIndicator,
   Modal,
 } from 'react-native';
-import { useRouter, useLocalSearchParams, Stack, useFocusEffect } from 'expo-router';
+import { useRouter, useLocalSearchParams, Stack, useFocusEffect, useNavigation } from 'expo-router';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { colors, spacing, borderRadius } from '@/styles/commonStyles';
 
@@ -991,6 +991,7 @@ function WeightDateModal({
 export default function TrackerDetailScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  const navigation = useNavigation();
   const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
@@ -1005,30 +1006,40 @@ export default function TrackerDetailScreen() {
 
   const stepsHook = useSteps();
   const focused = useRef(false);
-  const leavingDashboardHistory = useRef(false);
+  const backDebounceUntil = useRef(0);
   const readRevision = useRef(0);
 
   const returnToDashboard = useCallback(() => {
-    if (!focused.current || leavingDashboardHistory.current) return;
-    leavingDashboardHistory.current = true;
-    ++readRevision.current;
+    const now = Date.now();
+    if (!focused.current || now < backDebounceUntil.current) return;
+    backDebounceUntil.current = now + 700;
     try {
-      // Pop to the existing Dashboard tab, or replace this screen if history is missing.
-      router.dismissTo('/(tabs)/dashboard');
+      const state = navigation.getState();
+      const previous = state?.routes[state.index - 1];
+      const tabs = previous?.state;
+      const tabIndex = tabs?.index ?? 0;
+      // Prefer a single native pop when the mounted Dashboard is immediately below us.
+      if (previous?.name === '(tabs)' && tabs?.routes[tabIndex]?.name === 'dashboard') {
+        navigation.goBack();
+      } else {
+        router.dismissTo('/(tabs)/dashboard');
+      }
     } catch {
-      leavingDashboardHistory.current = false;
+      backDebounceUntil.current = 0;
     }
-  }, [router]);
+    // A queued navigation can be ignored without throwing. Keep reads alive
+    // until blur, and permit another tap if nothing changed.
+  }, [navigation, router]);
 
   const loadData = useCallback(async () => {
-    if (!focused.current || leavingDashboardHistory.current) return;
+    if (!focused.current) return;
     if (!id) {
       setLoading(false);
       setRefreshing(false);
       return;
     }
     const revision = ++readRevision.current;
-    const current = () => focused.current && !leavingDashboardHistory.current && readRevision.current === revision;
+    const current = () => focused.current && readRevision.current === revision;
     console.log('[TrackerDetail] Loading data for tracker:', id);
     try {
       setError(null);
@@ -1070,7 +1081,7 @@ export default function TrackerDetailScreen() {
     useCallback(() => {
       console.log('[TrackerDetail] Screen focused');
       focused.current = true;
-      leavingDashboardHistory.current = false;
+      backDebounceUntil.current = 0;
       setLoading(true);
       void loadData();
       return () => { focused.current = false; ++readRevision.current; };
