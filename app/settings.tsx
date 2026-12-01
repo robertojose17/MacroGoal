@@ -602,7 +602,13 @@ export default function SettingsScreen() {
       await editor.run('restart', { userId: snapshot.profile.id, expectedProfileUpdatedAt: snapshot.profile.updated_at, expectedGoal: snapshot.goal,
         startDate, startWeightKg: weight, currentWeightKg: currentWeight, activityLevel: activity, isCurrent: current });
       await loadUserData(); setShowDatePicker(false);
-      if (current()) Alert.alert('Journey date updated', 'Accepted targets and history are preserved. No check-in was added.');
+      if (current()) {
+        const es=getAppLocale().startsWith('es');
+        Alert.alert(es?'Nuevo journey guardado':'New journey saved',
+          isPremium?(es?'Tus metas e historial se conservaron. En Metas puedes confirmar las mismas metas para la revisión del nuevo journey.':'Your targets and history were kept. In Goals, you can confirm the same targets for the new journey review.')
+            :(es?'Tus metas e historial se conservaron.':'Your targets and history were kept.'),
+          isPremium?[{text:es?'Cerrar':'Done',style:'cancel'},{text:es?'Abrir Metas':'Open Goals',onPress:()=>router.push('/edit-goals')}]:undefined);
+      }
     } catch (error) { if (current()) Alert.alert('Unable to restart', error instanceof Error ? error.message : 'Review the journey'); }
     finally { setSaving(false); }
   };

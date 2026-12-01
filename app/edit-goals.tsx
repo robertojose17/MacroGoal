@@ -1,3 +1,6 @@
+import { TdeeMacroChoice } from '@/components/TdeeMacroChoice';
+import { useTdeeDashboardAttention } from '@/hooks/useTdeeDashboardAttention';
+import { journeyTdeeReconfirmation } from '@/utils/journeyTdeeReconfirmation';
 import { readJourneyCalculationWeight } from '@/utils/readJourneyCalculationWeight';
 import { resolveGoalWeight, formatJourneyDestination } from '@/utils/profileJourneyWeights';
 import { getAppLocale } from '@/lib/localization';
@@ -22,7 +25,8 @@ export default function EditGoalsScreen() {
   const router = useRouter();
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
-  const { t } = useTranslation();
+  const { t,i18n } = useTranslation();
+  const es=i18n.language.startsWith('es');
 
   const editor = useAcceptedGoalEditor();
   const { loading, busy: editorSaving, snapshot: loadedSnapshot, isCurrent: actorCurrent } = editor;
@@ -31,6 +35,13 @@ export default function EditGoalsScreen() {
   const saving=editorSaving||checkingWeight;
   const [formError, setFormError] = useState('');
   const [saveError, setSaveError] = useState('');
+  const [confirmedJourney,setConfirmedJourney]=useState<string|null>(null);
+  const restarted=(loadedSnapshot?.profile.journey_restart_count??0)>0;
+  const attention=useTdeeDashboardAttention(restarted?loadedSnapshot?.profile.id:undefined);
+  const journeyConfirmation=journeyTdeeReconfirmation(loadedSnapshot?.profile,loadedSnapshot?.goal,attention.value);
+  const journeyKey=loadedSnapshot?`${loadedSnapshot.profile.id}:${loadedSnapshot.profile.journey_restart_count}:${loadedSnapshot.profile.journey_start_date}`:null;
+  const showJourneyConfirmation=!!journeyConfirmation&&!!journeyKey&&confirmedJourney!==journeyKey;
+
 
   // Coach banner state
   const [lastCoachMacroAction, setLastCoachMacroAction] = useState<Database['public']['Tables']['coach_actions']['Row'] | null>(null);
@@ -106,6 +117,24 @@ export default function EditGoalsScreen() {
 
     setMacroError('');
     return true;
+  };
+
+  const confirmUnchangedJourneyTargets=async()=>{
+    const snapshot=editor.snapshot;
+    const targets=journeyTdeeReconfirmation(snapshot?.profile,snapshot?.goal,attention.value);
+    if(!snapshot||!targets||!journeyKey||confirmedJourney===journeyKey||editor.busy||editor.pending||calculationFlight.current)return;
+    const current=editor.capture();
+    if(!current()||snapshot.goal.id!==loadedSnapshot?.goal.id)return;
+    calculationFlight.current=true;setCheckingWeight(true);setSaveError('');
+    try{
+      await editor.run('save',{userId:snapshot.profile.id,expectedProfileUpdatedAt:snapshot.profile.updated_at,
+        expectedGoal:snapshot.goal,operation:'manual_goal',profile:{},goal:targets,isCurrent:current});
+      if(!current())return;
+      setConfirmedJourney(journeyKey);
+      void attention.refresh();
+    }catch(error){
+      if(current())setSaveError(error instanceof Error?error.message:(es?'No se pudieron confirmar las metas.':'The targets could not be confirmed.'));
+    }finally{calculationFlight.current=false;setCheckingWeight(false);}
   };
 
   const handleSave = async () => {
@@ -277,6 +306,19 @@ export default function EditGoalsScreen() {
           <Text style={[styles.label, { color: isDark ? colors.textDark : colors.text }]}>
             {t('profile.goalWeight')}: {formatJourneyDestination(loadedSnapshot?.profile.goal_weight, units)}
           </Text>
+          {showJourneyConfirmation&&journeyConfirmation&&<View style={styles.section}>
+            <Text style={[styles.label,{color:isDark?colors.textDark:colors.text}]}>{es?'Revisión del nuevo journey':'New journey review'}</Text>
+            <Text style={{color:isDark?colors.textDark:colors.text}}>
+              {es?'Confirma tus metas guardadas para iniciar el período de 14 días. No se cambian calorías ni macros.':'Confirm your saved targets to start the 14-day review period. Your calories and macros will not change.'}
+            </Text>
+            <Text style={{color:isDark?colors.textDark:colors.text}}>{journeyConfirmation.daily_calories} kcal · P {journeyConfirmation.protein_g} g · C {journeyConfirmation.carbs_g} g · {es?'G':'F'} {journeyConfirmation.fats_g} g</Text>
+            <TouchableOpacity accessibilityRole="button" disabled={saving||editor.pending} onPress={()=>{void confirmUnchangedJourneyTargets();}} style={{minHeight:44,justifyContent:'center'}}>
+              <Text style={{color:colors.primary,fontWeight:'700'}}>{es?'Confirmar estas mismas metas':'Confirm these same targets'}</Text>
+            </TouchableOpacity>
+          </View>}
+          {journeyKey&&confirmedJourney===journeyKey&&<><Text accessibilityLiveRegion="polite" style={{color:isDark?colors.textDark:colors.text}}>
+            {es?'Metas confirmadas sin cambios. La próxima revisión requiere al menos 14 días y suficientes registros del nuevo journey.':'Targets confirmed without changes. The next review requires at least 14 days and enough records from the new journey.'}
+          </Text><TdeeMacroChoice userId={loadedSnapshot?.profile.id} isDark={isDark} /></>}
           {/* Goal Type */}
           <View style={styles.section}>
             <Text style={[styles.label, { color: isDark ? colors.textDark : colors.text }]}>{t('editGoals.goalLabel')}</Text>
