@@ -26,7 +26,7 @@ function renderComponent(name,unit,rate,observed={estimate:null,program:null,loa
  if(id==='expo-router')return {useRouter:()=>({push:()=>{}})};
  if(id==='./TdeeDashboardReviewCard')return {TdeeDashboardReviewCard:()=>null};
  if(id==='react')return react;if(id==='react-native')return native;if(id==='react-native-svg')return {default:'Svg',Path:'Path',Circle:'Circle',Line:'Line',Text:'SvgText'};
- if(id==='react-i18next')return {useTranslation:()=>({i18n:{language:'en'},t:x=>x})};if(id==='expo-linear-gradient')return {LinearGradient:'LinearGradient'};
+ if(id==='react-i18next')return {useTranslation:()=>({i18n:{language:intro?.language??'en'},t:x=>x})};if(id==='expo-linear-gradient')return {LinearGradient:'LinearGradient'};
  if(id==='@/hooks/useProgressIntelligence')return {useProgressIntelligence:()=>({state,loading:false,error:null,refresh:()=>{}})};
  if(id==='@/hooks/useWeightDisplayUnit')return {useWeightDisplayUnit:()=>unit};if(id==='@/utils/weightUnits')return weightUnits();
  if(id==='@/styles/commonStyles')return {colors:{}};if(id==='./ProgressCard'){if(!intro)return {WeightProgressMiniChart:'WeightProgressMiniChart'};const filename=path.join(root,'components/ProgressCard.tsx'),child=new Module(filename,module);child.require=m.require;child._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{jsx:ts.JsxEmit.React,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,filename);return child.exports;}
@@ -114,4 +114,17 @@ test('Daily Burn render only lists actual progress and missing items, with no na
  const goal=renderComponent('GoalWeightCard','lb',0);
  assert.match(goal,/goalWeightCard.estArrival/);
  assert.doesNotMatch(goal,/About goalWeightCard.title|conditional estimate/);
+});
+
+test('Weight Trend shows canonical distinct-date progress and minimum span without a date range or false 14-day lookback',()=>{
+ const journey=derive({...base,checkIns:[{date:base.today,weight:80},{date:base.today,weight:80},{date:'2026-11-18',weight:88}]});
+ assert.equal(journey.trend.count,1);
+ const en=renderComponent('ObservedActivityCard','lb',0,undefined,{journey});
+ const es=renderComponent('ObservedActivityCard','kg',0,undefined,{journey,language:'es'});
+ assert.match(en,/1 of 8 weigh-ins logged/);
+ assert.match(en,/first and last weigh-ins need to be at least 14 days apart/);
+ assert.match(es,/1 de 8 pesajes registrados/);
+ assert.match(es,/Entre tu primer y último pesaje debe haber al menos 14 días/);
+ assert.doesNotMatch(en,/2026-11-17|last 14 days|→/);
+ assert.doesNotMatch(es,/2026-11-17|últimos 14 días|→/);
 });

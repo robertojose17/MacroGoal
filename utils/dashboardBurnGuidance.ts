@@ -8,8 +8,19 @@ export function dashboardBurnGuidance(
  const t=(en:string,sp:string)=>es?sp:en;
  if(loading&&!logged)return '';
  const bullets=(lines:string[])=>lines.map(line=>'• '+line).join('\n\n');
- if(!logged&&!error&&program&&!program.premium)return t('Daily Burn is a Premium feature.','Daily Burn es una función Premium.');
- if(!logged&&!error&&program&&!program.enabled)return '';
+ const gate=!error&&program?(!program.premium?'premium':!program.enabled?'paused':null):null;
+ if(gate){
+  const reason=gate==='premium'
+   ?t('Daily Burn is a Premium feature.','Daily Burn es una función Premium.')
+   :t('Daily Burn is paused.','Daily Burn está en pausa.');
+  if(!logged)return reason;
+  const n=logged.weightDays+(logged.todaySaved?1:0);
+  const loggedLines=[
+   t(`Weigh-ins: ${n} recorded days.`,`Pesajes: ${n} días registrados.`),
+   t(`Food: ${logged.foodDays} recent days logged.`,`Comida: ${logged.foodDays} días recientes registrados.`),
+  ];
+  return `${reason}\n\n${t('What you’ve logged','Lo que llevas')}\n${bullets(loggedLines)}`;
+ }
  const estimate=!error?program?.estimate:null, stats=estimate?.trackingProgress??logged, needs=estimate?.dataNeeds;
  // Only give general steps if records were not verified. Never present a
  // transport error or treat a failed read as zero records.
@@ -21,36 +32,40 @@ export function dashboardBurnGuidance(
   ]);
  }
  const done:string[]=[], missing:string[]=[];
+ const spacing=t('Your first and last weigh-ins need to be at least 21 days apart.','Entre tu primer y último pesaje debe haber al menos 21 días.');
+ const moreWeighIns=(n:number,minimum=false)=>t(
+  `Log ${minimum?'at least ':''}${n} more ${n===1?'weigh-in on a different day':'weigh-ins on different days'}.`,
+  `Registra ${minimum?'al menos ':''}${n} ${n===1?'pesaje más en otro día':'pesajes más en días distintos'}.`,
+ );
  const diary=estimate?.trackingProgress?.diary??logged?.diary;
  const todaySaved=logged?.todaySaved===true||!!program&&latestMeasuredDate===program.today;
  if(stats){
   const recorded=stats.weightDays+(todaySaved?1:0);
-  done.push(t(`Weigh-ins: ${recorded} recorded days (minimum ${MIN_WEIGH_INS}).`,`Pesajes: ${recorded} días registrados (mínimo ${MIN_WEIGH_INS}).`));
-  if(stats.spanDays!==null)done.push(stats.spanDays<=MIN_SPAN_DAYS
-   ?t(`Weight history: ${stats.spanDays} of ${MIN_SPAN_DAYS} days needed.`,`Historial de peso: ${stats.spanDays} de ${MIN_SPAN_DAYS} días requeridos.`)
-   :t(`Weight history: ${stats.spanDays} days (minimum ${MIN_SPAN_DAYS}).`,`Historial de peso: ${stats.spanDays} días (mínimo ${MIN_SPAN_DAYS}).`));
+  done.push(recorded<MIN_WEIGH_INS
+   ?t(`${recorded} of ${MIN_WEIGH_INS} weigh-ins logged.`,`${recorded} de ${MIN_WEIGH_INS} pesajes registrados.`)
+   :t(`${recorded} weigh-ins logged.`,`${recorded} pesajes registrados.`));
   if(diary)done.push(t(`Food: ${diary.loggedDays} of ${diary.days} days logged between your weigh-ins.`,`Comida: ${diary.loggedDays} de ${diary.days} días registrados entre pesajes.`));
   else if(logged)done.push(t(`Food: ${logged.foodDays} recent days logged.`,`Comida: ${logged.foodDays} días recientes registrados.`));
  }
- if(todaySaved)done.push(t('Today’s weigh-in is saved. It counts after today ends.','Tu pesaje de hoy ya está guardado. Cuenta cuando termine el día.'));
+ if(todaySaved)done.push(t('Today’s weigh-in is saved. It counts toward the estimate after today ends.','Tu pesaje de hoy ya está guardado. Cuenta para la estimación cuando termine el día.'));
  if(needs?.kind==='weigh_in'){
   if(estimate?.reason==='stale_weight'){
    if(!todaySaved)missing.push(t('Log 1 recent weigh-in.','Registra 1 pesaje reciente.'));
   }else{
-   const n=needs.minimumNewDates, span=needs.minimumExtraSpanDays;
-   missing.push(todaySaved
-    ?t(`Completed days still need at least ${n} more weigh-in days. No second weigh-in today.`,`En días cerrados faltan al menos ${n} días con pesaje. No te peses otra vez hoy.`)
-    :t(`Log at least ${n} more ${n===1?'weigh-in on a different day':'weigh-ins on different days'}.`,`Registra al menos ${n} ${n===1?'pesaje más en otro día':'pesajes más en días distintos'}.`));
-   if(span>0)missing.push(t(`Build ${span} more ${span===1?'day':'days'} of weight history.`,`Acumula ${span} ${span===1?'día más':'días más'} de historial de peso.`));
+   // Server needs are based on completed dates. Credit today's saved date only for
+   // the minimum count; spacing and distribution remain separate requirements.
+   const countOnly=stats&&stats.weightDays<MIN_WEIGH_INS&&needs.minimumNewDates===MIN_WEIGH_INS-stats.weightDays;
+   const n=needs.minimumNewDates-(todaySaved&&countOnly?1:0);
+   if(n>0)missing.push(moreWeighIns(n,true));
+   if(needs.minimumExtraSpanDays>0)missing.push(spacing);
    if(needs.distributed&&(!logged||(!logged.deficientWeeks&&logged.longestGap<=7)))missing.push(t('Keep at least 2 weigh-ins per week and no gaps longer than 7 days.','Mantén al menos 2 pesajes por semana y no dejes más de 7 días entre ellos.'));
   }
  }
  if(!needs&&logged&&estimate?.status!=='estimated'){
-  const afterToday=logged.weightDays+(logged.todaySaved?1:0);
+  const afterToday=logged.weightDays+(todaySaved?1:0);
   const n=Math.max(0,MIN_WEIGH_INS-afterToday);
-  const span=Math.max(0,MIN_SPAN_DAYS-logged.spanDays);
-  if(n)missing.push(t(`Log ${n} more ${n===1?'weigh-in on a different day':'weigh-ins on different days'}.`,`Registra ${n} ${n===1?'pesaje más en otro día':'pesajes más en días distintos'}.`));
-  if(span)missing.push(t(`Build ${span} more ${span===1?'day':'days'} of weight history.`,`Acumula ${span} ${span===1?'día más':'días más'} de historial de peso.`));
+  if(n)missing.push(moreWeighIns(n));
+  if(logged.spanDays<MIN_SPAN_DAYS)missing.push(spacing);
   if(logged.weightDays>0&&!logged.recent&&!todaySaved&&!n)missing.push(t('Log 1 recent weigh-in.','Registra 1 pesaje reciente.'));
 
  }

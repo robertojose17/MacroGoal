@@ -22,7 +22,14 @@ export default function ObservedActivityCard({userId,isDark}:{userId:string;isDa
  const trendTitle=label('Weight trend','Tendencia de peso'),burnTitle='Daily Burn',checking=label('Checking…','Comprobando…');
  const trendStatus=loading?checking:weightError||!trend||!unit?label('Pending','Pendiente'):label('More weigh-ins needed','Faltan pesajes');
  const burnStatus=burnLoading?checking:status==='premium_required'?label('Premium','Premium'):label('No data','Sin datos');
- const trendInfo=[loading?checking:rate===null?label('Requires 8 weigh-ins across at least 14 days.','Necesita 8 pesajes a lo largo de al menos 14 días.'):label('Estimated rate from your check-ins.','Ritmo estimado a partir de tus pesajes.'),trend?.start&&trend.end?`${trend.start} → ${trend.end} · ${trend.count} ${label('weigh-ins','pesajes')}`:''].filter(Boolean).join('\n\n');
+ // The estimate can use a wider lookback; 14 days is the minimum span, not a counting window.
+ const trendCount=trend?.count;
+ const trendProgress=trendCount===undefined||weightError?null:trendCount<8
+  ?label(`${trendCount} of 8 weigh-ins logged`,`${trendCount} de 8 pesajes registrados`)
+  :label(`${trendCount} weigh-ins logged`,`${trendCount} pesajes registrados`);
+ const trendInfo=loading?checking:[trendProgress,rate===null
+  ?label('Your first and last weigh-ins need to be at least 14 days apart.','Entre tu primer y último pesaje debe haber al menos 14 días.')
+  :label('Estimated rate from your check-ins.','Ritmo estimado a partir de tus pesajes.')].filter(Boolean).join('\n\n');
  const logged=useDailyBurnLoggedProgress(userId,!estimate?.trackingProgress?.diary);
  const burnInfo=dashboardBurnGuidance(program,burnLoading,error,es,weightError||loading?null:state?.dashboardJourney?.currentWeightDate,logged);
  // One quiet retry per account after a real read error, not an entitlement or data hold.

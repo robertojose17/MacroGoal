@@ -37,6 +37,7 @@ import {
 } from '@/utils/trackersApi';
 import {
   Calendar,
+  ChevronLeft,
   MoreHorizontal,
   Plus,
   Trash2,
@@ -990,7 +991,7 @@ function WeightDateModal({
 export default function TrackerDetailScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
 
@@ -1003,26 +1004,53 @@ export default function TrackerDetailScreen() {
   const [stepsRefreshing, setStepsRefreshing] = useState(false);
 
   const stepsHook = useSteps();
+  const focused = useRef(false);
+  const leavingDashboardHistory = useRef(false);
+  const readRevision = useRef(0);
+
+  const returnToDashboard = useCallback(() => {
+    if (!focused.current || leavingDashboardHistory.current) return;
+    leavingDashboardHistory.current = true;
+    ++readRevision.current;
+    try {
+      // Pop to the existing Dashboard tab, or replace this screen if history is missing.
+      router.dismissTo('/(tabs)/dashboard');
+    } catch {
+      leavingDashboardHistory.current = false;
+    }
+  }, [router]);
 
   const loadData = useCallback(async () => {
-    if (!id) return;
+    if (!focused.current || leavingDashboardHistory.current) return;
+    if (!id) {
+      setLoading(false);
+      setRefreshing(false);
+      return;
+    }
+    const revision = ++readRevision.current;
+    const current = () => focused.current && !leavingDashboardHistory.current && readRevision.current === revision;
     console.log('[TrackerDetail] Loading data for tracker:', id);
     try {
       setError(null);
       const allTrackers = await listTrackers();
+      if (!current()) return;
       const found = allTrackers.find(t => t.id === id) ?? null;
-      setTracker(found);
-
       const entriesData = found ? await listEntries(id,500) : [];
+      if (!current()) return;
+      setTracker(found);
       setEntries(entriesData);
       console.log('[TrackerDetail] Loaded tracker:', found?.name, 'entries:', entriesData.length);
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : t('tracker.failedToLoad');
-      console.error('[TrackerDetail] Error:', msg);
-      setError(msg);
+      if (current()) {
+        console.error('[TrackerDetail] Error:', msg);
+        setError(msg);
+      }
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (current()) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
   }, [id, t]);
 
@@ -1041,8 +1069,11 @@ export default function TrackerDetailScreen() {
   useFocusEffect(
     useCallback(() => {
       console.log('[TrackerDetail] Screen focused');
+      focused.current = true;
+      leavingDashboardHistory.current = false;
       setLoading(true);
-      loadData();
+      void loadData();
+      return () => { focused.current = false; ++readRevision.current; };
     }, [loadData])
   );
 
@@ -1162,6 +1193,20 @@ export default function TrackerDetailScreen() {
         options={{
           title: trackerTitle,
           headerBackButtonDisplayMode: 'minimal',
+          ...(from === 'dashboard' ? {
+            headerBackVisible: false,
+            headerLeft: () => (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('common.back')}
+                hitSlop={8}
+                onPress={returnToDashboard}
+                style={styles.headerIconBtn}
+              >
+                <ChevronLeft size={24} color={textColor} />
+              </Pressable>
+            ),
+          } : {}),
           headerRight: () => (
             tracker && !tracker.is_default ? (
               <AnimatedPressable onPress={handleMore} style={styles.headerIconBtn} scaleValue={0.9}>

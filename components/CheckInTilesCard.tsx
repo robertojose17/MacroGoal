@@ -380,17 +380,17 @@ export default function CheckInTilesCard({ isDark, userId, goal, onXpRefresh }: 
     if (type === 'weight') {
       if (weightTracker) {
         console.log('[CheckInTilesCard] weight tile tapped — navigating to tracker history:', weightTracker.id);
-        router.push({ pathname: '/tracker/[id]', params: { id: weightTracker.id } });
+        router.push({ pathname: '/tracker/[id]', params: { id: weightTracker.id, from: 'dashboard' } });
       }
     } else if (type === 'steps') {
       if (stepsTracker) {
         console.log('[CheckInTilesCard] steps tile tapped — navigating to tracker history:', stepsTracker.id);
-        router.push({ pathname: '/tracker/[id]', params: { id: stepsTracker.id } });
+        router.push({ pathname: '/tracker/[id]', params: { id: stepsTracker.id, from: 'dashboard' } });
       }
     } else if (type === 'gym') {
       if (gymTracker) {
         console.log('[CheckInTilesCard] gym tile tapped — navigating to tracker history:', gymTracker.id);
-        router.push({ pathname: '/tracker/[id]', params: { id: gymTracker.id } });
+        router.push({ pathname: '/tracker/[id]', params: { id: gymTracker.id, from: 'dashboard' } });
       }
     } else if (type === 'calories') {
       console.log('[CheckInTilesCard] calories tile tapped — navigating to food log');

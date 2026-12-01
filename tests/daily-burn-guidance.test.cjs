@@ -87,3 +87,37 @@ test('Dashboard info is informational only and review still sits below both metr
  const info=fs.readFileSync(path.join(root,'components/DashboardStatInfo.tsx'),'utf8');
  assert.doesNotMatch(info,/actions\.map/);
 });
+
+test('confirmed Free and paused accounts show actual progress only after local logs settle',()=>{
+ const logged={weightDays:2,spanDays:3,todaySaved:false,foodDays:2,diary:{loggedDays:2,days:3},diaryMissing:[day(-2)],deficientWeeks:0,longestGap:3};
+ for(const [program,en,es] of [[{premium:false,enabled:true},'Daily Burn is a Premium feature.','Daily Burn es una función Premium.'],[{premium:true,enabled:false},'Daily Burn is paused.','Daily Burn está en pausa.']]){
+  for(const [spanish,reason] of [[false,en],[true,es]]){
+   assert.equal(dashboardBurnGuidance(program,false,null,spanish),reason);
+   const settled=dashboardBurnGuidance(program,false,null,spanish,null,logged);
+   assert.ok(settled.startsWith(reason));
+   assert.match(settled,spanish?/Pesajes: 2 días registrados.*Comida: 2 días recientes registrados/s:/Weigh-ins: 2 recorded days.*Food: 2 recent days logged/s);
+   assert.doesNotMatch(settled,/What’s left|Lo que te falta|minimum|mínimo|missing|pendientes/i);
+  }
+ }
+});
+test('an unverified service response never claims Free or paused; eligible progress retains real remaining counts',()=>{
+ const logged={weightDays:2,spanDays:3,todaySaved:false,foodDays:2,diary:{loggedDays:2,days:3},diaryMissing:[day(-2)],deficientWeeks:0,longestGap:3};
+ for(const [program,error] of [[{premium:true,enabled:true},null],[{premium:false,enabled:false},'source_error']]){
+  const summary=dashboardBurnGuidance(program,false,error,false,null,logged);
+  assert.match(summary,/What’s left.*Log 8 more weigh-ins.*Your first and last weigh-ins need to be at least 21 days apart.*1 missing diary day/s);
+  assert.doesNotMatch(summary,/Premium|paused|source_error/);
+ }
+});
+test('first weigh-in credited exactly once; 21 days describe spacing rather than a zero-day count',async()=>{
+ const logged=summarizeDailyBurnLogs(dailyBurnLogWindow('America/New_York',today,new Date(now)),[{date:today,weight:81}],[]);
+ const empty=data();empty.checkIns=[];
+ const server=parseObservationProgram(await invoke(empty),now);
+ for(const program of [null,server]){
+  const en=dashboardBurnGuidance(program,false,null,false,today,logged),es=dashboardBurnGuidance(program,false,null,true,today,logged);
+  assert.match(en,/1 of 10 weigh-ins logged/);assert.match(en,/Log (?:at least )?9 more weigh-ins on different days/);
+  assert.match(es,/1 de 10 pesajes registrados/);assert.match(es,/Registra (?:al menos )?9 pesajes más en días distintos/);
+  assert.equal((en.match(/21 days apart/g)||[]).length,1);
+  assert.equal((es.match(/al menos 21 días/g)||[]).length,1);
+  assert.doesNotMatch(en,/0 of 21|Build 21 more days|Log (?:at least )?10 more/);
+ }
+});
