@@ -4,6 +4,7 @@
  */
 
 import { Alert } from 'react-native';
+import i18n from '@/lib/i18n';
 import * as ImagePicker from 'expo-image-picker';
 import { supabase, SUPABASE_PROJECT_URL } from '@/lib/supabase/client';
 
@@ -168,7 +169,7 @@ export async function ensureWeightCheckInRow(
   return newRow.id;
 }
 
-// ─── Full "pick + upload + award XP" flow ─────────────────────────────────────
+// ─── Full "pick + upload" flow ─────────────────────────────────────
 
 export async function handleQuickPhotoPick(
   source: 'camera' | 'library',
@@ -192,7 +193,7 @@ export async function handleQuickPhotoPick(
 
 /**
  * Shows the "Add Progress Photo?" alert and, if the user picks a source,
- * handles the full pick → upload → XP flow.
+ * handles the pick and upload flow.
  *
  * @param weightLbs  weight value in lbs (used to find/create the check_ins row)
  * @param date       YYYY-MM-DD local date string
@@ -213,16 +214,16 @@ export async function promptForProgressPhoto(weightLbs: number, date: string, ve
   }
 
   Alert.alert(
-    'Add Progress Photo?',
-    "Snap a progress photo to track your transformation. You'll earn bonus XP!",
+    i18n.t('checkInForm.addProgressPhoto'),
+    undefined,
     [
       {
-        text: 'Skip',
+        text: i18n.t('common.skip'),
         style: 'cancel',
         onPress: () => console.log('[checkInPhotoUpload] Photo prompt skipped'),
       },
       {
-        text: 'Camera',
+        text: i18n.t('tracker.takePhoto'),
         onPress: () => {
           console.log('[checkInPhotoUpload] User chose Camera');
           handleQuickPhotoPick('camera', checkInId).catch((e) =>
@@ -231,7 +232,7 @@ export async function promptForProgressPhoto(weightLbs: number, date: string, ve
         },
       },
       {
-        text: 'Photo Library',
+        text: i18n.t('tracker.chooseFromLibrary'),
         onPress: () => {
           console.log('[checkInPhotoUpload] User chose Photo Library');
           handleQuickPhotoPick('library', checkInId).catch((e) =>
