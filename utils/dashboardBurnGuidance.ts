@@ -33,3 +33,15 @@ export function dashboardBurnGuidance(program:ObservationProgram|null, loading:b
  }
  return {lines:[] as string[],actions:[] as BurnAction[]};
 }
+
+/** General requirements, never account-specific counts. Useful even if the estimate
+ * request failed or before an account has enough weigh-ins to check its diary. */
+export function dailyBurnRequirements(es:boolean):string[] {
+ return es ? [
+  'En Check-ins, registra tu peso al menos 10 veces en días distintos. Deja al menos 21 días entre el primer y el último pesaje, con al menos 2 pesajes por semana y sin pasar más de 7 días entre pesajes. Para el cálculo, el último pesaje debe ser de los últimos 3 días.',
+  'En el diario de Food, registra todas las comidas que realmente comiste en cada día desde el primer pesaje hasta el día anterior al último.',
+ ] : [
+  'In Check-ins, log at least 10 weigh-ins on different days. Allow at least 21 days between the first and last weigh-ins, with at least 2 weigh-ins per week and no gaps longer than 7 days. The latest weigh-in must be within the last 3 days.',
+  'In your Food diary, log what you actually ate each day from your first weigh-in through the day before your last weigh-in.',
+ ];
+}

@@ -9,7 +9,7 @@ function load(file){
 }
 const {estimateDynamicTdee}=load(f+'_shared/dynamic-tdee.ts'),{createObservationHandler}=load(f+'observed-program/handler.ts');
 const {parseObservationProgram}=load('utils/dynamicTdeeObservation.ts');
-const {dashboardBurnGuidance}=load('utils/dashboardBurnGuidance.ts');
+const {dailyBurnRequirements,dashboardBurnGuidance}=load('utils/dashboardBurnGuidance.ts');
 const capturedAt='2026-11-30T16:00:00Z', now=Date.parse(capturedAt), today='2026-11-30',ownerId='fixture-only';
 const day=n=>new Date(Date.parse('2026-11-30T00:00:00Z')+n*86400000).toISOString().slice(0,10);
 const dates=Array.from({length:28},(_,i)=>day(i-28));
@@ -86,4 +86,21 @@ test('confirmed account-local same-day weights are acknowledged without promptin
  assert.match(seen.lines[1],/Consulta Daily Burn mañana/);
  assert.deepEqual(seen.actions,[]);
  assert.equal(dashboardBurnGuidance(held,false,null,false,day(-1)).actions[0].kind,'weight');
+});
+
+
+test('general instructions match the estimate rules and do not invent account-specific missing totals',()=>{
+ let needed;
+ estimateDynamicTdee({today,weights:[],intake:[]},need=>needed=need);
+ assert.equal(needed.distributed,true);
+ const en=dailyBurnRequirements(false),es=dailyBurnRequirements(true);
+ assert.match(en[0],new RegExp('at least '+needed.minimumNewDates+' weigh-ins'));
+ assert.match(en[0],new RegExp('at least '+needed.minimumExtraSpanDays+' days'));
+ assert.match(es[0],/2 pesajes por semana y sin pasar más de 7 días/);
+ assert.match(en[1],/each day from your first weigh-in through the day before your last weigh-in/);
+ assert.match(es[1],/cada día desde el primer pesaje hasta el día anterior al último/);
+ const ui=fs.readFileSync(path.join(root,'components/ObservedActivityCard.tsx'),'utf8');
+ assert.match(ui,/burn===null\?dailyBurnRequirements\(es\):\[\]/);
+ assert.match(ui,/Check my records/);
+ assert.match(ui,/Open food diary/);
 });

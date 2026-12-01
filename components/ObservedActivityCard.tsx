@@ -9,7 +9,7 @@ import {useWeightDisplayUnit} from '@/hooks/useWeightDisplayUnit';
 import {displaySignedRateKg} from '@/utils/weightUnits';
 import {observationStatus} from '@/utils/tdeePresentation';
 import {automaticBurnExplanation} from '@/utils/automaticBurnExplanation';
-import {dashboardBurnGuidance} from '@/utils/dashboardBurnGuidance';
+import {dailyBurnRequirements,dashboardBurnGuidance} from '@/utils/dashboardBurnGuidance';
 import {DashboardStatInfo} from './DashboardStatInfo';
 import {TdeeDashboardReviewCard} from './TdeeDashboardReviewCard';
 
@@ -29,9 +29,21 @@ export default function ObservedActivityCard({userId,isDark}:{userId:string;isDa
    (error||!program)?label('Estimate not loaded','Estimación sin cargar'):
    !program.premium?label('Premium','Premium'):label('No estimate yet','Sin estimación todavía');
  const trendInfo=[loading?checking:rate===null?label('Requires 8 weigh-ins across at least 14 days.','Necesita 8 pesajes a lo largo de al menos 14 días.'):label('Estimated rate from your check-ins.','Ritmo estimado a partir de tus pesajes.'),trend?.start&&trend.end?`${trend.start} → ${trend.end} · ${trend.count} ${label('weigh-ins','pesajes')}`:''].filter(Boolean).join('\n\n');
- const burnInfo=[...guidance.lines,guidance.lines.length?'':automaticBurnExplanation({program,loading:burnLoading,error},es),burn!==null&&estimate?.coverage?`${estimate.coverage.start} → ${estimate.coverage.end} · ${estimate.coverage.loggedDays} ${label('intake days','días de ingesta')}`:'',label('This is not an intake target.','No es una meta de ingesta.')].filter(Boolean).join('\n\n');
+ const canRefresh=!burnLoading&&(!!error||!program||estimate?.reason==='source_error');
+ const requirementLines=burn===null?dailyBurnRequirements(es):[];
+ const statusInfo=canRefresh
+  ?label('We couldn’t check which records you’re missing yet. The steps below still apply.','Todavía no pudimos comprobar qué registros te faltan. Estos son los pasos para preparar tu estimación.')
+  :guidance.lines.length?'':automaticBurnExplanation({program,loading:burnLoading,error},es);
+ const burnInfo=[statusInfo,...guidance.lines,...requirementLines,burn!==null&&estimate?.coverage?`${estimate.coverage.start} → ${estimate.coverage.end} · ${estimate.coverage.loggedDays} ${label('intake days','días de ingesta')}`:'',label('This is not an intake target.','No es una meta de ingesta.')].filter(Boolean).join('\n\n');
  const openDiary=(day:string)=>router.push({pathname:'/(tabs)/(home)',params:{reviewDiaryDate:day}});
  const burnActions=guidance.actions.map(action=>({label:action.label,run:()=>action.kind==='weight'?router.push('/check-in-form'):openDiary(action.day)}));
+ if(burn===null&&!burnLoading&&!guidance.actions.some(a=>a.kind==='diary')) {
+  burnActions.push({label:label('Open food diary','Abrir diario de comida'),run:()=>router.push('/(tabs)/(home)')});
+ }
+ if(canRefresh)burnActions.push(
+  {label:label('Open weight check-in','Abrir registro de peso'),run:()=>router.push('/check-in-form')},
+  {label:label('Check my records','Comprobar mis registros'),run:refresh},
+ );
  // One quiet retry per account after a real read error, not an entitlement or data hold.
  const retriedOwner=useRef<string|null>(null);
  useEffect(()=>{

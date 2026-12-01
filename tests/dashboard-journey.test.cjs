@@ -13,7 +13,7 @@ test('conflicting same-day values fail closed instead of choosing row order',()=
 test('trend unavailable when most recent weight is stale; current stays visible',()=>{const d=derive({...base,today:'2026-11-25',checkIns:rows});assert.equal(d.currentWeightKg,78.4);assert.equal(d.trend.status,'insufficient');});
 test('parser rejects unsupported, malformed, nonfinite and false estimated results',()=>{const d=derive({...base,checkIns:rows});for(const v of [null,{}, {...d,version:'other'}, {...d,currentWeightKg:Infinity},{...d,trend:{...d.trend,count:2}},{...d,points:[{date:'invalid',kg:80}]}])assert.equal(parse(v),null);});
 test('one outlier does not turn an otherwise consistent trend into plateau',()=>{const d=derive({...base,checkIns:rows.map((r,i)=>i===4?{...r,weight:83}:r)});assert.ok(Math.abs(d.trend.kgPerWeek+.7)<1e-10);});
-test('restored dashboard card keeps chart, progress, ETA without duplicate speed with no invented values',()=>{const s=fs.readFileSync(path.join(root,'components/GoalWeightCard.tsx'),'utf8');for(const token of ['WeightProgressMiniChart','styles.progressSection','styles.estSection','goalWeightCard.estArrival','conditional estimate','explanation={details}'])assert.ok(s.includes(token),token);assert.ok(!s.includes('maintenanceCalories: 2000'));assert.ok(!s.includes('propCurrent ??'));});
+test('restored dashboard card keeps chart, progress, ETA without duplicate speed with no invented values',()=>{const s=fs.readFileSync(path.join(root,'components/GoalWeightCard.tsx'),'utf8');for(const token of ['WeightProgressMiniChart','styles.progressSection','styles.estSection','goalWeightCard.estArrival'])assert.ok(s.includes(token),token);assert.ok(!s.includes('maintenanceCalories: 2000'));assert.ok(!s.includes('propCurrent ??'));assert.doesNotMatch(s,/DashboardStatInfo|Saved starting point:|conditional estimate/);});
 test('full ProgressCard retains four cards, chart, carousel, and tooltips',()=>{const s=fs.readFileSync(path.join(root,'components/ProgressCard.tsx'),'utf8');for(const token of ['statProgress','statMomentum','statTimeline','statTarget','<Svg','pagingEnabled','<Modal'])assert.ok(s.includes(token));});
 test('new observations contain no duplicate weight entry and burn is secondary',()=>{const s=fs.readFileSync(path.join(root,'components/ObservedActivityCard.tsx'),'utf8');assert.ok(s.indexOf('Weight trend')<s.indexOf('Daily Burn'));assert.match(s,/router.push\('\/check-in-form'\)/);assert.match(s,/<TdeeDashboardReviewCard/);});
 function weightUnits(){const file=path.join(root,'utils/weightUnits.ts');const m=new Module(file,module);m._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,file);return m.exports;}
@@ -88,4 +88,20 @@ test('actual day-one Goal Weight card shows 0%, a labeled plan, and exactly one 
   assert.match(rendered,/Starting point/);assert.equal((rendered.match(/"type":"Circle"/g)||[]).length,1);
   assert.match(rendered,/"r":4/);assert.doesNotMatch(rendered,/"type":"Path"|NaN/);
  }
+});
+
+
+test('Daily Burn render shows actions even if the records cannot be checked, without guessing missing totals',()=>{
+ const failure=renderComponent('ObservedActivityCard','lb',0,{estimate:null,program:null,loading:false,error:'private upstream failure',refresh:()=>{}});
+ for(const copy of ['couldn’t check which records','10 weigh-ins','21 days','2 weigh-ins per week','Open food diary','Open weight check-in','Check my records'])assert.ok(failure.includes(copy),copy);
+ assert.doesNotMatch(failure,/private upstream|10 more weigh-ins|complete 21 missing/i);
+ const missing={status:'paused',reason:'missing_intake',dataNeeds:{kind:'diary',action:'complete',dates:['2026-11-10','2026-11-11']}};
+ const verified=renderComponent('ObservedActivityCard','lb',0,{estimate:missing,program:{premium:true,enabled:true,estimate:missing},loading:false,error:null});
+ assert.match(verified,/Complete 2 missing diary days/);
+ assert.match(verified,/Open diary for 2026-11-10/);
+ assert.match(verified,/Open diary for 2026-11-11/);
+ assert.doesNotMatch(verified,/Check my records/);
+ const goal=renderComponent('GoalWeightCard','lb',0);
+ assert.match(goal,/goalWeightCard.estArrival/);
+ assert.doesNotMatch(goal,/About goalWeightCard.title|conditional estimate/);
 });
