@@ -1,4 +1,4 @@
-/** Canonical kg; observed check-ins only. Never substitutes profile.current_weight. */
+/** Canonical kg. The saved journey baseline stays separate from observed check-ins. */
 export type DashboardJourney={version:'dashboard-journey-v1';journeyStartDate:string|null;startWeightKg:number|null;currentWeightKg:number|null;currentWeightDate:string|null;goalWeightKg:number|null;points:{date:string;kg:number}[];trend:{status:'estimated'|'insufficient';kgPerWeek:number|null;start:string|null;end:string|null;count:number}};
 const DAY=86400000;
 function day(value:unknown):number|null{if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return null;const n=Date.parse(value+'T00:00:00Z');return Number.isFinite(n)&&new Date(n).toISOString().slice(0,10)===value?n/DAY:null;}
@@ -18,7 +18,7 @@ export function deriveDashboardJourney(input:{journeyStartDate:unknown;startingW
   const distributed=recent.filter(p=>day(p.date)!<=midpoint).length>=2&&recent.filter(p=>day(p.date)!>midpoint).length>=2&&recent.every((p,i)=>i===0||day(p.date)!-day(recent[i-1].date)!<=7);
   if(distributed){const slopes:number[]=[];for(let i=0;i<recent.length;i++)for(let j=i+1;j<recent.length;j++){const gap=day(recent[j].date)!-day(recent[i].date)!;if(gap>=7)slopes.push((recent[j].kg-recent[i].kg)/gap);}if(slopes.length){const rate=median(slopes)*7;if(Number.isFinite(rate)){trend.status='estimated';trend.kgPerWeek=rate;}}}
  }
- return {version:'dashboard-journey-v1',journeyStartDate:startDate,startWeightKg:startDate?(input.startingWeightKg===undefined?perDate.get(startDate)??null:weight(input.startingWeightKg)):null,currentWeightKg:last?.kg??null,currentWeightDate:last?.date??null,goalWeightKg:weight(input.goalWeightKg),points,trend};
+ return {version:'dashboard-journey-v1',journeyStartDate:startDate,startWeightKg:startDate?weight(input.startingWeightKg):null,currentWeightKg:last?.kg??null,currentWeightDate:last?.date??null,goalWeightKg:weight(input.goalWeightKg),points,trend};
 }
 export function parseDashboardJourney(raw:unknown):DashboardJourney|null{
  if(!raw||typeof raw!=='object')return null;const r=raw as DashboardJourney;if(r.version!=='dashboard-journey-v1'||!Array.isArray(r.points)||!r.trend)return null;

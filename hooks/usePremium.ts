@@ -10,6 +10,7 @@ import { comparePremiumObservation } from '@/utils/premiumAuthority/compareObser
 type CustomerInfo = any;
 interface UsePremiumReturn {
   isPremium: boolean;
+  ownerId: string | null;
   loading: boolean;
   error: string | null;
   checkPremiumStatus: () => Promise<void>;
@@ -190,5 +191,5 @@ export function usePremium(): UsePremiumReturn {
     };
   }, [checkPremiumStatus, reset]);
 
-  return { isPremium, loading, error, checkPremiumStatus, refreshPremiumStatus, customerInfo, expirationDate };
+  return { isPremium, ownerId: shadowOwner, loading, error, checkPremiumStatus, refreshPremiumStatus, customerInfo, expirationDate };
 }

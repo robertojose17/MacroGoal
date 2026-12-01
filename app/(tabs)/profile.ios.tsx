@@ -1,16 +1,18 @@
 import { getAppLocale } from '@/lib/localization';
 import { ConfiguredFollowerActions } from '@/features/communityPrivacyV2/ConfiguredFollowerActions';
-import { CommunityPrivacyRolloutBoundary } from '@/features/communityPrivacyV2/CommunityPrivacyRolloutBoundary';
-import { OwnerProfilePersonalSurface } from '@/features/communityPrivacyV2/OwnerProfilePersonalSurface';
-import { withCommunityPrivacyScope } from '@/features/communityPrivacyV2/communityPrivacyRollout';
-import type { CommunityPrivacyActivation, CommunityPrivacyScope } from '@/features/communityPrivacyV2/communityPrivacyRollout';
+import { OnboardingEntry } from '@/features/onboarding/entryContext';
+import { mayOpenTabs } from '@/features/onboarding/entryGate';
+import { withOwnerProfileReads, type OwnerProfileReadAccess } from '@/features/onboarding/ownerProfileReads';
+import { ownerProfileCommunityKey } from '@/features/communityPrivacyV2/ownerProfileAccess';
+import { getCommunityPrivacyActivation, revalidateCommunityPrivacyOwner, useCommunityPrivacyRollout, withCommunityPrivacyScope } from '@/features/communityPrivacyV2/communityPrivacyRollout';
+import type { CommunityPrivacyScope } from '@/features/communityPrivacyV2/communityPrivacyRollout';
 import { remainingCommunityReads } from '@/features/communityPrivacyV2Compatibility/configuredRemainingReads';
-import { ProtectedReaderBoundary } from '@/features/communityPrivacyV2Compatibility/ProtectedReaderBoundary';
+import { useProtectedReaderSnapshot } from '@/features/communityPrivacyV2Compatibility/ProtectedReaderBoundary';
 
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { acceptedGoalSnapshot, type ActiveGoal } from '@/utils/activeGoal';
-import React, { useState, useCallback, useRef, useEffect } from 'react';
+import React, { useState, useCallback, useContext, useRef, useMemo, useLayoutEffect } from 'react';
 import {
   View,
   Text,
@@ -27,6 +29,7 @@ import {
   Platform,
 } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
+import { useIsFocused } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -39,7 +42,6 @@ import ProgressCircle from '@/components/ProgressCircle';
 import { toLocalDateString } from '@/utils/dateUtils';
 import { profileNutritionAverage, profileNutritionByDate, type ProfileNutritionTotals } from '@/utils/profileNutritionTotals';
 import CalendarDateRangePicker from '@/components/CalendarDateRangePicker';
-import { useStreakStatus } from '@/hooks/useStreakStatus';
 import { calcDailyScore } from '@/utils/consistencyMath';
 import FeedPostCard from '@/components/social/FeedPostCard';
 import { toggleLike, savePost, unsavePost } from '@/utils/socialApi';
@@ -73,6 +75,16 @@ type FollowUser = {
 
 type FollowModalType = 'followers' | 'following' | null;
 type NutritionRange = 'today' | '7d' | '30d' | 'custom';
+type OwnerDisplayProfile = {
+  id: string;
+  name?: string;
+  full_name?: string | null;
+  username?: string | null;
+  bio?: string | null;
+  avatar_url?: string | null;
+  user_type?: string | null;
+  created_at?: string | null;
+};
 
 
 function MacroSummaryRowCompact({ label, eaten, goal, color, isDark }: any) {
@@ -110,13 +122,24 @@ async function scopedAcceptedConnectionCount(scope: CommunityPrivacyScope, actor
 }
 
 export default function ProfileScreen() {
-  return <CommunityPrivacyRolloutBoundary unavailable={state => <OwnerProfilePersonalSurface checking={state.status==='pending'} />}>{activation => activation.mode === 'protected'
-    ? <ProtectedReaderBoundary scopeKey={activation.scopeKey} unavailable={checking => <OwnerProfilePersonalSurface checking={checking} />}><OwnerProfileBody activation={activation} /></ProtectedReaderBoundary>
-    : <OwnerProfileBody activation={activation} />}</CommunityPrivacyRolloutBoundary>;
+  const { owner, gate } = useContext(OnboardingEntry);
+  return owner && mayOpenTabs(owner, gate) ? <OwnerProfileBody key={owner} owner={owner} /> : null;
 }
 
-function OwnerProfileBody({ activation }: { activation: CommunityPrivacyActivation }) {
+function OwnerProfileBody({ owner }: { owner: string }) {
+  const activation = useCommunityPrivacyRollout();
   const privacyProtected = activation.mode === 'protected';
+  const reader = useProtectedReaderSnapshot(privacyProtected && activation.actorId === owner.toLowerCase());
+  const focused = useIsFocused();
+  const ownerDenied = useRef(false);
+  const ownerAbort = useRef(new AbortController());
+  const [ownerAuthorized, setOwnerAuthorized] = useState(true);
+  const communityKey = ownerAuthorized ? ownerProfileCommunityKey(owner, activation, reader, focused) : null;
+  const communityEpoch = useMemo(() => communityKey ? Symbol(communityKey) : null, [communityKey]);
+  const currentCommunityEpoch = useRef<symbol | null>(null);
+  const [appliedCommunityEpoch, setAppliedCommunityEpoch] = useState<symbol | null>(null);
+  const communityVisible = communityEpoch !== null && appliedCommunityEpoch === communityEpoch;
+  const communityRead = useRef(0);
   const router = useRouter();
   const { t } = useTranslation();
   const TOOLTIP_CONTENT: Record<string, { title: string; description: string }> = {
@@ -129,21 +152,21 @@ function OwnerProfileBody({ activation }: { activation: CommunityPrivacyActivati
   const profileFocused = useRef(true);
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
-  const { isPremium } = usePremium();
-  const { streak: streakData } = useStreakStatus();
-
-  // Streaks derived from useStreakStatus
+  const { isPremium, ownerId: premiumOwner } = usePremium();
+  const [streakData, setStreakData] = useState<{ current_streak: number; longest_streak: number } | null>(null);
   const currentStreak = streakData?.current_streak ?? 0;
   const bestStreak = streakData?.longest_streak ?? 0;
 
-  const [user, setUser] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+  const [ownerProfile, setUser] = useState<OwnerDisplayProfile | null>(null);
+  // This is the real layout even while its personal fields are loading; it
+  // never substitutes a separate Account/Community placeholder.
+  const user: OwnerDisplayProfile = ownerProfile ?? { id: owner };
   const [refreshing, setRefreshing] = useState(false);
 
   // Stats
-  const [postsCount, setPostsCount] = useState(0);
-  const [followersCount, setFollowersCount] = useState<number | null>(0);
-  const [followingCount, setFollowingCount] = useState<number | null>(0);
+  const [postsCount, setPostsCount] = useState<number | null>(null);
+  const [followersCount, setFollowersCount] = useState<number | null>(null);
+  const [followingCount, setFollowingCount] = useState<number | null>(null);
 
   // Consistency score (30-day)
   const [consistencyScore, setConsistencyScore] = useState<number | null>(null);
@@ -151,8 +174,7 @@ function OwnerProfileBody({ activation }: { activation: CommunityPrivacyActivati
   // Posts feed
   const [posts, setPosts] = useState<any[]>([]);
   const [postsState, setPostsState]=useState<'loading'|'ready'|'unavailable'>('loading');
-  const [commentsPost, setCommentsPost] = useState<any>(null);
-  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const currentUserId = owner;
   const postActionLocks = useRef(new Set<string>());
   const postActionUncertain = useRef(new Set<string>());
 
@@ -164,13 +186,16 @@ function OwnerProfileBody({ activation }: { activation: CommunityPrivacyActivati
   const [followModalUsers, setFollowModalUsers] = useState<FollowUser[]>([]);
   const [followModalLoading, setFollowModalLoading] = useState(false);
 
+  const [followReadError, setFollowReadError] = useState(false);
+  const followReadSequence = useRef(0);
+  const followReadAbort = useRef<AbortController | null>(null);
+
   // Nutrition card
   const [nutritionTotals, setNutritionTotals] = useState<ProfileNutritionTotals | null>(null);
   const [goal, setGoal] = useState<ActiveGoal | null>(null);
   const profileRead = useRef(0);
   const nutritionRead = useRef(0);
   const scoreRead = useRef(0);
-  const actorRef = useRef<string | null>(null);
   const latestProfileLoad = useRef<(() => Promise<void>) | null>(null);
 
   // Range selector
@@ -196,17 +221,50 @@ function OwnerProfileBody({ activation }: { activation: CommunityPrivacyActivati
   const borderColor = isDark ? colors.borderDark : colors.border;
   const cardBorderColor = isDark ? colors.cardBorderDark : colors.cardBorder;
 
+  const ownerIsCurrent = () => profileFocused.current && !ownerDenied.current && !ownerAbort.current.signal.aborted;
+  const personal = <T,>(work: Parameters<typeof withOwnerProfileReads<T>>[3]) =>
+    withOwnerProfileReads(owner, ownerAbort.current.signal, ownerIsCurrent, work);
+
+  const communityIsCurrent = (epoch = communityEpoch) => !ownerDenied.current && epoch !== null &&
+    currentCommunityEpoch.current === epoch && getCommunityPrivacyActivation().scopeKey === activation.scopeKey;
+
+  const withOwnCommunity = async <T,>(work: (scope: CommunityPrivacyScope) => Promise<T>): Promise<T> => {
+    const epoch = communityEpoch;
+    const assertReader = () => {
+      if (!communityIsCurrent(epoch)) throw new Error('Community data is unavailable.');
+    };
+    assertReader();
+    return withCommunityPrivacyScope(async scope => {
+      const assertCurrent = () => { assertReader(); scope.assertActor(owner); };
+      assertCurrent();
+      const scoped = async (owned?: OwnerProfileReadAccess) => work({
+        ...scope, assertCurrent,
+        async request(query) {
+          assertCurrent();
+          const response = await (owned ? owned.request(query) : scope.request(query));
+          assertCurrent();
+          return response;
+        },
+      });
+      // A build with the rollout explicitly disabled uses the old reader only
+      // after its own authenticated owner check; never use an anonymous query.
+      const result = scope.activation.status === 'disabled'
+        ? await personal(owned => scoped(owned))
+        : await scoped();
+      assertCurrent();
+      return result;
+    }, activation.scopeKey);
+  };
+
   // Fetch nutrition data for a given date range
   const loadNutritionData = async (
-    userId: string,
+    scope: OwnerProfileReadAccess,
     range: NutritionRange,
     customStart?: Date,
     customEnd?: Date,
   ) => {
     const revision = ++nutritionRead.current;
     setNutritionTotals(null);
-    return withCommunityPrivacyScope(async scope => {
-    scope.assertActor(userId);
     const today = new Date();
     let startDateStr: string;
     let endDateStr: string;
@@ -252,27 +310,23 @@ function OwnerProfileBody({ activation }: { activation: CommunityPrivacyActivati
           )
         )
       `)
-      .eq('user_id', userId)
+      .eq('user_id', owner)
       .gte('date', startDateStr)
       .lte('date', endDateStr);
 
     const { data: mealsData, error: mealsError } = await scope.request(query);
     scope.assertCurrent();
-    if (!profileFocused.current || revision !== nutritionRead.current || actorRef.current !== userId) return;
+    if (!profileFocused.current || revision !== nutritionRead.current || !ownerIsCurrent()) return;
     if (mealsError) throw new Error('Nutrition unavailable');
     console.log('[Profile] loadNutritionData — meals query:', `${mealsData?.length ?? 0} meals`);
 
     setNutritionTotals(profileNutritionAverage(mealsData, dayCount));
     setRangeDayCount(dayCount);
-  
-    }, activation.scopeKey);
+
   };
 
-  const loadConsistencyScore = async (userId: string) => {
+  const loadConsistencyScore = async (scope: OwnerProfileReadAccess) => {
     const revision = ++scoreRead.current;
-    return withCommunityPrivacyScope(async scope => {
-    scope.assertActor(userId);
-    console.log('[Profile] loadConsistencyScore — starting 30-day calculation for user:', userId);
     try {
       const today = new Date();
       const start = new Date(today);
@@ -284,19 +338,19 @@ function OwnerProfileBody({ activation }: { activation: CommunityPrivacyActivati
         scope.request(supabase
           .from('meals')
           .select('date, meal_items(calories, protein, carbs, fats, fiber, grams, is_scheduled, food_items!meal_items_food_item_id_fkey(calories, protein, carbs, fat, fiber, serving_size, macros_per))')
-          .eq('user_id', userId)
+          .eq('user_id', owner)
           .gte('date', startStr)
           .lte('date', endStr)),
         scope.request(supabase
           .from('goals')
           .select('daily_calories, protein_g')
-          .eq('user_id', userId)
+          .eq('user_id', owner)
           .eq('is_active', true)
           .maybeSingle()),
       ]);
-    scope.assertCurrent();
+      scope.assertCurrent();
 
-      if (!profileFocused.current || revision !== scoreRead.current || actorRef.current !== userId) return;
+      if (!profileFocused.current || revision !== scoreRead.current || !ownerIsCurrent()) return;
       console.log('[Profile] loadConsistencyScore — meals:', mealsRes.error ? mealsRes.error.message : `${mealsRes.data?.length ?? 0} meals`, 'goals:', goalsRes.error ? goalsRes.error.message : 'ok');
 
       const calorieTarget = goalsRes.data?.daily_calories;
@@ -326,74 +380,68 @@ function OwnerProfileBody({ activation }: { activation: CommunityPrivacyActivati
       setConsistencyScore(avg);
     } catch (err) {
       scope.assertCurrent();
-      if (profileFocused.current && revision === scoreRead.current && actorRef.current === userId) setConsistencyScore(null);
+      if (profileFocused.current && revision === scoreRead.current && ownerIsCurrent()) setConsistencyScore(null);
       console.error('[Profile] loadConsistencyScore — error:', err);
     }
-  
-    }, activation.scopeKey);
+
   };
 
   const loadData = async () => {
+    if (!ownerIsCurrent()) { setRefreshing(false); return; }
     const revision = ++profileRead.current;
     ++nutritionRead.current; ++scoreRead.current;
-    setGoal(null); setConsistencyScore(null); setNutritionTotals(null); setPosts([]); setPostsState('loading');
-    const isCurrent = () => profileFocused.current && revision === profileRead.current;
-    const followerCountSequence = privacyProtected ? ++followerCountRefresh.current : 0;
-    return withCommunityPrivacyScope(async scope => {
-    console.log('[Profile] loadData — starting');
+    const isCurrent = () => ownerIsCurrent() && revision === profileRead.current;
+    // Personal reads and UI do not depend on the rollout or secondary reader.
     try {
-      setLoading(true);
-      const { data: { user: authUser } } = await supabase.auth.getUser();
-      scope.assertCurrent();
-      if (!isCurrent()) return;
-      scope.assertActor(authUser?.id);
-      if (!authUser) {
-        console.log('[Profile] loadData — no authenticated user');
-        setLoading(false);
-        return;
-      }
-      if (actorRef.current && actorRef.current !== authUser.id) return;
-      actorRef.current = authUser.id;
-      setCurrentUserId(authUser.id);
-      console.log('[Profile] loadData — fetching data for user:', authUser.id);
+      await personal(async scope => {
+        if (!isCurrent()) return;
+        const metadataName = scope.user.user_metadata.full_name;
+        const base: OwnerDisplayProfile = { id: owner, created_at: scope.user.created_at,
+          name: typeof metadataName === 'string' ? metadataName : undefined };
+        setUser(previous => previous ?? base);
+        await Promise.allSettled([
+          scope.request(supabase.from('users').select('id,full_name,username,avatar_url,bio,user_type,created_at').eq('id', owner).maybeSingle())
+            .then(result => {
+              if (isCurrent() && !result.error && result.data?.id === owner) setUser({ ...base, ...result.data });
+            }),
+          scope.request(supabase.from('goals').select('*').eq('user_id', owner).eq('is_active', true).maybeSingle())
+            .then(result => {
+              if (!isCurrent() || result.error) return;
+              const row = result.data;
+              if (!row || row.user_id !== owner || row.is_active !== true) { setGoal(null); return; }
+              try { acceptedGoalSnapshot(row); setGoal(row); } catch { setGoal(null); }
+            }),
+          scope.request(supabase.from('user_xp').select('user_id,current_streak,longest_streak').eq('user_id', owner).maybeSingle())
+            .then(result => {
+              if (isCurrent() && !result.error && result.data?.user_id === owner) {
+                setStreakData({ current_streak: result.data.current_streak ?? 0, longest_streak: result.data.longest_streak ?? 0 });
+              }
+            }),
+          loadNutritionData(scope, nutritionRange, customStartDate, customEndDate),
+          loadConsistencyScore(scope),
+        ]);
+      });
+    } catch { /* Keep the real same-owner UI available on transient read errors. */ }
+    finally { if (isCurrent()) setRefreshing(false); }
+  };
 
-      // The account is already verified. Draw the personal header and Settings
-      // independently of post/follow reads, which can time out separately.
-      setUser(authUser);
-      setLoading(false);
-      const [userResult,goalsResult]=await Promise.all([
-        scope.request(supabase.from('users').select('*').eq('id', authUser.id).maybeSingle()),
-        scope.request(supabase.from('goals').select('*').eq('user_id', authUser.id).eq('is_active', true).maybeSingle()),
-      ]);
-      scope.assertCurrent();
-      if (!isCurrent()) return;
-
-      if (!userResult.error && userResult.data?.id === authUser.id) {
-        setUser({ ...authUser, ...userResult.data });
-      } else {
-        setUser(authUser);
-      }
-
-      let verifiedGoal: ActiveGoal | null = null;
-      if (!goalsResult.error && goalsResult.data?.user_id === authUser.id && goalsResult.data.is_active === true) {
-        try { acceptedGoalSnapshot(goalsResult.data); verifiedGoal = goalsResult.data; } catch { /* Missing or invalid target stays unavailable. */ }
-      }
-      setGoal(verifiedGoal);
-
-      void Promise.allSettled([
-        loadNutritionData(authUser.id, nutritionRange, customStartDate, customEndDate),
-        loadConsistencyScore(authUser.id),
-      ]);
-
+  const loadCommunity = async () => {
+    if (!communityIsCurrent()) return;
+    const revision = ++communityRead.current;
+    const isCurrent = () => communityIsCurrent() && revision === communityRead.current;
+    const followerCountSequence = privacyProtected ? ++followerCountRefresh.current : 0;
+    setPostsState('loading');
+    return withOwnCommunity(async scope => {
+    try {
       const [postsResult,followersResult,followingResult]=await Promise.all([
-        scope.request(supabase.from('social_posts').select('id', { count: 'exact', head: true }).eq('user_id', authUser.id)),
-        privacyProtected ? scopedAcceptedConnectionCount(scope, authUser.id, 'followers') : scope.request(supabase.from('social_follows').select('id', { count: 'exact', head: true }).eq('following_id', authUser.id)),
-        privacyProtected ? scopedAcceptedConnectionCount(scope, authUser.id, 'following') : scope.request(supabase.from('social_follows').select('id', { count: 'exact', head: true }).eq('follower_id', authUser.id)),
+        scope.request(supabase.from('social_posts').select('id', { count: 'exact', head: true }).eq('user_id', owner)),
+        privacyProtected ? scopedAcceptedConnectionCount(scope, owner, 'followers') : scope.request(supabase.from('social_follows').select('id', { count: 'exact', head: true }).eq('following_id', owner)),
+        privacyProtected ? scopedAcceptedConnectionCount(scope, owner, 'following') : scope.request(supabase.from('social_follows').select('id', { count: 'exact', head: true }).eq('follower_id', owner)),
       ]);
       scope.assertCurrent();
       if (!isCurrent()) return;
 
-      setPostsCount(postsResult.count ?? 0);
+      setPostsCount(postsResult.error ? null : (postsResult.count ?? 0));
       if (!privacyProtected || followerCountSequence === followerCountRefresh.current) {
         setFollowersCount(privacyProtected ? followersResult.count : (followersResult.error ? 0 : (followersResult.count ?? 0)));
       }
@@ -403,7 +451,7 @@ function OwnerProfileBody({ activation }: { activation: CommunityPrivacyActivati
       const { data: postsData, error: postsError } = await scope.request(supabase
         .from('social_posts')
         .select('id, user_id, content, image_url, created_at, likes_count, comments_count, is_public, post_type, post_type_v2, meal_photo_url, meal_calories, meal_protein, meal_carbs, meal_fat, meal_servings, meal_recipe_id, meal_recipe_data, question_title, progress_stats, is_pinned, is_founder_post, saves_count, auto_post_type, streak_days, weekly_recap_score, weekly_recap_days_tracked, weekly_recap_week_start, weekly_recap_day_flags, weight_goal_pct, edu_headline, edu_body, edu_example, edu_week, author:users!user_id(id, username, full_name, avatar_url)')
-        .eq('user_id', authUser.id)
+        .eq('user_id', owner)
         .order('created_at', { ascending: false })
         .limit(50));
       scope.assertCurrent();
@@ -411,14 +459,14 @@ function OwnerProfileBody({ activation }: { activation: CommunityPrivacyActivati
 
       console.log('[Profile] loadData — posts feed:', postsError ? postsError.message : `${postsData?.length ?? 0} posts`);
       if (postsError) throw postsError;
-      const ownPosts = (postsData ?? []).filter(post => post.user_id === authUser.id);
+      const ownPosts = (postsData ?? []).filter(post => post.user_id === owner);
       const ids = ownPosts.map(post => post.id);
       const [likes, saves] = ids.length ? await Promise.all([
-        scope.request(supabase.from('social_post_likes').select('post_id').eq('user_id', authUser.id).in('post_id', ids)),
-        scope.request(supabase.from('social_post_saves').select('post_id').eq('user_id', authUser.id).in('post_id', ids)),
+        scope.request(supabase.from('social_post_likes').select('post_id').eq('user_id', owner).in('post_id', ids)),
+        scope.request(supabase.from('social_post_saves').select('post_id').eq('user_id', owner).in('post_id', ids)),
       ]) : [{ data: [], error: null }, { data: [], error: null }];
       scope.assertCurrent();
-      if (!isCurrent() || actorRef.current !== authUser.id) return;
+      if (!isCurrent()) return;
       if (likes.error || saves.error) throw new Error('Post action status unavailable');
       const likedIds = new Set(likes.data?.map(row => row.post_id));
       const savedIds = new Set(saves.data?.map(row => row.post_id));
@@ -428,50 +476,77 @@ function OwnerProfileBody({ activation }: { activation: CommunityPrivacyActivati
     } catch (err) {
       if (isCurrent()) setPostsState('unavailable');
       console.error('[Profile] loadData — unexpected error:', err);
-    } finally {
-      if (isCurrent()) { setLoading(false); setRefreshing(false); }
     }
-  
-    }, activation.scopeKey).catch(() => {});
+    }).catch(() => { if (isCurrent()) setPostsState('unavailable'); });
   };
 
   latestProfileLoad.current = loadData;
+  const latestCommunityLoad = useRef(loadCommunity);
+  latestCommunityLoad.current = loadCommunity;
 
-  useFocusEffect(
-    useCallback(() => {
-      console.log('[Profile] screen focused — loading data');
-      loadData();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [nutritionRange, customStartDate, customEndDate])
-  );
-
-  useEffect(() => {
-    let active = true;
-    const profileCounter = profileRead, nutritionCounter = nutritionRead, scoreCounter = scoreRead;
-    let eventRevision = 0;
-    const applyActor = (id: string | null) => {
-      if (!active) return;
-      if (actorRef.current === id) { setCurrentUserId(id); return; }
-      if (actorRef.current !== id) {
-        ++profileRead.current; ++nutritionRead.current; ++scoreRead.current;
-        setGoal(null); setConsistencyScore(null); setNutritionTotals(null); setPosts([]); setPostsState('loading'); setUser(null);
-      }
-      actorRef.current = id; setCurrentUserId(id);
-      if (id && profileFocused.current) void latestProfileLoad.current?.();
+  // Scope cleanup invalidates actual requests and removes old protected state.
+  // Rendering also compares the epoch, so a render before this effect cannot
+  // reuse previous counts, posts, modals or relationship identities.
+  useLayoutEffect(() => {
+    currentCommunityEpoch.current = communityEpoch;
+    ++communityRead.current;
+    setPosts([]); setPostsCount(null); setFollowersCount(null); setFollowingCount(null);
+    setFollowModalType(null); setFollowModalUsers([]); setFollowModalLoading(false); setFollowReadError(false);
+    setFollowerActionTarget(null); postActionLocks.current.clear(); postActionUncertain.current.clear();
+    connectionNavigation.current = false;
+    followerActionNavigation.current = false;
+    setPostsState('loading');
+    setAppliedCommunityEpoch(communityEpoch);
+    if (communityEpoch) void latestCommunityLoad.current();
+    return () => {
+      currentCommunityEpoch.current = null;
+      ++communityRead.current; ++followerCountRefresh.current; ++followReadSequence.current;
+      followReadAbort.current?.abort();
     };
-    const subscription = supabase.auth.onAuthStateChange((_event, session) => { ++eventRevision; applyActor(session?.user.id ?? null); });
-    const started = eventRevision;
-    supabase.auth.getSession().then(({data, error}) => { if (eventRevision === started) applyActor(error ? null : data.session?.user.id ?? null); });
-    return () => { active = false; subscription.data.subscription.unsubscribe(); ++profileCounter.current; ++nutritionCounter.current; ++scoreCounter.current; };
-  }, []);
+  }, [communityEpoch]);
+
+  useLayoutEffect(() => {
+    // This callback may execute while Supabase holds its auth lock. It only
+    // invalidates synchronously; focused effects schedule the next read.
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      const denied = event === 'SIGNED_OUT' || session?.user.id !== owner || session.user.is_anonymous === true;
+      if (ownerDenied.current === denied) return;
+      ownerDenied.current = denied;
+      setOwnerAuthorized(!denied);
+      if (denied) {
+        ownerAbort.current.abort();
+        currentCommunityEpoch.current = null;
+        ++profileRead.current; ++nutritionRead.current; ++scoreRead.current; ++communityRead.current;
+        setUser(null); setGoal(null); setNutritionTotals(null); setConsistencyScore(null); setStreakData(null);
+      } else {
+        ownerAbort.current = new AbortController();
+      }
+    });
+    return () => { subscription.unsubscribe(); ownerDenied.current = true; ownerAbort.current.abort(); };
+  }, [owner]);
+
+  useFocusEffect(useCallback(() => {
+    profileFocused.current = true;
+    if (!ownerDenied.current && ownerAbort.current.signal.aborted) ownerAbort.current = new AbortController();
+    if (getCommunityPrivacyActivation().status === 'error') revalidateCommunityPrivacyOwner(owner);
+    return () => {
+      profileFocused.current = false;
+      ownerAbort.current.abort();
+      ++profileRead.current; ++nutritionRead.current; ++scoreRead.current;
+    };
+  }, [owner]));
+
+  useFocusEffect(useCallback(() => {
+    if (ownerAuthorized) void latestProfileLoad.current?.();
+  }, [ownerAuthorized, nutritionRange, customStartDate, customEndDate]));
 
   const handleOwnPostAction = async (postId: string, currentValue: boolean, kind: 'like' | 'save') => {
-    const owner = currentUserId, revision = profileRead.current;
-    if (!owner || actorRef.current !== owner || !profileFocused.current || !posts.some(post => post.id === postId && post.user_id === owner)) return;
-    const key = `${owner}:${postId}`;
+    const revision = communityRead.current, epoch = communityEpoch;
+    if (!communityVisible || !communityIsCurrent(epoch) || !posts.some(post => post.id === postId && post.user_id === owner)) return;
+    const key = `${communityKey}:${owner}:${postId}`;
     if (postActionLocks.current.has(key) || postActionUncertain.current.has(key)) return;
     postActionLocks.current.add(key);
-    const current = () => profileFocused.current && actorRef.current === owner && profileRead.current === revision;
+    const current = () => communityIsCurrent(epoch) && communityRead.current === revision;
     try {
       if (kind === 'like') {
         const result = await toggleLike(postId, currentValue, owner);
@@ -481,85 +556,57 @@ function OwnerProfileBody({ activation }: { activation: CommunityPrivacyActivati
         if (current()) setPosts(previous => previous.map(post => post.id === postId ? { ...post, saved_by_me: result.saved, saves_count: result.saves_count } : post));
       }
     } catch {
+      if (!current()) return;
       postActionUncertain.current.add(key);
-      if (current()) Alert.alert(t('common.error'), 'The result could not be verified. Refresh before trying again.');
+      Alert.alert(t('common.error'), 'The result could not be verified. Refresh before trying again.');
     } finally { postActionLocks.current.delete(key); }
   };
 
   const onRefresh = () => {
     console.log('[Profile] pull-to-refresh triggered');
     setRefreshing(true);
-    loadData();
+    void loadData();
+    void loadCommunity();
   };
 
-  const handleRangeChange = async (range: NutritionRange) => {
-    return withCommunityPrivacyScope(async scope => {
-    console.log('[Profile] handleRangeChange — range pill pressed:', range);
-    if (range === 'custom') {
-      setShowRangePicker(true);
-      return;
-    }
-    setNutritionRange(range);
-    const { data: { user: authUser } } = await supabase.auth.getUser();
-    scope.assertActor(authUser?.id);
-    scope.assertCurrent();
-    if (!authUser) return;
-    await loadNutritionData(authUser.id, range);
-    scope.assertCurrent();
-  
-    }, activation.scopeKey);
+  const handleRangeChange = (range: NutritionRange) => {
+    if (!ownerIsCurrent()) return;
+    if (range === 'custom') setShowRangePicker(true);
+    else setNutritionRange(range);
   };
 
-  const handleCustomRangeSelect = async (startDate: Date, endDate: Date) => {
-    return withCommunityPrivacyScope(async scope => {
-    console.log('[Profile] handleCustomRangeSelect — start:', toLocalDateString(startDate), 'end:', toLocalDateString(endDate));
+  const handleCustomRangeSelect = (startDate: Date, endDate: Date) => {
+    if (!ownerIsCurrent()) return;
     setCustomStartDate(startDate);
     setCustomEndDate(endDate);
     setNutritionRange('custom');
-    const { data: { user: authUser } } = await supabase.auth.getUser();
-    scope.assertActor(authUser?.id);
-    scope.assertCurrent();
-    if (!authUser) return;
-    await loadNutritionData(authUser.id, 'custom', startDate, endDate);
-    scope.assertCurrent();
-  
-    }, activation.scopeKey);
   };
 
-  const [followReadError, setFollowReadError] = useState(false);
-  const followReadSequence = useRef(0);
-  const followReadAbort = useRef<AbortController | null>(null);
-  React.useEffect(() => {
-    if (!privacyProtected) return;
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-    return () => { ++followReadSequence.current; followReadAbort.current?.abort(); };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   const openFollowModal = async (type: FollowModalType) => {
-    return withCommunityPrivacyScope(async scope => {
-    if (!user || !type || !profileFocused.current) return;
+    return withOwnCommunity(async scope => {
+    if (!communityVisible || !type) return;
     connectionNavigation.current = false;
     console.log('[Profile] openFollowModal — type:', type, 'user_id:', user.id);
     setFollowModalType(type);
     setFollowModalLoading(true);
     setFollowModalUsers([]);
+    setFollowReadError(false);
+    const sequence = ++followReadSequence.current;
+    const current = () => communityIsCurrent() && sequence === followReadSequence.current;
     try {
       if (privacyProtected) {
-        setFollowReadError(false);
         followReadAbort.current?.abort();
         const request = new AbortController();
         scope.signal.addEventListener('abort', () => request.abort(), { once: true });
         followReadAbort.current = request;
-        const sequence = ++followReadSequence.current;
         try {
           const identities = await remainingCommunityReads.connections(user.id, type, request.signal);
       scope.assertCurrent();
-          if (!request.signal.aborted && sequence === followReadSequence.current) { setFollowModalUsers(identities); if (type === 'followers') { ++followerCountRefresh.current; setFollowersCount(identities.length); } }
+          if (!request.signal.aborted && current()) { setFollowModalUsers(identities); if (type === 'followers') { ++followerCountRefresh.current; setFollowersCount(identities.length); } }
         } catch {
-          if (!request.signal.aborted && sequence === followReadSequence.current) { setFollowModalUsers([]); setFollowReadError(true); }
+          if (!request.signal.aborted && current()) { setFollowModalUsers([]); setFollowReadError(true); }
         } finally {
-          if (sequence === followReadSequence.current) setFollowModalLoading(false);
+          if (current()) setFollowModalLoading(false);
         }
         return;
       }
@@ -582,6 +629,7 @@ function OwnerProfileBody({ activation }: { activation: CommunityPrivacyActivati
         ids = (data ?? []).map((r: any) => r.following_id);
       }
 
+      if (!current()) return;
       if (ids.length === 0) {
         setFollowModalUsers([]);
         return;
@@ -593,56 +641,38 @@ function OwnerProfileBody({ activation }: { activation: CommunityPrivacyActivati
         .in('id', ids));
       scope.assertCurrent();
       console.log('[Profile] openFollowModal — users query:', usersError ? usersError.message : `${usersData?.length ?? 0} users`);
-      setFollowModalUsers(usersData ?? []);
+      if (current()) setFollowModalUsers(usersData ?? []);
     } catch (err) {
       console.error('[Profile] openFollowModal — error:', err);
     } finally {
-      if (!privacyProtected) setFollowModalLoading(false);
+      if (!privacyProtected && current()) setFollowModalLoading(false);
     }
-  
-    }, activation.scopeKey).catch(() => {});
+
+    }).catch(() => {});
   };
 
   const closeFollowModal = () => {
     connectionNavigation.current = true;
-    if (privacyProtected) { ++followReadSequence.current; followReadAbort.current?.abort(); setFollowModalLoading(false); }
+    ++followReadSequence.current; followReadAbort.current?.abort(); setFollowModalLoading(false);
     console.log('[Profile] closeFollowModal');
     setFollowModalType(null);
     setFollowModalUsers([]);
   };
 
-  useFocusEffect(useCallback(() => {
-    profileFocused.current = true;
-    connectionNavigation.current = false;
-    return () => {
-      profileFocused.current = false;
-      ++profileRead.current; ++nutritionRead.current; ++scoreRead.current;
-      followerActionNavigation.current = true;
-      ++followerCountRefresh.current;
-      setFollowerActionTarget(null);
-      connectionNavigation.current = true;
-      ++followReadSequence.current;
-      followReadAbort.current?.abort();
-      setFollowModalType(null);
-      setFollowModalUsers([]);
-      setFollowModalLoading(false);
-    };
-  }, []));
-
   const openConnectionProfile = (id: string) => {
-    if (!profileFocused.current || connectionNavigation.current || followModalLoading || followReadError ||
+    if (!communityVisible || !profileFocused.current || connectionNavigation.current || followModalLoading || followReadError ||
       !followModalType || !followModalUsers.some(person => person.id === id)) return;
     connectionNavigation.current = true;
-    void withCommunityPrivacyScope(async scope => {
+    void withOwnCommunity(async scope => {
       scope.assertCurrent();
       if (!profileFocused.current) return;
       closeFollowModal();
       router.push({ pathname: '/social-profile-view', params: { userId: id } });
-    }, activation.scopeKey).catch(() => { connectionNavigation.current = false; });
+    }).catch(() => { connectionNavigation.current = false; });
   };
 
   const openFollowerActions = (person: FollowUser) => {
-    if (!privacyProtected || activation.rollout !== 'general' || !profileFocused.current ||
+    if (!communityVisible || !privacyProtected || activation.rollout !== 'general' || !profileFocused.current ||
       connectionNavigation.current || followModalLoading || followReadError || followModalType !== 'followers' ||
       !user?.id || activation.actorId !== user.id || !followModalUsers.some(row => row.id === person.id)) return;
     connectionNavigation.current = true;
@@ -653,21 +683,21 @@ function OwnerProfileBody({ activation }: { activation: CommunityPrivacyActivati
 
   const refreshFollowerCount = () => {
     const actorId = user?.id;
-    if (!actorId || !privacyProtected || !profileFocused.current) return;
+    if (!communityVisible || !actorId || !privacyProtected || !profileFocused.current) return;
     const sequence = ++followerCountRefresh.current;
     setFollowersCount(null);
-    void withCommunityPrivacyScope(async scope => {
+    void withOwnCommunity(async scope => {
       scope.assertActor(actorId);
       const result = await scopedAcceptedConnectionCount(scope, actorId, 'followers');
       scope.assertCurrent();
       if (profileFocused.current && sequence === followerCountRefresh.current) setFollowersCount(result.count);
-    }, activation.scopeKey).catch(() => {});
+    }).catch(() => {});
   };
 
   const invalidateFollowerSummary = () => {
     const actorId = user?.id;
-    if (!actorId || !privacyProtected || !profileFocused.current) return;
-    void withCommunityPrivacyScope(async scope => {
+    if (!communityVisible || !actorId || !privacyProtected || !profileFocused.current) return;
+    void withOwnCommunity(async scope => {
       scope.assertActor(actorId); scope.assertCurrent();
       if (!profileFocused.current) return;
       ++followerCountRefresh.current;
@@ -676,7 +706,7 @@ function OwnerProfileBody({ activation }: { activation: CommunityPrivacyActivati
       followReadAbort.current?.abort();
       setFollowModalUsers([]);
       setFollowModalLoading(false);
-    }, activation.scopeKey).catch(() => {});
+    }).catch(() => {});
   };
 
   const closeFollowerActions = (pendingMutation = false) => {
@@ -685,53 +715,41 @@ function OwnerProfileBody({ activation }: { activation: CommunityPrivacyActivati
   };
 
   const viewFollowerActionProfile = () => {
-    if (!profileFocused.current || followerActionNavigation.current || !followerActionTarget) return;
+    if (!communityVisible || !profileFocused.current || followerActionNavigation.current || !followerActionTarget) return;
     followerActionNavigation.current = true;
     const id = followerActionTarget.id;
     setFollowerActionTarget(null);
-    void withCommunityPrivacyScope(async scope => {
+    void withOwnCommunity(async scope => {
       scope.assertCurrent();
       if (!profileFocused.current) return;
       router.push({ pathname: '/social-profile-view', params: { userId: id } });
-    }, activation.scopeKey).catch(() => { followerActionNavigation.current = false; });
+    }).catch(() => { followerActionNavigation.current = false; });
   };
 
   const handleSettingsPress = () => {
+    if (ownerDenied.current) return;
     console.log('[Profile] settings gear icon pressed');
     router.push('/settings');
   };
 
-  const handleDeletePost = async (postId: string) => {
-    console.log('[Profile] handleDeletePost — trash button pressed, postId:', postId);
-    Alert.alert(
-      t('localization.profileUi.deletePost'),
-      t('localization.profileUi.deleteConfirm'),
-      [
-        { text: t('localization.profileUi.cancel'), style: 'cancel', onPress: () => console.log('[Profile] handleDeletePost — cancelled') },
-        {
-          text: t('localization.profileUi.delete'),
-          style: 'destructive',
-          onPress: async () => {
-            console.log('[Profile] handleDeletePost — confirmed, deleting postId:', postId);
-            const { data: { user: authUser } } = await supabase.auth.getUser();
-            if (!authUser) return;
-            const { error } = await supabase
-              .from('social_posts')
-              .delete()
-              .eq('id', postId)
-              .eq('user_id', authUser.id);
-            if (error) {
-              console.error('[Profile] handleDeletePost — error:', error.message);
-              Alert.alert(t('localization.profileUi.error'), t('localization.profileUi.deleteFailed'));
-            } else {
-              console.log('[Profile] handleDeletePost — deleted successfully, postId:', postId);
-              setPosts(prev => prev.filter(p => p.id !== postId));
-              setPostsCount(prev => prev - 1);
-            }
-          },
+  const handleDeletePost = (postId: string) => {
+    if (!communityVisible || !communityIsCurrent() || !posts.some(post => post.id === postId && post.user_id === owner)) return;
+    Alert.alert(t('localization.profileUi.deletePost'), t('localization.profileUi.deleteConfirm'), [
+      { text: t('localization.profileUi.cancel'), style: 'cancel' },
+      {
+        text: t('localization.profileUi.delete'), style: 'destructive',
+        onPress: () => {
+          void withOwnCommunity(async scope => {
+            const { error } = await scope.request(supabase.from('social_posts').delete().eq('id', postId).eq('user_id', owner));
+            if (error) throw error;
+            setPosts(prev => prev.filter(post => post.id !== postId));
+            setPostsCount(prev => prev === null ? null : Math.max(0, prev - 1));
+          }).catch(() => {
+            if (communityIsCurrent()) Alert.alert(t('localization.profileUi.error'), t('localization.profileUi.deleteFailed'));
+          });
         },
-      ]
-    );
+      },
+    ]);
   };
 
   const handleAvatarPress = () => {
@@ -779,61 +797,46 @@ function OwnerProfileBody({ activation }: { activation: CommunityPrivacyActivati
   };
 
   const uploadAvatarFromProfile = async (uri: string) => {
-    if (!user?.id) return;
-    console.log('[Profile iOS] uploadAvatarFromProfile — starting upload for user:', user.id);
+    if (!ownerIsCurrent()) return;
+    const signal = ownerAbort.current.signal;
+    const current = () => ownerIsCurrent() && !signal.aborted;
+    console.log('[Profile iOS] uploadAvatarFromProfile — starting upload for user:', owner);
     setAvatarUploading(true);
     try {
       const base64 = await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 });
       const binaryString = atob(base64);
       const bytes = new Uint8Array(binaryString.length);
       for (let i = 0; i < binaryString.length; i++) bytes[i] = binaryString.charCodeAt(i);
-      const path = `${user.id}/avatar.jpg`;
+      const path = `${owner}/avatar.jpg`;
+      await withOwnerProfileReads(owner, signal, current, async scope => scope.assertCurrent());
       const { error: uploadError } = await supabase.storage.from('avatars').upload(path, bytes, { contentType: 'image/jpeg', upsert: true });
       if (uploadError) throw uploadError;
       const { data: urlData } = supabase.storage.from('avatars').getPublicUrl(path);
-      const { error: updateError } = await supabase.from('users').update({ avatar_url: urlData.publicUrl, updated_at: new Date().toISOString() }).eq('id', user.id);
+      const { error: updateError } = await withOwnerProfileReads(owner, signal, current, scope => scope.request(supabase.from('users').update({ avatar_url: urlData.publicUrl, updated_at: new Date().toISOString() }).eq('id', owner)));
       if (updateError) throw updateError;
       console.log('[Profile iOS] uploadAvatarFromProfile — upload successful, reloading user data');
       await loadData();
     } catch (error: any) {
       console.error('[Profile iOS] uploadAvatarFromProfile — error:', error);
-      Alert.alert(t('localization.profileUi.error'), t('localization.profileUi.uploadFailed'));
+      if (current()) Alert.alert(t('localization.profileUi.error'), t('localization.profileUi.uploadFailed'));
     } finally {
-      setAvatarUploading(false);
+      if (!ownerDenied.current) setAvatarUploading(false);
     }
   };
 
-  if (loading) {
-    return (
-      <SafeAreaView style={[styles.container, { backgroundColor: bgColor }]} edges={['top']}>
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={colors.primary} />
-        </View>
-      </SafeAreaView>
-    );
-  }
-
-  if (!user) {
-    return (
-      <SafeAreaView style={[styles.container, { backgroundColor: bgColor }]} edges={['top']}>
-        <View style={styles.loadingContainer}>
-          <Text style={[typography.body, { color: secondaryText }]}>{t('localization.profileUi.notSignedIn')}</Text>
-        </View>
-      </SafeAreaView>
-    );
-  }
+  if (!ownerAuthorized) return null;
 
   const displayName = user.full_name || user.name || t('localization.profileUi.user');
   const initials = displayName.charAt(0).toUpperCase();
-  const isPremiumUser = user.user_type === 'premium' || isPremium;
+  const isPremiumUser = user.user_type === 'premium' || (premiumOwner === owner && isPremium);
   const bioText = user.bio || '';
 
   const currentStreakDisplay = String(currentStreak);
   const bestStreakDisplay = String(bestStreak);
   const consistencyScoreDisplay = consistencyScore === null ? '—' : String(consistencyScore);
-  const postsCountDisplay = String(postsCount);
-  const followersCountDisplay = privacyProtected && followersCount === null ? t('localization.profileUi.unavailable') : String(followersCount);
-  const followingCountDisplay = privacyProtected && followingCount === null ? t('localization.profileUi.unavailable') : String(followingCount);
+  const postsCountDisplay = communityVisible ? String(postsCount ?? '—') : '—';
+  const followersCountDisplay = communityVisible ? String(followersCount ?? '—') : '—';
+  const followingCountDisplay = communityVisible ? String(followingCount ?? '—') : '—';
 
   const totalCaloriesRounded = nutritionTotals === null ? null : Math.round(nutritionTotals.calories);
 
@@ -954,9 +957,10 @@ function OwnerProfileBody({ activation }: { activation: CommunityPrivacyActivati
               <View style={styles.igStatsRow}>
                 <TouchableOpacity onPress={() => {}} activeOpacity={0.7} style={styles.igStatItem}>
                   <Text style={[styles.igStatNumber, { color: textColor }]}>{postsCountDisplay}</Text>
-                  <Text style={[styles.igStatLabel, { color: secondaryText }]}>{t('localization.profileUi.postsLabel', { count: postsCount })}</Text>
+                  <Text style={[styles.igStatLabel, { color: secondaryText }]}>{t('localization.profileUi.postsLabel', { count: communityVisible ? postsCount ?? 0 : 0 })}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
+                  disabled={!communityVisible}
                   onPress={() => {
                     console.log('[Profile] Followers stat tapped');
                     openFollowModal('followers');
@@ -965,9 +969,10 @@ function OwnerProfileBody({ activation }: { activation: CommunityPrivacyActivati
                   style={styles.igStatItem}
                 >
                   <Text style={[styles.igStatNumber, { color: textColor }]}>{followersCountDisplay}</Text>
-                  <Text style={[styles.igStatLabel, { color: secondaryText }]}>{t('localization.profileUi.followersLabel', { count: followersCount ?? 0 })}</Text>
+                  <Text style={[styles.igStatLabel, { color: secondaryText }]}>{t('localization.profileUi.followersLabel', { count: communityVisible ? followersCount ?? 0 : 0 })}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
+                  disabled={!communityVisible}
                   onPress={() => {
                     console.log('[Profile] Following stat tapped');
                     openFollowModal('following');
@@ -976,7 +981,7 @@ function OwnerProfileBody({ activation }: { activation: CommunityPrivacyActivati
                   style={styles.igStatItem}
                 >
                   <Text style={[styles.igStatNumber, { color: textColor }]}>{followingCountDisplay}</Text>
-                  <Text style={[styles.igStatLabel, { color: secondaryText }]}>{t('localization.profileUi.followingLabel', { count: followingCount ?? 0 })}</Text>
+                  <Text style={[styles.igStatLabel, { color: secondaryText }]}>{t('localization.profileUi.followingLabel', { count: communityVisible ? followingCount ?? 0 : 0 })}</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -1122,7 +1127,7 @@ function OwnerProfileBody({ activation }: { activation: CommunityPrivacyActivati
         </View>
 
         {/* ── Posts Feed ──────────────────────────────────────────────────── */}
-        <View style={styles.feedSection}>
+        {communityVisible && <View style={styles.feedSection}>
           <Text style={[styles.feedSectionTitle, { color: textColor }]}>{t('localization.profileUi.posts')}</Text>
 
           {posts.length === 0 ? (
@@ -1131,7 +1136,7 @@ function OwnerProfileBody({ activation }: { activation: CommunityPrivacyActivati
               <Text style={[styles.emptyStateText, { color: secondaryText }]}>
                 {postsState==='ready' ? t('localization.profileUi.emptyAchievements')
                  : postsState==='loading' ? (getAppLocale().startsWith('es')?'Cargando publicaciones…':'Loading posts…')
-                 : (getAppLocale().startsWith('es')?'Tus ajustes siguen disponibles.':'Your settings are still available.')}
+                 : t('localization.profileUi.unavailable')}
               </Text>
             </View>
           ) : (
@@ -1152,15 +1157,15 @@ function OwnerProfileBody({ activation }: { activation: CommunityPrivacyActivati
                 onDelete={(postId) => {
                   handleDeletePost(postId);
                 }}
-                onOpenComments={(p) => setCommentsPost(p)}
+                onOpenComments={() => { /* Owner feed comment navigation remains disabled. */ }}
               />
             ))
           )}
-        </View>
+        </View>}
       </ScrollView>
 
       {/* ── Follow Modal ────────────────────────────────────────────────────── */}
-      <Modal
+      {communityVisible && <Modal
         visible={followModalType !== null}
         transparent
         animationType="slide"
@@ -1253,9 +1258,9 @@ function OwnerProfileBody({ activation }: { activation: CommunityPrivacyActivati
             )}
           </TouchableOpacity>
         </TouchableOpacity>
-      </Modal>
+      </Modal>}
 
-      {privacyProtected && user?.id && followerActionTarget &&
+      {communityVisible && privacyProtected && user?.id && followerActionTarget &&
         <ConfiguredFollowerActions key={`${activation.scopeKey}:${user.id}:${followerActionTarget.id}`}
           activation={activation} ownerId={user.id} requester={{ ...followerActionTarget, name: followerActionTarget.name || t('localization.profileUi.user') }}
           onClose={closeFollowerActions} onViewProfile={viewFollowerActionProfile}

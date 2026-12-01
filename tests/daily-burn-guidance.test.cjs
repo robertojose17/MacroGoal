@@ -9,7 +9,7 @@ function load(file){
 }
 const {estimateDynamicTdee}=load(f+'_shared/dynamic-tdee.ts'),{createObservationHandler}=load(f+'observed-program/handler.ts');
 const {parseObservationProgram}=load('utils/dynamicTdeeObservation.ts');
-const {dailyBurnRequirements,dashboardBurnGuidance}=load('utils/dashboardBurnGuidance.ts');
+const {dashboardBurnGuidance}=load('utils/dashboardBurnGuidance.ts');
 const capturedAt='2026-11-30T16:00:00Z', now=Date.parse(capturedAt), today='2026-11-30',ownerId='fixture-only';
 const day=n=>new Date(Date.parse('2026-11-30T00:00:00Z')+n*86400000).toISOString().slice(0,10);
 const dates=Array.from({length:28},(_,i)=>day(i-28));
@@ -43,64 +43,47 @@ test('client rejects malformed guidance without stripping the original hold resu
  raw.estimate.dataNeeds.dates=[today];const parsed=parseObservationProgram(raw,now);
  assert.equal(parsed.estimate.reason,'missing_intake');assert.equal(parsed.estimate.dataNeeds,undefined);
 });
-test('the UI places review in the combined card, does not show generic availability warning, and date links use the existing diary',()=>{
- const ui=fs.readFileSync(path.join(root,'components/ObservedActivityCard.tsx'),'utf8'),review=fs.readFileSync(path.join(root,'components/TdeeDashboardReviewCard.tsx'),'utf8');
- assert.ok(ui.indexOf('Daily Burn')<ui.indexOf('<TdeeDashboardReviewCard'));
- assert.match(ui,/reviewDiaryDate:day/);
- assert.match(ui,/explanation=\{burnInfo\}[^>]*actions=\{burnActions\}/);
- assert.match(ui,/router.push\('\/check-in-form'\)/);
- assert.match(review,/No adjustment needed/);assert.match(review,/Adjustment recommended/);assert.doesNotMatch(review,/Review pending/);assert.match(review,/Your calorie and macro targets stay the same for now/);
- assert.doesNotMatch(review,/Analysis availability could not be verified/);
- for(const variant of ['','.ios','.android','.web']){
-  const home=fs.readFileSync(path.join(root,'app/(tabs)/(home)/index'+variant+'.tsx'),'utf8');assert.match(home,/useDiaryReviewDate/);
- }
-});
 
-test('the information popup gets precise signed-in data actions including first-day, weight gap and diary dates',async()=>{
- const fresh=data();fresh.checkIns=[];
- const p=parseObservationProgram(await invoke(fresh),now);
- assert.match(dashboardBurnGuidance(p,false,null,false).lines[0],/10 more weigh-ins/);
- assert.match(dashboardBurnGuidance(p,false,null,true).lines[2],/21 días/);
- assert.deepEqual(dashboardBurnGuidance(p,false,null,false).actions,[{kind:'weight',label:'Log weight'}]);
+const {dailyBurnLogWindow,summarizeDailyBurnLogs}=load('utils/dailyBurnLoggedProgress.ts');
+test('Daily Burn shows server counts and missing diary dates as plain text',async()=>{
  const x=data();x.items=x.items.filter(i=>!/^m(2|5)-/.test(i.meal_id));
- const d=parseObservationProgram(await invoke(x),now),presented=dashboardBurnGuidance(d,false,null,true);
- assert.match(presented.lines[0],/Completa 2 días/);
- assert.deepEqual(presented.actions.map(a=>a.day),[dates[2],dates[5]]);
- assert.match(presented.actions[0].label,new RegExp(dates[2]));
- assert.deepEqual(dashboardBurnGuidance(d,true,null,false).actions,[]);
- assert.deepEqual(dashboardBurnGuidance(d,false,'query failed',false).actions,[]);
- assert.deepEqual(dashboardBurnGuidance(parseObservationProgram(await invoke(x,true,false),now),false,null,false).actions,[]);
+ const p=parseObservationProgram(await invoke(x),now);
+ assert.deepEqual(p.estimate.trackingProgress,{weightDays:28,spanDays:27,diary:{loggedDays:25,days:27}});
+ const en=dashboardBurnGuidance(p,false,null,false);
+ assert.match(en,/Food: 25 of 27 days logged/);assert.match(en,/2 missing days: Nov 4, Nov 7/);
+ const sp=dashboardBurnGuidance(p,false,null,true);
+ assert.match(sp,/Lo que llevas/);assert.match(sp,/Lo que te falta/);assert.match(sp,/2 días sin registro/);
 });
-
-test('confirmed account-local same-day weights are acknowledged without prompting another weigh-in',async()=>{
- const fresh=data();fresh.checkIns=[];
- const p=parseObservationProgram(await invoke(fresh),now);
- const recorded=dashboardBurnGuidance(p,false,null,false,p.today);
- assert.match(recorded.lines[0],/Today.s weigh-in is saved/);
- assert.match(recorded.lines[2],/21 more days/);
- assert.deepEqual(recorded.actions,[]);
- const stale=data();stale.checkIns=stale.checkIns.slice(0,-4);
- const held=parseObservationProgram(await invoke(stale),now);
- assert.deepEqual(held.estimate.dataNeeds,{kind:'weigh_in',minimumNewDates:1,minimumExtraSpanDays:0,distributed:false});
- const seen=dashboardBurnGuidance(held,false,null,true,held.today);
- assert.match(seen.lines[1],/Consulta Daily Burn mañana/);
- assert.deepEqual(seen.actions,[]);
- assert.equal(dashboardBurnGuidance(held,false,null,false,day(-1)).actions[0].kind,'weight');
+test('new user weighs in today, keeps distinct days and only real unscheduled entries',()=>{
+ const window=dailyBurnLogWindow('America/New_York',today,new Date(now));
+ const entries=[{date:today,weight:81},{date:today,weight:81},{date:day(-1),weight:80}];
+ const stats=summarizeDailyBurnLogs(window,entries,[{date:today,meal_items:[{calories:320,is_scheduled:false}]}]);
+ assert.equal(stats.weightDays,0);assert.equal(stats.todaySaved,true);assert.equal(stats.foodDays,0);
+ const text=dashboardBurnGuidance(null,false,'network',false,null,stats);
+ assert.match(text,/Today’s weigh-in is saved/);assert.match(text,/Log 9 more weigh-ins/);assert.doesNotMatch(text,/could not|network|Check my records/i);
 });
-
-
-test('general instructions match the estimate rules and do not invent account-specific missing totals',()=>{
- let needed;
- estimateDynamicTdee({today,weights:[],intake:[]},need=>needed=need);
- assert.equal(needed.distributed,true);
- const en=dailyBurnRequirements(false),es=dailyBurnRequirements(true);
- assert.match(en[0],new RegExp('at least '+needed.minimumNewDates+' weigh-ins'));
- assert.match(en[0],new RegExp('at least '+needed.minimumExtraSpanDays+' days'));
- assert.match(es[0],/2 pesajes por semana y sin pasar más de 7 días/);
- assert.match(en[1],/each day from your first weigh-in through the day before your last weigh-in/);
- assert.match(es[1],/cada día desde el primer pesaje hasta el día anterior al último/);
+test('local tracking uses the journey start and local calendar; later check-ins update exact missing counts',()=>{
+ const window=dailyBurnLogWindow('America/New_York',day(-24),new Date('2026-12-01T02:00:00Z'));
+ assert.equal(window.today,today);
+ const weights=[{date:day(-26),weight:80},...[-22,-20,-17,-15,-12,-10,-8,-6,-3,-1].map(n=>({date:day(n),weight:80}))];
+ const meals=Array.from({length:21},(_,i)=>({date:day(i-22),meal_items:[{calories:600,is_scheduled:i===1},{calories:i===3?0:100,is_scheduled:true}]}));
+ const stats=summarizeDailyBurnLogs(window,weights,meals);
+ assert.equal(stats.weightDays,10);assert.equal(stats.spanDays,21);assert.deepEqual(stats.diary,{loggedDays:20,days:21});
+ assert.match(dashboardBurnGuidance(null,false,'source_error',false,null,stats),/Food: 20 of 21 days logged/);
+ assert.match(dashboardBurnGuidance(null,false,'source_error',false,null,stats),/1 missing diary day/);
+});
+test('personal counters are never fabricated on read failure or malformed data',async()=>{
+ const raw=await invoke(data());
+ raw.estimate.weightDays=100;
+ assert.throws(()=>parseObservationProgram(raw,now),/invalid_observation/);
+ assert.doesNotMatch(dashboardBurnGuidance(null,false,'source_error',false),/source_error|could not|more weigh-ins|0 recorded|Open|Check my records/i);
+ assert.match(dashboardBurnGuidance({premium:false},false,null,false),/Premium/);
+});
+test('Dashboard info is informational only and review still sits below both metrics',()=>{
  const ui=fs.readFileSync(path.join(root,'components/ObservedActivityCard.tsx'),'utf8');
- assert.match(ui,/burn===null\?dailyBurnRequirements\(es\):\[\]/);
- assert.match(ui,/Check my records/);
- assert.match(ui,/Open food diary/);
+ assert.ok(ui.indexOf('Daily Burn')<ui.indexOf('<TdeeDashboardReviewCard'));
+ assert.match(ui,/explanation=\{burnInfo\}/);
+ assert.doesNotMatch(ui,/useRouter|reviewDiaryDate|check-in-form|burnActions|Check my records|intake target|couldn’t check/);
+ const info=fs.readFileSync(path.join(root,'components/DashboardStatInfo.tsx'),'utf8');
+ assert.doesNotMatch(info,/actions\.map/);
 });

@@ -46,11 +46,11 @@ for(const suffix of ['', '.ios','.android'])test(`profile${suffix} preserves unk
  const source=fs.readFileSync(`app/(tabs)/profile${suffix}.tsx`,'utf8');
  assert.doesNotMatch(source,/goal\?\.[a-z_]+ \|\| (2000|150|200|65|30)/);
  assert.doesNotMatch(source,/daily_calories \?\? 2000|protein_g \?\? 150/);
- assert.match(source,/acceptedGoalSnapshot\(goalsResult.data\)/);
+ assert.match(source,/acceptedGoalSnapshot\(row\)/);
  assert.match(source,/goal\?\.protein_g \?\? null/);
- assert.match(source,/setGoal\(verifiedGoal\)/);
- assert.match(source,/revision !== scoreRead.current \|\| actorRef.current !== userId/);
- assert.match(source,/revision !== nutritionRead.current \|\| actorRef.current !== userId/);
+ assert.match(source,/if \(!row \|\| row.user_id !== owner \|\| row.is_active !== true\) \{ setGoal\(null\); return; \}/);
+ assert.match(source,/revision !== scoreRead.current \|\| !ownerIsCurrent\(\)/);
+ assert.match(source,/revision !== nutritionRead.current \|\| !ownerIsCurrent\(\)/);
  assert.match(source,/onAuthStateChange/);
  assert.match(source,/currentUserId && posts.map/);
  assert.match(source,/consistencyScore === null \? '—'/);
@@ -61,9 +61,9 @@ function scoreHarness(responses){
  const writes=[];const scoreRead={current:0};const actorRef={current:'owner'};const profileFocused={current:true};
  const query=new Proxy({}, {get:()=>()=>query});
  const scope={assertActor(){},assertCurrent(){},request(){return responses.shift();}};
- const context=vm.createContext({profileNutritionByDate,scoreRead,actorRef,profileFocused,activation:{scopeKey:'x'},supabase:{from:()=>query},withCommunityPrivacyScope:fn=>fn(scope),toLocalDateString:d=>d.toISOString().slice(0,10),calcDailyScore:(_tracked,_cal,target,_protein,proteinTarget)=>target===2000&&proteinTarget===0?10:5,setConsistencyScore:value=>writes.push(value),console:{log(){},error(){}}});
+ const context=vm.createContext({profileNutritionByDate,scoreRead,owner:'owner',ownerIsCurrent:()=>actorRef.current==='owner',profileFocused,supabase:{from:()=>query},toLocalDateString:d=>d.toISOString().slice(0,10),calcDailyScore:(_tracked,_cal,target,_protein,proteinTarget)=>target===2000&&proteinTarget===0?10:5,setConsistencyScore:value=>writes.push(value),console:{log(){},error(){}}});
  vm.runInContext(ts.transpileModule(chunk+'\nglobalThis.runScore=loadConsistencyScore;',{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,context);
- return {run:()=>context.runScore('owner'),writes,actorRef,profileFocused};
+ return {run:()=>context.runScore(scope),writes,actorRef,profileFocused};
 }
 test('runtime score preserves valid zero protein and rejects missing targets',async()=>{
  const h=scoreHarness([Promise.resolve({data:[]}),Promise.resolve({data:{daily_calories:2000,protein_g:0}}),Promise.resolve({data:[]}),Promise.resolve({data:null})]);

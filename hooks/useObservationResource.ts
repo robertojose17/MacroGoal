@@ -104,9 +104,9 @@ export function useObservationResource<T>(kind: ObservationKind, parse: (value: 
       // Queue one read behind any invalidated settings flight, never replay POST.
       refresh();
     });
-    const stopJourney = kind === 'progress' ? subscribeJourneyWeightChanged(actor => {
+    const stopJourney = subscribeJourneyWeightChanged(actor => {
       if (actor === owner.current) refresh();
-    }) : undefined;
+    });
     const appStateSubscription = AppState.addEventListener('change', next => {
       const active = next === 'active';
       if (active === foreground.current) return;
@@ -118,7 +118,7 @@ export function useObservationResource<T>(kind: ObservationKind, parse: (value: 
     return () => {
       appStateSubscription.remove();
       if (authRefresh !== undefined) clearTimeout(authRefresh);
-      mounted.current = false; focused.current = false; reconcileOnFocus.current = false; cancelOutstanding(); subscription.unsubscribe(); unsubscribe(); stopJourney?.();
+      mounted.current = false; focused.current = false; reconcileOnFocus.current = false; cancelOutstanding(); subscription.unsubscribe(); unsubscribe(); stopJourney();
     };
   }, [expectedOwner, kind, refresh, cancelOutstanding]);
   useFocusEffect(useCallback(() => {

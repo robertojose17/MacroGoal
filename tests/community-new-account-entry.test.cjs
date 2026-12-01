@@ -38,21 +38,19 @@ test('different owner, sign-out and closed gate never enable unprotected readers
  release(enabled);await tick();assert.equal(rollout.getSnapshot().actorId,'other');
  switchOwner(null);await tick();rollout.revalidateOwner('owner');assert.equal(calls,3);assert.throws(rollout.getScope,/unavailable/);
 });
-test('route wires authorized recovery and keeps loading/error shells independent of protected readers',()=>{
+test('route wires authorized recovery and keeps the real owner Profile independent of protected readers',()=>{
  const read=p=>fs.readFileSync(p,'utf8');
  const root=read('app/_layout.tsx'),confirm=root.slice(root.indexOf('const confirmOnboarding'),root.indexOf('const hasNavigatedRef'));
  assert.match(confirm,/onboarding_completed !== true[^\n]*return false;\s*revalidateCommunityPrivacyOwner\(owner\);/);
  for(const version of ['', '.ios','.android']) {
   const profile=read(`app/(tabs)/profile${version}.tsx`);
-  assert.match(profile,/CommunityPrivacyRolloutBoundary unavailable=.*OwnerProfilePersonalSurface/);
-  assert.match(profile,/ProtectedReaderBoundary.*unavailable=.*OwnerProfilePersonalSurface/);
-  assert.match(profile,/setUser\(authUser\);\s*setLoading\(false\);[\s\S]*const \[postsResult,followersResult,followingResult\]/);
-  assert.match(profile,/postsState==='ready' \? t\('localization.profileUi.emptyAchievements'\)/);
+  assert.match(profile,/mayOpenTabs\(owner, gate\) \? <OwnerProfileBody key=\{owner\} owner=\{owner\}/);
+  assert.match(profile,/const communityVisible = communityEpoch !== null && appliedCommunityEpoch === communityEpoch/);
+  assert.match(profile,/scope\.assertActor\(owner\)/);
+  assert.match(profile,/router\.push\('\/settings'\)/);
+  assert.doesNotMatch(profile,/OwnerProfilePersonalSurface|Connecting your posts and friends/);
  }
- const personal=read('features/communityPrivacyV2/OwnerProfilePersonalSurface.tsx');
- assert.match(personal,/\.eq\('id',actor\)\.maybeSingle/);assert.match(personal,/after\.data\.user\?\.id!==actor/);
- assert.doesNotMatch(personal,/social_|getCommunityPrivacyScope|remainingCommunityReads/);
- assert.match(personal,/router\.push\('\/settings'\)/);
+ assert.equal(fs.existsSync('features/communityPrivacyV2/OwnerProfilePersonalSurface.tsx'),false);
  const social=read('app/(tabs)/check-ins.tsx');
  const wrapper=social.slice(social.indexOf('export default function CommunityScreen'),social.indexOf('function CommunityScreenContent'));
  assert.match(wrapper,/unavailable=.*CommunityShell/);assert.doesNotMatch(wrapper,/Try again|privacyCopy\.retry/);

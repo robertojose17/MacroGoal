@@ -5,6 +5,7 @@ export type ObservationKind = 'program' | 'progress';
 export type DailyBurnNeeds =
   | {kind:'diary'; dates:string[]; action:'complete'|'review'}
   | {kind:'weigh_in'; minimumNewDates:number; minimumExtraSpanDays:number; distributed:boolean};
+export type DailyBurnProgress = {weightDays:number; spanDays:number|null; diary:{loggedDays:number; days:number}|null};
 export interface ObservationEstimate {
   version: 'observed-v1'; observationOnly: true; observationVersion: 'observation-v1';
   status: 'estimated' | 'collecting' | 'paused' | 'stale' | 'unavailable';
@@ -12,6 +13,7 @@ export interface ObservationEstimate {
   weightTrendKgPerWeek: number | null;
   confidence: 'low' | null; loggingCompleteness: 'unverified';
   dataNeeds?: DailyBurnNeeds;
+  trackingProgress?: DailyBurnProgress;
   coverage: {
     start: string; end: string; days: number; loggedDays: number; weightDays: number;
     sensitivityKcal: { low: number; high: number };
@@ -54,6 +56,26 @@ function parseBurnNeeds(value:unknown,reason:string,asOf:string|null,today:strin
     typeof value.minimumNewDates==='number'&&Number.isInteger(value.minimumNewDates)&&value.minimumNewDates>=1&&value.minimumNewDates<=10&&
     typeof value.minimumExtraSpanDays==='number'&&Number.isInteger(value.minimumExtraSpanDays)&&value.minimumExtraSpanDays>=0&&value.minimumExtraSpanDays<=21&&typeof value.distributed==='boolean')
     return {kind:'weigh_in',minimumNewDates:value.minimumNewDates,minimumExtraSpanDays:value.minimumExtraSpanDays,distributed:value.distributed};
+}
+// The estimator already reports these counters. Zeroed error responses and
+// pre-diary exits are not evidence of zero food logs.
+function parseBurnProgress(e:Record<string,unknown>,asOf:string|null,today:string,reason:string):DailyBurnProgress|undefined {
+ const count=(value:unknown,max:number):value is number=>typeof value==='number'&&Number.isInteger(value)&&value>=0&&value<=max;
+ if(!['ready','insufficient_weights','insufficient_history','stale_weight','missing_intake','possible_partial_logging','unstable_weight','implausible_estimate'].includes(reason)||
+    !count(e.weightDays,29)||!count(e.windowDays,28))return;
+ if((e.weightDays===0)!==(asOf===null) || (asOf&&(asOf>=today||Date.parse(today)-Date.parse(asOf)>29*86400000)))return;
+ if(reason==='stale_weight')return e.weightDays>0&&asOf&&Date.parse(today)-Date.parse(asOf)>3*86400000?{weightDays:e.weightDays,spanDays:null,diary:null}:undefined;
+ if(asOf && Date.parse(today)-Date.parse(asOf)>3*86400000)return;
+ if(e.weightDays===0){return e.windowDays===0&&e.windowStart===null?{weightDays:0,spanDays:0,diary:null}:undefined;}
+ try {
+  const start=date(e.windowStart);
+  if(!asOf||(Date.parse(asOf)-Date.parse(start))/86400000!==e.windowDays||e.weightDays>e.windowDays+1||Date.parse(today)-Date.parse(start)>29*86400000)return;
+  const diaryReasons=['ready','missing_intake','possible_partial_logging','unstable_weight','implausible_estimate'];
+  const diary=diaryReasons.includes(reason)&&e.windowDays>=21&&e.weightDays>=10&&count(e.loggedDays,e.windowDays)&&
+   (reason==='missing_intake'?e.loggedDays<e.windowDays:e.loggedDays===e.windowDays)
+    ?{loggedDays:e.loggedDays,days:e.windowDays}:null;
+  return {weightDays:e.weightDays,spanDays:e.windowDays,diary};
+ }catch{return;}
 }
 /** Optional server-scoped TDEE authorization deadline. No client identity allowlist. */
 export function observationAccessValidUntil(value: unknown, now = Date.now()): number | undefined {
@@ -102,8 +124,9 @@ export function parseObservationProgram(value: unknown, now = Date.now()): Obser
     const status = e.status;
     if (status !== 'estimated' && status !== 'collecting' && status !== 'paused' && status !== 'stale' && status !== 'unavailable') throw Error('invalid_observation');
     const dataNeeds=status==='estimated'?undefined:parseBurnNeeds(e.dataNeeds,e.reason,asOf,today);
+    const trackingProgress=v.premium&&v.enabled?parseBurnProgress(e,asOf,today,e.reason):undefined;
     estimate = { version: 'observed-v1', observationOnly: true, observationVersion:'observation-v1', status,
-      reason:e.reason, kcalPerDay:kcal, asOf, weightTrendKgPerWeek:status === 'estimated' ? e.weightTrendKgPerWeek as number : null, confidence:e.confidence, loggingCompleteness:'unverified', coverage, ...(dataNeeds?{dataNeeds}:{}) };
+      reason:e.reason, kcalPerDay:kcal, asOf, weightTrendKgPerWeek:status === 'estimated' ? e.weightTrendKgPerWeek as number : null, confidence:e.confidence, loggingCompleteness:'unverified', coverage, ...(dataNeeds?{dataNeeds}:{}), ...(trackingProgress?{trackingProgress}:{}) };
   }
   return { version:'dynamic-program-v1', observationOnly:true, observationVersion:'observation-v1', premium:v.premium,
     enabled:v.enabled, reviewDay:v.reviewDay, today, nextReviewDate, reviewDue:false, proposal:null, reviewPeriod:null, reason:v.reason, estimate,

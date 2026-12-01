@@ -1,49 +1,30 @@
 import React,{useEffect,useRef} from 'react';
 import {View,Text,StyleSheet,Platform,useWindowDimensions} from 'react-native';
-import {useRouter} from 'expo-router';
 import {useTranslation} from 'react-i18next';
 import {colors} from '@/styles/commonStyles';
 import {useProgressIntelligence} from '@/hooks/useProgressIntelligence';
 import {useDynamicTdee} from '@/hooks/useDynamicTdee';
+import {useDailyBurnLoggedProgress} from '@/hooks/useDailyBurnLoggedProgress';
 import {useWeightDisplayUnit} from '@/hooks/useWeightDisplayUnit';
 import {displaySignedRateKg} from '@/utils/weightUnits';
 import {observationStatus} from '@/utils/tdeePresentation';
-import {automaticBurnExplanation} from '@/utils/automaticBurnExplanation';
-import {dailyBurnRequirements,dashboardBurnGuidance} from '@/utils/dashboardBurnGuidance';
+import {dashboardBurnGuidance} from '@/utils/dashboardBurnGuidance';
 import {DashboardStatInfo} from './DashboardStatInfo';
 import {TdeeDashboardReviewCard} from './TdeeDashboardReviewCard';
 
 export default function ObservedActivityCard({userId,isDark}:{userId:string;isDark:boolean}){
  const {state,loading,error:weightError}=useProgressIntelligence(userId),unit=useWeightDisplayUnit(userId),{estimate,program,loading:burnLoading,error,refresh}=useDynamicTdee(userId);
- const {i18n}=useTranslation(), es=i18n.language.startsWith('es'), label=(en:string,sp:string)=>es?sp:en, router=useRouter();
+ const {i18n}=useTranslation(), es=i18n.language.startsWith('es'), label=(en:string,sp:string)=>es?sp:en;
  const {width,fontScale}=useWindowDimensions(),stacked=width<360||fontScale>1.2;
  const color=isDark?'#F1F5F9':'#2B2D42',muted=isDark?'#A0A2B8':'#6B7280',border=isDark?colors.cardBorderDark:colors.cardBorder;
  const trend=state?.dashboardJourney?.trend,rate=trend?.status==='estimated'?trend.kgPerWeek:null;
  const status=observationStatus(program,burnLoading,error),burn=status==='estimated'&&estimate?.status==='estimated'?estimate.kcalPerDay:null;
  const trendTitle=label('Weight trend','Tendencia de peso'),burnTitle='Daily Burn',checking=label('Checking…','Comprobando…');
  const trendStatus=loading?checking:weightError||!trend||!unit?label('Pending','Pendiente'):label('More weigh-ins needed','Faltan pesajes');
- const guidance=dashboardBurnGuidance(program,burnLoading,error,es,weightError||loading?null:state?.dashboardJourney?.currentWeightDate);
- const knownMissing=guidance.actions.length>0||(!burnLoading&&!error&&program?.premium&&program.enabled&&estimate&&
-   ['insufficient_weights','insufficient_history','stale_weight','missing_intake','possible_partial_logging'].includes(estimate.reason));
- const burnStatus=burnLoading?checking:knownMissing?label('No data','Sin datos'):
-   (error||!program)?label('Estimate not loaded','Estimación sin cargar'):
-   !program.premium?label('Premium','Premium'):label('No estimate yet','Sin estimación todavía');
+ const burnStatus=burnLoading?checking:status==='premium_required'?label('Premium','Premium'):label('No data','Sin datos');
  const trendInfo=[loading?checking:rate===null?label('Requires 8 weigh-ins across at least 14 days.','Necesita 8 pesajes a lo largo de al menos 14 días.'):label('Estimated rate from your check-ins.','Ritmo estimado a partir de tus pesajes.'),trend?.start&&trend.end?`${trend.start} → ${trend.end} · ${trend.count} ${label('weigh-ins','pesajes')}`:''].filter(Boolean).join('\n\n');
- const canRefresh=!burnLoading&&(!!error||!program||estimate?.reason==='source_error');
- const requirementLines=burn===null?dailyBurnRequirements(es):[];
- const statusInfo=canRefresh
-  ?label('We couldn’t check which records you’re missing yet. The steps below still apply.','Todavía no pudimos comprobar qué registros te faltan. Estos son los pasos para preparar tu estimación.')
-  :guidance.lines.length?'':automaticBurnExplanation({program,loading:burnLoading,error},es);
- const burnInfo=[statusInfo,...guidance.lines,...requirementLines,burn!==null&&estimate?.coverage?`${estimate.coverage.start} → ${estimate.coverage.end} · ${estimate.coverage.loggedDays} ${label('intake days','días de ingesta')}`:'',label('This is not an intake target.','No es una meta de ingesta.')].filter(Boolean).join('\n\n');
- const openDiary=(day:string)=>router.push({pathname:'/(tabs)/(home)',params:{reviewDiaryDate:day}});
- const burnActions=guidance.actions.map(action=>({label:action.label,run:()=>action.kind==='weight'?router.push('/check-in-form'):openDiary(action.day)}));
- if(burn===null&&!burnLoading&&!guidance.actions.some(a=>a.kind==='diary')) {
-  burnActions.push({label:label('Open food diary','Abrir diario de comida'),run:()=>router.push('/(tabs)/(home)')});
- }
- if(canRefresh)burnActions.push(
-  {label:label('Open weight check-in','Abrir registro de peso'),run:()=>router.push('/check-in-form')},
-  {label:label('Check my records','Comprobar mis registros'),run:refresh},
- );
+ const logged=useDailyBurnLoggedProgress(userId,!estimate?.trackingProgress?.diary);
+ const burnInfo=dashboardBurnGuidance(program,burnLoading,error,es,weightError||loading?null:state?.dashboardJourney?.currentWeightDate,logged);
  // One quiet retry per account after a real read error, not an entitlement or data hold.
  const retriedOwner=useRef<string|null>(null);
  useEffect(()=>{
@@ -58,7 +39,7 @@ export default function ObservedActivityCard({userId,isDark}:{userId:string;isDa
     {rate!==null&&unit?<><Text style={[styles.rate,{color}]}>{`${rate>0?'+':''}${displaySignedRateKg(rate,unit).toFixed(2)}`}</Text><Text style={[styles.unit,{color:muted}]}>{unit}/{label('week','semana')}</Text></>:<Text style={[styles.status,{color:muted}]}>{trendStatus}</Text>}
    </View>
    <View style={[styles.divider,{backgroundColor:border},stacked&&styles.horizontalDivider]}/>
-   <View style={styles.stat}><View style={styles.heading}><Text style={[styles.title,{color}]}>{burnTitle}</Text><DashboardStatInfo title={burnTitle} explanation={burnInfo} isDark={isDark} ownerId={userId} actions={burnActions}/></View>
+   <View style={styles.stat}><View style={styles.heading}><Text style={[styles.title,{color}]}>{burnTitle}</Text>{burnInfo ? <DashboardStatInfo title={burnTitle} explanation={burnInfo} isDark={isDark} ownerId={userId}/> : null}</View>
     {burn!==null?<><Text style={[styles.burn,{color}]}>{Math.round(burn)}</Text><Text style={[styles.unit,{color:muted}]}>kcal/{label('day','día')}</Text></>:<Text style={[styles.status,{color:muted}]}>{burnStatus}</Text>}
    </View>
   </View>

@@ -10,7 +10,7 @@ import { colors, spacing, borderRadius, typography } from '@/styles/commonStyles
 import { supabase } from '@/lib/supabase/client';
 import ProgressCard from '@/components/ProgressCard';
 import { useProgressIntelligence, ProgressState } from '@/hooks/useProgressIntelligence';
-import { goalWeightCardMetrics, verifiedRestartBaseline, type RestartBaselineProfile } from '@/utils/canonicalGoalWeight';
+import { goalWeightCardMetrics, bindSavedJourneyProfile, type SavedJourneyProfile } from '@/utils/canonicalGoalWeight';
 import { weightFromKg } from '@/utils/weightUnits';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -267,13 +267,13 @@ export default function ProgressDetailScreen() {
   const { t } = useTranslation();
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
-  const [profile,setProfile] = useState<(RestartBaselineProfile&{preferred_units:string|null})|null>(null);
+  const [profile,setProfile] = useState<(SavedJourneyProfile&{preferred_units:string|null})|null>(null);
   const userId=profile?.id??null;
   const isMetric=profile?.preferred_units==='metric';
   const { state: observed, loading: pieLoading } = useProgressIntelligence(userId??undefined);
   const progressState=profile?observed:null;
-  const d=progressState?.dashboardJourney;
-  const m=d?goalWeightCardMetrics(d,verifiedRestartBaseline(d,userId,profile)):null;
+  const d=bindSavedJourneyProfile(progressState?.dashboardJourney,userId,profile);
+  const m=d?goalWeightCardMetrics(d):null;
   const lbs=(kg:number|null|undefined)=>kg==null?null:weightFromKg(kg,'lb');
   const journey=m?{startWeightLbs:lbs(m.start?.kg),goalWeightLbs:lbs(m.goalKg),currentWeightLbs:lbs(m.currentKg),progressFraction:m.fraction}:null;
 
@@ -284,7 +284,7 @@ export default function ProgressDetailScreen() {
       const auth=await supabase.auth.getUser();
       const owner=auth.data.user?.id;
       if(!active||auth.error||!owner)return;
-      const result=await supabase.from('users').select('id,preferred_units,journey_restart_count,journey_start_date,journey_start_weight').eq('id',owner).maybeSingle();
+      const result=await supabase.from('users').select('id,preferred_units,journey_start_date,journey_start_weight').eq('id',owner).maybeSingle();
       const current=await supabase.auth.getUser();
       if(active&&!current.error&&current.data.user?.id===owner&&!result.error&&result.data?.id===owner)setProfile(result.data);
     })().catch(()=>{});

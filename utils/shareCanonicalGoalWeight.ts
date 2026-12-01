@@ -1,9 +1,9 @@
 import {deriveDashboardJourney} from '../release-candidates/tdee-adaptive-review/dashboardJourney';
-import {canonicalGoalWeight,goalWeightCardMetrics} from './canonicalGoalWeight';
+import {goalWeightCardMetrics} from './canonicalGoalWeight';
 import {weightFromKg} from './weightUnits';
 import type {supabase} from '@/lib/supabase/client';
 
-type ShareProfile = {id:string; timezone?:string|null; journey_start_date?:string|null; goal_weight?:number|null; journey_start_weight?:number|null; journey_restart_count?:number|null};
+type ShareProfile = {id:string; timezone?:string|null; journey_start_date?:string|null; goal_weight?:number|null; journey_start_weight?:number|null};
 
 export async function readShareGoalWeight(db:typeof supabase, owner:string, profile:ShareProfile|null, now=new Date()) {
   if(!profile || profile.id!==owner) throw Error('weight_profile_unavailable');
@@ -28,8 +28,7 @@ export async function readShareGoalWeight(db:typeof supabase, owner:string, prof
     if(page.data.length<size)break;
   }
   const journey=deriveDashboardJourney({journeyStartDate:profile.journey_start_date,startingWeightKg:profile.journey_start_weight,today,goalWeightKg:profile.goal_weight,checkIns});
-  const restarted=(profile.journey_restart_count??0)>0;
-  const metrics=restarted?goalWeightCardMetrics(journey,true):canonicalGoalWeight(journey);
+  const metrics=goalWeightCardMetrics(journey);
   return {
     weightGoalProgress:metrics.percent,
     weightLost:metrics.weightLostKg===null ? 0 : Math.round(weightFromKg(metrics.weightLostKg,'lb')*10)/10,

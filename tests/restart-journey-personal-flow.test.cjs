@@ -1,7 +1,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),Module=require('node:module'),ts=require('typescript');
 const root=path.resolve(__dirname,'..'),loaded=new Map();
 function load(p){const filename=path.resolve(root,p);if(loaded.has(filename))return loaded.get(filename).exports;const m=new Module(filename,module);loaded.set(filename,m);m.require=id=>id.startsWith('@/')?load(id.slice(2)+'.ts'):id.startsWith('.')?load(path.resolve(path.dirname(filename),id+(path.extname(id)?'':'.ts'))):require(id);m._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,filename);return m.exports;}
-const {deriveDashboardJourney}=load('release-candidates/tdee-adaptive-review/dashboardJourney.ts'),{goalWeightCardMetrics,verifiedRestartBaseline}=load('utils/canonicalGoalWeight.ts'),{dashboardGoalArrival}=load('utils/dashboardArrivalEstimate.ts');
+const {deriveDashboardJourney}=load('release-candidates/tdee-adaptive-review/dashboardJourney.ts'),{goalWeightCardMetrics,bindSavedJourneyProfile,savedJourneySetup}=load('utils/canonicalGoalWeight.ts'),{dashboardGoalArrival}=load('utils/dashboardArrivalEstimate.ts');
 const {readJourneyCalculationWeight}=load('utils/readJourneyCalculationWeight.ts');
 const {readShareGoalWeight}=load('utils/shareCanonicalGoalWeight.ts');
 const {estimateFromSources}=load('supabase/functions/observed-snapshot-release/functions/dynamic-tdee/data.ts');
@@ -10,20 +10,21 @@ const day=n=>new Date(Date.parse('2026-07-15')+n*864e5).toISOString().slice(0,10
 const old=[{date:day(-4),weight:77},{date:day(-1),weight:76}],actual=[{date:day(1),weight:90},{date:day(5),weight:88}];
 const derive=(today,rows)=>deriveDashboardJourney({today,journeyStartDate:profile.journey_start_date,startingWeightKg:profile.journey_start_weight,goalWeightKg:profile.goal_weight,checkIns:rows});
 test('restart with an explicit different weight shows zero day one and uses the same baseline after the first new check-ins',()=>{
- const first=derive(day(0),old), start=goalWeightCardMetrics(first,true);
+ const first=derive(day(0),old), start=goalWeightCardMetrics(first);
  assert.deepEqual(first.points,[]);assert.deepEqual([start.start.kg,start.currentKg,start.percent,start.remainingKg],[92,null,0,14]);
  const withChecks=derive(day(6),[...old,...actual]);
- assert.equal(verifiedRestartBaseline(withChecks,profile.id,profile),true);
- assert.equal(verifiedRestartBaseline(withChecks,'other',profile),false);
- assert.equal(verifiedRestartBaseline(withChecks,profile.id,{...profile,journey_start_date:day(-1)}),false);
- const seen=goalWeightCardMetrics(withChecks,true);
+ assert.equal(bindSavedJourneyProfile(withChecks,profile.id,profile).startWeightKg,92);
+ assert.equal(bindSavedJourneyProfile({...withChecks,startWeightKg:90},profile.id,profile).startWeightKg,92);
+ assert.equal(bindSavedJourneyProfile(withChecks,'other',profile),null);
+ assert.equal(bindSavedJourneyProfile(withChecks,profile.id,{...profile,journey_start_date:day(-1)}),null);
+ const seen=goalWeightCardMetrics(withChecks);
  assert.deepEqual(withChecks.points,actual.map(x=>({date:x.date,kg:x.weight})));
  assert.deepEqual([seen.start.kg,seen.currentKg,seen.percent,seen.remainingKg],[92,88,29,10]);
- assert.equal(goalWeightCardMetrics(withChecks,false).start.kg,90);
+ assert.equal(goalWeightCardMetrics(withChecks).start.kg,92);
  const plan={user_id:profile.id,is_active:true,goal_type:'lose',target_weight:78,start_journey_date:day(0),loss_rate_lbs_per_week:1};
- assert.equal(dashboardGoalArrival(first,day(0),profile.id,plan,true).status,'planned');
- assert.notEqual(dashboardGoalArrival(first,day(0),profile.id,{...plan,start_journey_date:day(-1)},true).status,'planned');
- assert.equal(dashboardGoalArrival(derive(day(6),[...old,{date:day(5),weight:77}]),day(6),profile.id,plan,true).status,'reached');
+ assert.equal(dashboardGoalArrival(first,day(0),profile.id,plan).status,'planned');
+ assert.notEqual(dashboardGoalArrival(first,day(0),profile.id,{...plan,start_journey_date:day(-1)}).status,'planned');
+ assert.equal(dashboardGoalArrival(derive(day(6),[...old,{date:day(5),weight:77}]),day(6),profile.id,plan).status,'reached');
 });
 test('Share follows the restarted baseline and reports zero without substituting old weigh-ins',async()=>{
  function mock(rows){const q={select:()=>q,eq:()=>q,not:()=>q,lte:()=>q,order:()=>q,limit:async()=>({error:null,data:rows})};return {from:()=>q};}
@@ -63,4 +64,17 @@ test('all three Settings routes confirm new starting weight and date with one at
   assert.doesNotMatch(handler,/from\(|\.update\(/);
   assert.match(src,/<JourneyRestartDialog[\s\S]+?onConfirm=\{saveStartDate\}/s);
  }
+});
+
+test('verified same-owner Profile baseline can display during an observation read without inventing measurements',()=>{
+ const date=day(0),setup=savedJourneySetup(profile.id,profile,date);
+ assert.deepEqual(setup,{baseline:{date,kg:92},goalKg:78});
+ assert.deepEqual(savedJourneySetup('other',profile,date),{baseline:null,goalKg:null});
+ assert.equal(savedJourneySetup(profile.id,{...profile,journey_start_weight:null},date).baseline,null);
+ const d=derive(date,[{date,weight:90}]);
+ const bound=bindSavedJourneyProfile(d,profile.id,{...profile,journey_start_weight:null});
+ const metrics=goalWeightCardMetrics(bound);
+ assert.equal(metrics.currentKg,90);
+ assert.equal(metrics.start,null);
+ assert.equal(metrics.percent,null);
 });

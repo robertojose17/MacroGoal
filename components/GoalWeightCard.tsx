@@ -8,29 +8,30 @@ import {useWeightDisplayUnit} from '@/hooks/useWeightDisplayUnit';
 import {displaySignedRateKg} from '@/utils/weightUnits';
 import {WeightProgressMiniChart} from './ProgressCard';
 import {dashboardGoalArrival,localCalendarDate,type SavedGoalPace} from '@/utils/dashboardArrivalEstimate';
-import {goalWeightCardMetrics,verifiedRestartBaseline,type RestartBaselineProfile} from '@/utils/canonicalGoalWeight';
+import {goalWeightCardMetrics,bindSavedJourneyProfile,savedJourneySetup,type SavedJourneyProfile} from '@/utils/canonicalGoalWeight';
 const PRIMARY='#5B9AA8',CHART_HEIGHT=120;
-interface GoalWeightCardProps{userId:string;isDark:boolean;savedPlan?:SavedGoalPace|null;restartProfile?:RestartBaselineProfile|null}
+interface GoalWeightCardProps{userId:string;isDark:boolean;savedPlan?:SavedGoalPace|null;restartProfile?:SavedJourneyProfile|null}
 /** Saved setup data is labeled separately from owner-scoped, observed check-ins. */
 export default function GoalWeightCard({userId,isDark,savedPlan,restartProfile}:GoalWeightCardProps){
  const {width,fontScale}=useWindowDimensions(),stacked=width<360||fontScale>1.2;
  const {state,loading}=useProgressIntelligence(userId),unit=useWeightDisplayUnit(userId),{t,i18n}=useTranslation(),es=i18n.language.startsWith('es');
- const d=state?.dashboardJourney,bg=isDark?colors.cardDark:'#F7F8FA',border=isDark?colors.cardBorderDark:colors.cardBorder,text=isDark?'#F1F5F9':'#2B2D42',muted=isDark?'#A0A2B8':'#6B7280',track=isDark?'rgba(255,255,255,0.08)':'#E5E7EB';
+ const d=bindSavedJourneyProfile(state?.dashboardJourney,userId,restartProfile),bg=isDark?colors.cardDark:'#F7F8FA',border=isDark?colors.cardBorderDark:colors.cardBorder,text=isDark?'#F1F5F9':'#2B2D42',muted=isDark?'#A0A2B8':'#6B7280',track=isDark?'rgba(255,255,255,0.08)':'#E5E7EB';
  const format=(v:number|null|undefined)=>v==null||!unit?'--':Number(displaySignedRateKg(v,unit).toFixed(1)).toString();
- const useRestartBaseline=verifiedRestartBaseline(d,userId,restartProfile);
- const metrics=goalWeightCardMetrics(d,useRestartBaseline);
- const start=metrics.start?.kg,goal=metrics.goalKg;
+ const metrics=goalWeightCardMetrics(d);
+ const today=localCalendarDate(new Date()),setup=savedJourneySetup(userId,restartProfile,today);
+ const baseline=metrics.baseline??setup.baseline;
+ const start=baseline?.kg,goal=metrics.goalKg??setup.goalKg;
  const {percent,remainingKg:remaining,reached}=metrics;
- const arrival=dashboardGoalArrival(d,localCalendarDate(new Date()),userId,savedPlan,useRestartBaseline);
+ const arrival=dashboardGoalArrival(d,today,userId,savedPlan);
  const arrivalText=(arrival.status==='estimated'||arrival.status==='planned')?new Date(arrival.date+'T12:00:00').toLocaleDateString(es?'es':'en',{month:'short',day:'numeric',year:'numeric'}):arrival.status==='reached'?(es?'Objetivo alcanzado':'Goal reached'):(es?'Por estimar':'Not yet estimated');
  return <View style={[styles.card,{backgroundColor:bg,borderColor:border}]}>
   <View style={styles.headerRow}><View style={styles.titleRow}><Text style={[styles.title,{color:text}]}>{t('goalWeightCard.title')}</Text></View><View style={[styles.badge,{backgroundColor:reached?'rgba(80,180,120,0.12)':'rgba(91,154,168,0.10)'}]}><Text style={[styles.badgeText,{color:reached?'#3E9965':PRIMARY}]}>{reached?(es?'✓ OBJETIVO':'✓ GOAL REACHED'):percent===null?'—':(es?'PROGRESO':'PROGRESS')}</Text></View></View>
-  {loading?<ActivityIndicator color={PRIMARY}/>:<View style={[styles.bodyRow,{marginBottom:4},stacked&&{flexDirection:'column',gap:14}]}>
+  {loading&&!baseline?<ActivityIndicator color={PRIMARY}/>:<View style={[styles.bodyRow,{marginBottom:4},stacked&&{flexDirection:'column',gap:14}]}>
    <View style={[styles.leftColumn,stacked&&{flex:0,paddingRight:0}]}>
     <View style={styles.weightHorizontalRow}><Text style={[styles.weightInlineValue,{color:text}]}>{format(start)} {unit??''}</Text><Text style={[styles.weightArrow,{color:muted}]}> → </Text><Text style={[styles.weightInlineValue,{color:PRIMARY}]}>{format(goal)} {unit??''}</Text></View>
     <View style={styles.progressSection}><View style={styles.barRow}><View style={[styles.track,{backgroundColor:track,flex:1}]}>{percent!==null&&<><LinearGradient colors={['#5B9AA8','#7BC8D4']} start={{x:0,y:0}} end={{x:1,y:0}} style={[styles.fill,{width:`${percent}%`}]}/><View style={[styles.progressDot,{left:`${percent}%`,borderColor:bg}]}/></>}</View><Text style={styles.pctText}>{percent===null?'--':`${percent}%`}</Text></View><Text style={[styles.lbsToGo,{color:muted}]}>{reached?t('goalWeightCard.goalReached'):remaining===null||!unit?'--':`${format(remaining)} ${unit} ${es?'para el objetivo':'to goal'}`}</Text></View>
     <View style={styles.estSection}><View style={styles.estCell}><Text style={[styles.estLabel,{color:muted}]}>{arrival.status==='planned'?(es?'Fecha según el plan':'Planned arrival'):t('goalWeightCard.estArrival')}</Text><Text style={[styles.estDate,{color:(arrival.status==='estimated'||arrival.status==='planned')?text:muted}]}>{arrivalText}</Text></View></View>
-   </View><View style={[styles.chartColumn,stacked&&{flex:0,width:'100%'}]}><WeightProgressMiniChart userId={userId} isDark={isDark} height={CHART_HEIGHT} state={state} displayUnit={unit} baseline={metrics.baseline}/>{metrics.baseline&&unit&&!d?.points.some(p=>p.date===metrics.baseline?.date&&p.kg===metrics.baseline?.kg)&&<Text style={[styles.baselineLegend,{color:muted}]}>{es?'○ Punto de partida':'○ Starting point'}</Text>}</View>
+   </View><View style={[styles.chartColumn,stacked&&{flex:0,width:'100%'}]}><WeightProgressMiniChart userId={userId} isDark={isDark} height={CHART_HEIGHT} state={state&&d?{...state,dashboardJourney:d}:null} displayUnit={unit} baseline={baseline} fallbackGoalKg={goal}/>{baseline&&unit&&<Text style={[styles.baselineLegend,{color:muted}]}>{es?'○ Punto de partida':'○ Starting point'}</Text>}</View>
   </View>}
  </View>;
 }

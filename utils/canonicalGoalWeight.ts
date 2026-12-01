@@ -1,46 +1,59 @@
 import type {DashboardJourney} from '../release-candidates/tdee-adaptive-review/dashboardJourney';
 
-export type RestartBaselineProfile={id:string;journey_restart_count:number|null;journey_start_date:string|null;journey_start_weight:number|null};
-export function verifiedRestartBaseline(journey:DashboardJourney|null|undefined,owner:string|null,profile:RestartBaselineProfile|null|undefined){
- return !!owner&&profile?.id===owner&&(profile.journey_restart_count??0)>0&&!!journey&&
-  profile.journey_start_date===journey.journeyStartDate&&profile.journey_start_weight===journey.startWeightKg;
+const validWeight=(kg:unknown):kg is number=>typeof kg==='number'&&Number.isFinite(kg)&&kg>0&&kg<=1000;
+const civilDate=(date:string|null):date is string=>{
+ const time=date?Date.parse(date+'T00:00:00Z'):NaN;
+ return date!==null&&Number.isFinite(time)&&new Date(time).toISOString().slice(0,10)===date;
+};
+export type SavedJourneyProfile={id:string;journey_start_date:string|null;journey_start_weight:number|null;goal_weight?:number|null};
+
+export function savedJourneySetup(owner:string|null, profile:SavedJourneyProfile|null|undefined, today:string) {
+ if(!owner||profile?.id!==owner)return {baseline:null,goalKg:null};
+ const date=profile.journey_start_date,kg=profile.journey_start_weight;
+ return {
+  baseline:civilDate(date)&&date<=today&&validWeight(kg)?{date,kg}:null,
+  goalKg:validWeight(profile.goal_weight)?profile.goal_weight:null,
+ };
 }
 
-export function canonicalGoalWeight(journey: DashboardJourney | null | undefined, options?:{useRestartBaseline?:boolean}) {
-  const saved=options?.useRestartBaseline&&journey?.journeyStartDate&&journey.startWeightKg!==null
+/**
+ * The signed-in profile owns the setup baseline. Match the observation's
+ * journey boundary before combining independent reads (e.g. during restart).
+ * The weight may have been edited since the observation was fetched.
+ */
+export function bindSavedJourneyProfile(
+ journey:DashboardJourney|null|undefined,owner:string|null,profile:SavedJourneyProfile|null|undefined,
+):DashboardJourney|null {
+ if(!owner||profile?.id!==owner||!journey||profile.journey_start_date!==journey.journeyStartDate)return null;
+ const kg=profile.journey_start_weight;
+ return {...journey,startWeightKg:journey.journeyStartDate&&validWeight(kg)?kg:null};
+}
+
+export function canonicalGoalWeight(journey: DashboardJourney | null | undefined) {
+  const start=journey?.journeyStartDate&&journey.startWeightKg!==null
     ? {date:journey.journeyStartDate,kg:journey.startWeightKg} : null;
-  // Use the earliest admitted check-in at or after the journey's first civil day.
-  // The historical profile starting weight may still exist; it is not a weigh-in.
-  const first=journey?.journeyStartDate
-    ? journey.points.find(point => point.date >= journey.journeyStartDate!) ?? null : null;
-  const start=saved??first;
-  const currentKg = saved ? journey?.points.at(-1)?.kg??null : journey?.currentWeightKg ?? null;
-  const goalKg = journey?.goalWeightKg ?? null;
-  const range = start && goalKg !== null ? goalKg-start.kg : null;
-  const fraction = range !== null && range !== 0 && start && currentKg !== null
-    ? Math.max(0,Math.min(1,(currentKg-start.kg)/range)) : null;
-  const reached = currentKg !== null && goalKg !== null && (currentKg===goalKg || fraction===1);
+  // Do not count a check-in from a previous journey, or treat a saved baseline
+  // as an observed check-in. A same-day check-in only updates the current value.
+  const latest=journey?.points.at(-1);
+  const currentKg=latest&&(!journey?.journeyStartDate||latest.date>=journey.journeyStartDate)?latest.kg:null;
+  const goalKg=journey?.goalWeightKg??null;
+  const range=start&&goalKg!==null?goalKg-start.kg:null;
+  const fraction=range!==null&&range!==0&&start&&currentKg!==null
+    ? Math.max(0,Math.min(1,(currentKg-start.kg)/range)):null;
+  const reached=currentKg!==null&&goalKg!==null&&(currentKg===goalKg||fraction===1);
   return {
     start,currentKg,goalKg,fraction,reached,
-    percent:fraction===null ? null : Math.round(fraction*100),
-    remainingKg:currentKg!==null && goalKg!==null ? Math.abs(goalKg-currentKg) : null,
-    weightLostKg:start && currentKg!==null && range!==null && range<0 ? Math.max(0,start.kg-currentKg) : null,
+    percent:fraction===null?null:Math.round(fraction*100),
+    remainingKg:currentKg!==null&&goalKg!==null?Math.abs(goalKg-currentKg):null,
+    weightLostKg:start&&currentKg!==null&&range!==null&&range<0?Math.max(0,start.kg-currentKg):null,
   };
 }
 
-/** Dashboard presentation only. A saved setup baseline is never a weigh-in. */
-export function goalWeightCardMetrics(journey:DashboardJourney|null|undefined, useRestartBaseline=false) {
-  const measured = canonicalGoalWeight(journey,{useRestartBaseline});
-  if(useRestartBaseline&&journey?.journeyStartDate&&journey.startWeightKg!==null&&journey.points.length>0)
-    return {...measured,baseline:{date:journey.journeyStartDate,kg:journey.startWeightKg}};
-  const baseline = journey?.points.length===0 && journey.journeyStartDate && journey.startWeightKg!==null
-    ? {date:journey.journeyStartDate,kg:journey.startWeightKg} : null;
-  if (!baseline) {
-    if(journey?.journeyStartDate&&journey.points.length===0)
-      return {...measured,baseline,currentKg:null,reached:false,fraction:null,percent:null,remainingKg:null};
-    return {...measured,baseline};
-  }
-  return {...measured,start:baseline,baseline,currentKg:null,reached:false,
-    fraction:measured.goalKg===null ? null : 0,percent:measured.goalKg===null ? null : 0,
-    remainingKg:measured.goalKg===null ? null : Math.abs(measured.goalKg-baseline.kg)};
+/** A day-one setup baseline is never written to or counted as a weigh-in. */
+export function goalWeightCardMetrics(journey:DashboardJourney|null|undefined) {
+  const measured=canonicalGoalWeight(journey);
+  const baseline=measured.start;
+  if(!baseline||measured.currentKg!==null)return {...measured,baseline};
+  return {...measured,baseline,fraction:measured.goalKg===null?null:0,percent:measured.goalKg===null?null:0,
+    remainingKg:measured.goalKg===null?null:Math.abs(measured.goalKg-baseline.kg)};
 }

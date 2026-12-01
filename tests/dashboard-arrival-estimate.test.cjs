@@ -13,8 +13,8 @@ test('Burn short states require exact status/reason pairing and reject unknown h
 
 test('explicit presentation horizon includes365days and excludes366 without changing trend gates',()=>{assert.equal(eta(fixture(-.7,41.9),day(16)).daysFromLatest,365);assert.equal(eta(fixture(-.7,41.8),day(16)).reason,'horizon');const d=fixture();assert.equal(eta({...d,points:d.points.slice(1)},day(16)).status,'estimated');assert.equal(eta({...d,points:d.points.slice(2)},day(16)).status,'unavailable');});
 
-test('overshoot reached uses fresh data and the first canonical check-in on or after the journey date',()=>{
- for(const [rate,goal] of [[-.7,79],[.7,81]]){const d=fixture(rate,goal);d.journeyStartDate=d.points[0].date;d.startWeightKg=d.points[0].kg;assert.equal(eta(d,day(16)).status,'reached');assert.equal(eta(d,day(24)).status,'unavailable');assert.equal(eta({...d,startWeightKg:null,journeyStartDate:null},day(16)).status,'unavailable');assert.equal(eta({...d,startWeightKg:goal},day(16)).status,'reached');assert.equal(eta({...d,journeyStartDate:day(-1)},day(16)).status,'reached');}
+test('overshoot reached needs a fresh check-in and direction determined by saved profile start',()=>{
+ for(const [rate,goal] of [[-.7,79],[.7,81]]){const d=fixture(rate,goal);d.journeyStartDate=d.points[0].date;d.startWeightKg=d.points[0].kg;assert.equal(eta(d,day(16)).status,'reached');assert.equal(eta(d,day(24)).status,'unavailable');assert.equal(eta({...d,startWeightKg:null,journeyStartDate:null},day(16)).status,'unavailable');assert.notEqual(eta({...d,startWeightKg:goal},day(16)).status,'reached');assert.equal(eta({...d,journeyStartDate:day(-1)},day(16)).status,'reached');}
 });
 
 const newJourney={journeyStartDate:'2026-12-01',startingWeightKg:80,today:'2026-12-01',goalWeightKg:75,checkIns:[]};

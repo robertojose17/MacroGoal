@@ -5,7 +5,7 @@ const ts = require('typescript');
 const flush = () => new Promise(resolve => setImmediate(resolve));
 function harness({ expectedOwner, deferred = false, initialAppState = 'active' } = {}) {
   const states = [], refs = [], effects = [], calls = [];
-  let si = 0, ri = 0, ei = 0, focus, focusCleanup, auth, goal, appStateListener, removedAppListener = false;
+  let si = 0, ri = 0, ei = 0, focus, focusCleanup, auth, goal, weight, appStateListener, removedAppListener = false;
   let now = 0, nextTimer = 0; const timers = new Map();
   const setTimer = (fn, delay) => { const id = ++nextTimer; timers.set(id, { fn, at: now + delay }); return id; };
   const clearTimer = id => timers.delete(id);
@@ -22,7 +22,7 @@ function harness({ expectedOwner, deferred = false, initialAppState = 'active' }
   const imports = {
     'react-native': { AppState: { currentState: initialAppState, addEventListener(event, fn) { assert.equal(event, 'change'); appStateListener = fn; return { remove() { removedAppListener = true; } }; } } },
     react: React, 'expo-router': { useFocusEffect(fn) { focus = fn; } }, '@/lib/supabase/client': client,
-    '@/utils/goalChangeEvents': { subscribeGoalChanged(fn) { goal = fn; return () => {}; } },
+    '@/utils/goalChangeEvents': { subscribeGoalChanged(fn) { goal = fn; return () => {}; }, subscribeJourneyWeightChanged(fn) { weight = fn; return () => {}; } },
     '@/utils/dynamicTdeeObservation': { observationAccessValidUntil: observation.observationAccessValidUntil, observationRolloutEnabled: () => true, requestObservation(input) {
       const call = { input, resolve: null, reject: null }; calls.push(call);
       if (!deferred) return Promise.resolve({ revision: calls.length, owner: input.expectedOwner });
@@ -40,7 +40,7 @@ function harness({ expectedOwner, deferred = false, initialAppState = 'active' }
     reject(index) { calls[index].reject(Error("network_unavailable")); },
     advance(ms) { now += ms; for (const [id, timer] of [...timers]) if (timer.at <= now) { timers.delete(id); timer.fn(); } },
     blur() { focusCleanup(); }, focus() { focusCleanup = focus(); },
-    auth(next) { session = next; auth('TOKEN_REFRESHED', next); }, goal(id) { goal(id); },
+    auth(next) { session = next; auth('TOKEN_REFRESHED', next); }, goal(id) { goal(id); }, weight(id) { weight(id); },
     expected(next) { expected = next; },
     resolve(index, value = { revision: index + 1 }) { calls[index].resolve(value); },
     unmount() { focusCleanup(); cleanups.forEach(fn => fn?.()); },
@@ -226,4 +226,11 @@ test('delayed timer and clock rollback do not expose managed cache; failed refre
  h.clock(-1); assert.equal(h.render().value,null);
  h.clock(0); h.advance(30000); await flush(); h.reject(1); await flush();
  assert.equal(h.render().value,null); assert.equal(h.render().error,'network_unavailable'); h.unmount();
+});
+
+test('inline weight check-in refreshes Daily Burn for the active owner without leaving Dashboard', async()=>{
+ const h=harness();await flush();assert.equal(h.calls.length,1);
+ h.weight('other');await flush();assert.equal(h.calls.length,1);
+ h.weight('owner');await flush();assert.equal(h.calls.length,2);assert.equal(h.render().value.revision,2);
+ h.blur();h.weight('owner');await flush();assert.equal(h.calls.length,2);h.unmount();
 });
