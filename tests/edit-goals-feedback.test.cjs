@@ -7,13 +7,13 @@ let handler;function visit(n){if(ts.isVariableDeclaration(n)&&n.name.getText(sou
 const js=ts.transpileModule(`(${handler.getText(source)})`,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
 function setup(platform='web',overrides={}){
  const events=[],alerts=[],errors=[],calls=[];
- const editor={snapshot:{profile:{id:'owner',updated_at:'original',goal_weight:76,activity_level:'moderate'},goal:{id:'goal',target_weight:70,goal_type:'lose',loss_rate_lbs_per_week:1,macro_preset:'lean_body'}},pending:false,busy:false,isCurrent:()=>true,run:async(...args)=>{calls.push(args);events.push('verified');}};
- const context={resolveGoalWeight,editor,Platform:{OS:platform},router:{back:()=>events.push('back')},Alert:{alert:(...a)=>alerts.push(a)},setSaveError:x=>errors.push(x),t:x=>x,console:{log(){},error(){}},validateMacros:()=>true,macroError:'invalid macros',formError:'',weightKg:80,heightCm:180,age:30,sex:'male',activityLevel:'moderate',goalType:'lose',lossRateLbsPerWeek:1,macroPreset:'balanced',calculateBMR:()=>1700,calculateTDEE:()=>2400,calculateTargetCalories:()=>2000,calculateMacrosWithPreset:()=>({protein:150,carbs:200,fats:67,fiber:28}),...overrides};
+ const editor={snapshot:{profile:{id:'owner',updated_at:'original',goal_weight:76,activity_level:'moderate'},goal:{id:'goal',target_weight:70,goal_type:'lose',loss_rate_lbs_per_week:1,macro_preset:'lean_body'}},pending:false,busy:false,isCurrent:()=>true,capture:()=>()=>true,run:async(...args)=>{calls.push(args);events.push('verified');}};
+ const context={resolveGoalWeight,editor,calculationFlight:{current:false},setCheckingWeight:()=>{},supabase:{},readJourneyCalculationWeight: async()=>overrides.weightKg??80,Platform:{OS:platform},router:{back:()=>events.push('back')},Alert:{alert:(...a)=>alerts.push(a)},setSaveError:x=>errors.push(x),t:x=>x,console:{log(){},error(){}},validateMacros:()=>true,macroError:'invalid macros',formError:'',weightKg:80,heightCm:180,age:30,sex:'male',activityLevel:'moderate',goalType:'lose',lossRateLbsPerWeek:1,macroPreset:'balanced',calculateBMR:()=>1700,calculateTDEE:()=>2400,calculateTargetCalories:()=>2000,calculateMacrosWithPreset:()=>({protein:150,carbs:200,fats:67,fiber:28}),...overrides};
  return {context,events,alerts,errors,calls,run:vm.runInNewContext(js,context)};
 }
 test('web waits for verified run then navigates once, no alert or second save',async()=>{
  const h=setup();let release;h.context.editor.run=(...a)=>{h.calls.push(a);return new Promise(r=>release=()=>{h.events.push('verified');r();});};
- const p=h.run();assert.deepEqual(h.events,[]);assert.equal(h.calls.length,1);release();await p;assert.deepEqual(h.events,['verified','back']);assert.equal(h.alerts.length,0);assert.equal(h.calls.length,1);
+ const p=h.run();await new Promise(setImmediate);assert.deepEqual(h.events,[]);assert.equal(h.calls.length,1);release();await p;assert.deepEqual(h.events,['verified','back']);assert.equal(h.alerts.length,0);assert.equal(h.calls.length,1);
 });
 test('web readback failure never navigates and renders local error',async()=>{const h=setup();h.context.editor.run=async()=>{throw Error('readback failed');};await h.run();assert.deepEqual(h.events,[]);assert.equal(h.errors.at(-1),'readback failed');assert.equal(h.alerts.length,0);});
 test('direction validation visible with no RPC or navigation',async()=>{const h=setup();h.context.goalType='gain';await h.run();assert.equal(h.calls.length,0);assert.deepEqual(h.events,[]);assert.match(h.errors.at(-1),/target weight/);});
@@ -40,3 +40,5 @@ test('an unchanged editor does not replace the current plan or advance its revis
 test('Metas renders the authoritative profile destination',()=>{
  assert.match(text,/formatJourneyDestination\(loadedSnapshot\?\.profile\.goal_weight, units\)/);
 });
+
+test('a stale account during the weigh-in read never calculates or writes new targets',async()=>{const h=setup();let current=true;h.context.editor.capture=()=>()=>current;h.context.readJourneyCalculationWeight=async()=>{current=false;return 88;};h.context.calculateBMR=()=>assert.fail('must not calculate for a changed owner');await h.run();assert.equal(h.calls.length,0);assert.deepEqual(h.events,[]);});

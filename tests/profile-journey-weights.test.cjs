@@ -35,8 +35,8 @@ test('unset start weight stays unset; unit changes and unchanged inputs preserve
 
 for (const f of ['app/settings.tsx','app/settings.ios.tsx','app/settings.android.tsx']) test(f + ' uses starting and target weight without changing current or initial date', () => {
   const s = fs.readFileSync(f, 'utf8');
-  const weightRegion = s.slice(s.indexOf("case 'weight':"), s.indexOf("case 'age':"));
-  const startWeightSave = s.slice(s.indexOf("} else if (editingField === 'weight')"), s.indexOf("} else if (editingField === 'age')"));
+  const weightRegion = s.slice(s.indexOf("case 'weight':"), s.indexOf("case 'goalWeight':",s.indexOf("case 'weight':")));
+  const startWeightSave = s.slice(s.indexOf("} else if (editingField === 'weight')"), s.indexOf("} else if (editingField === 'goalWeight')"));
   const targetWeightSave = s.slice(s.indexOf("} else if (editingField === 'goalWeight')"), s.indexOf("} else if (editingField === 'lossRate')"));
   assert.match(weightRegion, /journey_start_weight/);
   assert.doesNotMatch(weightRegion, /current_weight/);

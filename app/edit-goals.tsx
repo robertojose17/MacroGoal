@@ -1,7 +1,8 @@
+import { readJourneyCalculationWeight } from '@/utils/readJourneyCalculationWeight';
 import { resolveGoalWeight, formatJourneyDestination } from '@/utils/profileJourneyWeights';
 import { getAppLocale } from '@/lib/localization';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView, Platform, Alert, KeyboardAvoidingView, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -24,7 +25,10 @@ export default function EditGoalsScreen() {
   const { t } = useTranslation();
 
   const editor = useAcceptedGoalEditor();
-  const { loading, busy: saving, snapshot: loadedSnapshot, isCurrent: actorCurrent } = editor;
+  const { loading, busy: editorSaving, snapshot: loadedSnapshot, isCurrent: actorCurrent } = editor;
+  const calculationFlight = useRef(false);
+  const [checkingWeight, setCheckingWeight] = useState(false);
+  const saving=editorSaving||checkingWeight;
   const [formError, setFormError] = useState('');
   const [saveError, setSaveError] = useState('');
 
@@ -36,7 +40,6 @@ export default function EditGoalsScreen() {
   const [sex, setSex] = useState<Sex>('male');
   const [age, setAge] = useState(0);
   const [heightCm, setHeightCm] = useState(0);
-  const [weightKg, setWeightKg] = useState(0);
   const [units, setUnits] = useState<'metric' | 'imperial'>('metric');
   
   // Goal data
@@ -62,7 +65,7 @@ export default function EditGoalsScreen() {
     const today = new Date();
     let calculatedAge = dob ? today.getFullYear() - dob.getFullYear() : NaN;
     if (dob && (today.getMonth() < dob.getMonth() || (today.getMonth() === dob.getMonth() && today.getDate() < dob.getDate()))) calculatedAge--;
-    if ((userData.sex !== 'male' && userData.sex !== 'female') || !userData.height || !userData.current_weight ||
+    if ((userData.sex !== 'male' && userData.sex !== 'female') || !userData.height ||
       !Number.isFinite(calculatedAge) || calculatedAge < 18 || calculatedAge > 100 ||
       (activity !== 'sedentary' && activity !== 'light' && activity !== 'moderate' && activity !== 'active' && activity !== 'very_active') ||
       (preset !== 'custom' && preset !== 'balanced' && preset !== 'high_protein' && preset !== 'low_carb' && preset !== 'lean_body') ||
@@ -70,7 +73,7 @@ export default function EditGoalsScreen() {
       (userData.preferred_units !== 'metric' && userData.preferred_units !== 'imperial') || goalData.daily_calories <= 0) {
       setFormError('A verified adult profile and complete accepted goal are required. Review your profile first.'); return;
     }
-    setSex(userData.sex); setHeightCm(userData.height); setWeightKg(userData.current_weight); setAge(calculatedAge);
+    setSex(userData.sex); setHeightCm(userData.height); setAge(calculatedAge);
     setUnits(userData.preferred_units); setActivityLevel(activity); setGoalType(goalData.goal_type); setMacroPreset(preset);
     setLossRateLbsPerWeek(goalData.loss_rate_lbs_per_week ?? NaN);
     setCustomProteinPercent(String(Math.round(goalData.protein_g * 4 / goalData.daily_calories * 100)));
@@ -113,7 +116,8 @@ export default function EditGoalsScreen() {
     }
 
     const snapshot = editor.snapshot;
-    if (!snapshot || editor.pending || editor.busy || formError) return;
+    if (!snapshot || editor.pending || editor.busy || formError || calculationFlight.current) return;
+    const reviewCurrent=editor.capture();
 
     try {
       const directionChanged = goalType !== snapshot.goal.goal_type;
@@ -127,6 +131,9 @@ export default function EditGoalsScreen() {
       if (!directionChanged && !activityChanged && !customChanged && !rateChanged && macroPreset === snapshot.goal.macro_preset) {
         router.back(); return; // No intent to replace the adaptive plan or its history.
       }
+      calculationFlight.current=true; setCheckingWeight(true);
+      const weightKg=await readJourneyCalculationWeight(supabase,snapshot.profile,reviewCurrent);
+      if(!reviewCurrent())return;
       console.log('[EditGoals] Calculating new goals...');
 
       // Calculate BMR and TDEE
@@ -171,7 +178,7 @@ export default function EditGoalsScreen() {
       await editor.run('save', {
         userId: snapshot.profile.id, expectedProfileUpdatedAt: snapshot.profile.updated_at,
         expectedGoal: snapshot.goal, operation: 'manual_goal', profile: { activity_level: activityLevel },
-        isCurrent: () => editor.isCurrent(snapshot.profile.id),
+        isCurrent: reviewCurrent,
         goal: { ...(directionChanged ? { goal_type: goalType } : {}), daily_calories: targetCalories, protein_g: macros.protein,
           carbs_g: macros.carbs, fats_g: macros.fats, fiber_g: macros.fiber, macro_preset: macroPreset,
           ...(directionChanged && goalType !== 'maintain' && target !== null ? { target_weight: target } : {}),
@@ -193,11 +200,12 @@ export default function EditGoalsScreen() {
         ]
       );
     } catch (error: any) {
+      if(!reviewCurrent())return;
       console.error('[EditGoals] Error:', error);
       const message = error?.message || t('editGoals.failedToSave');
       setSaveError(message);
       if (Platform.OS !== 'web') Alert.alert(t('common.error'), message);
-    }
+    } finally { calculationFlight.current=false; setCheckingWeight(false); }
   };
 
   if (!loading && (!editor.snapshot || formError)) {

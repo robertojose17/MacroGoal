@@ -520,6 +520,7 @@ export default function DashboardScreen() {
               userId={user.id}
               isDark={isDark}
               savedPlan={goal}
+              restartProfile={user}
             />
           </CardErrorBoundary>
         )}

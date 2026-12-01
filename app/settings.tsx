@@ -26,7 +26,7 @@ import { cmToFeetInches, kgToLbs, getLossRateDisplayText, feetInchesToCm, calcul
 import { captureJourneyDateBounds, type JourneyDateBounds } from '@/utils/journeyDateBounds';
 import { toLocalDateString } from '@/utils/dateUtils';
 import { Sex, ActivityLevel, GoalType } from '@/types';
-import DateTimePicker from '@react-native-community/datetimepicker';
+import { JourneyRestartDialog } from '@/components/JourneyRestartDialog';
 import { useTranslation } from 'react-i18next';
 import i18n, { supportedLanguages, setStoredLanguage } from '@/lib/i18n';
 import * as ImagePicker from 'expo-image-picker';
@@ -580,29 +580,31 @@ export default function SettingsScreen() {
     } catch (error) { if (current()) Alert.alert('Unable to save', error instanceof Error ? error.message : 'Review your profile'); }
     finally { setSaving(false); }
   };
-  const saveStartDate = async (date: Date) => {
+  const saveStartDate = async (date: Date, enteredWeight: string) => {
     const snapshot = restartSnapshot.current, current = restartCurrent.current;
     if (!snapshot || !current() || saving || editor.pending || editor.busy) return;
     if (restartTimezone.current !== Intl.DateTimeFormat().resolvedOptions().timeZone) { Alert.alert('Review timezone', 'The device timezone changed. Close and reopen the date editor.'); return; }
     const bounds = restartBounds.current;
     if (!bounds || bounds.timezone !== snapshot.profile.timezone) { Alert.alert('Review timezone', 'Close and reopen the date editor with a verified account timezone.'); return; }
+    if (profileCalendarToday(bounds.timezone) !== bounds.today) { Alert.alert('Review date', 'The account date changed. Close and reopen the journey editor.'); return; }
     const startDate = toLocalDateString(date), { today, created } = bounds;
     if (!Number.isFinite(date.getTime()) || !created || startDate < created || startDate > today) { Alert.alert('Review date', 'Choose a date between account creation and today.'); return; }
     setSaving(true);
     try {
-      const weight = snapshot.profile.journey_start_weight, currentWeight = snapshot.profile.current_weight, activity = snapshot.profile.activity_level;
-      if (weight === null || currentWeight === null || activity === null || (startDate === today && weight !== currentWeight)) throw new Error('Review the recorded initial and current weights before restarting. No weight will be invented or replaced.');
+      const unit = snapshot.profile.preferred_units, activity = snapshot.profile.activity_level;
+      if (unit !== 'imperial' && unit !== 'metric') throw new Error(t('profile.verifyWeightUnits'));
+      const weight = parseJourneyWeight(enteredWeight, unit, snapshot.profile.journey_start_weight);
+      if (weight === null) throw new Error(t('profile.invalidJourneyWeight'));
+      // The legacy compatibility field is required by the atomic RPC. For a
+      // same-day restart pass the explicitly supplied start weight; never make a check-in.
+      const currentWeight = startDate === today ? weight : snapshot.profile.current_weight;
+      if (!validJourneyWeight(currentWeight) || activity === null) throw new Error('Verify your profile before starting on an earlier date.');
       await editor.run('restart', { userId: snapshot.profile.id, expectedProfileUpdatedAt: snapshot.profile.updated_at, expectedGoal: snapshot.goal,
         startDate, startWeightKg: weight, currentWeightKg: currentWeight, activityLevel: activity, isCurrent: current });
       await loadUserData(); setShowDatePicker(false);
       if (current()) Alert.alert('Journey date updated', 'Accepted targets and history are preserved. No check-in was added.');
     } catch (error) { if (current()) Alert.alert('Unable to restart', error instanceof Error ? error.message : 'Review the journey'); }
     finally { setSaving(false); }
-  };
-  const handleStartDateChange = async (event: { type: string }, date?: Date) => {
-    if (event.type === 'dismissed') { restartCurrent.current = () => false; setShowDatePicker(false); return; }
-    if (!date) return; setSelectedDate(date);
-    if (Platform.OS !== 'ios') { setShowDatePicker(false); await saveStartDate(date); }
   };
   const openStartDatePicker = () => {
     const snapshot = editor.snapshot;
@@ -612,8 +614,8 @@ export default function SettingsScreen() {
     restartSnapshot.current = { profile: { ...snapshot.profile }, goal: { ...snapshot.goal } };
     restartCurrent.current = editor.capture();
     restartTimezone.current = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if (!snapshot.goal.start_date) { Alert.alert('Review required', 'No verified journey start date is available.'); return; }
-    setSelectedDate(new Date(snapshot.goal.start_date + 'T12:00:00')); setShowDatePicker(true);
+    if (!restartBounds.current || (snapshot.profile.preferred_units !== 'metric' && snapshot.profile.preferred_units !== 'imperial')) { Alert.alert(t('profile.verifyWeightUnits')); return; }
+    setSelectedDate(new Date(restartBounds.current.today + 'T12:00:00')); setShowDatePicker(true);
   };
 
   const handleGoalWeightPromptSave = async () => {
@@ -2023,64 +2025,14 @@ export default function SettingsScreen() {
         </TouchableOpacity>
       </Modal>
 
-      {/* ── Date Picker ─────────────────────────────────────────────────────── */}
-      {showDatePicker && (
-        Platform.OS === 'ios' ? (
-          <Modal
-            visible={showDatePicker}
-            transparent
-            animationType="slide"
-            onRequestClose={() => { restartCurrent.current = () => false; setShowDatePicker(false); }}
-          >
-            <TouchableOpacity
-              style={styles.modalOverlay}
-              activeOpacity={1}
-              onPress={() => { restartCurrent.current = () => false; setShowDatePicker(false); }}
-            >
-              <TouchableOpacity
-                style={[styles.datePickerModal, { backgroundColor: isDark ? colors.cardDark : colors.card }]}
-                activeOpacity={1}
-              >
-                <View style={styles.datePickerHeader}>
-                  <TouchableOpacity onPress={() => { restartCurrent.current = () => false; setShowDatePicker(false); }}>
-                    <Text style={[styles.datePickerButton, { color: isDark ? colors.textSecondaryDark : colors.textSecondary }]}>
-                      {t('common.cancel')}
-                    </Text>
-                  </TouchableOpacity>
-                  <Text style={[styles.datePickerTitle, { color: isDark ? colors.textDark : colors.text }]}>
-                    {t('profile.selectStartDate')}
-                  </Text>
-                  <TouchableOpacity onPress={() => saveStartDate(selectedDate)} disabled={saving}>
-                    {saving ? (
-                      <ActivityIndicator size="small" color={colors.primary} />
-                    ) : (
-                      <Text style={[styles.datePickerButton, { color: colors.primary }]}>
-                        {t('common.done')}
-                      </Text>
-                    )}
-                  </TouchableOpacity>
-                </View>
-                <DateTimePicker
-                  locale={Platform.OS === 'ios' ? getAppLocale() : undefined}
-                  value={selectedDate}
-                  mode="date"
-                  display="spinner"
-                  onChange={handleStartDateChange}
-                  textColor={isDark ? colors.textDark : colors.text}
-                />
-              </TouchableOpacity>
-            </TouchableOpacity>
-          </Modal>
-        ) : (
-          <DateTimePicker
-            value={selectedDate}
-            mode="date"
-            display="default"
-            onChange={handleStartDateChange}
-          />
-        )
-      )}
-
+      {showDatePicker && restartBounds.current && <JourneyRestartDialog
+        value={selectedDate} bounds={restartBounds.current}
+        units={restartSnapshot.current?.profile.preferred_units === 'imperial' ? 'imperial' : 'metric'}
+        isDark={isDark} busy={saving || editor.busy}
+        onDate={setSelectedDate}
+        onCancel={() => { restartCurrent.current = () => false; setShowDatePicker(false); }}
+        onConfirm={saveStartDate}
+      />}
 
     </SafeAreaView>
   );

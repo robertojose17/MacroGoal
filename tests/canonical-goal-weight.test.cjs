@@ -37,7 +37,7 @@ test('actual Share data reader owner/date-scopes canonical check-ins and matches
  await assert.rejects(readShareGoalWeight(fakeDb(),'other',profile,now),/profile_unavailable/);
  const dash=fs.readFileSync(path.join(root,'components/GoalWeightCard.tsx'),'utf8');
  const card=fs.readFileSync(path.join(root,'app/share-progress.tsx'),'utf8');
- assert.match(dash,/goalWeightCardMetrics\(d\)/);
+ assert.match(dash,/goalWeightCardMetrics\(d,useRestartBaseline\)/);
  assert.match(card,/readShareGoalWeight\(supabase, authUser.id, userData\)/);
  assert.doesNotMatch(card,/tracker_entries|userData\?\.current_weight/);
 });

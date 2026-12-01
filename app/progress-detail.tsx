@@ -1,8 +1,8 @@
 import { getAppLocale } from '@/lib/localization';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import { View, ScrollView, StyleSheet, ActivityIndicator, Text } from 'react-native';
-import { Stack } from 'expo-router';
+import { Stack, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useColorScheme } from '@/hooks/useColorScheme';
@@ -10,6 +10,8 @@ import { colors, spacing, borderRadius, typography } from '@/styles/commonStyles
 import { supabase } from '@/lib/supabase/client';
 import ProgressCard from '@/components/ProgressCard';
 import { useProgressIntelligence, ProgressState } from '@/hooks/useProgressIntelligence';
+import { goalWeightCardMetrics, verifiedRestartBaseline, type RestartBaselineProfile } from '@/utils/canonicalGoalWeight';
+import { weightFromKg } from '@/utils/weightUnits';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -123,9 +125,8 @@ interface SectionProps {
   isMetric: boolean;
 }
 
-function JourneyProgressSection({ isDark, progressState, isMetric }: SectionProps) {
+function JourneyProgressSection({ isDark, jp, isMetric }: {isDark:boolean;jp:ProgressState['journeyProgress'];isMetric:boolean}) {
   const { t } = useTranslation();
-  const jp = progressState.journeyProgress;
   if (jp.progressFraction == null) return null;
 
   const fraction = Math.min(1, Math.max(0, jp.progressFraction));
@@ -266,34 +267,29 @@ export default function ProgressDetailScreen() {
   const { t } = useTranslation();
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
-  const [userId, setUserId] = useState<string | null>(null);
-  const [isMetric, setIsMetric] = useState(false);
+  const [profile,setProfile] = useState<(RestartBaselineProfile&{preferred_units:string|null})|null>(null);
+  const userId=profile?.id??null;
+  const isMetric=profile?.preferred_units==='metric';
+  const { state: observed, loading: pieLoading } = useProgressIntelligence(userId??undefined);
+  const progressState=profile?observed:null;
+  const d=progressState?.dashboardJourney;
+  const m=d?goalWeightCardMetrics(d,verifiedRestartBaseline(d,userId,profile)):null;
+  const lbs=(kg:number|null|undefined)=>kg==null?null:weightFromKg(kg,'lb');
+  const journey=m?{startWeightLbs:lbs(m.start?.kg),goalWeightLbs:lbs(m.goalKg),currentWeightLbs:lbs(m.currentKg),progressFraction:m.fraction}:null;
 
-  const { state: progressState, loading: pieLoading } = useProgressIntelligence();
-
-  useEffect(() => {
-    console.log('[ProgressDetailScreen] Mounted — fetching user');
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      console.log('[ProgressDetailScreen] User loaded:', user?.id ?? 'none');
-      setUserId(user?.id ?? null);
-      if (user?.id) {
-        supabase
-          .from('users')
-          .select('preferred_units')
-          .eq('id', user.id)
-          .maybeSingle()
-          .then(({ data, error }) => {
-            if (error) {
-              console.warn('[ProgressDetailScreen] Failed to fetch preferred_units, defaulting to imperial:', error.message);
-              return;
-            }
-            const metric = data?.preferred_units === 'metric';
-            console.log('[ProgressDetailScreen] preferred_units:', data?.preferred_units, '→ isMetric:', metric);
-            setIsMetric(metric);
-          });
-      }
-    });
-  }, []);
+  useFocusEffect(useCallback(()=>{
+    let active=true;
+    setProfile(null);
+    void (async()=>{
+      const auth=await supabase.auth.getUser();
+      const owner=auth.data.user?.id;
+      if(!active||auth.error||!owner)return;
+      const result=await supabase.from('users').select('id,preferred_units,journey_restart_count,journey_start_date,journey_start_weight').eq('id',owner).maybeSingle();
+      const current=await supabase.auth.getUser();
+      if(active&&!current.error&&current.data.user?.id===owner&&!result.error&&result.data?.id===owner)setProfile(result.data);
+    })().catch(()=>{});
+    return ()=>{active=false;};
+  },[]));
 
   const bg = isDark ? colors.backgroundDark : colors.background;
   const cardBg = isDark ? colors.cardDark : colors.card;
@@ -307,7 +303,7 @@ export default function ProgressDetailScreen() {
   const showPIEPlaceholder = pieLoading && progressState == null;
 
   // Check which subsections have data
-  const hasJourney = progressState?.journeyProgress.progressFraction != null;
+  const hasJourney = journey?.progressFraction != null;
   const hasProjection = progressState?.projection.projectedGoalDate != null;
   const hasTDEE = progressState?.tdee.value != null;
   const hasPace = progressState?.weightPace.lbsPerWeek != null && progressState?.progressStatus !== 'INSUFFICIENT_DATA';
@@ -349,7 +345,7 @@ export default function ProgressDetailScreen() {
 
                 {hasJourney && (
                   <>
-                    <JourneyProgressSection isDark={isDark} progressState={progressState!} isMetric={isMetric} />
+                    <JourneyProgressSection isDark={isDark} jp={journey!} isMetric={isMetric} />
                     {(hasProjection || hasTDEE || hasPace) && (
                       <View style={[styles.divider, { backgroundColor: dividerColor }]} />
                     )}
