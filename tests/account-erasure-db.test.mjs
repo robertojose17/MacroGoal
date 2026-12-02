@@ -8,6 +8,7 @@ const { PGlite } = await import(process.env.PGLITE_MODULE
 const sql = await readFile(new URL('../supabase/proposed/account-erasure-v1.sql', import.meta.url), 'utf8');
 const id = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const a = id(1), b = id(2), meal = id(3), mealB = id(4), missingProfile = id(5);
+const prior = '00000000-0000-4000-8000-000000000000';
 const { fixture, equal, ok } = { fixture: new PGlite(), equal: assert.equal, ok: assert.ok };
 const query = async (s, p = []) => (await fixture.query(s, p)).rows;
 const scalar = async (s, p = []) => Object.values((await query(s,p))[0])[0];
@@ -54,6 +55,18 @@ test('SQL integration: role isolation, exact scope, media drain, retry, two acco
     'tdee_automatic_private.daily':'owner_id uuid','tdee_ui_test_private.demo_runs':'owner_id uuid','tdee_ui_test_private.runs':'owner_id uuid',
     'public.unbound_package_photo_v1':'owner_id uuid','public.unbound_package_photo_testers_v1':'owner_id uuid','mg_eval_20261015.attempts':'user_id uuid',
   })) await fixture.exec(`create schema if not exists ${table.split('.')[0]};create table ${table}(${columns});`);
+  await fixture.exec(`
+    create schema macrogoal_diary_review_private;
+    create table macrogoal_diary_review_private.responses (
+      owner_id uuid not null references public.users(id) on delete cascade,
+      day date not null, state text not null, content_hash text not null, primary key(owner_id,day)
+    );
+    create schema macrogoal_observed_private;
+    create table macrogoal_observed_private.settings(user_id uuid primary key references auth.users on delete cascade,enabled boolean not null);
+    create schema tdee_scheduler_private;
+    create table tdee_scheduler_private.selector_cursor (singleton boolean primary key,after_owner uuid,revision bigint not null);
+    create table tdee_automatic_private.selector_cursor (singleton boolean primary key,after_owner uuid,revision bigint not null);
+  `);
   await fixture.exec(sql);
   await query('insert into auth.users(id) values ($1),($2),($3)', [a,b,missingProfile]);
   await query('insert into public.users values ($1,false),($2,false)', [a,b]);
@@ -62,6 +75,13 @@ test('SQL integration: role isolation, exact scope, media drain, retry, two acco
   await query('insert into public.meals values ($1,$2),($3,$4)', [meal,a,mealB,b]);
   await query('insert into public.meal_items(meal_id) values ($1),($2)', [meal,mealB]);
   await query('insert into public.evidence_events select id from public.meal_items');
+  await query(`insert into macrogoal_diary_review_private.responses values
+    ($1,'2026-12-01','incomplete',repeat('1',64)),($2,'2026-12-01','complete',repeat('2',64))`,[a,b]);
+  await query('insert into auth.users(id) values($1)',[prior]);
+  await query('insert into public.users values($1,false)',[prior]);
+  await query('insert into macrogoal_observed_private.settings values($1,true),($2,true),($3,true)',[prior,a,b]);
+  await query('insert into tdee_scheduler_private.selector_cursor values(true,$1,20)',[a]);
+  await query('insert into tdee_automatic_private.selector_cursor values(true,$1,35)',[b]);
   await query(`insert into storage.objects(bucket_id,name,owner_id) values
     ('check-in-photos',$1,null),('check-in-photos',$2,$3),('recipe-images',$4,null)`, [a+'/photo.jpg',b+'/photo.jpg',b,a+'/catalog.png']);
   for (const r of ['anon','authenticated']) {
@@ -123,13 +143,42 @@ test('SQL integration: role isolation, exact scope, media drain, retry, two acco
   const [third] = await claim([a]);
   equal(await scalar('select public.account_erasure_clean_v1($1,$2)',[request,third.lease_id]),true);
   await fixture.exec('reset role');
+  equal(await scalar('select after_owner from tdee_scheduler_private.selector_cursor'),a);
   // Simulated Auth Admin delete with ordinary foreign keys.
   await query('delete from auth.users where id=$1',[a]);
   equal(await receipt('complete',null,third.lease_id),true);
   equal(await scalar('select user_id from macrogoal_erasure_private.requests where id=$1',[request]),null);
   for (const name of ['auth.users','public.users','public.check_ins','public.meals','public.meal_items','public.evidence_events','public.bug_reports']) {
-    equal(await scalar(`select count(*)::int from ${name}${name==='auth.users'?' where id<>\''+missingProfile+'\'':''}`),1);
+    const where = name==='auth.users' ? ' where id not in ($1,$2)' : name==='public.users' ? ' where id<>$1' : '';
+    const params = name==='auth.users' ? [prior,missingProfile] : name==='public.users' ? [prior] : [];
+    equal(await scalar(`select count(*)::int from ${name}${where}`,params),1);
   }
   equal(await scalar('select count(*)::int from storage.objects'),3);
   equal(await scalar('select id from auth.users where id=$1',[b]),b);
+  assert.deepEqual(await query('select owner_id,state,content_hash from macrogoal_diary_review_private.responses'),
+    [{owner_id:b,state:'complete',content_hash:'2'.repeat(64)}]);
+  assert.deepEqual(await query('select after_owner,revision::int from tdee_scheduler_private.selector_cursor'),
+    [{after_owner:prior,revision:21}]);
+  assert.deepEqual(await query('select after_owner,revision::int from tdee_automatic_private.selector_cursor'),
+    [{after_owner:b,revision:35}]);
+  // Same keyset comparison used by the deployed scheduler, but no jobs are run.
+  equal(await scalar(`select s.user_id from macrogoal_observed_private.settings s, tdee_scheduler_private.selector_cursor c
+    where s.enabled and s.user_id>c.after_owner order by s.user_id limit 1`),b);
+  // A second completion covers an Auth-only identity and mirrors the two cursors:
+  // only the automatic cursor varies; the scheduler's unrelated position is untouched.
+  await query('update tdee_automatic_private.selector_cursor set after_owner=$1 where singleton',[missingProfile]);
+  await query('update tdee_scheduler_private.selector_cursor set after_owner=$1 where singleton',[b]);
+  await query(`update macrogoal_erasure_private.requests set locked_at=now()-interval '4 hours'
+    where user_id=$1`,[missingProfile]);
+  await fixture.exec('set role service_role');
+  const [other] = await claim([missingProfile]);
+  await fixture.exec('reset role');
+  await query('delete from auth.users where id=$1',[missingProfile]);
+  equal(await scalar('select public.account_erasure_finish_v1($1,$2,$3,$4)',
+    [other.request_id,other.lease_id,'complete',null]),true);
+  assert.deepEqual(await query('select after_owner,revision::int from tdee_scheduler_private.selector_cursor'),
+    [{after_owner:b,revision:21}]);
+  assert.deepEqual(await query('select after_owner,revision::int from tdee_automatic_private.selector_cursor'),
+    [{after_owner:b,revision:36}]);
+
 });

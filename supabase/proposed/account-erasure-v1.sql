@@ -177,8 +177,25 @@ begin
     or exists(select 1 from public.users where id=a)
     or exists(select 1 from public.check_ins where user_id=a)
     or exists(select 1 from public.meals where user_id=a)
+    or exists(select 1 from macrogoal_diary_review_private.responses where owner_id=a)
     or exists(select 1 from public.account_erasure_objects_v1(p_request,p_lease))
   ) then raise exception 'Erasure is incomplete'; end if;
+  if p_result='complete' then
+    -- These schedulers store an owner UUID as a keyset bound without a foreign
+    -- key. Wait until Auth/cascades are gone, so a later scan cannot reselect
+    -- this owner. A matching UPDATE takes the same row lock as the selector.
+    -- Under READ COMMITTED PostgreSQL rechecks the equality after any wait;
+    -- an already-advanced cursor for another owner is left intact.
+    update tdee_scheduler_private.selector_cursor
+    set after_owner=(select s.user_id from macrogoal_observed_private.settings s
+      where s.enabled=true and s.user_id<a order by s.user_id desc limit 1),
+        revision=case when revision<9223372036854775806 then revision+1 else revision end
+    where singleton=true and after_owner=a;
+    update tdee_automatic_private.selector_cursor
+    set after_owner=(select u.id from public.users u where u.id<a order by u.id desc limit 1),
+        revision=case when revision<9223372036854775806 then revision+1 else revision end
+    where singleton=true and after_owner=a;
+  end if;
   update macrogoal_erasure_private.requests q set
     locked_at=case when p_result='locked' then coalesce(q.locked_at,clock_timestamp()) else q.locked_at end,
     next_attempt=case p_result when 'locked' then clock_timestamp()+interval '3 hours'
