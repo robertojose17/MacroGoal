@@ -1,3 +1,4 @@
+import { erasureMediaAllowed } from './erasureMediaGate.ts';
 import {createSharedReadAdapter} from './sharedReadAdapter.ts';
 // LOCAL CANDIDATE: deploy only after schema, policy and native-client review.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.83.0';
@@ -11,7 +12,7 @@ export function createOwnerMediaHandler(){ return async(req:Request)=>{
   const token=req.headers.get('authorization')?.replace(/^Bearer /,'')??'';
   const viewer=createClient(url,Deno.env.get('SUPABASE_ANON_KEY')!,{auth:{persistSession:false,autoRefreshToken:false},global:{headers:{Authorization:`Bearer ${token}`}}});
   return createPrivatePhotoMedia({
-    authenticate:async(value)=>{const {data,error}=await admin.auth.getUser(value);return !error && data.user && data.user.is_anonymous === false?data.user.id:null;},
+    authenticate:async(value)=>{const {data,error}=await admin.auth.getUser(value);return !error && data.user && data.user.is_anonymous === false && await erasureMediaAllowed(admin,data.user.id)?data.user.id:null;},
     resolve:async(actor,kind,id):Promise<MediaReference|null>=>{
       if(kind==='original')return createOriginalResolver({
         projectUrl:url,

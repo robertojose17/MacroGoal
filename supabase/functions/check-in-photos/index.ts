@@ -1,3 +1,4 @@
+import { erasureMediaAllowed } from './erasureMediaGate.ts';
 import {createSharedUploadAdapter} from './sharedUploadAdapter.ts';
 import { createOwnerMediaHandler } from './ownerMediaAdapter.ts';
 // LOCAL REVIEW CANDIDATE — not deployed. Authenticated media client cutover required.
@@ -29,6 +30,7 @@ Deno.serve(async(req:Request)=>{
     const {data:{user},error:authError}=await db.auth.getUser(header.slice(7));
     if(authError||!user||user.is_anonymous!==false)return reply({error:'Unauthorized'},401);
     const actor=user.id;
+    if (!await erasureMediaAllowed(db,actor)) return reply({error:'Photo service unavailable'},503);
     const route=new URL(req.url);
     const prefix=['/functions/v1/check-in-photos','/check-in-photos'].find(p=>route.pathname===p||route.pathname.startsWith(p+'/'));
     const suffix=prefix?route.pathname.slice(prefix.length):undefined;

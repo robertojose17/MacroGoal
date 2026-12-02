@@ -6,3 +6,10 @@ project_id = "esgptfiofoaeguslgvcq"
 [functions.progress-intelligence]
 verify_jwt = true
 entrypoint = "./functions/observed-snapshot-release/functions/progress-intelligence/index.ts"
+
+# Both functions enforce their own authentication. No user token is stored in the queue.
+[functions.account-erasure]
+verify_jwt = false
+
+[functions.account-erasure-worker]
+verify_jwt = false

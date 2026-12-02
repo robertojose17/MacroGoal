@@ -1,6 +1,6 @@
 
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Alert, ActivityIndicator } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, Alert, ActivityIndicator, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +9,7 @@ import { useColorScheme } from '@/hooks/useColorScheme';
 import { IconSymbol } from '@/components/IconSymbol';
 import { TouchableOpacity } from 'react-native';
 import { supabase } from '@/lib/supabase/client';
+import { requestAccountErasure } from '@/lib/supabase/accountErasure';
 import { clearOnboardingSession } from '@/utils/onboardingAnalytics';
 
 export default function DeleteAccountScreen() {
@@ -19,66 +20,64 @@ export default function DeleteAccountScreen() {
   const [deleting, setDeleting] = useState(false);
   const insets = useSafeAreaInsets();
 
-  console.log('[DeleteAccount] Screen loaded');
+  const submitting = useRef(false);
+  const [requestAccepted, setRequestAccepted] = useState(false);
 
-  const handleDeleteAccount = async () => {
-    Alert.alert(
-      t('deleteAccount.confirmTitle'),
-      t('deleteAccount.confirmBody'),
-      [
-        { text: t('deleteAccount.cancel'), style: 'cancel' },
-        {
-          text: t('deleteAccount.delete'),
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              setDeleting(true);
-              console.log('[DeleteAccount] User confirmed account deletion');
-
-              const { data: { user } } = await supabase.auth.getUser();
-              if (!user) {
-                Alert.alert(t('common.error'), t('deleteAccount.noUserFound'));
-                return;
-              }
-
-              console.log('[DeleteAccount] Deleting user data for:', user.id);
-
-              // Delete user data from all tables
-              // Note: This assumes RLS policies allow users to delete their own data
-              await supabase.from('meal_items').delete().eq('user_id', user.id);
-              await supabase.from('meals').delete().eq('user_id', user.id);
-              await supabase.from('check_ins').delete().eq('user_id', user.id);
-              await supabase.from('goals').delete().eq('user_id', user.id);
-              await supabase.from('subscriptions').delete().eq('user_id', user.id);
-              await supabase.from('users').delete().eq('id', user.id);
-
-              console.log('[DeleteAccount] User data deleted, signing out');
-
-              // Sign out the user
-              await clearOnboardingSession();
-              await supabase.auth.signOut();
-
-              Alert.alert(
-                t('deleteAccount.accountDeleted'),
-                t('deleteAccount.accountDeletedMessage'),
-                [
-                  {
-                    text: t('common.ok'),
-                    onPress: () => router.replace('/auth/welcome'),
-                  },
-                ]
-              );
-            } catch (error: any) {
-              console.error('[DeleteAccount] Error deleting account:', error);
-              Alert.alert(t('common.error'), t('deleteAccount.failedToDelete'));
-            } finally {
-              setDeleting(false);
-            }
-          },
-        },
-      ]
-    );
+  const submitRequest = async () => {
+    if (submitting.current || requestAccepted) return;
+    submitting.current = true;
+    setDeleting(true);
+    let accepted = false;
+    try {
+      await requestAccountErasure(() => supabase.functions.invoke('account-erasure', { body: {} }));
+      accepted = true;
+      setRequestAccepted(true);
+    } catch {
+      const title = t('common.error');
+      const message = t('deleteAccount.requestNotConfirmed');
+      if (Platform.OS === 'web' && typeof window !== 'undefined') window.alert(message);
+      else Alert.alert(title, message);
+    } finally {
+      setDeleting(false);
+      if (!accepted) submitting.current = false;
+    }
   };
+
+  const leaveAccount = async () => {
+    await Promise.allSettled([
+      clearOnboardingSession(),
+      supabase.auth.signOut({ scope: 'local' }),
+    ]);
+    router.replace('/auth/welcome');
+  };
+
+  const handleDeleteAccount = () => {
+    if (submitting.current || requestAccepted) return;
+    const title = t('deleteAccount.confirmTitle');
+    const message = t('deleteAccount.confirmBody');
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      if (window.confirm(message)) void submitRequest();
+      return;
+    }
+    Alert.alert(title, message, [
+      { text: t('deleteAccount.cancel'), style: 'cancel' },
+      { text: t('deleteAccount.delete'), style: 'destructive', onPress: () => void submitRequest() },
+    ]);
+  };
+
+  if (requestAccepted) {
+    return (
+      <SafeAreaView style={[styles.container, { backgroundColor: isDark ? colors.backgroundDark : colors.background }]}>
+        <View style={styles.scrollContent} accessibilityLiveRegion="polite">
+          <Text style={[styles.infoTitle, { color: isDark ? colors.textDark : colors.text }]}>{t('deleteAccount.requestReceived')}</Text>
+          <Text style={[styles.infoText, { color: isDark ? colors.textSecondaryDark : colors.textSecondary }]}>{t('deleteAccount.requestReceivedMessage')}</Text>
+          <TouchableOpacity style={[styles.deleteButton, { backgroundColor: colors.error, marginTop: spacing.lg }]} onPress={() => void leaveAccount()}>
+            <Text style={styles.deleteButtonText}>{t('deleteAccount.returnToSignIn')}</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: isDark ? colors.backgroundDark : colors.background }]} edges={['top']}>
@@ -126,9 +125,6 @@ export default function DeleteAccountScreen() {
             </Text>
             <Text style={[styles.listItem, { color: isDark ? colors.textSecondaryDark : colors.textSecondary }]}>
               {t('deleteAccount.listGoals')}
-            </Text>
-            <Text style={[styles.listItem, { color: isDark ? colors.textSecondaryDark : colors.textSecondary }]}>
-              {t('deleteAccount.listSubscription')}
             </Text>
           </View>
           <Text style={[styles.warningText, { color: isDark ? colors.textSecondaryDark : colors.textSecondary }]}>
