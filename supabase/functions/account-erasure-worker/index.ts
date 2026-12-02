@@ -35,7 +35,11 @@ Deno.serve(async req => {
         if (task && uuid(task.owner_id) && actorAllowed(allowedBilling, task.owner_id) &&
             uuid(task.lease_id) && /^[0-9a-f]{64}$/.test(task.provider_key)) {
           const observedAt = new Date().toISOString();
-          const active = await readV2Active(task.owner_id, Deno.env.get('REVENUECAT_API_KEY_V2') ?? '');
+          // Sandbox evidence may write only a separately allowlisted synthetic
+          // account in QA. Live reconciliations always use production evidence.
+          const environment = allowed !== null && Deno.env.get('ACCOUNT_ERASURE_QA_ALLOW_SANDBOX_ENTITLEMENT') === 'true'
+            ? 'SANDBOX' : 'PRODUCTION';
+          const active = await readV2Active(task.owner_id, Deno.env.get('REVENUECAT_API_KEY_V2') ?? '',fetch,Date.now,environment);
           await rpc('account_erasure_billing_apply_v1', {
             p_key:task.provider_key,p_owner:task.owner_id,p_lease:task.lease_id,
             p_expected_updated_at:task.updated_at,p_active:active,p_observed_at:observedAt,

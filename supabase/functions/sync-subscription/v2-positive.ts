@@ -1,6 +1,6 @@
 import { createRCV2Reader } from '../common-premium-authority/rc-v2-adapter.mjs';
 import { evaluateV2Evidence } from '../common-premium-authority/v2-evidence.mjs';
-export async function readV2Active(owner: string, key: string, request = fetch, now = Date.now): Promise<boolean> {
+export async function readV2Active(owner: string, key: string, request = fetch, now = Date.now, environment: 'PRODUCTION' | 'SANDBOX' = 'PRODUCTION'): Promise<boolean> {
   if (!key.trim()) return false;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 8000);
@@ -15,8 +15,8 @@ export async function readV2Active(owner: string, key: string, request = fetch, 
         return { status: response.status, body: response.status === 200 ? await response.json() : null };
       },
     });
-    const observation = await read({ actor: owner, environment: 'PRODUCTION' });
-    const check = evaluateV2Evidence(observation, owner, 'PRODUCTION', now());
+    const observation = await read({ actor: owner, environment });
+    const check = evaluateV2Evidence(observation, owner, environment, now());
     return !controller.signal.aborted && check.state === 'active' &&
       observation.scopeComplete === true && 'providerValidUntil' in observation &&
       typeof observation.providerValidUntil === 'number' && Number.isFinite(observation.providerValidUntil) &&
