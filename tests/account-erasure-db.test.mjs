@@ -9,7 +9,10 @@ const sql = await readFile(new URL('../supabase/proposed/account-erasure-v1.sql'
 const id = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const a = id(1), b = id(2), meal = id(3), mealB = id(4), missingProfile = id(5);
 const prior = '00000000-0000-4000-8000-000000000000';
-const { fixture, equal, ok } = { fixture: new PGlite(), equal: assert.equal, ok: assert.ok };
+const pgcryptoURL = new URL('./contrib/pgcrypto.js', process.env.PGLITE_MODULE
+  ? pathToFileURL(process.env.PGLITE_MODULE) : import.meta.resolve('@electric-sql/pglite'));
+const { pgcrypto } = await import(pgcryptoURL.href);
+const { fixture, equal, ok } = { fixture: new PGlite({extensions:{pgcrypto}}), equal: assert.equal, ok: assert.ok };
 const query = async (s, p = []) => (await fixture.query(s, p)).rows;
 const scalar = async (s, p = []) => Object.values((await query(s,p))[0])[0];
 
@@ -17,12 +20,13 @@ test('SQL integration: role isolation, exact scope, media drain, retry, two acco
   t.after(() => fixture.close());
   await fixture.exec(`
     create role anon;create role authenticated;create role service_role;
-    create schema auth;create schema storage;
+    create schema auth;create schema storage;create schema extensions;
+    create extension pgcrypto with schema extensions;
     create function auth.uid() returns uuid language sql stable as
       $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
     grant usage on schema storage to authenticated;
     create table auth.users(id uuid primary key, is_anonymous boolean not null default false);
-    create table public.users(id uuid primary key references auth.users on delete cascade,is_admin boolean);
+    create table public.users(id uuid primary key references auth.users on delete cascade,is_admin boolean,user_type text default 'free',updated_at timestamptz);
     create table public.check_ins(user_id uuid references auth.users on delete cascade);
     create table public.meals(id uuid primary key,user_id uuid references auth.users on delete cascade);
     create table public.meal_items(id uuid primary key default gen_random_uuid(),meal_id uuid references public.meals on delete cascade);
@@ -40,10 +44,10 @@ test('SQL integration: role isolation, exact scope, media drain, retry, two acco
     'entitlement_cache_candidate.observation_bindings':'approved_actor uuid',
     'entitlement_cache_candidate.tester_bindings':'approved_actor uuid',
     'entitlement_cache_candidate.scopes':'owner_id uuid', 'entitlement_cache_candidate.provider_events':'owner_id uuid,secondary_owner_id uuid',
-    'public.revenuecat_events':'app_user_id text,original_app_user_id text,user_id uuid references auth.users on delete cascade',
+    'public.revenuecat_events':'id uuid default gen_random_uuid(),app_user_id text,original_app_user_id text,user_id uuid references auth.users on delete cascade,raw_event jsonb,event_data jsonb',
     'public.coach_chat_messages':'user_id text', 'public.coach_experiments':'user_id text', 'public.coach_insights':'user_id text',
     'public.coach_sessions':'user_id text', 'public.coach_state':'user_id text',
-    'public.subscriptions':'user_id text,revenuecat_app_user_id text,revenuecat_original_app_user_id text',
+    'public.subscriptions':'user_id text primary key,revenuecat_app_user_id text,revenuecat_original_app_user_id text,stripe_subscription_id text,stripe_customer_id text,status text not null default \'active\'',
     'public.foods':'created_by uuid', 'public.meal_recipes':'created_by uuid', 'public.food_submissions':'submitted_by_user_id uuid',
     'public.progress_post_media':'owner_id uuid', 'public.bug_reports':'user_id uuid',
     'public.estimator_corrections':'user_id uuid','public.food_usage_logs':'user_id uuid',
@@ -69,7 +73,7 @@ test('SQL integration: role isolation, exact scope, media drain, retry, two acco
   `);
   await fixture.exec(sql);
   await query('insert into auth.users(id) values ($1),($2),($3)', [a,b,missingProfile]);
-  await query('insert into public.users values ($1,false),($2,false)', [a,b]);
+  await query('insert into public.users(id,is_admin) values ($1,false),($2,false)', [a,b]);
   await query('insert into public.check_ins values ($1),($2)', [a,b]);
   await query('insert into public.bug_reports values ($1),($2)', [a,b]);
   await query('insert into public.meals values ($1,$2),($3,$4)', [meal,a,mealB,b]);
@@ -78,19 +82,33 @@ test('SQL integration: role isolation, exact scope, media drain, retry, two acco
   await query(`insert into macrogoal_diary_review_private.responses values
     ($1,'2026-12-01','incomplete',repeat('1',64)),($2,'2026-12-01','complete',repeat('2',64))`,[a,b]);
   await query('insert into auth.users(id) values($1)',[prior]);
-  await query('insert into public.users values($1,false)',[prior]);
+  await query('insert into public.users(id,is_admin) values($1,false)',[prior]);
   await query('insert into macrogoal_observed_private.settings values($1,true),($2,true),($3,true)',[prior,a,b]);
   await query('insert into tdee_scheduler_private.selector_cursor values(true,$1,20)',[a]);
   await query('insert into tdee_automatic_private.selector_cursor values(true,$1,35)',[b]);
   await query(`insert into storage.objects(bucket_id,name,owner_id) values
     ('check-in-photos',$1,null),('check-in-photos',$2,$3),('recipe-images',$4,null)`, [a+'/photo.jpg',b+'/photo.jpg',b,a+'/catalog.png']);
+  // Before erasure, the target has an inactive store subscription and the control has Premium.
+  await query("insert into public.subscriptions(user_id,status) values($1,'inactive'),($2,'active')",[a,b]);
+  const paidAlias='$RCAnonymousID:verified-test-actor';
+  await query('update public.subscriptions set revenuecat_original_app_user_id=$1 where user_id=$2',[paidAlias,a]);
+  const mixed = (eventId) => ({event:{id:eventId,type:'TRANSFER',transferred_from:[a],transferred_to:[b]}});
+  await query('insert into public.revenuecat_events(raw_event,event_data) values($1,$1)',[mixed('historical')]);
   for (const r of ['anon','authenticated']) {
     await fixture.exec(`set role ${r}`);
     await assert.rejects(query('select public.account_erasure_request_v1($1)',[b]), /permission denied/);
   }
   await fixture.exec('set role service_role');
   equal(await scalar('select public.account_erasure_media_allowed_v1($1)',[a]),true);
-  const request = await scalar('select public.account_erasure_request_v1($1)', [a]);
+  await fixture.exec('reset role');
+  await query("insert into public.subscriptions(user_id,revenuecat_original_app_user_id) values($1,'opaque-unverified-example')",[prior]);
+  await fixture.exec('set role service_role');
+  await assert.rejects(query('select public.account_erasure_request_v1($1)',[prior]),/unresolved retention/);
+  equal(await scalar('select public.account_erasure_media_allowed_v1($1)',[prior]),true);
+  equal(await scalar('select public.account_erasure_billing_needs_aliases_v1($1)',[a]),true);
+  await assert.rejects(query('select public.account_erasure_request_v1($1,$2)',[a,[b]]),/Unverified billing alias/);
+  await query("select public.account_erasure_billing_needs_aliases_v1($1)",[b]);
+  const request = await scalar('select public.account_erasure_request_v1($1,$2)', [a,[paidAlias]]);
   equal(await scalar('select public.account_erasure_request_v1($1)',[a]), request);
   equal(await scalar('select public.account_erasure_media_allowed_v1($1)',[a]),false);
   equal(await scalar('select public.account_erasure_media_allowed_v1($1)',[b]),true);
@@ -105,13 +123,10 @@ test('SQL integration: role isolation, exact scope, media drain, retry, two acco
   const claim = async (list) => query('select * from public.account_erasure_claim_v1($1::uuid[])', [list]);
   equal((await claim([b])).length, 0);
   const [first] = await claim([a]);
-  await fixture.exec('reset role');
-  await query('insert into public.subscriptions(user_id) values ($1)', [a]);
-  await fixture.exec('set role service_role');
-  await assert.rejects(query('select public.account_erasure_guard_v1($1,$2)',[request,first.lease_id]), /unresolved retention/);
-  await fixture.exec('reset role');
-  await query('delete from public.subscriptions where user_id=$1',[a]);
-  await fixture.exec('set role service_role');
+  equal(await scalar('select public.account_erasure_guard_v1($1,$2)',[request,first.lease_id]),true);
+  // Repeated webhook admission yields one protected receipt and one survivor job.
+  equal(await scalar('select public.account_erasure_billing_event_v1($1)',[mixed('during')]),'blocked');
+  equal(await scalar('select public.account_erasure_billing_event_v1($1)',[mixed('during')]),'duplicate');
   equal(first.user_id,a);
   equal(first.locked,false);
   equal((await claim([a])).length,0);
@@ -164,6 +179,41 @@ test('SQL integration: role isolation, exact scope, media drain, retry, two acco
   // Same keyset comparison used by the deployed scheduler, but no jobs are run.
   equal(await scalar(`select s.user_id from macrogoal_observed_private.settings s, tdee_scheduler_private.selector_cursor c
     where s.enabled and s.user_id>c.after_owner order by s.user_id limit 1`),b);
+  // Simulate an old or concurrent writer that bypassed early webhook admission.
+  const late = {event:{id:'late',type:'RENEWAL',app_user_id:a}};
+  await query('insert into public.subscriptions(user_id) values($1) on conflict(user_id) do update set status=excluded.status',[a]);
+  await query('insert into public.revenuecat_events(app_user_id,raw_event,event_data) values($1,$2,$2)',[a,late]);
+  await query('insert into public.revenuecat_events(raw_event,event_data) values($1,$1)',[mixed('old-webhook')]);
+  assert.deepEqual(await query('select user_id,status from public.subscriptions where user_id in ($1,$2)',[a,b]),[{user_id:b,status:'active'}]);
+  assert.deepEqual(await query('select raw_event,event_data from public.revenuecat_events'),[{raw_event:{},event_data:{}}]);
+  assert.deepEqual(await query('select owner_id from macrogoal_erasure_private.billing_reconcile order by owner_id'),[
+    {owner_id:b},{owner_id:b},
+  ]);
+  equal(await scalar('select macrogoal_erasure_private.billing_blocked($1)',[a]),true);
+  equal(await scalar('select macrogoal_erasure_private.billing_blocked($1)',[paidAlias]),true);
+  equal(await scalar('select macrogoal_erasure_private.billing_blocked($1)',[b]),false);
+  equal(await scalar('select count(*)::int from macrogoal_erasure_private.billing_receipts'),3);
+  const aliasOnly={event:{id:'alias-only',type:'RENEWAL',app_user_id:b,aliases:[paidAlias]}};
+  equal(await scalar('select public.account_erasure_billing_event_v1($1)',[aliasOnly]),'blocked');
+  equal(await scalar('select public.account_erasure_billing_event_v1($1)',[aliasOnly]),'duplicate');
+  const [survivor] = await query('select * from public.account_erasure_billing_claim_v1($1)',[[b]]);
+  ok(survivor);
+  const apply=(owner,lease,active,at) => scalar('select public.account_erasure_billing_apply_v1($1,$2,$3,$4,$5,$6)',
+    [survivor.provider_key,owner,lease,survivor.updated_at,active,at]);
+  equal(await apply(a,survivor.lease_id,true,new Date().toISOString()),false);
+  equal(await apply(b,survivor.lease_id,true,new Date().toISOString()),true);
+  equal(await scalar('select user_type from public.users where id=$1',[b]),'premium');
+  const survivorAlias='$RCAnonymousID:survivor-alias';
+  await query('update public.subscriptions set revenuecat_original_app_user_id=$1 where user_id=$2',[survivorAlias,b]);
+  const transferToAlias={event:{id:'surviving-alias-only',type:'TRANSFER',transferred_from:[paidAlias],transferred_to:[survivorAlias]}};
+  equal(await scalar('select public.account_erasure_billing_event_v1($1)',[transferToAlias]),'blocked');
+  assert.deepEqual(await query(`select q.owner_id from macrogoal_erasure_private.billing_reconcile q
+    where q.provider_key=macrogoal_erasure_private.billing_key_id('surviving-alias-only','receipt')`),[{owner_id:b}]);
+  const [stale] = await query('select * from public.account_erasure_billing_claim_v1($1)',[[b]]);
+  await query("update public.users set updated_at=now()+interval '1 second' where id=$1",[b]);
+  equal(await scalar('select public.account_erasure_billing_apply_v1($1,$2,$3,$4,$5,$6)',
+    [stale.provider_key,b,stale.lease_id,stale.updated_at,true,new Date().toISOString()]),false);
+  equal(await scalar('select user_type from public.users where id=$1',[b]),'premium');
   // A second completion covers an Auth-only identity and mirrors the two cursors:
   // only the automatic cursor varies; the scheduler's unrelated position is untouched.
   await query('update tdee_automatic_private.selector_cursor set after_owner=$1 where singleton',[missingProfile]);

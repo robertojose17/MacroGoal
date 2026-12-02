@@ -1,5 +1,6 @@
 import { allowedActors, json, serviceClient } from '../_shared/erasureService.ts';
 import { actorAllowed, uuid } from '../_shared/erasureIdentity.ts';
+import { readV2Active } from '../sync-subscription/v2-positive.ts';
 import { processJob, type Job, type StoredObject } from './workflow.ts';
 
 async function equalSecret(a: string, b: string): Promise<boolean> {
@@ -25,6 +26,25 @@ Deno.serve(async req => {
       if (error) throw new Error('Account deletion database request failed');
       return data;
     };
+    try {
+      if (Deno.env.get('ACCOUNT_ERASURE_ENABLE_BILLING_RECONCILE') === 'true') {
+        const allowedBilling = allowed === null ? null : (Deno.env.get('ACCOUNT_ERASURE_QA_RECONCILE_ACTORS') ?? '')
+          .split(',').map(value => value.trim().toLowerCase()).filter(uuid);
+        const claimed = await rpc('account_erasure_billing_claim_v1', { p_allowed: allowedBilling });
+        const task = Array.isArray(claimed) ? claimed[0] : null;
+        if (task && uuid(task.owner_id) && actorAllowed(allowedBilling, task.owner_id) &&
+            uuid(task.lease_id) && /^[0-9a-f]{64}$/.test(task.provider_key)) {
+          const observedAt = new Date().toISOString();
+          const active = await readV2Active(task.owner_id, Deno.env.get('REVENUECAT_API_KEY_V2') ?? '');
+          await rpc('account_erasure_billing_apply_v1', {
+            p_key:task.provider_key,p_owner:task.owner_id,p_lease:task.lease_id,
+            p_expected_updated_at:task.updated_at,p_active:active,p_observed_at:observedAt,
+          });
+        }
+      }
+    } catch {
+      console.error('[account-erasure-worker] Billing reconciliation will retry');
+    }
     const results = await rpc('account_erasure_claim_v1', { p_allowed: allowed });
     if (!Array.isArray(results) || !results.length) return json({ status: 'empty' });
     const job = results[0] as Job;

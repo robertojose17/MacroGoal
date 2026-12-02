@@ -15,7 +15,7 @@ const previous = '00000000-0000-4000-8000-000000000001';
 const erased = '00000000-0000-4000-8000-000000000002';
 const next = '00000000-0000-4000-8000-000000000003';
 
-test('erasure and selectors serialize safely in both orders on local PostgreSQL', {
+test('erasure serializes safely against TDEE and billing in both orders on local PostgreSQL', {
   skip: !bin || !clientPath,
 }, async t => {
   const pg = await import(pathToFileURL(clientPath).href);
@@ -90,6 +90,56 @@ test('erasure and selectors serialize safely in both orders on local PostgreSQL'
       assert.equal((await selector.query(`select id from users u,${table} c
         where u.id>c.after_owner order by id limit 1`)).rows[0].id,next);
     }
+    // Isolated metadata/transactions only. Exercise the real trigger and request.
+    await observer.query(`
+      create role anon;create role authenticated;create role service_role;
+      create schema auth;create schema extensions;create extension pgcrypto with schema extensions;
+      create table auth.users(id uuid primary key,is_anonymous boolean default false);
+      alter table public.users add user_type text, add updated_at timestamptz;
+      create table public.revenuecat_events(user_id uuid,app_user_id text,original_app_user_id text,raw_event jsonb,event_data jsonb);
+      create table public.subscriptions(user_id text primary key,revenuecat_app_user_id text,revenuecat_original_app_user_id text,status text);
+    `);
+    await observer.query(sql.split('-- Service-side media issuers')[0]+'\ncommit;');
+    // Unit-isolate the lock race; the full eligibility scope runs in the DB fixture.
+    await observer.query("create or replace function macrogoal_erasure_private.assert_supported_scope(a uuid) returns boolean language sql security definer set search_path='' as 'select true'");
+    await observer.query('insert into auth.users(id) values($1),($2),($3)',[erased,previous,next]);
+    const delayed = id => ({event:{id:'fixture-'+id,type:'RENEWAL',app_user_id:id}});
+    const insert = (client,id) => client.query(
+      'insert into public.revenuecat_events(app_user_id,raw_event,event_data) values($1,$2,$2)',[id,delayed(id)]);
+    const actuallyWaiting = async connection => {
+      const [{pid}] = (await connection.query('select pg_backend_pid() pid')).rows;
+      return async () => {
+        for (let i=0;i<100;i++) {
+          const {rows:[row]} = await observer.query('select wait_event_type from pg_stat_activity where pid=$1',[pid]);
+          if (row.wait_event_type==='Lock') return true;
+          await sleep(20);
+        }
+        return false;
+      };
+    };
+    const erasureWaiting = await actuallyWaiting(erasure);
+    const billingWaiting = await actuallyWaiting(selector);
+    await erasure.query('begin');
+    await erasure.query('select public.account_erasure_request_v1($1)',[erased]);
+    const lateWrite = insert(selector,erased).then(result=>({result}),error=>({error}));
+    assert.equal(await billingWaiting(),true);
+    await erasure.query('commit');
+    const late = await lateWrite;
+    assert.ifError(late.error);
+    assert.equal(late.result.rowCount,0,'late webhook loses the race and writes no personal row');
+
+    await selector.query('begin');
+    assert.equal((await insert(selector,previous)).rowCount,1);
+    const requested = erasure.query('select public.account_erasure_request_v1($1)',[previous])
+      .then(result=>({result}),error=>({error}));
+    assert.equal(await erasureWaiting(),true);
+    await selector.query('commit');
+    assert.ifError((await requested).error);
+    await observer.query('select macrogoal_erasure_private.billing_clean($1)',[previous]);
+    assert.deepEqual((await observer.query('select app_user_id,raw_event,event_data from public.revenuecat_events')).rows,[
+      {app_user_id:null,raw_event:{},event_data:{}},
+    ]);
+    assert.equal((await insert(selector,next)).rowCount,1,'unrelated live events still write normally');
   } finally {
     await Promise.allSettled(c.map(async connection=>{ await connection.query('rollback'); await connection.end(); }));
   }

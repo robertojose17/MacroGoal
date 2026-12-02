@@ -215,11 +215,32 @@ serve(async (req) => {
     const event = payload.event;
     const eventType = event.type;
     const appUserId = event.app_user_id;
-    console.log(`[RC Webhook] Event type: ${eventType}, user: ${appUserId}`);
+    if (typeof event.id !== 'string' || event.id.length===0) {
+      return new Response(JSON.stringify({success:false,error:'Missing provider event ID'}), {
+        status:400, headers:{...corsHeaders,'Content-Type':'application/json','Cache-Control':'no-store'},
+      });
+    }
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL');
     const svcKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
     const supabase = createClient(supabaseUrl, svcKey);
+
+    // This does not authorize a later write: table triggers independently
+    // recheck inside each write transaction in case erasure happened in between.
+    const { data: boundary, error: boundaryError } = await supabase.rpc(
+      'account_erasure_billing_event_v1', { p_payload: payload },
+    );
+    if (boundaryError || !['pass','blocked','duplicate'].includes(boundary)) {
+      console.error('[RC Webhook] Billing boundary unavailable');
+      return new Response(JSON.stringify({success:false,error:'Retry delivery'}), {
+        status:503, headers:{...corsHeaders,'Content-Type':'application/json','Cache-Control':'no-store'},
+      });
+    }
+    if (boundary !== 'pass') {
+      return new Response(JSON.stringify({success:true}), {
+        status:200, headers:{...corsHeaders,'Content-Type':'application/json','Cache-Control':'no-store'},
+      });
+    }
 
     const priceInPurchasedCurrency = event.price_in_purchased_currency || 0;
     const currency = event.currency || 'USD';
@@ -228,8 +249,20 @@ serve(async (req) => {
     console.log(`[RC Webhook] Price: ${priceInPurchasedCurrency} ${currency} → USD ${amountUSD}`);
 
     // 1. Store raw event
-    const { error: eventError } = await supabase.from('revenuecat_events').insert({ event_type: eventType, app_user_id: appUserId, original_app_user_id: event.original_app_user_id, product_id: event.product_id, entitlement_ids: event.entitlement_ids, period_type: event.period_type, purchased_at: event.purchased_at_ms ? new Date(event.purchased_at_ms).toISOString() : null, expiration_at: event.expiration_at_ms ? new Date(event.expiration_at_ms).toISOString() : null, store: event.store, environment: event.environment, price_in_purchased_currency: priceInPurchasedCurrency, currency, amount_usd: amountUSD, raw_event: payload, event_data: payload });
-    if (eventError) { console.error('[RC Webhook] Error storing event:', eventError); } else { console.log('[RC Webhook] Event stored'); }
+    const { data: storedEvent, error: eventError } = await supabase.from('revenuecat_events').insert({ event_type: eventType, app_user_id: appUserId, original_app_user_id: event.original_app_user_id, product_id: event.product_id, entitlement_ids: event.entitlement_ids, period_type: event.period_type, purchased_at: event.purchased_at_ms ? new Date(event.purchased_at_ms).toISOString() : null, expiration_at: event.expiration_at_ms ? new Date(event.expiration_at_ms).toISOString() : null, store: event.store, environment: event.environment, price_in_purchased_currency: priceInPurchasedCurrency, currency, amount_usd: amountUSD, raw_event: payload, event_data: payload }).select('id').maybeSingle();
+    if (eventError) {
+      console.error('[RC Webhook] Event storage unavailable');
+      return new Response(JSON.stringify({success:false,error:'Retry delivery'}), {
+        status:503, headers:{...corsHeaders,'Content-Type':'application/json','Cache-Control':'no-store'},
+      });
+    }
+    if (!storedEvent) {
+      // The database fence won a race after the preliminary RPC. In particular,
+      // do not then use the discarded transfer/alias payload for commissions.
+      return new Response(JSON.stringify({success:true}), {
+        status:200, headers:{...corsHeaders,'Content-Type':'application/json','Cache-Control':'no-store'},
+      });
+    }
 
     // 2. Build subscription update
     const expirationDate = event.expiration_at_ms ? new Date(event.expiration_at_ms).toISOString() : null;

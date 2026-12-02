@@ -20,7 +20,283 @@ alter table macrogoal_erasure_private.requests enable row level security;
 revoke all on macrogoal_erasure_private.requests from public, anon, authenticated, service_role;
 create index account_erasure_due_idx on macrogoal_erasure_private.requests(next_attempt) where completed_at is null;
 
-create function public.account_erasure_request_v1(p_actor uuid)
+-- Billing fence. Raw customer identities are not retained here after erasure.
+create table macrogoal_erasure_private.billing_key (singleton boolean primary key check(singleton), secret bytea not null);
+insert into macrogoal_erasure_private.billing_key values(true,extensions.gen_random_bytes(32));
+create table macrogoal_erasure_private.billing_tombstones (
+  identity_key bytea primary key,
+  request_id uuid not null references macrogoal_erasure_private.requests
+);
+create table macrogoal_erasure_private.billing_receipts (provider_key bytea primary key);
+create table macrogoal_erasure_private.billing_reconcile (
+  provider_key bytea not null references macrogoal_erasure_private.billing_receipts,
+  owner_id uuid not null references auth.users on delete cascade,
+  lease_id uuid, leased_until timestamptz,
+  attempts integer not null default 0, next_attempt timestamptz not null default clock_timestamp(),
+  primary key(provider_key,owner_id)
+);
+alter table macrogoal_erasure_private.billing_key enable row level security;
+alter table macrogoal_erasure_private.billing_tombstones enable row level security;
+alter table macrogoal_erasure_private.billing_receipts enable row level security;
+alter table macrogoal_erasure_private.billing_reconcile enable row level security;
+revoke all on all tables in schema macrogoal_erasure_private from public,anon,authenticated,service_role;
+
+create function macrogoal_erasure_private.billing_normalize(v text) returns text
+language sql immutable set search_path='' as $$
+  select case when v ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+    then lower(v) else v end
+$$;
+create function macrogoal_erasure_private.billing_payload_ids(p jsonb) returns text[]
+language sql immutable set search_path='' as $$
+  select coalesce(array_agg(distinct macrogoal_erasure_private.billing_normalize(v #>> '{}')),array[]::text[])
+  from (
+    select p#>'{event,app_user_id}' v union all select p#>'{event,original_app_user_id}' union all
+    select jsonb_path_query(p,'$.event.aliases[*]') union all
+    select jsonb_path_query(p,'$.event.transferred_from[*]') union all
+    select jsonb_path_query(p,'$.event.transferred_to[*]')
+  ) x where jsonb_typeof(v)='string'
+$$;
+create function macrogoal_erasure_private.billing_key_id(v text, domain text default 'identity') returns bytea
+language sql stable security definer set search_path='' as $$
+  select extensions.hmac(convert_to(domain||':'||v,'UTF8'),secret,'sha256')
+  from macrogoal_erasure_private.billing_key where singleton
+$$;
+create function macrogoal_erasure_private.billing_locks(ids text[]) returns void
+language plpgsql security definer set search_path='' as $$
+declare k bigint;
+begin
+  for k in
+    select distinct hashtextextended(encode(macrogoal_erasure_private.billing_key_id(
+      macrogoal_erasure_private.billing_normalize(v)),'hex'),660)
+    from unnest(ids) v where v is not null order by 1
+  loop perform pg_advisory_xact_lock(k); end loop;
+end $$;
+create function macrogoal_erasure_private.billing_blocked(v text) returns boolean
+language sql stable security definer set search_path='' as $$
+  select exists(select 1 from macrogoal_erasure_private.billing_tombstones t
+    where t.identity_key=macrogoal_erasure_private.billing_key_id(macrogoal_erasure_private.billing_normalize(v)))
+$$;
+
+-- Match only this request's canonical UUID and verified private aliases.
+create function macrogoal_erasure_private.billing_owns(a uuid,v text) returns boolean
+language sql stable security definer set search_path='' as $$
+  select coalesce(macrogoal_erasure_private.billing_normalize(v)=a::text,false) or exists(
+    select 1 from macrogoal_erasure_private.billing_tombstones t
+    join macrogoal_erasure_private.requests r on r.id=t.request_id
+    where r.user_id=a and
+      t.identity_key=macrogoal_erasure_private.billing_key_id(macrogoal_erasure_private.billing_normalize(v))
+  )
+$$;
+
+create function public.account_erasure_billing_needs_aliases_v1(p_actor uuid) returns boolean
+language sql stable security definer set search_path='' as $$
+  select exists(select 1 from public.subscriptions where user_id=p_actor::text)
+    or exists(select 1 from public.users where id=p_actor and user_type='premium')
+    or exists(select 1 from public.revenuecat_events where user_id=p_actor
+      or macrogoal_erasure_private.billing_normalize(app_user_id)=p_actor::text)
+$$;
+revoke execute on function public.account_erasure_billing_needs_aliases_v1(uuid) from public,anon,authenticated,service_role;
+grant execute on function public.account_erasure_billing_needs_aliases_v1(uuid) to service_role;
+
+-- Locks and check run in one write transaction. Dedup/outbox contain only a keyed
+-- provider receipt and surviving local identities (cascading on their erasure).
+create function public.account_erasure_billing_event_v1(p_payload jsonb) returns text
+language plpgsql security definer set search_path='' as $$
+declare
+  ids text[]:=macrogoal_erasure_private.billing_payload_ids(p_payload);
+  rev text:=p_payload#>>'{event,id}';
+  key bytea;
+  live_ids text[];
+begin
+  perform macrogoal_erasure_private.billing_locks(ids);
+  if not exists(select 1 from unnest(ids) v where macrogoal_erasure_private.billing_blocked(v)) then
+    return 'pass';
+  end if;
+  -- Row-level triggers also enforce the privacy fence if a legacy writer skips this RPC.
+  if rev is null or rev='' then return 'blocked'; end if;
+  key:=macrogoal_erasure_private.billing_key_id(rev,'receipt');
+  insert into macrogoal_erasure_private.billing_receipts values(key) on conflict do nothing;
+  if not found then return 'duplicate'; end if;
+  if p_payload#>>'{event,type}' = 'TRANSFER' then
+    select array_agg(x) into live_ids from (
+      select macrogoal_erasure_private.billing_normalize(v #>> '{}') x from (
+        select jsonb_path_query(p_payload,'$.event.transferred_from[*]') v union all
+        select jsonb_path_query(p_payload,'$.event.transferred_to[*]')
+      ) e where jsonb_typeof(v)='string'
+    ) y;
+  else
+    live_ids:=array[macrogoal_erasure_private.billing_normalize(p_payload#>>'{event,app_user_id}')];
+  end if;
+  insert into macrogoal_erasure_private.billing_reconcile(provider_key,owner_id)
+  select key,u.id from auth.users u
+    join (
+      select v id from unnest(live_ids) v
+      union
+      -- A local alias is only a hint to schedule a read of a surviving account.
+      -- It does not authorize a grant; the worker verifies current provider access.
+      select macrogoal_erasure_private.billing_normalize(s.user_id) id from public.subscriptions s
+      where s.revenuecat_app_user_id=any(live_ids) or s.revenuecat_original_app_user_id=any(live_ids)
+    ) a on a.id=u.id::text
+    where not u.is_anonymous and not macrogoal_erasure_private.billing_blocked(u.id::text)
+  on conflict do nothing;
+  return 'blocked';
+end $$;
+revoke execute on function public.account_erasure_billing_event_v1(jsonb) from public,anon,authenticated,service_role;
+grant execute on function public.account_erasure_billing_event_v1(jsonb) to service_role;
+
+create function macrogoal_erasure_private.billing_event_fence() returns trigger
+language plpgsql security definer set search_path='' as $$
+declare ids text[]:=macrogoal_erasure_private.billing_payload_ids(new.raw_event) ||
+  macrogoal_erasure_private.billing_payload_ids(new.event_data) ||
+  array[new.user_id::text,new.app_user_id,new.original_app_user_id];
+begin
+  perform macrogoal_erasure_private.billing_locks(ids);
+  if exists(select 1 from unnest(ids) v where macrogoal_erasure_private.billing_blocked(v)) then
+    if tg_op='INSERT' then
+      perform public.account_erasure_billing_event_v1(case when new.raw_event#>>'{event,id}' is not null
+        then new.raw_event else new.event_data end);
+      return null;
+    end if;
+    return null;
+  end if;
+  return new;
+end $$;
+create trigger account_erasure_event_fence before insert or update on public.revenuecat_events
+for each row execute function macrogoal_erasure_private.billing_event_fence();
+
+create function macrogoal_erasure_private.billing_subscription_fence() returns trigger
+language plpgsql security definer set search_path='' as $$
+begin
+  perform macrogoal_erasure_private.billing_locks(array[new.user_id,new.revenuecat_app_user_id,new.revenuecat_original_app_user_id]);
+  if macrogoal_erasure_private.billing_blocked(new.user_id) or
+    macrogoal_erasure_private.billing_blocked(new.revenuecat_app_user_id) then return null; end if;
+  if macrogoal_erasure_private.billing_blocked(new.revenuecat_original_app_user_id) then
+    new.revenuecat_original_app_user_id:=null;
+  end if;
+  return new;
+end $$;
+create trigger account_erasure_subscription_fence before insert or update on public.subscriptions
+for each row execute function macrogoal_erasure_private.billing_subscription_fence();
+revoke execute on all functions in schema macrogoal_erasure_private from public,anon,authenticated,service_role;
+
+create function macrogoal_erasure_private.billing_clean(a uuid) returns void
+language plpgsql security definer set search_path='' as $$
+begin
+  -- Store subscriptions are not cancelled or refunded here. Store-side purchases
+  -- and scoped financial ledgers are distinct from per-app access state.
+  delete from public.subscriptions where macrogoal_erasure_private.billing_normalize(user_id)=a::text;
+  update public.subscriptions set
+    revenuecat_original_app_user_id=case when macrogoal_erasure_private.billing_owns(a,revenuecat_original_app_user_id) then null else revenuecat_original_app_user_id end,
+    revenuecat_app_user_id=case when macrogoal_erasure_private.billing_owns(a,revenuecat_app_user_id) then null else revenuecat_app_user_id end
+    where macrogoal_erasure_private.billing_normalize(user_id)<>a::text and (
+      macrogoal_erasure_private.billing_owns(a,revenuecat_original_app_user_id) or
+      macrogoal_erasure_private.billing_owns(a,revenuecat_app_user_id));
+  update public.revenuecat_events set
+    user_id=case when user_id=a then null else user_id end,
+    app_user_id=case when macrogoal_erasure_private.billing_owns(a,app_user_id) then null else app_user_id end,
+    original_app_user_id=case when macrogoal_erasure_private.billing_owns(a,original_app_user_id) then null else original_app_user_id end,
+    raw_event='{}'::jsonb,event_data='{}'::jsonb
+  where user_id=a or exists(select 1 from unnest(macrogoal_erasure_private.billing_payload_ids(raw_event) ||
+    macrogoal_erasure_private.billing_payload_ids(event_data) || array[app_user_id,original_app_user_id]) v
+    where macrogoal_erasure_private.billing_owns(a,v));
+end $$;
+revoke execute on function macrogoal_erasure_private.billing_clean(uuid) from public,anon,authenticated,service_role;
+
+create function public.account_erasure_billing_claim_v1(p_allowed uuid[])
+returns table(provider_key text,owner_id uuid,lease_id uuid,updated_at timestamptz)
+language sql security definer set search_path='' as $$
+  with due as (
+    select r.provider_key,r.owner_id,u.updated_at from macrogoal_erasure_private.billing_reconcile r
+    join public.users u on u.id=r.owner_id
+    where r.next_attempt<=clock_timestamp() and (r.leased_until is null or r.leased_until<=clock_timestamp())
+      and (p_allowed is null or r.owner_id=any(p_allowed))
+      and not macrogoal_erasure_private.billing_blocked(r.owner_id::text)
+    order by r.next_attempt,r.owner_id,r.provider_key for update of r skip locked limit 1
+  ), leased as (
+    update macrogoal_erasure_private.billing_reconcile r
+    set lease_id=gen_random_uuid(),leased_until=clock_timestamp()+interval '2 minutes'
+    from due d where (r.provider_key,r.owner_id)=(d.provider_key,d.owner_id)
+    returning r.provider_key,r.owner_id,r.lease_id,d.updated_at
+  ) select encode(provider_key,'hex'),owner_id,lease_id,updated_at from leased
+$$;
+
+create function public.account_erasure_billing_apply_v1(
+  p_key text,p_owner uuid,p_lease uuid,p_expected_updated_at timestamptz,
+  p_active boolean,p_observed_at timestamptz
+) returns boolean language plpgsql security definer set search_path='' as $$
+declare k bytea:=decode(p_key,'hex'); applied boolean:=false;
+begin
+  perform macrogoal_erasure_private.billing_locks(array[p_owner::text]);
+  perform 1 from macrogoal_erasure_private.billing_reconcile r
+  where (r.provider_key,r.owner_id,r.lease_id)=(k,p_owner,p_lease)
+    and r.leased_until>clock_timestamp() for update;
+  if not found then return false; end if;
+
+  if macrogoal_erasure_private.billing_blocked(p_owner::text) then
+    delete from macrogoal_erasure_private.billing_reconcile r where (r.provider_key,r.owner_id)=(k,p_owner);
+    return false;
+  end if;
+  -- Positive-only here: provider outages, incomplete and negative readings
+  -- never revoke access based on a transfer. Ordinary subscription sync's
+  -- existing independent provider-and-mirror rules still handle expiration.
+  if p_active is true and p_observed_at between clock_timestamp()-interval '60 seconds'
+    and clock_timestamp()+interval '5 seconds' then
+    update public.users set user_type='premium',updated_at=clock_timestamp()
+    where id=p_owner and updated_at is not distinct from p_expected_updated_at;
+    applied:=found;
+  end if;
+  if applied then
+    delete from macrogoal_erasure_private.billing_reconcile r where (r.provider_key,r.owner_id)=(k,p_owner);
+  else
+    update macrogoal_erasure_private.billing_reconcile r set
+      lease_id=null,leased_until=null,attempts=r.attempts+1,
+      next_attempt=clock_timestamp()+make_interval(mins=>least(360,2^least(r.attempts,9))::integer)
+    where (r.provider_key,r.owner_id)=(k,p_owner);
+  end if;
+  return applied;
+end $$;
+revoke execute on function public.account_erasure_billing_claim_v1(uuid[]),public.account_erasure_billing_apply_v1(text,uuid,uuid,timestamptz,boolean,timestamptz) from public,anon,authenticated,service_role;
+grant execute on function public.account_erasure_billing_claim_v1(uuid[]),public.account_erasure_billing_apply_v1(text,uuid,uuid,timestamptz,boolean,timestamptz) to service_role;
+
+create function macrogoal_erasure_private.assert_supported_scope(a uuid)
+returns boolean language plpgsql security definer set search_path = '' as $$
+begin
+  -- Referral/administrative, shared catalog, and unproven billing aliases cannot be guessed.
+  -- Detect them before any irreversible operation; the queue retries visibly rather than silently skipping.
+  if exists(select 1 from public.users where id=a and is_admin)
+     or exists(select 1 from public.affiliate_profiles where user_id=a)
+     or exists(select 1 from public.affiliate_commissions where customer_user_id=a)
+     or exists(select 1 from public.affiliate_applications where reviewed_by=a)
+     or exists(select 1 from public.affiliate_payouts where created_by=a)
+     or exists(select 1 from public.affiliate_settings where updated_by=a)
+     or exists(select 1 from public.referral_codes where affiliate_approved_by=a)
+     or exists(select 1 from public.referral_commissions where referrer_id=a or referred_id=a)
+     or exists(select 1 from entitlement_cache_candidate.observation_bindings where approved_actor=a)
+     or exists(select 1 from entitlement_cache_candidate.tester_bindings where approved_actor=a)
+     or exists(select 1 from entitlement_cache_candidate.scopes where owner_id=a)
+     or exists(select 1 from entitlement_cache_candidate.provider_events where owner_id=a or secondary_owner_id=a)
+     -- An unproven provider alias or an independent Stripe obligation is not safe
+     -- to erase or transfer based only on the incoming webhook's array.
+     or exists(select 1 from public.subscriptions where macrogoal_erasure_private.billing_normalize(user_id)=a::text and
+        (stripe_subscription_id is not null or stripe_customer_id is not null
+         or (revenuecat_app_user_id is not null and not macrogoal_erasure_private.billing_owns(a,revenuecat_app_user_id))
+         or (revenuecat_original_app_user_id is not null and not macrogoal_erasure_private.billing_owns(a,revenuecat_original_app_user_id))))
+     or exists(select 1 from public.foods where created_by=a)
+     or exists(select 1 from public.meal_recipes where created_by=a)
+     or exists(select 1 from public.food_submissions where submitted_by_user_id=a)
+     or exists(select 1 from storage.objects
+        where (owner_id=a::text or owner=a)
+          and (bucket_id not in ('progress-photos','check-in-photos','check-ins','community-progress-media','avatars','bug-reports')
+               or (owner_id is not null and owner is not null and owner_id<>owner::text)
+               or is_versioned or archived_at is not null)) then
+    raise exception 'Account has unresolved retention dependencies';
+  end if;
+  return true;
+end $$;
+
+revoke execute on function macrogoal_erasure_private.assert_supported_scope(uuid) from public,anon,authenticated,service_role;
+
+create function public.account_erasure_request_v1(p_actor uuid,p_verified_aliases text[] default '{}')
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare v_id uuid;
 begin
@@ -28,8 +304,29 @@ begin
   -- Serialize intake with identity removal; no record for an absent or anonymous user.
   perform 1 from auth.users where id=p_actor and not is_anonymous for key share;
   if not found then raise exception 'Account required'; end if;
+  if p_verified_aliases is null or cardinality(p_verified_aliases)>100
+    or exists(select 1 from unnest(p_verified_aliases) v
+      where v is null or v !~ '^[$]RCAnonymousID:[0-9A-Za-z_-]{1,120}$') then
+    raise exception 'Unverified billing alias';
+  end if;
+  perform macrogoal_erasure_private.billing_locks(array[p_actor::text]||p_verified_aliases);
+  -- Never retire an alias still in use by a different live application account.
+  if exists(select 1 from public.subscriptions s
+      where macrogoal_erasure_private.billing_normalize(s.user_id)<>p_actor::text
+        and (s.revenuecat_app_user_id=any(p_verified_aliases) or
+             s.revenuecat_original_app_user_id=any(p_verified_aliases))) then
+    raise exception 'Unverified shared billing alias';
+  end if;
   insert into macrogoal_erasure_private.requests(user_id) values(p_actor)
     on conflict(user_id) do update set user_id=excluded.user_id returning id into v_id;
+  insert into macrogoal_erasure_private.billing_tombstones(identity_key,request_id)
+    select macrogoal_erasure_private.billing_key_id(v),v_id
+    from unnest(array[p_actor::text]||p_verified_aliases) v on conflict do nothing;
+  if exists(select 1 from unnest(p_verified_aliases) v
+      where not macrogoal_erasure_private.billing_owns(p_actor,v)) then
+    raise exception 'Unverified shared billing alias';
+  end if;
+  perform macrogoal_erasure_private.assert_supported_scope(p_actor);
   return v_id;
 end $$;
 
@@ -85,35 +382,8 @@ revoke execute on function macrogoal_erasure_private.target(uuid,uuid,boolean) f
 
 create function public.account_erasure_guard_v1(p_request uuid,p_lease uuid)
 returns boolean language plpgsql security definer set search_path = '' as $$
-declare a uuid:=macrogoal_erasure_private.target(p_request,p_lease,false);
 begin
-  -- Financial, referral/administrative, shared catalog and entitlement cases cannot be guessed.
-  -- Detect them before any irreversible operation; the queue retries visibly rather than silently skipping.
-  if exists(select 1 from public.users where id=a and is_admin)
-     or exists(select 1 from public.affiliate_profiles where user_id=a)
-     or exists(select 1 from public.affiliate_commissions where customer_user_id=a)
-     or exists(select 1 from public.affiliate_applications where reviewed_by=a)
-     or exists(select 1 from public.affiliate_payouts where created_by=a)
-     or exists(select 1 from public.affiliate_settings where updated_by=a)
-     or exists(select 1 from public.referral_codes where affiliate_approved_by=a)
-     or exists(select 1 from public.referral_commissions where referrer_id=a or referred_id=a)
-     or exists(select 1 from entitlement_cache_candidate.observation_bindings where approved_actor=a)
-     or exists(select 1 from entitlement_cache_candidate.tester_bindings where approved_actor=a)
-     or exists(select 1 from entitlement_cache_candidate.scopes where owner_id=a)
-     or exists(select 1 from entitlement_cache_candidate.provider_events where owner_id=a or secondary_owner_id=a)
-     or exists(select 1 from public.revenuecat_events where (app_user_id=a::text or original_app_user_id=a::text) and user_id is distinct from a)
-     or exists(select 1 from public.subscriptions where user_id=a::text or revenuecat_app_user_id=a::text or revenuecat_original_app_user_id=a::text)
-     or exists(select 1 from public.foods where created_by=a)
-     or exists(select 1 from public.meal_recipes where created_by=a)
-     or exists(select 1 from public.food_submissions where submitted_by_user_id=a)
-     or exists(select 1 from storage.objects
-        where (owner_id=a::text or owner=a)
-          and (bucket_id not in ('progress-photos','check-in-photos','check-ins','community-progress-media','avatars','bug-reports')
-               or (owner_id is not null and owner is not null and owner_id<>owner::text)
-               or is_versioned or archived_at is not null)) then
-    raise exception 'Account has unresolved retention dependencies';
-  end if;
-  return true;
+  return macrogoal_erasure_private.assert_supported_scope(macrogoal_erasure_private.target(p_request,p_lease,false));
 end $$;
 
 -- Inventory only. Bytes are deleted through the Storage API, not by deleting storage.objects.
@@ -139,6 +409,7 @@ begin
     raise exception 'Storage has not drained';
   end if;
 
+  perform macrogoal_erasure_private.billing_clean(a);
   delete from public.coach_chat_messages where user_id=a::text;
   delete from public.coach_experiments where user_id=a::text;
   delete from public.coach_insights where user_id=a::text;
@@ -177,6 +448,11 @@ begin
     or exists(select 1 from public.users where id=a)
     or exists(select 1 from public.check_ins where user_id=a)
     or exists(select 1 from public.meals where user_id=a)
+    or exists(select 1 from public.subscriptions where macrogoal_erasure_private.billing_normalize(user_id)=a::text)
+    or exists(select 1 from public.revenuecat_events where user_id=a or
+      exists(select 1 from unnest(macrogoal_erasure_private.billing_payload_ids(raw_event) ||
+        macrogoal_erasure_private.billing_payload_ids(event_data) || array[app_user_id,original_app_user_id]) v
+        where macrogoal_erasure_private.billing_owns(a,v)))
     or exists(select 1 from macrogoal_diary_review_private.responses where owner_id=a)
     or exists(select 1 from public.account_erasure_objects_v1(p_request,p_lease))
   ) then raise exception 'Erasure is incomplete'; end if;
@@ -211,11 +487,11 @@ begin
   return found;
 end $$;
 
-revoke execute on function public.account_erasure_request_v1(uuid),public.account_erasure_media_allowed_v1(uuid),public.account_erasure_claim_v1(uuid[]),
+revoke execute on function public.account_erasure_request_v1(uuid,text[]),public.account_erasure_media_allowed_v1(uuid),public.account_erasure_claim_v1(uuid[]),
 public.account_erasure_guard_v1(uuid,uuid),public.account_erasure_objects_v1(uuid,uuid),
 public.account_erasure_clean_v1(uuid,uuid),public.account_erasure_finish_v1(uuid,uuid,text,text)
 from public,anon,authenticated,service_role;
-grant execute on function public.account_erasure_request_v1(uuid),public.account_erasure_media_allowed_v1(uuid),public.account_erasure_claim_v1(uuid[]),
+grant execute on function public.account_erasure_request_v1(uuid,text[]),public.account_erasure_media_allowed_v1(uuid),public.account_erasure_claim_v1(uuid[]),
 public.account_erasure_guard_v1(uuid,uuid),public.account_erasure_objects_v1(uuid,uuid),
 public.account_erasure_clean_v1(uuid,uuid),public.account_erasure_finish_v1(uuid,uuid,text,text) to service_role;
 commit;
