@@ -101,8 +101,9 @@ The [official WinWinKit OpenAPI schema](https://api.winwinkit.com/openapi-yaml),
 ### First-party affiliate referral hold
 
 A buyer who used a referral offer is not necessarily an affiliate. A new
-request with a linked first-party affiliate commission is saved once in the
-private queue with `affiliate_review_at` and returns the same receipt on retry.
+request linked as buyer to a current affiliate commission, or as buyer or
+referrer to a legacy referral commission, is saved once in the private queue
+with `affiliate_review_at` and returns the same receipt on retry.
 It is excluded from worker leases and does not block the buyer's account
 uploads or billing, or modify anybody's commissions. A previously active
 request still uses the existing scope checks if a new dependency arrives.
@@ -117,3 +118,9 @@ The local database fixture simulates resolution by removing the synthetic
 buyer link; it is not authorization to unlink real commissions. Validate the
 actual payout ledger and its legal/operational retention before defining that
 resolution.
+
+The legacy commission actor IDs are non-nullable, and the live referral stats
+uses the referred ID to resolve a display name. Do not apply the newer
+synthetic nullable-link simulation to these rows. Verify the surviving
+referrer's display and accounting separately before changing retention,
+including a renewal arriving during the transition.

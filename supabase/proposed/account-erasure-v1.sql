@@ -368,6 +368,16 @@ language sql set search_path='' as $$
 $$;
 revoke execute on function macrogoal_erasure_private.scanner_storage_scope(uuid) from public,anon,authenticated,service_role;
 
+-- Both current and legacy commissions can retain an account identifier.
+-- Share this predicate so intake and worker cannot disagree on those paths.
+create function macrogoal_erasure_private.affiliate_commission_link(a uuid)
+returns boolean language sql stable set search_path='' as $$
+  select exists(select 1 from public.affiliate_commissions where customer_user_id=a)
+      or exists(select 1 from public.referral_commissions where referred_id=a or referrer_id=a)
+$$;
+revoke execute on function macrogoal_erasure_private.affiliate_commission_link(uuid)
+  from public,anon,authenticated,service_role;
+
 create function macrogoal_erasure_private.assert_supported_scope(a uuid)
 returns boolean language plpgsql security definer set search_path = '' as $$
 begin
@@ -375,12 +385,11 @@ begin
   -- Detect them before any irreversible operation; the queue retries visibly rather than silently skipping.
   if exists(select 1 from public.users where id=a and is_admin)
      or exists(select 1 from public.affiliate_profiles where user_id=a)
-     or exists(select 1 from public.affiliate_commissions where customer_user_id=a)
+     or macrogoal_erasure_private.affiliate_commission_link(a)
      or exists(select 1 from public.affiliate_applications where reviewed_by=a)
      or exists(select 1 from public.affiliate_payouts where created_by=a)
      or exists(select 1 from public.affiliate_settings where updated_by=a)
      or exists(select 1 from public.referral_codes where affiliate_approved_by=a)
-     or exists(select 1 from public.referral_commissions where referrer_id=a or referred_id=a)
      or exists(select 1 from entitlement_cache_candidate.observation_bindings where approved_actor=a)
      or exists(select 1 from entitlement_cache_candidate.tester_bindings where approved_actor=a)
      or exists(select 1 from entitlement_cache_candidate.scopes where owner_id=a)
@@ -411,7 +420,7 @@ revoke execute on function macrogoal_erasure_private.assert_supported_scope(uuid
 
 create function public.account_erasure_request_v1(p_actor uuid,p_verified_aliases text[] default '{}')
 returns uuid language plpgsql security definer set search_path = '' as $$
-declare v_id uuid; v_affiliate_review_at timestamptz; v_referred boolean;
+declare v_id uuid; v_affiliate_review_at timestamptz; v_commission_link boolean;
 begin
   if not macrogoal_erasure_private.rollout_actor_allowed(p_actor) then
     raise exception 'Account erasure is not enabled for this account';
@@ -432,16 +441,14 @@ begin
              s.revenuecat_original_app_user_id=any(p_verified_aliases))) then
     raise exception 'Unverified shared billing alias';
   end if;
-  -- A buyer can have a commission linked to their purchase without being an
-  -- affiliate. Accept that buyer's request but do not fence billing, stop
-  -- uploads, or lease the job while ownership/financial retention is unresolved.
-  select exists(select 1 from public.affiliate_commissions where customer_user_id=p_actor)
-    into v_referred;
+  -- Either actor in a legacy commission or the buyer in a current one can
+  -- submit a receipt without freezing billing or uploads while under review.
+  v_commission_link := macrogoal_erasure_private.affiliate_commission_link(p_actor);
   insert into macrogoal_erasure_private.requests(user_id,affiliate_review_at)
-    values(p_actor,case when v_referred then clock_timestamp() else null end)
+    values(p_actor,case when v_commission_link then clock_timestamp() else null end)
     on conflict(user_id) do update set user_id=excluded.user_id
     returning id,affiliate_review_at into v_id,v_affiliate_review_at;
-  if v_affiliate_review_at is not null and v_referred then return v_id; end if;
+  if v_affiliate_review_at is not null and v_commission_link then return v_id; end if;
   insert into macrogoal_erasure_private.billing_tombstones(identity_key,request_id)
     select macrogoal_erasure_private.billing_key_id(v),v_id
     from unnest(array[p_actor::text]||p_verified_aliases) v on conflict do nothing;

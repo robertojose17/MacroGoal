@@ -40,7 +40,7 @@ test('SQL integration: role isolation, exact scope, media drain, retry, two acco
     'public.affiliate_profiles':'user_id uuid', 'public.affiliate_commissions':'customer_user_id uuid, affiliate_profile_id uuid, commission_amount numeric, status text',
     'public.affiliate_applications':'reviewed_by uuid', 'public.affiliate_payouts':'created_by uuid',
     'public.affiliate_settings':'updated_by uuid','public.referral_codes':'affiliate_approved_by uuid',
-    'public.referral_commissions':'referrer_id uuid,referred_id uuid',
+    'public.referral_commissions':'referrer_id uuid not null,referred_id uuid not null,commission_amount numeric,status text',
     'entitlement_cache_candidate.observation_bindings':'approved_actor uuid',
     'entitlement_cache_candidate.tester_bindings':'approved_actor uuid',
     'entitlement_cache_candidate.scopes':'owner_id uuid', 'entitlement_cache_candidate.provider_events':'owner_id uuid,secondary_owner_id uuid',
@@ -106,6 +106,38 @@ test('SQL integration: role isolation, exact scope, media drain, retry, two acco
       equal(job.user_id,buyer);
       await fixture.exec('reset role');
       equal(await scalar('select status from public.affiliate_commissions where affiliate_profile_id=$1',[affiliate]),'pending');
+    } finally { await fixture.exec('rollback'); }
+  });
+
+  await t.test('a legacy-only buyer and referrer each retain a separate receipt without changing the ledger', async () => {
+    const buyer = id(8), referrer = id(9);
+    await fixture.exec('begin');
+    try {
+      await query('insert into auth.users(id) values ($1),($2)',[buyer,referrer]);
+      await query("insert into public.users(id,is_admin,user_type) values ($1,false,'free'),($2,false,'premium')",[buyer,referrer]);
+      await query("insert into public.referral_commissions values ($1,$2,4.25,'pending')",[referrer,buyer]);
+      await query("insert into public.subscriptions(user_id,status) values ($1,'active')",[referrer]);
+      await fixture.exec('set local role service_role');
+      const receipts = [];
+      for (const actor of [buyer,referrer]) {
+        const receipt = await scalar('select public.account_erasure_request_v1($1)',[actor]);
+        ok(receipt);
+        receipts.push(receipt);
+        equal(await scalar('select public.account_erasure_request_v1($1)',[actor]),receipt);
+        equal(await scalar('select public.account_erasure_media_allowed_v1($1)',[actor]),true);
+      }
+      assert.notEqual(...receipts);
+      equal((await query('select * from public.account_erasure_claim_v1(null)')).length,0);
+      await fixture.exec('reset role');
+      equal(await scalar('select count(*)::int from macrogoal_erasure_private.requests where user_id in ($1,$2) and affiliate_review_at is not null and locked_at is null',[buyer,referrer]),2);
+      for (const actor of [buyer,referrer]) {
+        equal(await scalar('select macrogoal_erasure_private.billing_blocked($1)',[actor]),false);
+      }
+      equal(await scalar('select count(*)::int from auth.users where id in ($1,$2)',[buyer,referrer]),2);
+      equal(await scalar('select count(*)::int from public.affiliate_commissions'),0);
+      assert.deepEqual(await query("select referrer_id,referred_id,commission_amount::text,status from public.referral_commissions"),
+        [{referrer_id:referrer,referred_id:buyer,commission_amount:'4.25',status:'pending'}]);
+      equal(await scalar('select status from public.subscriptions where user_id=$1',[referrer]),'active');
     } finally { await fixture.exec('rollback'); }
   });
 
