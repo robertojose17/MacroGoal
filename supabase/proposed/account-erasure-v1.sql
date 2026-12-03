@@ -30,6 +30,7 @@ create table macrogoal_erasure_private.requests (
   user_id uuid unique,
   accepted_at timestamptz not null default clock_timestamp(),
   locked_at timestamptz,
+  affiliate_review_at timestamptz,
   next_attempt timestamptz not null default clock_timestamp(),
   lease_id uuid,
   leased_until timestamptz,
@@ -37,11 +38,13 @@ create table macrogoal_erasure_private.requests (
   last_failure text,
   completed_at timestamptz,
   check ((user_id is null) = (completed_at is not null)),
-  check ((lease_id is null) = (leased_until is null))
+  check ((lease_id is null) = (leased_until is null)),
+  check (affiliate_review_at is null or (locked_at is null and lease_id is null and completed_at is null))
 );
 alter table macrogoal_erasure_private.requests enable row level security;
 revoke all on macrogoal_erasure_private.requests from public, anon, authenticated, service_role;
-create index account_erasure_due_idx on macrogoal_erasure_private.requests(next_attempt) where completed_at is null;
+create index account_erasure_due_idx on macrogoal_erasure_private.requests(next_attempt)
+  where completed_at is null and affiliate_review_at is null;
 
 -- Billing fence. Raw customer identities are not retained here after erasure.
 create table macrogoal_erasure_private.billing_key (singleton boolean primary key check(singleton), secret bytea not null);
@@ -408,7 +411,7 @@ revoke execute on function macrogoal_erasure_private.assert_supported_scope(uuid
 
 create function public.account_erasure_request_v1(p_actor uuid,p_verified_aliases text[] default '{}')
 returns uuid language plpgsql security definer set search_path = '' as $$
-declare v_id uuid;
+declare v_id uuid; v_affiliate_review_at timestamptz; v_referred boolean;
 begin
   if not macrogoal_erasure_private.rollout_actor_allowed(p_actor) then
     raise exception 'Account erasure is not enabled for this account';
@@ -429,8 +432,16 @@ begin
              s.revenuecat_original_app_user_id=any(p_verified_aliases))) then
     raise exception 'Unverified shared billing alias';
   end if;
-  insert into macrogoal_erasure_private.requests(user_id) values(p_actor)
-    on conflict(user_id) do update set user_id=excluded.user_id returning id into v_id;
+  -- A buyer can have a commission linked to their purchase without being an
+  -- affiliate. Accept that buyer's request but do not fence billing, stop
+  -- uploads, or lease the job while ownership/financial retention is unresolved.
+  select exists(select 1 from public.affiliate_commissions where customer_user_id=p_actor)
+    into v_referred;
+  insert into macrogoal_erasure_private.requests(user_id,affiliate_review_at)
+    values(p_actor,case when v_referred then clock_timestamp() else null end)
+    on conflict(user_id) do update set user_id=excluded.user_id
+    returning id,affiliate_review_at into v_id,v_affiliate_review_at;
+  if v_affiliate_review_at is not null and v_referred then return v_id; end if;
   insert into macrogoal_erasure_private.billing_tombstones(identity_key,request_id)
     select macrogoal_erasure_private.billing_key_id(v),v_id
     from unnest(array[p_actor::text]||p_verified_aliases) v on conflict do nothing;
@@ -439,6 +450,12 @@ begin
     raise exception 'Unverified shared billing alias';
   end if;
   perform macrogoal_erasure_private.assert_supported_scope(p_actor);
+  -- Re-entry after a separately verified resolution reuses the receipt and
+  -- passes the full guard above. No timer or staff action bypasses the guard.
+  if v_affiliate_review_at is not null then
+    update macrogoal_erasure_private.requests
+      set affiliate_review_at=null,next_attempt=clock_timestamp() where id=v_id;
+  end if;
   return v_id;
 end $$;
 
@@ -446,7 +463,7 @@ end $$;
 create function public.account_erasure_media_allowed_v1(p_actor uuid)
 returns boolean language sql security definer set search_path = '' as $$
   select p_actor is not null and not exists(
-    select 1 from macrogoal_erasure_private.requests where user_id=p_actor
+    select 1 from macrogoal_erasure_private.requests where user_id=p_actor and affiliate_review_at is null
   )
 $$;
 
@@ -485,6 +502,7 @@ returns table(request_id uuid,user_id uuid,lease_id uuid,locked boolean)
 language sql security definer set search_path = '' as $$
   with next_job as (
     select q.id from macrogoal_erasure_private.requests q where q.completed_at is null
+      and q.affiliate_review_at is null
       and q.next_attempt <= clock_timestamp() and (q.leased_until is null or q.leased_until <= clock_timestamp())
       and ((p_allowed is null and exists (
               select 1 from macrogoal_erasure_private.rollout r where r.mode='live'
@@ -504,7 +522,8 @@ declare v_target uuid;
 begin
   select q.user_id into strict v_target from macrogoal_erasure_private.requests q
     where q.id=p_request and q.lease_id=p_lease and q.leased_until>clock_timestamp()
-      and q.completed_at is null and macrogoal_erasure_private.rollout_actor_allowed(q.user_id) and
+      and q.completed_at is null and q.affiliate_review_at is null
+      and macrogoal_erasure_private.rollout_actor_allowed(q.user_id) and
       (not p_drained or q.locked_at+interval '3 hours'<=clock_timestamp())
     for update;
   return v_target;

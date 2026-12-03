@@ -37,7 +37,7 @@ test('SQL integration: role isolation, exact scope, media drain, retry, two acco
     create policy fixture_upload on storage.objects for insert to authenticated with check(true);
   `);
   for (const [table, columns] of Object.entries({
-    'public.affiliate_profiles':'user_id uuid', 'public.affiliate_commissions':'customer_user_id uuid',
+    'public.affiliate_profiles':'user_id uuid', 'public.affiliate_commissions':'customer_user_id uuid, affiliate_profile_id uuid, commission_amount numeric, status text',
     'public.affiliate_applications':'reviewed_by uuid', 'public.affiliate_payouts':'created_by uuid',
     'public.affiliate_settings':'updated_by uuid','public.referral_codes':'affiliate_approved_by uuid',
     'public.referral_commissions':'referrer_id uuid,referred_id uuid',
@@ -73,6 +73,41 @@ test('SQL integration: role isolation, exact scope, media drain, retry, two acco
   `);
   await fixture.exec(sql);
   await fixture.exec("insert into macrogoal_erasure_private.rollout(mode) values('live')");
+
+  await t.test('a referred buyer gets one unleased receipt without changing the affiliate ledger or Premium', async () => {
+    const buyer = id(6), affiliate = id(7);
+    await fixture.exec('begin');
+    try {
+      await query('insert into auth.users(id) values ($1),($2)',[buyer,affiliate]);
+      await query("insert into public.users(id,is_admin,user_type) values ($1,false,'free'),($2,false,'premium')",[buyer,affiliate]);
+      await query('insert into public.affiliate_profiles values ($1)',[affiliate]);
+      await query("insert into public.affiliate_commissions values ($1,$2,7.50,'pending')",[buyer,affiliate]);
+      await query("insert into public.subscriptions(user_id,status) values ($1,'active')",[affiliate]);
+      await fixture.exec('set local role service_role');
+      const first = await scalar('select public.account_erasure_request_v1($1)',[buyer]);
+      ok(first);
+      equal(await scalar('select public.account_erasure_request_v1($1)',[buyer]),first);
+      equal(await scalar('select public.account_erasure_media_allowed_v1($1)',[buyer]),true);
+      equal((await query('select * from public.account_erasure_claim_v1(null)')).length,0);
+      await fixture.exec('reset role');
+      equal(await scalar('select count(*)::int from macrogoal_erasure_private.requests where user_id=$1 and affiliate_review_at is not null and locked_at is null',[buyer]),1);
+      equal(await scalar('select macrogoal_erasure_private.billing_blocked($1)',[buyer]),false);
+      equal(await scalar('select count(*)::int from auth.users where id in ($1,$2)',[buyer,affiliate]),2);
+      assert.deepEqual(await query("select affiliate_profile_id,commission_amount::text,status from public.affiliate_commissions where customer_user_id=$1",[buyer]),
+        [{affiliate_profile_id:affiliate,commission_amount:'7.50',status:'pending'}]);
+      equal(await scalar('select status from public.subscriptions where user_id=$1',[affiliate]),'active');
+      // Simulate a separately approved resolution in this synthetic fixture.
+      // This is not a production data retention or unlinking policy.
+      await query('update public.affiliate_commissions set customer_user_id=null where customer_user_id=$1',[buyer]);
+      await fixture.exec('set local role service_role');
+      equal(await scalar('select public.account_erasure_request_v1($1)',[buyer]),first);
+      const [job] = await query('select * from public.account_erasure_claim_v1(null)');
+      equal(job.request_id,first);
+      equal(job.user_id,buyer);
+      await fixture.exec('reset role');
+      equal(await scalar('select status from public.affiliate_commissions where affiliate_profile_id=$1',[affiliate]),'pending');
+    } finally { await fixture.exec('rollback'); }
+  });
 
   await query('insert into auth.users(id) values ($1),($2),($3)', [a,b,missingProfile]);
   await query('insert into public.users(id,is_admin) values ($1,false),($2,false)', [a,b]);

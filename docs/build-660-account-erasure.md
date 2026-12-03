@@ -97,3 +97,23 @@ The [official WinWinKit OpenAPI schema](https://api.winwinkit.com/openapi-yaml),
 - First run a controlled, disposable Free case with a project-bound credential and distinct synthetic control: exact authenticated [GET User](https://docs.winwinkit.com/api-reference/users/get-user) succeeds for both, only the target is submitted, and the target readback is HTTP 404 with [`NOT_FOUND.USER`](https://winwinkit.com/developers/api/errors/) while the control still reads successfully. Never treat `PATH_ERROR`, bad key, wrong project, throttling or timeouts as verified erasure. Confirm source and workspace identity before using absence even for a no-record case.
 - Separately validate a referred synthetic payer and a surviving synthetic affiliate. Compare earned commission, pending and settled payout state, referral code and a separate Premium control. Test retries and delayed RevenueCat events against the same target. Do not switch project-wide Sandbox Mode on the live integration, modify payouts, or use real commissions as fixtures.
 - Determine whether WinWinKit retains transaction or webhook copies outside the user readback and whether a late integration event can recreate the account. Keep the provider step pending if these checks fail, or if a linked affiliate or accounting entry cannot yet be scoped. Keep any future provider credential server-only and apply the existing worker claim/owner gate; do not log response bodies or raw IDs.
+
+### First-party affiliate referral hold
+
+A buyer who used a referral offer is not necessarily an affiliate. A new
+request with a linked first-party affiliate commission is saved once in the
+private queue with `affiliate_review_at` and returns the same receipt on retry.
+It is excluded from worker leases and does not block the buyer's account
+uploads or billing, or modify anybody's commissions. A previously active
+request still uses the existing scope checks if a new dependency arrives.
+After a separately verified retention resolution, a fresh verified submission
+reuses the receipt and clears the hold only if the full scope check passes.
+
+This does not implement the production retention decision, an operator/customer
+review UI, provider deletion or automatic re-entry for held cases. Before
+release, verify that a held request is visible to the right operator without
+disclosing affiliate identities or sensitive financial details to the buyer.
+The local database fixture simulates resolution by removing the synthetic
+buyer link; it is not authorization to unlink real commissions. Validate the
+actual payout ledger and its legal/operational retention before defining that
+resolution.
