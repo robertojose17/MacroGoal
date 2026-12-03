@@ -103,7 +103,62 @@ test('erasure serializes safely against TDEE, billing, and scanner promotion in 
       create table public.revenuecat_events(user_id uuid,app_user_id text,original_app_user_id text,raw_event jsonb,event_data jsonb);
       create table public.subscriptions(user_id text primary key,revenuecat_app_user_id text,revenuecat_original_app_user_id text,status text);
     `);
-    await observer.query(sql.split('-- Service-side media issuers')[0]+'\ncommit;');
+    await t.test('busy billing writer aborts the atomic install; a quiet retry preserves normal writes', async () => {
+      assert.match(sql, /begin;[\s\S]*?set local lock_timeout = '750ms';/);
+      assert.match(sql, /begin;[\s\S]*?set local statement_timeout = '5s';/);
+      const insertNormal = client => client.query(
+        'insert into public.revenuecat_events(app_user_id) values($1)', [next]);
+      const installed = async () => (await observer.query(`
+        select to_regnamespace('macrogoal_erasure_private') is not null as installed,
+          (select count(*)::int from pg_trigger where tgname like 'account_erasure_%') as triggers,
+          (select count(*)::int from pg_policies where policyname like 'account_erasure_%') as policies
+      `)).rows[0];
+      await observer.query(`
+        create function auth.uid() returns uuid language sql stable as
+          $$ select nullif(current_setting('fixture.actor',true),'')::uuid $$;
+        grant usage on schema storage,auth to authenticated;
+        grant select,insert,update on storage.objects to authenticated;
+        alter table storage.objects enable row level security;
+        create policy fixture_owner on storage.objects for all to authenticated
+          using (owner_id=(select auth.uid())::text) with check (owner_id=(select auth.uid())::text);
+      `);
+      await selector.query('begin');
+      try {
+        assert.equal((await insertNormal(selector)).rowCount, 1);
+        await assert.rejects(erasure.query(sql), {code:'55P03'});
+        await erasure.query('rollback');
+        assert.deepEqual(await installed(), {installed:false,triggers:0,policies:0});
+        assert.equal((await insertNormal(selector)).rowCount, 1);
+      } finally {
+        await selector.query('commit');
+      }
+      await erasure.query(sql);
+      assert.deepEqual(await installed(), {installed:true,triggers:4,policies:4});
+      assert.equal((await insertNormal(selector)).rowCount, 1);
+      assert.equal((await selector.query(
+        "insert into subscriptions(user_id,status) values($1,'active')",[next])).rowCount, 1);
+      assert.equal((await selector.query(
+        "update subscriptions set status='active' where user_id=$1",[next])).rowCount, 1);
+      assert.equal((await selector.query("insert into food_items values(null)")).rowCount,1);
+      await selector.query('begin');
+      try {
+        await selector.query('set local role authenticated');
+        await selector.query("select set_config('fixture.actor',$1,true)",[next]);
+        for (const [bucket,objectKey] of [
+          ['check-in-photos',next+'/fixture.jpg'],
+          ['food-photos','submissions/'+next+'/1796227200000_front.jpg'],
+          ['package-recovery-private',next+'/00000000-0000-4000-8000-000000000010-label.jpg'],
+        ]) {
+          assert.equal((await selector.query(
+            'insert into storage.objects(bucket_id,name,owner_id) values($1,$2,$3)',[bucket,objectKey,next])).rowCount,1);
+          assert.equal((await selector.query(
+            'update storage.objects set is_versioned=false where bucket_id=$1 and name=$2',[bucket,objectKey])).rowCount,1);
+        }
+      } finally {
+        await selector.query('rollback');
+      }
+      await observer.query('delete from revenuecat_events; delete from subscriptions; delete from food_items');
+    });
     // Unit-isolate the lock race; the full eligibility scope runs in the DB fixture.
     await observer.query("create or replace function macrogoal_erasure_private.assert_supported_scope(a uuid) returns boolean language sql security definer set search_path='' as 'select true'");
     await observer.query('insert into auth.users(id) values($1),($2),($3)',[erased,previous,next]);

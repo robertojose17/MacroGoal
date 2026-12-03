@@ -1,5 +1,8 @@
 -- Reviewed rollout only. Intentionally not in the auto-deployed migrations directory.
 begin;
+-- A dry rollout must never wait indefinitely behind normal production writes.
+set local lock_timeout = '750ms';
+set local statement_timeout = '5s';
 create schema macrogoal_erasure_private;
 revoke all on schema macrogoal_erasure_private from public, anon, authenticated, service_role;
 create table macrogoal_erasure_private.requests (
