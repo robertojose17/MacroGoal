@@ -48,7 +48,7 @@ test('SQL integration: role isolation, exact scope, media drain, retry, two acco
     'public.coach_chat_messages':'user_id text', 'public.coach_experiments':'user_id text', 'public.coach_insights':'user_id text',
     'public.coach_sessions':'user_id text', 'public.coach_state':'user_id text',
     'public.subscriptions':'user_id text primary key,revenuecat_app_user_id text,revenuecat_original_app_user_id text,stripe_subscription_id text,stripe_customer_id text,status text not null default \'active\'',
-    'public.foods':'created_by uuid', 'public.meal_recipes':'created_by uuid', 'public.food_submissions':'submitted_by_user_id uuid',
+    'public.foods':'created_by uuid', 'public.meal_recipes':'created_by uuid', 'public.food_submissions':'submitted_by_user_id uuid,status text,food_item_id uuid,photo_front_url text,photo_label_url text,extracted_data jsonb','public.food_items':'image_url text',
     'public.progress_post_media':'owner_id uuid', 'public.bug_reports':'user_id uuid',
     'public.estimator_corrections':'user_id uuid','public.food_usage_logs':'user_id uuid',
     'public.onboarding_events':'user_id uuid','public.onboarding_funnel':'user_id uuid',

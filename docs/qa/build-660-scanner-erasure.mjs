@@ -50,7 +50,7 @@ test('SQL acceptance: an abandoned scanner photo must not block or escape deleti
     'public.coach_chat_messages':'user_id text', 'public.coach_experiments':'user_id text', 'public.coach_insights':'user_id text',
     'public.coach_sessions':'user_id text', 'public.coach_state':'user_id text',
     'public.subscriptions':'user_id text primary key,revenuecat_app_user_id text,revenuecat_original_app_user_id text,stripe_subscription_id text,stripe_customer_id text,status text not null default \'active\'',
-    'public.foods':'created_by uuid', 'public.meal_recipes':'created_by uuid', 'public.food_submissions':'submitted_by_user_id uuid',
+    'public.foods':'created_by uuid', 'public.meal_recipes':'created_by uuid', 'public.food_submissions':'submitted_by_user_id uuid,status text,food_item_id uuid,photo_front_url text,photo_label_url text,extracted_data jsonb','public.food_items':'image_url text',
     'public.progress_post_media':'owner_id uuid', 'public.bug_reports':'user_id uuid',
     'public.estimator_corrections':'user_id uuid','public.food_usage_logs':'user_id uuid',
     'public.onboarding_events':'user_id uuid','public.onboarding_funnel':'user_id uuid',
@@ -74,7 +74,64 @@ test('SQL acceptance: an abandoned scanner photo must not block or escape deleti
     create table tdee_automatic_private.selector_cursor (singleton boolean primary key,after_owner uuid,revision bigint not null);
   `);
   await fixture.exec(sql);
+  async function isolated(run) {
+    await fixture.exec('begin');
+    try {
+      await query('insert into auth.users(id) values ($1),($2)',[a,b]);
+      await query('insert into public.users(id,is_admin) values ($1,false),($2,false)',[a,b]);
+      await run();
+    } finally { await fixture.exec('rollback'); }
+  }
+  const path = 'submissions/'+a+'/1796227200000_front.jpg';
+  const url = 'https://example.invalid/storage/v1/object/public/food-photos/'+path;
+  const enqueue = () => scalar('select public.account_erasure_request_v1($1)',[a]);
+  const rejectStatement = async (run, matches) => {
+    await fixture.exec('savepoint rejection');
+    try { await assert.rejects(run, matches); }
+    finally { await fixture.exec('rollback to savepoint rejection'); await fixture.exec('release savepoint rejection'); }
+  };
 
+  await t.test('retains an existing shared catalog photo and honors the other owner', () => isolated(async () => {
+    await query("insert into storage.objects(bucket_id,name,owner_id) values ('food-photos',$1,$2)",[path,a]);
+    await query('insert into public.food_items(image_url) values($1)',[url]);
+    await rejectStatement(enqueue,/unresolved retention/);
+    assert.equal(await scalar('select image_url from public.food_items'),url);
+    assert.equal(await scalar('select count(*)::int from macrogoal_erasure_private.requests'),0);
+    assert.equal(await scalar('select count(*)::int from storage.objects'),1);
+    assert.equal(await scalar('select macrogoal_erasure_private.billing_blocked($1)',[b]),false);
+  }));
+  await t.test('does not erase a path with conflicting ownership metadata', () => isolated(async () => {
+    await query("insert into storage.objects(bucket_id,name,owner_id) values ('food-photos',$1,$2)",[path,b]);
+    await rejectStatement(enqueue,/unresolved retention/);
+    assert.equal(await scalar('select owner_id from storage.objects'),b);
+  }));
+  await t.test('can erase a pending private submission but prevents it from being published mid-delete', () => isolated(async () => {
+    const otherUrl='https://example.invalid/storage/v1/object/public/food-photos/'+path.replace(a,b);
+    await query("insert into storage.objects(bucket_id,name,owner_id) values ('food-photos',$1,$2)",[path,a]);
+    await query("insert into public.food_submissions(submitted_by_user_id,status,photo_front_url) values ($1,'pending',$2),($3,'pending',$4)",[a,url,b,otherUrl]);
+    const request=await enqueue();
+    await rejectStatement(()=>query("update public.food_submissions set status='approved' where submitted_by_user_id=$1",[a]),/no longer available/);
+    await rejectStatement(()=>query("insert into public.food_items(image_url) values ($1)",[url]),/no longer available/);
+    await query("insert into public.food_items(image_url) values ($1)",[otherUrl]);
+    const [first]=await query('select * from public.account_erasure_claim_v1($1::uuid[])',[[a]]);
+    await scalar("select public.account_erasure_finish_v1($1,$2,'locked',null)",[request,first.lease_id]);
+    await query("update macrogoal_erasure_private.requests set locked_at=now()-interval '4 hours',next_attempt=now()-interval '1 second' where id=$1",[request]);
+    const [after]=await query('select * from public.account_erasure_claim_v1($1::uuid[])',[[a]]);
+    // Simulated Storage API removal; never manually delete storage.objects in production.
+    await query('delete from storage.objects where name=$1',[path]);
+    await scalar('select public.account_erasure_clean_v1($1,$2)',[request,after.lease_id]);
+    assert.deepEqual(await query('select submitted_by_user_id from public.food_submissions'),[{submitted_by_user_id:b}]);
+    assert.equal(await scalar('select image_url from public.food_items'),otherUrl);
+    await query('delete from auth.users where id=$1',[a]);
+    await scalar("select public.account_erasure_finish_v1($1,$2,'complete',null)",[request,after.lease_id]);
+    await rejectStatement(()=>query("insert into public.food_items(image_url) values ($1)",[url]),/no longer available/);
+  }));
+  await t.test('an authenticated user can submit their own scanner upload but not another account’s', () => isolated(async () => {
+    await fixture.exec('set local role authenticated');
+    await query("select set_config('request.jwt.claim.sub',$1,true)",[b]);
+    await rejectStatement(()=>query("insert into storage.objects(bucket_id,name,owner_id) values ('food-photos',$1,$2)",[path,b]),/row-level security/);
+    await query("insert into storage.objects(bucket_id,name,owner_id) values ('food-photos',$1,$2)",[path.replace(a,b),b]);
+  }));
   const cases=[
     ['legacy public scanner photo with verified owner', 'food-photos', 'submissions/'+a+'/1796227200000_front.jpg', a],
     ['private scanner photo with verified owner', 'package-recovery-private', a+'/01234567-89ab-4def-8123-456789abcdef-front.jpg', a],

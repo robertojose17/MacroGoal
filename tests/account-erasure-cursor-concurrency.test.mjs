@@ -15,7 +15,7 @@ const previous = '00000000-0000-4000-8000-000000000001';
 const erased = '00000000-0000-4000-8000-000000000002';
 const next = '00000000-0000-4000-8000-000000000003';
 
-test('erasure serializes safely against TDEE and billing in both orders on local PostgreSQL', {
+test('erasure serializes safely against TDEE, billing, and scanner promotion in both orders on local PostgreSQL', {
   skip: !bin || !clientPath,
 }, async t => {
   const pg = await import(pathToFileURL(clientPath).href);
@@ -96,6 +96,10 @@ test('erasure serializes safely against TDEE and billing in both orders on local
       create schema auth;create schema extensions;create extension pgcrypto with schema extensions;
       create table auth.users(id uuid primary key,is_anonymous boolean default false);
       alter table public.users add user_type text, add updated_at timestamptz;
+      create schema storage;
+      create table storage.objects(bucket_id text,name text,owner_id text,owner uuid,is_versioned boolean,archived_at timestamptz);
+      create table public.food_items(image_url text);
+      create table public.food_submissions(submitted_by_user_id uuid,status text,food_item_id uuid,photo_front_url text,photo_label_url text,extracted_data jsonb);
       create table public.revenuecat_events(user_id uuid,app_user_id text,original_app_user_id text,raw_event jsonb,event_data jsonb);
       create table public.subscriptions(user_id text primary key,revenuecat_app_user_id text,revenuecat_original_app_user_id text,status text);
     `);
@@ -140,6 +144,34 @@ test('erasure serializes safely against TDEE and billing in both orders on local
       {app_user_id:null,raw_event:{},event_data:{}},
     ]);
     assert.equal((await insert(selector,next)).rowCount,1,'unrelated live events still write normally');
+
+    // Replace only the unrelated eligibility checks; run the real media guard.
+    await observer.query("create or replace function macrogoal_erasure_private.assert_supported_scope(a uuid) returns boolean language plpgsql as $$ begin if not macrogoal_erasure_private.scanner_storage_scope(a) then raise exception 'shared media'; end if; return true; end $$");
+    const photo = id => 'submissions/'+id+'/1796227200000_front.jpg';
+    const publish = (client,id) => client.query('insert into food_items values($1)',[
+      'https://example.invalid/storage/v1/object/public/food-photos/'+photo(id),
+    ]);
+    const mediaTarget='00000000-0000-4000-8000-000000000004';
+    await observer.query('insert into auth.users(id) values($1)',[mediaTarget]);
+    await observer.query("insert into storage.objects(bucket_id,name,owner_id) values('food-photos',$1,$2),('food-photos',$3,$4)",
+      [photo(next),next,photo(mediaTarget),mediaTarget]);
+    await selector.query('begin');
+    await publish(selector,next);
+    const waitsForShare = erasure.query('select public.account_erasure_request_v1($1)',[next])
+      .then(result=>({result}),error=>({error}));
+    assert.equal(await erasureWaiting(),true);
+    await selector.query('commit');
+    assert.match((await waitsForShare).error?.message || '',/shared media/);
+    assert.equal((await observer.query('select count(*)::int as n from food_items')).rows[0].n,1);
+
+    await erasure.query('begin');
+    await erasure.query('select public.account_erasure_request_v1($1)',[mediaTarget]);
+    const waitsForErase=publish(selector,mediaTarget).then(result=>({result}),error=>({error}));
+    assert.equal(await billingWaiting(),true);
+    await erasure.query('commit');
+    assert.match((await waitsForErase).error?.message || '',/no longer available/);
+    assert.equal((await observer.query('select count(*)::int as n from food_items')).rows[0].n,1);
+
   } finally {
     await Promise.allSettled(c.map(async connection=>{ await connection.query('rollback'); await connection.end(); }));
   }

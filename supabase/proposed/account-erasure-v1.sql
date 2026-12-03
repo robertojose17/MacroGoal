@@ -258,6 +258,90 @@ end $$;
 revoke execute on function public.account_erasure_billing_claim_v1(uuid[]),public.account_erasure_billing_apply_v1(text,uuid,uuid,timestamptz,boolean,timestamptz) from public,anon,authenticated,service_role;
 grant execute on function public.account_erasure_billing_claim_v1(uuid[]),public.account_erasure_billing_apply_v1(text,uuid,uuid,timestamptz,boolean,timestamptz) to service_role;
 
+-- Match only the exact upload paths used by BarcodeRecoveryScreen. A bucket
+-- name or a UUID prefix alone is not proof that a file belongs to this flow.
+create function macrogoal_erasure_private.scanner_owner(b text,n text) returns uuid
+language sql immutable strict set search_path='' as $$
+  select case
+    when b='food-photos' and n ~ '^submissions/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/[0-9]{13}_(front|label)[.]jpg$'
+      then split_part(n,'/',2)::uuid
+    when b='package-recovery-private' and n ~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}-(front|label)[.]jpg$'
+      then split_part(n,'/',1)::uuid
+  end
+$$;
+
+-- Prevent a concurrent or stale catalog promotion from attaching a photo
+-- after its owner asked for erasure. Serialize against the same owner lock
+-- used at intake; reject changed references only, never existing catalog rows.
+create function macrogoal_erasure_private.scanner_reference_fence() returns trigger
+language plpgsql security definer set search_path='' as $$
+declare
+  changed text;
+  keys text[];
+begin
+  if tg_table_name='food_items' then
+    if tg_op='UPDATE' and new.image_url is not distinct from old.image_url then return new; end if;
+    changed:=new.image_url;
+  else
+    if tg_op='UPDATE' then
+      changed:=concat_ws(' ',
+        case when new.photo_front_url is distinct from old.photo_front_url then new.photo_front_url end,
+        case when new.photo_label_url is distinct from old.photo_label_url then new.photo_label_url end,
+        case when new.extracted_data is distinct from old.extracted_data then new.extracted_data::text end);
+    else
+      changed:=concat_ws(' ',new.photo_front_url,new.photo_label_url,new.extracted_data::text);
+    end if;
+  end if;
+  select array_agg(distinct matches[1]) into keys
+    from regexp_matches(changed,
+      '(?:food-photos/submissions|package-recovery-private)/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})/',
+      'gi') as matches;
+  if tg_table_name='food_submissions' then
+    if new.submitted_by_user_id is not null then
+      keys:=coalesce(keys,array[]::text[])||new.submitted_by_user_id::text;
+    end if;
+  end if;
+  if keys is not null then
+    perform macrogoal_erasure_private.billing_locks(keys);
+    if exists(select 1 from unnest(keys) v where macrogoal_erasure_private.billing_blocked(v)) then
+      raise exception 'Scanner photo is no longer available for catalog use';
+    end if;
+  end if;
+  return new;
+end $$;
+revoke execute on function macrogoal_erasure_private.scanner_owner(text,text),
+  macrogoal_erasure_private.scanner_reference_fence() from public,anon,authenticated,service_role;
+create trigger account_erasure_food_photo_reference_v1
+  before insert or update of image_url on public.food_items
+  for each row execute function macrogoal_erasure_private.scanner_reference_fence();
+create trigger account_erasure_submission_photo_reference_v1
+  before insert or update of photo_front_url,photo_label_url,extracted_data,status,food_item_id,submitted_by_user_id
+  on public.food_submissions
+  for each row execute function macrogoal_erasure_private.scanner_reference_fence();
+
+create function macrogoal_erasure_private.scanner_storage_scope(a uuid) returns boolean
+language sql set search_path='' as $$
+  with target as materialized (
+    select o.bucket_id,o.name,o.owner_id,o.owner,o.is_versioned,o.archived_at
+    from storage.objects o
+    where ((o.bucket_id='food-photos' and o.name like 'submissions/'||a::text||'/%')
+      or (o.bucket_id='package-recovery-private' and o.name like a::text||'/%'))
+      and macrogoal_erasure_private.scanner_owner(o.bucket_id,o.name)=a
+  )
+  select not exists (
+    select 1 from target t where
+      (t.owner_id is not null and t.owner_id<>a::text) or (t.owner is not null and t.owner<>a)
+      or t.is_versioned or t.archived_at is not null
+      or exists(select 1 from public.food_items f where strpos(f.image_url,t.bucket_id||'/'||t.name)>0)
+      or exists(select 1 from public.food_submissions f where
+        not coalesce(f.submitted_by_user_id=a and f.status='pending' and f.food_item_id is null,false)
+        and (strpos(f.photo_front_url,t.bucket_id||'/'||t.name)>0
+        or strpos(f.photo_label_url,t.bucket_id||'/'||t.name)>0
+        or strpos(f.extracted_data::text,t.bucket_id||'/'||t.name)>0))
+  )
+$$;
+revoke execute on function macrogoal_erasure_private.scanner_storage_scope(uuid) from public,anon,authenticated,service_role;
+
 create function macrogoal_erasure_private.assert_supported_scope(a uuid)
 returns boolean language plpgsql security definer set search_path = '' as $$
 begin
@@ -283,10 +367,13 @@ begin
          or (revenuecat_original_app_user_id is not null and not macrogoal_erasure_private.billing_owns(a,revenuecat_original_app_user_id))))
      or exists(select 1 from public.foods where created_by=a)
      or exists(select 1 from public.meal_recipes where created_by=a)
-     or exists(select 1 from public.food_submissions where submitted_by_user_id=a)
+     or exists(select 1 from public.food_submissions where submitted_by_user_id=a
+        and not coalesce(status='pending' and food_item_id is null,false))
+     or not macrogoal_erasure_private.scanner_storage_scope(a)
      or exists(select 1 from storage.objects
         where (owner_id=a::text or owner=a)
-          and (bucket_id not in ('progress-photos','check-in-photos','check-ins','community-progress-media','avatars','bug-reports')
+          and ((bucket_id not in ('progress-photos','check-in-photos','check-ins','community-progress-media','avatars','bug-reports')
+               and macrogoal_erasure_private.scanner_owner(bucket_id,name) is distinct from a)
                or (owner_id is not null and owner is not null and owner_id<>owner::text)
                or is_versioned or archived_at is not null)) then
     raise exception 'Account has unresolved retention dependencies';
@@ -352,6 +439,22 @@ create policy account_erasure_pending_upload_update_v1 on storage.objects as res
   for update to authenticated using ((select public.account_erasure_own_upload_allowed_v1()))
   with check ((select public.account_erasure_own_upload_allowed_v1()));
 
+-- Prevent another account from recreating a legacy scanner path after the
+-- target's erasure. Other food-photo formats and service-side Storage workflows
+-- remain unchanged; separately verify signed-upload drain before activation.
+create function public.account_erasure_scanner_upload_owner_v1(b text,n text)
+returns boolean language sql stable security definer set search_path='' as $$
+  select p.owner_id is null or coalesce(p.owner_id=(select auth.uid()),false)
+  from (select macrogoal_erasure_private.scanner_owner(b,n) as owner_id) p
+$$;
+revoke execute on function public.account_erasure_scanner_upload_owner_v1(text,text) from public,anon,authenticated,service_role;
+grant execute on function public.account_erasure_scanner_upload_owner_v1(text,text) to anon,authenticated;
+create policy account_erasure_scanner_namespace_insert_v1 on storage.objects as restrictive
+  for insert to anon,authenticated with check (public.account_erasure_scanner_upload_owner_v1(bucket_id,name));
+create policy account_erasure_scanner_namespace_update_v1 on storage.objects as restrictive
+  for update to anon,authenticated using (public.account_erasure_scanner_upload_owner_v1(bucket_id,name))
+  with check (public.account_erasure_scanner_upload_owner_v1(bucket_id,name));
+
 create function public.account_erasure_claim_v1(p_allowed uuid[])
 returns table(request_id uuid,user_id uuid,lease_id uuid,locked boolean)
 language sql security definer set search_path = '' as $$
@@ -391,12 +494,14 @@ create function public.account_erasure_objects_v1(p_request uuid,p_lease uuid)
 returns table(bucket text,name text) language plpgsql security definer set search_path = '' as $$
 declare a uuid:=macrogoal_erasure_private.target(p_request,p_lease,true);
 begin
+  perform macrogoal_erasure_private.assert_supported_scope(a);
   return query select o.bucket_id, o.name from storage.objects o
-    where o.bucket_id in ('progress-photos','check-in-photos','check-ins','community-progress-media','avatars','bug-reports')
-      and not coalesce(o.is_versioned,false) and o.archived_at is null
-      and (o.owner_id=a::text or (o.owner_id is null and o.owner=a) or
-      (o.owner_id is null and o.owner is null
-       and split_part(o.name,'/',1)=a::text))
+    where not coalesce(o.is_versioned,false) and o.archived_at is null
+      and ((o.bucket_id in ('progress-photos','check-in-photos','check-ins','community-progress-media','avatars','bug-reports')
+        and (o.owner_id=a::text or (o.owner_id is null and o.owner=a) or
+        (o.owner_id is null and o.owner is null and split_part(o.name,'/',1)=a::text)))
+      or (macrogoal_erasure_private.scanner_owner(o.bucket_id,o.name)=a
+          and (o.owner_id is null or o.owner_id=a::text) and (o.owner is null or o.owner=a)))
     order by o.bucket_id,o.name limit 50;
 end $$;
 
@@ -430,6 +535,7 @@ begin
   delete from tdee_automatic_private.daily where owner_id=a;
   delete from tdee_ui_test_private.demo_runs where owner_id=a;
   delete from tdee_ui_test_private.runs where owner_id=a;
+  delete from public.food_submissions where submitted_by_user_id=a and status='pending' and food_item_id is null;
   delete from public.unbound_package_photo_v1 where owner_id=a;
   delete from public.unbound_package_photo_testers_v1 where owner_id=a;
   delete from mg_eval_20261015.attempts where user_id=a;
@@ -448,6 +554,7 @@ begin
     or exists(select 1 from public.users where id=a)
     or exists(select 1 from public.check_ins where user_id=a)
     or exists(select 1 from public.meals where user_id=a)
+    or exists(select 1 from public.food_submissions where submitted_by_user_id=a)
     or exists(select 1 from public.subscriptions where macrogoal_erasure_private.billing_normalize(user_id)=a::text)
     or exists(select 1 from public.revenuecat_events where user_id=a or
       exists(select 1 from unnest(macrogoal_erasure_private.billing_payload_ids(raw_event) ||
