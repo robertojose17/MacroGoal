@@ -9,9 +9,11 @@ export function serviceClient() {
 }
 
 export function allowedActors(): string[] | null {
-  // This version can run only against one explicit QA actor. The database
-  // independently enforces the same scope; a live flag cannot widen it.
-  if (Deno.env.get('ACCOUNT_ERASURE_MODE') !== 'qa') return [];
+  // Off by default. The database independently requires an explicit rollout
+  // mode; changing the Edge setting alone never opens the public queue.
+  const mode = Deno.env.get('ACCOUNT_ERASURE_MODE');
+  if (mode === 'live') return null;
+  if (mode !== 'qa') return [];
   const actor = (Deno.env.get('ACCOUNT_ERASURE_QA_ACTORS') ?? '').trim().toLowerCase();
   return uuid(actor) ? [actor] : [];
 }

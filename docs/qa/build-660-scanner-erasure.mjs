@@ -74,9 +74,7 @@ test('SQL acceptance: an abandoned scanner photo must not block or escape deleti
     create table tdee_automatic_private.selector_cursor (singleton boolean primary key,after_owner uuid,revision bigint not null);
   `);
   await fixture.exec(sql);
-  // Fixture-only override for the broader regression suite. The native SQL
-  // test exercises the exact singleton gate without overriding it.
-  await fixture.exec("create or replace function macrogoal_erasure_private.qa_actor_allowed(a uuid) returns boolean language sql stable as 'select true'");
+  await fixture.exec("insert into macrogoal_erasure_private.rollout(mode) values('live')");
 
   async function isolated(run) {
     await fixture.exec('begin');

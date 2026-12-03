@@ -72,9 +72,7 @@ test('SQL integration: role isolation, exact scope, media drain, retry, two acco
     create table tdee_automatic_private.selector_cursor (singleton boolean primary key,after_owner uuid,revision bigint not null);
   `);
   await fixture.exec(sql);
-  // Fixture-only override for the broader regression suite. The native SQL
-  // test exercises the exact singleton gate without overriding it.
-  await fixture.exec("create or replace function macrogoal_erasure_private.qa_actor_allowed(a uuid) returns boolean language sql stable as 'select true'");
+  await fixture.exec("insert into macrogoal_erasure_private.rollout(mode) values('live')");
 
   await query('insert into auth.users(id) values ($1),($2),($3)', [a,b,missingProfile]);
   await query('insert into public.users(id,is_admin) values ($1,false),($2,false)', [a,b]);
@@ -165,10 +163,11 @@ test('SQL integration: role isolation, exact scope, media drain, retry, two acco
   equal(await scalar('select after_owner from tdee_scheduler_private.selector_cursor'),a);
   // Simulated Auth Admin delete with ordinary foreign keys.
   await query('delete from auth.users where id=$1',[a]);
-  await query('insert into macrogoal_erasure_private.qa_actor(user_id) values($1)',[a]);
+  await query('update macrogoal_erasure_private.rollout set mode=\'qa\',qa_user_id=$1',[a]);
   equal(await receipt('complete',null,third.lease_id),true);
-  equal(Number(await scalar('select count(*) from macrogoal_erasure_private.qa_actor')),0,
+  equal(Number(await scalar('select count(*) from macrogoal_erasure_private.rollout')),0,
     'verified completion clears the temporary QA actor identifier');
+  await fixture.exec("insert into macrogoal_erasure_private.rollout(mode) values('live')");
   equal(await scalar('select user_id from macrogoal_erasure_private.requests where id=$1',[request]),null);
   for (const name of ['auth.users','public.users','public.check_ins','public.meals','public.meal_items','public.evidence_events','public.bug_reports']) {
     const where = name==='auth.users' ? ' where id not in ($1,$2)' : name==='public.users' ? ' where id<>$1' : '';

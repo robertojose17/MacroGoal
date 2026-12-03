@@ -173,7 +173,7 @@ test('erasure serializes safely against TDEE, billing, and scanner promotion in 
           await observer.query('release savepoint expected_rejection');
         };
         const claim = list => observer.query('select * from public.account_erasure_claim_v1($1::uuid[])',[list]);
-        const scope = 'insert into macrogoal_erasure_private.qa_actor(user_id) values($1)';
+        const scope = 'insert into macrogoal_erasure_private.rollout(mode,qa_user_id) values(\'qa\',$1)';
         await expectRejected(() => request(erased),/not enabled/);
         assert.equal((await claim([erased])).rowCount,0);
         await observer.query(scope,[erased]);
@@ -205,9 +205,29 @@ test('erasure serializes safely against TDEE, billing, and scanner promotion in 
         await observer.query('rollback');
       }
     });
-    // This suite deliberately uses several independent synthetic actors to
-    // test race ordering; the exact production gate was tested above.
-    await observer.query("create or replace function macrogoal_erasure_private.qa_actor_allowed(a uuid) returns boolean language sql stable as 'select true'");
+    await t.test('release mode accepts separate authenticated owners without a QA allowlist',async () => {
+      await observer.query('begin');
+      try {
+        await observer.query("insert into macrogoal_erasure_private.rollout(mode) values('live')");
+        await observer.query('set local role service_role');
+        const request = async id => (await observer.query(
+          'select public.account_erasure_request_v1($1) as id',[id])).rows[0].id;
+        const a = await request(erased), b = await request(next);
+        assert.notEqual(a,b);
+        assert.equal(await request(erased),a,'replay is idempotent for this owner');
+        const claim = async () => (await observer.query(
+          'select * from public.account_erasure_claim_v1(null)')).rows[0];
+        const first=await claim(),second=await claim();
+        assert.deepEqual(new Set([first.user_id,second.user_id]),new Set([erased,next]));
+        assert.deepEqual(new Set([first.request_id,second.request_id]),new Set([a,b]));
+        assert.equal(await claim(),undefined);
+        for(const job of [first,second]) assert.equal((await observer.query(
+          'select public.account_erasure_guard_v1($1,$2) as ok',[job.request_id,job.lease_id])).rows[0].ok,true);
+      } finally {
+        await observer.query('rollback');
+      }
+    });
+    await observer.query("insert into macrogoal_erasure_private.rollout(mode) values('live')");
 
     const delayed = id => ({event:{id:'fixture-'+id,type:'RENEWAL',app_user_id:id}});
     const insert = (client,id) => client.query(
