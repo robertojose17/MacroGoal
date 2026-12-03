@@ -1,6 +1,6 @@
 
 import React, { useRef, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Alert, ActivityIndicator, Platform } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Alert, ActivityIndicator, Platform, Linking } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -11,6 +11,8 @@ import { TouchableOpacity } from 'react-native';
 import { supabase } from '@/lib/supabase/client';
 import { requestAccountErasure } from '@/lib/supabase/accountErasure';
 import { clearOnboardingSession } from '@/utils/onboardingAnalytics';
+
+const APPLE_SUBSCRIPTIONS_URL = 'https://apps.apple.com/account/subscriptions/';
 
 export default function DeleteAccountScreen() {
   const router = useRouter();
@@ -49,6 +51,14 @@ export default function DeleteAccountScreen() {
       supabase.auth.signOut({ scope: 'local' }),
     ]);
     router.replace('/auth/welcome');
+  };
+
+  const openAppleSubscriptions = async () => {
+    try {
+      await Linking.openURL(APPLE_SUBSCRIPTIONS_URL);
+    } catch {
+      Alert.alert(t('common.error'), t('deleteAccount.warningFooter'));
+    }
   };
 
   const handleDeleteAccount = () => {
@@ -130,6 +140,17 @@ export default function DeleteAccountScreen() {
           <Text style={[styles.warningText, { color: isDark ? colors.textSecondaryDark : colors.textSecondary }]}>
             {t('deleteAccount.warningFooter')}
           </Text>
+          {Platform.OS === 'ios' && (
+            <TouchableOpacity
+              accessibilityRole="link"
+              onPress={() => void openAppleSubscriptions()}
+              style={styles.subscriptionLink}
+            >
+              <Text style={[styles.subscriptionLinkText, { color: isDark ? colors.textDark : colors.text }]}>
+                {t('subscription.manageSubscription')}
+              </Text>
+            </TouchableOpacity>
+          )}
         </View>
 
         <View style={[styles.infoCard, { backgroundColor: isDark ? colors.cardDark : colors.card }]}>
@@ -212,6 +233,16 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     marginBottom: spacing.md,
     textAlign: 'center',
+  },
+  subscriptionLink: {
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+  },
+  subscriptionLinkText: {
+    ...typography.body,
+    fontWeight: '600',
+    textDecorationLine: 'underline',
   },
   listContainer: {
     alignSelf: 'stretch',
