@@ -210,3 +210,31 @@ test('tracker consolidation preserves onboarding explicit-purchase guard even fo
  assert.match(text,/onPress=\{handleSubscribe\}/,'manual purchase is still bound to the subscribe action');
  assert.match(text,/const handleSubscribe = \(\) => \{[\s\S]*?handlePurchase\(selectedPkg\)/,'explicit subscribe preserves the selected package purchase');
 });
+
+function googleBasePlanFixture(){
+ const f=reconciliationFixture(), e=f.provider.raw_event.event;
+ e.store='PLAY_STORE';e.product_id='product1:02-yearly';
+ f.attempt.payload.detail.offer.productId=e.product_id;
+ return f;
+}
+test('Google Play callback may omit the base plan when the attempt and exact transaction match',()=>{
+ const f=googleBasePlanFixture();
+ assert.equal(reconcileObservedPayments([f.provider],[f.attempt,f.result],f.start,f.verified).payments[0].status,'matched');
+});
+test('unqualified product aliases cannot match the wrong base plan, store, or transaction',()=>{
+ for(const change of [
+  f=>f.attempt.payload.detail.offer.productId='product1:01-monthly',
+  f=>f.provider.raw_event.event.store='APP_STORE',
+  f=>f.result.payload.detail.correlation.transactionId='different_order',
+  f=>f.result.payload.detail.correlation.productId='product1:01-monthly',
+ ]){
+  const f=googleBasePlanFixture();change(f);
+  assert.equal(reconcileObservedPayments([f.provider],[f.attempt,f.result],f.start,f.verified).payments[0].status,'unattributed');
+ }
+});
+test('store-neutral exact-ID search keeps Play base plan ambiguity quarantined',()=>{
+ const f=googleBasePlanFixture(),other=structuredClone(f.provider);
+ other.raw_event.event.id='other';other.raw_event.event.environment='SANDBOX';
+ f.result.payload.detail.correlation.environment='PRODUCTION';
+ assert.ok(reconcileObservedPayments([f.provider,other],[f.attempt,f.result],f.start,f.verified).payments.every(p=>p.status==='ambiguous'));
+});

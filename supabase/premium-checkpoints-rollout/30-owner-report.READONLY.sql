@@ -46,7 +46,7 @@ WITH params AS (
   AND v.event_at>=p.capture_start AND v.event_at<p.cutoff
 ), facts AS (
  -- Material equality was already established; this only collapses identical deliveries/vendor IDs.
- SELECT DISTINCT ON(transaction_key) transaction_key,vendor_id,verified_actor,product_id,transaction_id,store,environment,purchased_at
+ SELECT DISTINCT ON(transaction_key) transaction_key,vendor_id,verified_actor,product_id,transaction_id,store,environment,purchased_at,kind
  FROM qualified ORDER BY transaction_key,created_at,vendor_id
 ), checkpoints AS (
  SELECT c.*,
@@ -65,10 +65,14 @@ WITH params AS (
  SELECT r.user_id,r.event_id,r.flow_id,r.source,r.attempt_id,r.received_at AS result_received,r.payload,r.screen,r.screen_valid,
   f.*,count(*) OVER(PARTITION BY r.user_id,r.event_id) AS matching_keys,
   EXISTS(SELECT 1 FROM variants q JOIN key_conflicts k USING(transaction_key)
-   WHERE lower(q.raw_actor)=r.user_id::text AND q.product_id=r.payload#>>'{detail,correlation,productId}'
+   WHERE lower(q.raw_actor)=r.user_id::text AND (q.product_id=r.payload#>>'{detail,correlation,productId}'
+   OR (q.store='PLAY_STORE' AND q.product_id ~ '^[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+$'
+       AND split_part(q.product_id,':',1)=r.payload#>>'{detail,correlation,productId}'))
     AND q.transaction_id=r.payload#>>'{detail,correlation,transactionId}') AS quarantined_match
  FROM results r JOIN facts f ON f.verified_actor=r.user_id
-  AND f.product_id=r.payload#>>'{detail,correlation,productId}' AND f.transaction_id=r.payload#>>'{detail,correlation,transactionId}'
+  AND (f.product_id=r.payload#>>'{detail,correlation,productId}'
+   OR (f.store='PLAY_STORE' AND f.product_id ~ '^[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+$'
+       AND split_part(f.product_id,':',1)=r.payload#>>'{detail,correlation,productId}')) AND f.transaction_id=r.payload#>>'{detail,correlation,transactionId}'
 ), inspected AS (
  SELECT rf.*,at.attempt_count,at.attempt_received,
   (rf.payload#>>'{detail,correlation,store}' IS NULL OR rf.payload#>>'{detail,correlation,store}'=rf.store)
@@ -90,14 +94,15 @@ WITH params AS (
  SELECT DISTINCT transaction_key FROM inspected
  WHERE matching_keys>1 OR quarantined_match OR NOT dimensions_agree OR attempt_count>1
 ), claims AS (
- SELECT transaction_key,count(DISTINCT jsonb_build_array(user_id,flow_id,attempt_id)) AS attempts,min(source) AS source,min(screen) AS screen,
+ SELECT transaction_key,count(DISTINCT jsonb_build_array(user_id,flow_id,attempt_id)) AS attempts,min(source) AS source,min(screen) AS screen,min(flow_id) AS flow_id,
   count(DISTINCT jsonb_build_array(screen)) AS screen_variants
  FROM qualifying_claims GROUP BY transaction_key
 ), classified AS (
  SELECT f.*,CASE WHEN a.transaction_key IS NOT NULL OR c.attempts>1 OR c.screen_variants>1 THEN 'ambiguous'
   WHEN c.attempts=1 THEN 'matched' ELSE 'unattributed' END AS attribution,
  CASE WHEN a.transaction_key IS NULL AND c.attempts=1 AND c.screen_variants=1 THEN c.source END AS matched_source,
- CASE WHEN a.transaction_key IS NULL AND c.attempts=1 AND c.screen_variants=1 THEN c.screen END AS matched_screen
+ CASE WHEN a.transaction_key IS NULL AND c.attempts=1 AND c.screen_variants=1 THEN c.screen END AS matched_screen,
+ CASE WHEN a.transaction_key IS NULL AND c.attempts=1 AND c.screen_variants=1 THEN c.flow_id END AS matched_flow_id
  FROM facts f LEFT JOIN claims c USING(transaction_key) LEFT JOIN ambiguous_sources a USING(transaction_key)
 ), window_payments AS (
  SELECT f.* FROM classified f CROSS JOIN config p WHERE f.purchased_at>=p.window_start AND f.purchased_at<p.cutoff
@@ -120,6 +125,25 @@ WITH params AS (
 ), entry_screens AS (
  SELECT source,screen FROM window_checkpoints
  UNION SELECT matched_source,matched_screen FROM window_payments WHERE matched_source IS NOT NULL
+), mature_entry_cohort AS (
+ SELECT c.user_id,c.flow_id,c.source,c.screen,min(c.received_at) AS opened_at
+ FROM window_checkpoints c CROSS JOIN config p
+ WHERE c.name='entrypoint_clicked' AND c.payload->>'platform' IN ('ios','android')
+  AND c.received_at<p.cutoff-interval '30 minutes'
+ GROUP BY c.user_id,c.flow_id,c.source,c.screen
+), converted_entry_cohort AS (
+ SELECT c.*,EXISTS(
+   SELECT 1 FROM window_payments f
+   WHERE f.matched_flow_id=c.flow_id AND f.verified_actor=c.user_id
+    AND f.matched_source=c.source AND f.matched_screen IS NOT DISTINCT FROM c.screen
+    AND f.environment='PRODUCTION' AND f.kind='INITIAL_PURCHASE'
+    AND f.purchased_at BETWEEN c.opened_at-interval '2 minutes' AND c.opened_at+interval '30 minutes'
+ ) AS converted
+ FROM mature_entry_cohort c
+ WHERE NOT EXISTS(
+   SELECT 1 FROM window_payments f WHERE f.matched_flow_id=c.flow_id
+    AND f.verified_actor=c.user_id AND f.environment='SANDBOX'
+ )
 ), by_entry_screen AS (
  SELECT s.source,s.screen,
   CASE WHEN s.screen IS NULL THEN 'not_recorded' WHEN s.screen='unknown' THEN 'unknown' ELSE 'recorded' END AS screen_status,
@@ -130,13 +154,21 @@ WITH params AS (
   (SELECT count(*) FROM window_payments f WHERE f.matched_source=s.source
    AND f.matched_screen IS NOT DISTINCT FROM s.screen AND f.environment='PRODUCTION') AS matched_production_payments,
   (SELECT count(*) FROM window_payments f WHERE f.matched_source=s.source
-   AND f.matched_screen IS NOT DISTINCT FROM s.screen AND f.environment='SANDBOX') AS matched_sandbox_payments
+   AND f.matched_screen IS NOT DISTINCT FROM s.screen AND f.environment='SANDBOX') AS matched_sandbox_payments,
+  (SELECT count(*) FROM window_payments f WHERE f.matched_source=s.source
+   AND f.matched_screen IS NOT DISTINCT FROM s.screen AND f.environment='PRODUCTION' AND f.kind='INITIAL_PURCHASE') AS initial_paid_purchases,
+  (SELECT count(DISTINCT f.verified_actor) FROM window_payments f WHERE f.matched_source=s.source
+   AND f.matched_screen IS NOT DISTINCT FROM s.screen AND f.environment='PRODUCTION' AND f.kind='INITIAL_PURCHASE') AS initial_paid_payers,
+  (SELECT count(*) FROM converted_entry_cohort c WHERE c.source=s.source AND c.screen IS NOT DISTINCT FROM s.screen) AS cohort_openings,
+  (SELECT count(*) FROM converted_entry_cohort c WHERE c.source=s.source AND c.screen IS NOT DISTINCT FROM s.screen AND c.converted) AS cohort_converted_openings,
+  (SELECT round(100 * avg(c.converted::int),2) FROM converted_entry_cohort c
+   WHERE c.source=s.source AND c.screen IS NOT DISTINCT FROM s.screen) AS cohort_conversion_percent
  FROM entry_screens s
 )
 SELECT jsonb_build_object(
  'configured',p.ready,'capture_start',p.capture_start,'window_start',p.window_start,'cutoff_exclusive',p.cutoff,
  'by_source',coalesce((SELECT jsonb_agg(to_jsonb(s) ORDER BY source) FROM by_source s),'[]'::jsonb),
- 'by_entry_screen',coalesce((SELECT jsonb_agg(to_jsonb(s) ORDER BY source,screen NULLS FIRST) FROM by_entry_screen s),'[]'::jsonb),
+ 'by_entry_screen',coalesce((SELECT jsonb_agg(to_jsonb(s) ORDER BY initial_paid_payers DESC, initial_paid_purchases DESC, source,screen NULLS FIRST) FROM by_entry_screen s),'[]'::jsonb),
  'coverage',jsonb_build_object(
   'provider_rows_inspected',(SELECT count(*) FROM provider_input),
   'conflicting_vendor_ids',(SELECT count(*) FROM vendor_conflicts),
@@ -148,5 +180,5 @@ SELECT jsonb_build_object(
   'unmapped_production_payments',(SELECT count(*) FROM window_payments WHERE environment='PRODUCTION' AND verified_actor IS NULL),
   'auth_accounts_without_profile_now',(SELECT count(*) FROM auth.users a WHERE NOT EXISTS(SELECT 1 FROM public.users u WHERE u.id=a.id)),
   'rejected_checkpoint_events','unknown_not_persisted','mirror_completeness','unverified','first_paid_status','unknown'),
- 'semantics','Observed provider purchases, not cash/MRR/new subscribers. Checkpoints use server receipt; payments use provider purchase time. Counts are not additive partitions. AutoStart may have no visible offer.'
+ 'semantics','Observed provider purchases, not cash/MRR/new subscribers. Checkpoints use server receipt; payments use provider purchase time. Counts are not additive partitions. Cohort rate = observed native entry flows with matched initial paid purchase within 30 minutes divided by mature observed native entry flows (matched sandbox flows excluded; other unmarked test traffic may remain). AutoStart may have no visible offer.'
 ) AS owner_report FROM config p;

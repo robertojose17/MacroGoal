@@ -8,6 +8,9 @@ const uuid=(v:unknown)=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{
 const millis=(v:unknown)=>typeof v==='number'&&Number.isFinite(v)&&v>0?v:null;
 const hostScreens=['home','dashboard','check_ins','profile','unknown'];
 const validScreen=(flow:Obj)=>!Object.prototype.hasOwnProperty.call(flow,'screen')||(typeof flow.screen==='string'&&hostScreens.includes(flow.screen));
+// A Play result may omit its base plan; the attempt must still match the full provider SKU.
+const matchesResultProduct=(store:unknown,provider:unknown,result:unknown)=>typeof provider==='string'&&
+ (provider===result||(store==='PLAY_STORE'&&/^[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+$/.test(provider)&&provider.split(':',1)[0]===result));
 const purchaseKinds=['INITIAL_PURCHASE','RENEWAL','NON_RENEWING_PURCHASE'];
 const canonical=(v:unknown):unknown=>Array.isArray(v)?v.map(canonical):obj(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):v;
 export type ProviderRow={raw_event:unknown;event_data:unknown;user_id:string|null;created_at:string};
@@ -58,8 +61,8 @@ export function reconcileObservedPayments(providerRows:ProviderRow[],checkpoints
   const p=result.payload as Obj,d=p.detail,flow=p.flow;if(!obj(d)||!obj(flow)||d.name!=='purchase_result'||d.attribution!=='consistent'||
    !['sdk_returned_entitlement','sdk_returned_no_entitlement'].includes(String(d.outcome))||!obj(d.correlation))continue;
   const c=d.correlation,actor=uuid(result.user_id);if(!actor)continue;
-  const matches=facts.filter(f=>f.userId===actor&&f.transactionId===c.transactionId&&f.productId===c.productId);
-  const quarantinedMatch=variants.some(v=>v.key&&conflicted.has(v.key)&&v.userId===actor&&v.event.transaction_id===c.transactionId&&v.event.product_id===c.productId);
+  const matches=facts.filter(f=>f.userId===actor&&f.transactionId===c.transactionId&&matchesResultProduct(f.store,f.productId,c.productId));
+  const quarantinedMatch=variants.some(v=>v.key&&conflicted.has(v.key)&&v.userId===actor&&v.event.transaction_id===c.transactionId&&matchesResultProduct(v.event.store,v.event.product_id,c.productId));
   // Optional dimensions cannot hide a second trusted key, including a quarantined conflicting key.
   if(matches.length!==1||quarantinedMatch){unmatchedClaims++;for(const f of matches)ambiguousSources.add(f.key);continue;}
   const fact=matches[0];
