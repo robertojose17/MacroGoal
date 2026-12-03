@@ -166,7 +166,7 @@ function NormalRootLayout() {
         const rc = Constants.expoConfig?.extra?.revenueCat;
         const apiKey = Platform.select({ ios: rc?.iosApiKey, android: rc?.androidApiKey });
         if (!apiKey || apiKey.includes("YOUR")) return;
-        void loginRevenueCat(user.id, apiKey, { email: user.email ?? undefined }).then(async () => {
+        void loginRevenueCat(user.id, apiKey).then(async () => {
           if (!mounted || authOwner !== user.id) return;
           const code = await AsyncStorage.getItem(AFFILIATE_CODE_STORAGE_KEY);
           if (!mounted || authOwner !== user.id) return;

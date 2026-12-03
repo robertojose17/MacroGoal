@@ -72,14 +72,10 @@ export async function withRevenueCatUser<T>(userId: string, work: (sdk: typeof P
   });
 }
 
-export async function loginRevenueCat(userId: string, apiKey: string, opts?: { email?: string }): Promise<void> {
+export async function loginRevenueCat(userId: string, apiKey: string): Promise<void> {
   const lease = await withRevenueCatUser(userId, async (_sdk, captured) => captured, apiKey);
-  // Subscriber attributes are optional. Invoke only while this actor is current,
-  // without holding the identity queue while their promises settle.
+  // The app UUID identifies the customer. Do not copy the sign-in email.
   if (!revenueCatLeaseCurrent(lease)) throw new Error('RC_ACCOUNT_CHANGED');
-  if (opts?.email) {
-    try { void Purchases.setEmail(opts.email).catch(() => {}); } catch { /* non-fatal */ }
-  }
   if (Platform.OS === 'ios' && revenueCatLeaseCurrent(lease)) {
     try { void Purchases.enableAdServicesAttributionTokenCollection().catch(() => {}); } catch { /* non-fatal */ }
   }
