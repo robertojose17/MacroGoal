@@ -9,10 +9,11 @@ export function serviceClient() {
 }
 
 export function allowedActors(): string[] | null {
-  // Closed by default. Turning on for every user is a separate release step.
-  if (Deno.env.get('ACCOUNT_ERASURE_MODE') === 'live') return null;
+  // This version can run only against one explicit QA actor. The database
+  // independently enforces the same scope; a live flag cannot widen it.
   if (Deno.env.get('ACCOUNT_ERASURE_MODE') !== 'qa') return [];
-  return (Deno.env.get('ACCOUNT_ERASURE_QA_ACTORS') ?? '').split(',').map(x => x.trim().toLowerCase()).filter(uuid);
+  const actor = (Deno.env.get('ACCOUNT_ERASURE_QA_ACTORS') ?? '').trim().toLowerCase();
+  return uuid(actor) ? [actor] : [];
 }
 
 export function json(body: unknown, status = 200, extra: Record<string, string> = {}) {

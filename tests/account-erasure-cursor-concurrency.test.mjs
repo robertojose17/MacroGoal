@@ -162,6 +162,53 @@ test('erasure serializes safely against TDEE, billing, and scanner promotion in 
     // Unit-isolate the lock race; the full eligibility scope runs in the DB fixture.
     await observer.query("create or replace function macrogoal_erasure_private.assert_supported_scope(a uuid) returns boolean language sql security definer set search_path='' as 'select true'");
     await observer.query('insert into auth.users(id) values($1),($2),($3)',[erased,previous,next]);
+    await t.test('database independently blocks all but the one explicit QA actor',async () => {
+      await observer.query('begin');
+      try {
+        const request = id => observer.query('select public.account_erasure_request_v1($1) as id',[id]);
+        const expectRejected = async (run, expected) => {
+          await observer.query('savepoint expected_rejection');
+          await assert.rejects(run(),expected);
+          await observer.query('rollback to savepoint expected_rejection');
+          await observer.query('release savepoint expected_rejection');
+        };
+        const claim = list => observer.query('select * from public.account_erasure_claim_v1($1::uuid[])',[list]);
+        const scope = 'insert into macrogoal_erasure_private.qa_actor(user_id) values($1)';
+        await expectRejected(() => request(erased),/not enabled/);
+        assert.equal((await claim([erased])).rowCount,0);
+        await observer.query(scope,[erased]);
+        await expectRejected(() => observer.query(scope,[next]),{code:'23505'});
+        await expectRejected(() => request(next),/not enabled/);
+        await observer.query('set local role service_role');
+        await expectRejected(() => observer.query(scope,[next]),{code:'42501'});
+        await observer.query('reset role');
+
+        // Verify claim and worker targeting independently of app intake.
+        const old = (await observer.query(`
+          insert into macrogoal_erasure_private.requests(user_id,lease_id,leased_until,next_attempt)
+          values($1,gen_random_uuid(),clock_timestamp()+interval '10 minutes',clock_timestamp()-interval '1 hour')
+          returning id,lease_id
+        `,[next])).rows[0];
+        await expectRejected(() => observer.query(
+          'select public.account_erasure_guard_v1($1,$2)',[old.id,old.lease_id]),{code:'P0002'});
+        await observer.query('update macrogoal_erasure_private.requests set lease_id=null,leased_until=null where id=$1',[old.id]);
+        const {rows:[queued]}=await request(erased);
+        for (const list of [null,[],[erased,next],[next]]) assert.equal((await claim(list)).rowCount,0);
+        const {rows:[job]}=await claim([erased]);
+        assert.equal(job.request_id,queued.id);
+        assert.equal(job.user_id,erased);
+        assert.equal((await observer.query(
+          'select public.account_erasure_guard_v1($1,$2) as ok',[job.request_id,job.lease_id])).rows[0].ok,true);
+        assert.equal((await observer.query(
+          'select lease_id from macrogoal_erasure_private.requests where id=$1',[old.id])).rows[0].lease_id,null);
+      } finally {
+        await observer.query('rollback');
+      }
+    });
+    // This suite deliberately uses several independent synthetic actors to
+    // test race ordering; the exact production gate was tested above.
+    await observer.query("create or replace function macrogoal_erasure_private.qa_actor_allowed(a uuid) returns boolean language sql stable as 'select true'");
+
     const delayed = id => ({event:{id:'fixture-'+id,type:'RENEWAL',app_user_id:id}});
     const insert = (client,id) => client.query(
       'insert into public.revenuecat_events(app_user_id,raw_event,event_data) values($1,$2,$2)',[id,delayed(id)]);

@@ -5,6 +5,21 @@ set local lock_timeout = '750ms';
 set local statement_timeout = '5s';
 create schema macrogoal_erasure_private;
 revoke all on schema macrogoal_erasure_private from public, anon, authenticated, service_role;
+-- This rollout supports one disposable actor only. Empty means paused.
+-- Only the migration operator may register the independently verified test account.
+create table macrogoal_erasure_private.qa_actor (
+  singleton boolean primary key default true check(singleton),
+  user_id uuid not null
+);
+alter table macrogoal_erasure_private.qa_actor enable row level security;
+revoke all on macrogoal_erasure_private.qa_actor from public,anon,authenticated,service_role;
+create function macrogoal_erasure_private.qa_actor_allowed(a uuid)
+returns boolean language sql stable security definer set search_path='' as $$
+  select exists(select 1 from macrogoal_erasure_private.qa_actor q where q.user_id=a)
+$$;
+revoke execute on function macrogoal_erasure_private.qa_actor_allowed(uuid)
+  from public,anon,authenticated,service_role;
+
 create table macrogoal_erasure_private.requests (
   id uuid primary key default gen_random_uuid(),
   user_id uuid unique,
@@ -390,7 +405,9 @@ create function public.account_erasure_request_v1(p_actor uuid,p_verified_aliase
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare v_id uuid;
 begin
-  if p_actor is null then raise exception 'Account required'; end if;
+  if not macrogoal_erasure_private.qa_actor_allowed(p_actor) then
+    raise exception 'Account erasure is not enabled for this account';
+  end if;
   -- Serialize intake with identity removal; no record for an absent or anonymous user.
   perform 1 from auth.users where id=p_actor and not is_anonymous for key share;
   if not found then raise exception 'Account required'; end if;
@@ -464,7 +481,8 @@ language sql security definer set search_path = '' as $$
   with next_job as (
     select q.id from macrogoal_erasure_private.requests q where q.completed_at is null
       and q.next_attempt <= clock_timestamp() and (q.leased_until is null or q.leased_until <= clock_timestamp())
-      and (p_allowed is null or q.user_id=any(p_allowed))
+      and cardinality(p_allowed)=1 and q.user_id=any(p_allowed)
+      and macrogoal_erasure_private.qa_actor_allowed(q.user_id)
     order by q.next_attempt, q.id for update skip locked limit 1
   )
   update macrogoal_erasure_private.requests q
@@ -479,7 +497,7 @@ declare v_target uuid;
 begin
   select q.user_id into strict v_target from macrogoal_erasure_private.requests q
     where q.id=p_request and q.lease_id=p_lease and q.leased_until>clock_timestamp()
-      and q.completed_at is null and
+      and q.completed_at is null and macrogoal_erasure_private.qa_actor_allowed(q.user_id) and
       (not p_drained or q.locked_at+interval '3 hours'<=clock_timestamp())
     for update;
   return v_target;
@@ -581,6 +599,7 @@ begin
     set after_owner=(select u.id from public.users u where u.id<a order by u.id desc limit 1),
         revision=case when revision<9223372036854775806 then revision+1 else revision end
     where singleton=true and after_owner=a;
+    delete from macrogoal_erasure_private.qa_actor where user_id=a;
   end if;
   update macrogoal_erasure_private.requests q set
     locked_at=case when p_result='locked' then coalesce(q.locked_at,clock_timestamp()) else q.locked_at end,
