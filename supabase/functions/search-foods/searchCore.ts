@@ -12,6 +12,7 @@ export function words(value: unknown): string[] {
 // Deliberate basic-food aliases, not automatic translation of brands or names.
 const ALIASES: Record<string, string> = {
   chiken: 'chicken',
+  panqueque: 'pancake', panqueques: 'pancake', panquecas: 'pancake', panqueca: 'pancake',
   arroz: 'rice', avena: 'oats', huevos: 'eggs', huevo: 'egg', claras: 'egg whites',
   atun: 'tuna', salmon: 'salmon', papa: 'potato', papas: 'potato',
   manzana: 'apple', manzanas: 'apple', banana: 'banana', bananas: 'banana',
@@ -21,7 +22,12 @@ const ALIASES: Record<string, string> = {
   asado: 'roasted', asada: 'roasted', frito: 'fried', frita: 'fried',
 };
 export function normalizeQuery(query: string): string {
-  const phrase = words(query).join(' ').replace(/\bpechugas? de pollo\b/g, 'chicken breast')
+  let phrase = words(query).join(' ')
+    .replace(/\b(?:pan (?:de )?keto|keto pan)\b/g, 'keto bread');
+  if (/\bketo bread\b|\bbread keto\b/.test(phrase)) {
+    phrase = phrase.replace(/\b(?:hawaian[oa]s?|hawaiian[oa]s?)\b/g, 'hawaiian');
+  }
+  phrase = phrase.replace(/\bpechugas? de pollo\b/g, 'chicken breast')
     .replace(/\bcarne molida\b/g, 'ground beef')
     .replace(/\byogur griego\b/g, 'greek yogurt')
     .replace(/\bproteina en polvo\b/g, 'protein powder');
@@ -31,6 +37,11 @@ export function queryVariants(query: string): string[] {
   const original = (query.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).join(' ');
   return [...new Set([original,normalizeQuery(query)])].filter(Boolean);
 }
+// Maintain OFF's original-language lookup except for the verified Spanish aliases.
+export function openFoodFactsQuery(query: string): string {
+  const text = words(query).join(' ');
+  return /\b(?:pan (?:de )?keto|keto pan|panqueques?|panquecas?)\b/.test(text) ? normalizeQuery(query) : query;
+}
 export function productName(p: Product): string { return firstText(p.product_name, p.name, p.generic_name); }
 export function productBrand(p: Product): string { return firstText(p.brands, p.brand); }
 export function matches(p: Product, query: string): boolean {
@@ -39,7 +50,7 @@ export function matches(p: Product, query: string): boolean {
     row.name,row.product_name,row.generic_name,row.brand,row.brands].filter(Boolean).join(' '));
   return queryVariants(query).some(variant => {
     const tokens = words(variant);
-    return tokens.length > 0 && tokens.every(token => haystack.some(word => word.startsWith(token)));
+    return tokens.length > 0 && tokens.every(token => haystack.some(word => token === 'pan' ? word === token : word.startsWith(token)));
   });
 }
 // Shared descriptor vocabulary, independent of food identity. SQL candidate uses the same terms.
@@ -72,7 +83,10 @@ export function usable(products: Product[], query: string): Product[] {
 }
 export function satisfiesIntent(products: Product[], query: string): boolean {
   const tokens = words(normalizeQuery(query));
-  return products.some(p => isBasic(p,query)
+  const ketoBread = tokens.includes('keto') && tokens.includes('bread');
+  return products.some(p => (ketoBread && p.requires_label_confirmation !== true &&
+        !intentPenalty(p,query) && tokens.every(token => words(productName(p)).some(word => word.startsWith(token))))
+    || isBasic(p,query)
     || (tokens.some(t => PREPARATION.has(t)) && !intentPenalty(p,query))
     || (!!productBrand(p) && brandPenalty(p,query)===0));
 }

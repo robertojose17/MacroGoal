@@ -23,7 +23,7 @@ function load(file, mocks = {}, globals = {}) {
   vm.runInNewContext(output,{ exports,module: { exports },require(id) {
     if (Object.hasOwn(mocks,id)) return mocks[id];
     throw new Error('Unexpected dependency: ' + id);
-  },console: { log() {},warn() {},error() {} },setTimeout,clearTimeout,AbortController,Request,Response,...globals },{ filename: file });
+  },console: { log() {},info() {},warn() {},error() {} },setTimeout,clearTimeout,AbortController,Request,Response,URL,...globals },{ filename: file });
   return exports;
 }
 const core = load('supabase/functions/search-foods/searchCore.ts');
@@ -108,7 +108,7 @@ function edgeFixture(rows = [], options = {}) {
     ...row,
   } }));
   const api = load('supabase/functions/search-foods/index.ts',{
-    ...shared, 'jsr:@supabase/functions-js/edge-runtime.d.ts': {},'./searchCore.ts': options.core || core,
+    ...shared, 'jsr:@supabase/functions-js/edge-runtime.d.ts': {},'./searchCore.ts': { ...core, ...options.core },
     'jsr:@supabase/supabase-js@2': { createClient: () => ({ rpc(name,values) {
       calls.push({name,values});
       assert.ok(['search_food_catalog_v2','read_food_search_snapshots_v1','read_usda_portions_v1','read_catalog_portion_sources_v1'].includes(name), name);
@@ -200,7 +200,7 @@ function screenHarness(file) {
     resultsMapRef: map, searchResultsMapRef: map,
     currentQueryRef: ref(), currentSearchQueryRef: ref(),
     setResults: setter('results'), setSearchResults: setter('results'),
-    setErrorMessage: setter('error'), setSearchError: setter('error'),
+    setPartialSearch: setter('partial'), setErrorMessage: setter('error'), setSearchError: setter('error'),
     setIsSearching: setter('searching'), setHasSearched: setter('searched'),
     setSearchQuery: setter('query'), searchQuery: '',
   };
@@ -487,3 +487,37 @@ test('sanitized provider diagnostics reject out-of-range status and unbounded me
 });
 
 
+
+test('translated food names preserve original query and specific intent', () => {
+  assert.deepEqual(plain(core.queryVariants('Pan keto hawaiano')), ['pan keto hawaiano', 'keto bread hawaiian']);
+  assert.deepEqual(plain(core.queryVariants('panqueques')), ['panqueques', 'pancake']);
+  assert.equal(core.normalizeQuery('Lewis keto pan hawaiano'), 'lewis keto bread hawaiian');
+  assert.equal(core.normalizeQuery('pan fried salmon'), 'pan fried salmon');
+  assert.equal(core.openFoodFactsQuery('pechuga de pollo'), 'pechuga de pollo');
+  assert.equal(core.openFoodFactsQuery('Pan keto hawaiano'), 'keto bread hawaiian');
+});
+test('plain keto loaf and keto pancake cannot satisfy Hawaiian bread identity', async () => {
+  const hawaiian = food('Healthy Life Hawaiian Keto Bread',{brands:'Lewis'});
+  const keto = food('Keto Bread',{brands:'Lewis'});
+  const pancake = food('Keto Pancake',{brands:'Lewis'});
+  assert.equal(core.matches(keto,'pan keto hawaiano'), false);
+  assert.equal(core.matches(pancake,'pan keto'), false);
+  assert.equal(core.matches(hawaiian,'pan keto hawaiano'), true);
+  const p = providers([hawaiian,keto,pancake]);
+  const r = await core.searchCatalog('pan keto hawaiano',30,p.providers);
+  assert.deepEqual(p.calls,['db']);
+  assert.equal(r.products[0].product_name,hawaiian.product_name);
+});
+test('real handler sends translated query to OFF when earlier providers have no relevant results', async () => {
+  const requests=[];
+  const f=edgeFixture([], {fetch:async url=>{
+    requests.push(new URL(url));
+    return new Response(JSON.stringify(requests.length===1 ? {foods:[]} : {products:[]}));
+  }});
+  const r=await f.run({query:'pan keto hawaiano',limit:30,review_capability:'label_confirmation_v1'});
+  assert.equal(r.status,200);
+  assert.deepEqual(plain(f.args.values.p_queries),['pan keto hawaiano','keto bread hawaiian']);
+  assert.equal(requests[0].searchParams.get('query'),'keto bread hawaiian');
+  assert.equal(requests[1].searchParams.get('search_terms'),'keto bread hawaiian');
+  assert.match(r.headers.get('server-timing'),/^search;dur=\d+$/);
+});

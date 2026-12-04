@@ -6,7 +6,7 @@ import {usdaSearchNutriments} from '../_shared/nutritionProvider.mjs';
 import { decorateCachedProducts } from '../_shared/portionCache.mjs';
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from 'jsr:@supabase/supabase-js@2';
-import { firstText, normalizeQuery, queryVariants, searchCatalog, ProviderHttpError, fetchOffSearch } from './searchCore.ts';
+import { firstText, normalizeQuery, queryVariants, searchCatalog, ProviderHttpError, fetchOffSearch, openFoodFactsQuery } from './searchCore.ts';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -14,10 +14,11 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
 };
 
-function jsonResponse(data: unknown, status = 200): Response {
+function jsonResponse(data: unknown, status = 200, startedAt?: number): Response {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+    headers: { ...CORS_HEADERS, 'Content-Type': 'application/json',
+      ...(startedAt === undefined ? {} : { 'Server-Timing': 'search;dur=' + Math.max(0, Date.now() - startedAt) }) },
   });
 }
 
@@ -257,7 +258,7 @@ export async function handleSearch(req: Request): Promise<Response> {
       return body.foods.map(mapUsdaToOff).filter((p: Record<string,unknown> | null): p is Record<string,unknown> => p !== null);
     },
     off: async (normalized,signal,deadlineMs) => {
-      const url = 'https://world.openfoodfacts.org/cgi/search.pl?search_terms=' + encodeURIComponent(normalized)
+      const url = 'https://world.openfoodfacts.org/cgi/search.pl?search_terms=' + encodeURIComponent(openFoodFactsQuery(normalized))
         + '&search_simple=1&action=process&json=1&page_size=20&sort_by=unique_scans_n'
         + '&fields=code,product_name,generic_name,brands,serving_size,serving_quantity,serving_quantity_unit,nutriments,nutrition_data_per,nutrition_data_prepared_per,nutrition,preparation,nutrient_levels,last_modified_t,image_url';
       const response = await fetchOffSearch(() => fetch(url,{ signal,headers: { 'User-Agent': 'MacroGoal/1.0 (contact@macrogoal.app)' } }), signal, deadlineMs ?? Date.now());
@@ -292,7 +293,7 @@ export async function handleSearch(req: Request): Promise<Response> {
     : serializeSearchProduct(decorated[decoratedIndex++]));
   if (hydrationPartial) result.status = 'partial';
   // Empty + unavailable is not an authoritative no-results response.
-  return jsonResponse({...result,nutrition_capture},result.count === 0 && result.status === 'partial' ? 503 : 200);
+  return jsonResponse({...result,nutrition_capture},result.count === 0 && result.status === 'partial' ? 503 : 200,searchStarted);
 }
 Deno.serve(handleSearch);
 

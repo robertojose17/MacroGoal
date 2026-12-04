@@ -30,7 +30,7 @@ class Clock{
 function fixture({admin={},fetcher=NEVER,cache=async()=>null,env={}}={}){
  const clock=new Clock(),modules=new Map(),calls=[],warnings=[];let served;
  class FakeDate extends Date{constructor(...args){super(...(args.length?args:[clock.time]));}static now(){return clock.time;}}
- const globals={console:{log(){},error(){},warn(...args){warnings.push(args);}},Date:FakeDate,setTimeout:clock.setTimeout,clearTimeout:clock.clearTimeout,AbortController,Request,Response,TextDecoder,TextEncoder,Uint8Array,crypto:{randomUUID:()=> '00000000-0000-4000-8000-000000000000'},Deno:{env:{get:key=>env[key]??'fixture'},serve:fn=>{served=fn;}},fetch:(...args)=>{calls.push({at:clock.time,args});return fetcher(...args);}};
+ const globals={console:{log(){},info(){},error(){},warn(...args){warnings.push(args);}},Date:FakeDate,setTimeout:clock.setTimeout,clearTimeout:clock.clearTimeout,AbortController,Request,Response,URL,TextDecoder,TextEncoder,Uint8Array,crypto:{randomUUID:()=> '00000000-0000-4000-8000-000000000000'},Deno:{env:{get:key=>env[key]??'fixture'},serve:fn=>{served=fn;}},fetch:(...args)=>{calls.push({at:clock.time,args});return fetcher(...args);}};
  function load(relative){
   assert.ok(ALLOWLIST.has(relative),'Non-allowlisted runtime input: '+relative);
   if(modules.has(relative))return modules.get(relative);
@@ -118,7 +118,7 @@ test('DB late composite does not suppress or shorten full USDA search fallback',
 test('all original provider budgets and sequential OFF coverage remain unchanged',async()=>{
  const f=fixture(),core=f.load('supabase/functions/search-foods/searchCore.ts'),stages=[];
  const providers=Object.fromEntries(['db','usda','off'].map(name=>[name,(q,signal,deadlineMs)=>{stages.push({name,at:f.clock.time,deadlineMs,signal});return NEVER();}]));
- const result=observe(core.searchCatalog('apple',30,providers));await f.clock.advance(3799);assert.equal(result.settled,false);await f.clock.advance(3800);assert.equal(result.value.count,0);
- assert.deepEqual(stages.map(x=>[x.name,x.at,x.deadlineMs]),[['db',0,1800],['usda',1800,3200],['off',3200,3800]]);assert.ok(stages.every(x=>x.signal.aborted));
+ const result=observe(core.searchCatalog('apple',30,providers));await f.clock.advance(4149);assert.equal(result.settled,false);await f.clock.advance(4150);assert.equal(result.value.count,0);
+ assert.deepEqual(stages.map(x=>[x.name,x.at,x.deadlineMs]),[['db',0,1800],['usda',1800,3200],['off',3200,4150]]);assert.ok(stages.every(x=>x.signal.aborted));
 });
 
