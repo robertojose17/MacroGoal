@@ -62,7 +62,6 @@ export default function SettingsScreen() {
   const { isPremium, loading: premiumLoading, refreshPremiumStatus } = usePremium();
 
   const [user, setUser] = useState<any>(null);
-  const [isAdmin, setIsAdmin] = useState(false);
   const [goal, setGoal] = useState<any>(null);
   const editor = useAcceptedGoalEditor(false);
   const { refresh: refreshAcceptedEditor, capture: captureAcceptedEditor } = editor;
@@ -77,7 +76,7 @@ export default function SettingsScreen() {
     screenActive.current = true; loadEpoch.current += 1;
     return () => { screenActive.current = false; loadEpoch.current += 1; targetReadOwner.current = null; modalCurrent.current = () => false; restartCurrent.current = () => false; };
   }, []));
-  useEffect(() => { if (editor.snapshot) { setUser(editor.snapshot.profile); setGoal(editor.snapshot.goal); } else { targetReadOwner.current = null; setUser(null); setGoal(null); setIsAdmin(false); } }, [editor.snapshot]);
+  useEffect(() => { if (editor.snapshot) { setUser(editor.snapshot.profile); setGoal(editor.snapshot.goal); } else { targetReadOwner.current = null; setUser(null); setGoal(null); } }, [editor.snapshot]);
 
 
   // Avatar upload state
@@ -257,11 +256,10 @@ export default function SettingsScreen() {
       if (!active() || !current()) return;
       if (targetReadOwner.current === preserveFor) targetReadOwner.current = null;
       setUser(verified.profile); setGoal(verified.goal);
-      setIsAdmin(verified.profile.is_admin === true);
       return true;
     } catch (error) {
       if (!active() || error instanceof AcceptedGoalReadSuperseded) return;
-      if (!preserveFor) { setUser(null); setGoal(null); setIsAdmin(false); }
+      if (!preserveFor) { setUser(null); setGoal(null); }
       return false;
     } finally { if (active()) { setLoading(false); setRefreshing(false); } }
   }, [refreshAcceptedEditor, captureAcceptedEditor]);
@@ -1283,38 +1281,6 @@ export default function SettingsScreen() {
                 </Text>
                 <Text style={[styles.accordionHeaderSubtitle, { color: isDark ? colors.textSecondaryDark : colors.textSecondary }]}>
                   {foodPrefsSummary}
-                </Text>
-              </View>
-            </View>
-            <IconSymbol
-              ios_icon_name="chevron.right"
-              android_material_icon_name="arrow-forward"
-              size={18}
-              color={isDark ? colors.textSecondaryDark : colors.textSecondary}
-            />
-          </TouchableOpacity>
-
-          {/* Divider between sections */}
-          <View style={[styles.sectionDivider, { backgroundColor: (isDark ? colors.textSecondaryDark : colors.border) + '20' }]} />
-
-          {/* ── Section D: Earn Money · Refer Friends 💸 (non-accordion row) ──── */}
-          <TouchableOpacity
-            style={styles.accordionHeader}
-            onPress={() => {
-              console.log('[Profile iOS] Invite Friends & Earn XP pressed');
-              if (isAdmin) {
-                router.push('/affiliate-admin');
-              } else {
-                router.push('/affiliate-welcome');
-              }
-            }}
-            activeOpacity={0.7}
-          >
-            <View style={styles.accordionHeaderLeft}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <IconSymbol ios_icon_name="person.2" android_material_icon_name="group" size={18} color={isDark ? '#aaa' : '#666'} />
-                <Text style={[styles.accordionHeaderTitle, { color: isDark ? colors.textDark : colors.text }]}>
-                  {t('profile.earnMoney')}
                 </Text>
               </View>
             </View>
