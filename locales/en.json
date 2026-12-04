@@ -1732,7 +1732,7 @@
     "accountDeleted": "Account Deleted",
     "accountDeletedMessage": "Your account and all associated data have been permanently deleted.",
     "requestReceived": "Deletion request received",
-    "requestReceivedMessage": "We’ll process your request automatically. You don’t need to keep the app open.",
+    "requestReceivedMessage": "We received your request. Your account hasn’t been deleted yet.",
     "requestNotConfirmed": "We couldn’t confirm your deletion request. Please try again.",
     "returnToSignIn": "Back to sign-in",
     "noUserFound": "No user found",
