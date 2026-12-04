@@ -29,8 +29,9 @@ test('retired bookmarks redirect to Social and do not load the old program', () 
 test('both ordinary invite buttons use sharing, not referrals', () => {
   assert.equal([...social.matchAll(/onPress=\{handleShareFriendInvite\}/g)].length, 2);
   assert.doesNotMatch(social, /\/referrals|affiliate_code/);
-  assert.match(social, /apps\.apple\.com\/us\/app\/macro-goal\/id6755788871/);
-  assert.match(social, /play\.google\.com\/store\/apps\/details\?id=com\.robertojose\.macrogoal/);
-  assert.match(social, /Share\.share\(\{ title: 'Macro Goal', message: friendInviteMessage \}\)/);
+  assert.match(social, /https:\/\/macro-goal\.expo\.app\/invite/);
+  assert.match(social, /Share\.share\(\{ url: friendInviteUrl \}, \{ subject: friendInviteHeading \}\)/);
+  assert.match(social, /Share\.share\(\{ title: friendInviteHeading, message: friendInviteMessage \}\)/);
+  assert.doesNotMatch(social, /apps\.apple\.com|play\.google\.com/);
   assert.match(social, /<Text selectable[^>]*>\{friendInviteMessage\}<\/Text>/);
 });

@@ -99,8 +99,7 @@ import { syncPremiumMembership } from '@/utils/premiumSync';
 let ViewShot: any = null;
 try { ViewShot = require('react-native-view-shot').default; } catch {}
 
-const FRIEND_INVITE_IOS_URL = 'https://apps.apple.com/us/app/macro-goal/id6755788871';
-const FRIEND_INVITE_ANDROID_URL = 'https://play.google.com/store/apps/details?id=com.robertojose.macrogoal';
+const FRIEND_INVITE_BASE_URL = 'https://macro-goal.expo.app/invite';
 
 const COACH_AVATAR = require('@/assets/images/ff4ef6e4-805c-4f79-a014-9784ebe735d9.jpeg');
 
@@ -3146,21 +3145,23 @@ function CommunityScreenContent({ suppressAutomaticSharing = false }: { suppress
 
   const [showFriendInviteText, setShowFriendInviteText] = useState(false);
   const friendInviteTitle = socialSpanish ? 'Invitar a un amigo' : 'Invite a friend';
-  const friendInviteMessage = [
-    socialSpanish ? '¡Únete a mí en Macro Goal! Descarga la app gratis:' : 'Join me on Macro Goal! Download the app for free:',
-    `iPhone: ${FRIEND_INVITE_IOS_URL}`,
-    `Android: ${FRIEND_INVITE_ANDROID_URL}`,
-  ].join('\n');
+  const friendInviteHeading = socialSpanish ? 'Únete a mí en Macro Goal' : 'Join me on Macro Goal';
+  const friendInviteUrl = `${FRIEND_INVITE_BASE_URL}/${socialSpanish ? 'es' : 'en'}.html`;
+  const friendInviteMessage = `${friendInviteHeading}\n${friendInviteUrl}`;
 
   const handleShareFriendInvite = async () => {
     try {
       if (Platform.OS === 'web') {
         if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-          await navigator.share({ title: 'Macro Goal', text: friendInviteMessage });
+          await navigator.share({ title: friendInviteHeading, url: friendInviteUrl });
           return;
         }
+      } else if (Platform.OS === 'ios') {
+        // Share a URL item so iOS can fetch the branded preview instead of showing a text glyph.
+        await Share.share({ url: friendInviteUrl }, { subject: friendInviteHeading });
+        return;
       } else {
-        await Share.share({ title: 'Macro Goal', message: friendInviteMessage });
+        await Share.share({ title: friendInviteHeading, message: friendInviteMessage });
         return;
       }
     } catch (error) {
