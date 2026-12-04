@@ -1732,7 +1732,7 @@
     "accountDeleted": "Cuenta Eliminada",
     "accountDeletedMessage": "Tu cuenta y todos los datos asociados han sido eliminados permanentemente.",
     "requestReceived": "Solicitud de eliminación recibida",
-    "requestReceivedMessage": "Procesaremos tu solicitud automáticamente. No necesitas dejar la app abierta.",
+    "requestReceivedMessage": "Recibimos tu solicitud. Tu cuenta todavía no se ha eliminado.",
     "requestNotConfirmed": "No pudimos confirmar tu solicitud de eliminación. Inténtalo otra vez.",
     "returnToSignIn": "Volver al inicio de sesión",
     "noUserFound": "No se encontró usuario",
