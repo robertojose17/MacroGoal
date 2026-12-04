@@ -1,12 +1,12 @@
-name: Deploy current web preview
+name: Deploy Macro Goal invitation
 on:
   workflow_dispatch: {}
 jobs:
   deploy_web:
-    name: Isolated Macro Goal web preview
+    name: Publish isolated invitation alias
     type: deploy
     environment: production
     params:
-      alias: roberto-review
+      alias: invite
       prod: false
       source_maps: false

@@ -99,7 +99,7 @@ import { syncPremiumMembership } from '@/utils/premiumSync';
 let ViewShot: any = null;
 try { ViewShot = require('react-native-view-shot').default; } catch {}
 
-const FRIEND_INVITE_BASE_URL = 'https://macro-goal.expo.app/invite';
+const FRIEND_INVITE_BASE_URL = 'https://macro-goal--invite.expo.app/invite';
 
 const COACH_AVATAR = require('@/assets/images/ff4ef6e4-805c-4f79-a014-9784ebe735d9.jpeg');
 
