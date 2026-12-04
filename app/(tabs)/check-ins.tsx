@@ -42,6 +42,7 @@ import {
   TouchableOpacity,
   Image,
   Switch,
+  Share,
   ImageSourcePropType,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
@@ -97,6 +98,9 @@ import { syncPremiumMembership } from '@/utils/premiumSync';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 let ViewShot: any = null;
 try { ViewShot = require('react-native-view-shot').default; } catch {}
+
+const FRIEND_INVITE_IOS_URL = 'https://apps.apple.com/us/app/macro-goal/id6755788871';
+const FRIEND_INVITE_ANDROID_URL = 'https://play.google.com/store/apps/details?id=com.robertojose.macrogoal';
 
 const COACH_AVATAR = require('@/assets/images/ff4ef6e4-805c-4f79-a014-9784ebe735d9.jpeg');
 
@@ -3140,6 +3144,31 @@ function CommunityScreenContent({ suppressAutomaticSharing = false }: { suppress
   // ── Tab state ──
   const [activeTab, setActiveTab] = useState<CommunityTab>('feed');
 
+  const [showFriendInviteText, setShowFriendInviteText] = useState(false);
+  const friendInviteTitle = socialSpanish ? 'Invitar a un amigo' : 'Invite a friend';
+  const friendInviteMessage = [
+    socialSpanish ? '¡Únete a mí en Macro Goal! Descarga la app gratis:' : 'Join me on Macro Goal! Download the app for free:',
+    `iPhone: ${FRIEND_INVITE_IOS_URL}`,
+    `Android: ${FRIEND_INVITE_ANDROID_URL}`,
+  ].join('\n');
+
+  const handleShareFriendInvite = async () => {
+    try {
+      if (Platform.OS === 'web') {
+        if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+          await navigator.share({ title: 'Macro Goal', text: friendInviteMessage });
+          return;
+        }
+      } else {
+        await Share.share({ title: 'Macro Goal', message: friendInviteMessage });
+        return;
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') return;
+    }
+    setShowFriendInviteText(true);
+  };
+
   // ── Community unlock counter ──
   const [activeUserCount, setActiveUserCount] = useState<number>(0);
   const [counterLoading, setCounterLoading] = useState(true);
@@ -4315,10 +4344,8 @@ function CommunityScreenContent({ suppressAutomaticSharing = false }: { suppress
                 shadowRadius: 8,
                 elevation: 4,
               }}
-              onPress={() => {
-                console.log('[Community] CTA pressed: navigating to /referrals');
-                router.push('/referrals');
-              }}
+              accessibilityRole="button"
+              onPress={handleShareFriendInvite}
               activeOpacity={0.85}
             >
               <Text style={{ fontSize: 16 }}>🎉</Text>
@@ -4372,12 +4399,10 @@ function CommunityScreenContent({ suppressAutomaticSharing = false }: { suppress
           {/* Invite Friends button */}
           <TouchableOpacity
             style={[styles.inviteBtn, { marginBottom: spacing.md }]}
-            onPress={() => {
-              console.log('[Community] Invite Friends button pressed');
-              router.push('/referrals');
-            }}
+            accessibilityRole="button"
+            onPress={handleShareFriendInvite}
           >
-            <Text style={styles.inviteBtnText}>{t('localization.checkins.journeyWithFriend')}</Text>
+            <Text style={styles.inviteBtnText}>{friendInviteTitle}</Text>
           </TouchableOpacity>
 
           {/* Search bar */}
@@ -4676,6 +4701,26 @@ function CommunityScreenContent({ suppressAutomaticSharing = false }: { suppress
         currentUserId={currentUserId}
       />
 
+      <Modal
+        transparent
+        visible={showFriendInviteText}
+        animationType="fade"
+        onRequestClose={() => setShowFriendInviteText(false)}
+      >
+        <View style={styles.friendInviteOverlay}>
+          <View accessibilityViewIsModal style={[styles.friendInviteDialog, { backgroundColor: cardBg }]}>
+            <Text accessibilityRole="header" style={[styles.sheetTitle, { color: textColor }]}>{friendInviteTitle}</Text>
+            <Text style={{ color: secondaryColor }}>
+              {socialSpanish ? 'Copia este mensaje y envíaselo a tu amigo.' : 'Copy this message and send it to your friend.'}
+            </Text>
+            <Text selectable style={{ color: textColor }}>{friendInviteMessage}</Text>
+            <TouchableOpacity accessibilityRole="button" style={styles.inviteBtn} onPress={() => setShowFriendInviteText(false)}>
+              <Text style={styles.inviteBtnText}>{socialSpanish ? 'Cerrar' : 'Close'}</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
       {/* Auto-share settings modal */}
       <AutoShareSettingsModal
         visible={showAutoShareSettings}
@@ -4797,6 +4842,20 @@ const styles = StyleSheet.create({
   pillText: {
     fontSize: 13,
     fontWeight: '600',
+  },
+  friendInviteOverlay: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.55)',
+    padding: spacing.lg,
+  },
+  friendInviteDialog: {
+    width: '100%',
+    maxWidth: 460,
+    borderRadius: borderRadius.lg,
+    padding: spacing.lg,
+    gap: spacing.md,
   },
   inviteBtn: {
     backgroundColor: colors.primary,
