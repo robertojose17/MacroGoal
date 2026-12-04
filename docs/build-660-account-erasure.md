@@ -114,6 +114,13 @@ This does not implement the production retention decision, an operator/customer
 review UI, provider deletion or automatic re-entry for held cases. Before
 release, verify that a held request is visible to the right operator without
 disclosing affiliate identities or sensitive financial details to the buyer.
+The bilingual app acknowledgement confirms receipt only, not automatic
+processing or completed deletion. Do not ship a held request that requires
+the customer to submit again: define a verified retention-resolution path
+that promotes the original receipt through the same scope checks, then prove
+that it is picked up with the app closed and the separate Premium control
+and payout state are unchanged. This release gate is not implemented by
+changing the acknowledgement.
 The local database fixture simulates resolution by removing the synthetic
 buyer link; it is not authorization to unlink real commissions. Validate the
 actual payout ledger and its legal/operational retention before defining that
