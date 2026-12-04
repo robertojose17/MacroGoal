@@ -639,31 +639,6 @@ function NormalRootLayout() {
                   }}
                 />
                 <Stack.Screen
-                  name="referrals"
-                  options={{
-                    headerShown: true,
-                    headerBackButtonDisplayMode: 'minimal',
-                    title: t('nav.inviteFriends'),
-                  }}
-                />
-                <Stack.Screen
-                  name="affiliate-apply"
-                  options={{
-                    headerShown: true,
-                    headerBackButtonDisplayMode: 'minimal',
-                    title: t('nav.affiliateApplication'),
-                  }}
-                />
-                <Stack.Screen
-                  name="affiliate-welcome"
-                  options={{ title: t('nav.creatorProgram'), headerShown: false }}
-                />
-                <Stack.Screen
-                  name="affiliate-admin"
-                  options={{ title: t('nav.affiliateAdmin'), headerShown: true }}
-                />
-
-                <Stack.Screen
                   name="social-profile"
                   options={{
                     headerShown: true,
