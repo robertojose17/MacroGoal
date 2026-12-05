@@ -146,20 +146,30 @@ export function mapUsdaToOff(item: Record<string, unknown>): Record<string, unkn
   const fdcId = item.fdcId ?? item.fdcid;
   const dataType = String(item.dataType ?? item.datatype ?? '').toLowerCase();
   const isBranded = dataType === 'branded';
+  const servingSizeUnit = String(item.servingSizeUnit ?? '').trim().toLowerCase();
+  if (isBranded && !/^(?:g|grams?|oz)$/.test(servingSizeUnit)) {
+    const gtin=validGTIN(item.gtinUpc);
+    if(!gtin)return null;
+    const volume=/^(?:ml|millilit(?:er|re)s?|l|fl[ .]*oz)$/.test(servingSizeUnit);
+    return {
+      code:gtin, product_name:description, brands:String(item.brandOwner??item.brandName??'').trim(),
+      _source:'usda', requires_label_confirmation:true, nutriments:{},
+      nutrition_issue:volume?'volume_basis_requires_confirmation':'external_food_requires_confirmation',
+    };
+  }
 
   // Parse serving size for branded items (needed to normalize to per-100g)
   const servingSizeRaw = Number(item.servingSize ?? 0);
-  const servingSizeUnit = String(item.servingSizeUnit ?? 'g').toLowerCase();
-  // Convert oz to g if needed
-  const servingSizeG = servingSizeUnit === 'oz' ? servingSizeRaw * 28.3495 : servingSizeRaw;
+  // No conversion from a volume to a weight.
+  const servingSizeG = !Number.isFinite(servingSizeRaw) ? 0 : servingSizeUnit === 'oz' ? servingSizeRaw * 28.349523125
+    : /^(g|grams?)$/.test(servingSizeUnit) ? servingSizeRaw : 0;
 
-  // USDA already reports per100g. Exact IDs/units avoid double normalization.
+  // The gram-based rows are already normalized; do not scale them again.
   const nutriments = usdaSearchNutriments(item);
 
   const brandOwner = String(item.brandOwner ?? item.brandName ?? '').trim();
-  const servingDisplay = servingSizeG > 0
-    ? `${Math.round(servingSizeG)} g`
-    : '100 g';
+  const servingGrams = servingSizeG > 0 ? +servingSizeG.toPrecision(8) : 100;
+  const servingDisplay = `${servingGrams} g`;
 
   return {
     code: String(fdcId ?? ''),
@@ -167,11 +177,12 @@ export function mapUsdaToOff(item: Record<string, unknown>): Record<string, unkn
     generic_name: '',
     brands: brandOwner,
     serving_size: servingDisplay,
-    serving_quantity: servingSizeG > 0 ? String(Math.round(servingSizeG)) : '100',
+    serving_quantity: String(servingGrams),
     nutriments,
     nutriscore_grade: null,
     unique_scans_n: 0,
     _source: 'usda',
+    _usda_mass_basis_v1: '100g',
     _usda_fdc_id: String(fdcId ?? ''),
     _data_quality_score: scoreProduct({ product_name: description, nutriments }),
   };
@@ -277,24 +288,22 @@ export async function handleSearch(req: Request): Promise<Response> {
       const body = await response.json();
       if (!Array.isArray(body.foods)) throw new Error('USDA_INVALID_RESPONSE');
       console.info('[search-foods] USDA search succeeded', { count: body.foods.length });
-      nutritionBatch.add('usda',body.foods);
+      nutritionBatch.add('usda',body.foods.filter((row:Record<string,unknown>|null)=>row&&
+        (String(row.dataType??row.datatype??'').toLowerCase()!=='branded'||/^(?:g|grams?|oz)$/i.test(String(row.servingSizeUnit??'').trim()))));
       return body.foods.flatMap((raw: unknown) => {
         if (!raw || typeof raw !== 'object') return [];
         const row = raw as Record<string, unknown>;
         if (category && usdaCategory(row) !== category) return [];
         const product = mapUsdaToOff(row);
         if (!product) return [];
+        if (product.requires_label_confirmation===true) {
+          if (!supportsLabelConfirmation) return [];
+          return [{...product,...(category ? {_search_category:category,_search_gtin:validGTIN(row.gtinUpc)} : {})}];
+        }
         if (!category) return [product];
         const nutrients = product.nutriments as Record<string, unknown>;
         if (!['energy-kcal_100g','proteins_100g','carbohydrates_100g','fat_100g']
           .every(key => typeof nutrients[key] === 'number' && Number.isFinite(nutrients[key]) && Number(nutrients[key]) >= 0)) return [];
-        // USDA search reports per 100 g. An unsupported serving unit (including ml)
-        // is not a measured mass: keep the proven basis until exact portions arrive.
-        const servingUnit = firstText(row.servingSizeUnit).toLowerCase();
-        if (row.servingSize && !['g','gram','grams','oz'].includes(servingUnit)) {
-          product.serving_size = '100 g';
-          product.serving_quantity = '100';
-        }
         // Keep FDC identity separate: a USDA result still opens by its FDC ID.
         return [{...product,_search_category:category,
           ...(category === 'barcode' ? {_search_gtin:validGTIN(row.gtinUpc)} : {})}];

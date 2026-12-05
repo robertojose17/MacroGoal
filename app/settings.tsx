@@ -77,7 +77,7 @@ export default function SettingsScreen() {
     screenActive.current = true; loadEpoch.current += 1;
     return () => { screenActive.current = false; loadEpoch.current += 1; targetReadOwner.current = null; modalCurrent.current = () => false; restartCurrent.current = () => false; };
   }, []));
-  useEffect(() => { if (editor.snapshot) { setUser(editor.snapshot.profile); setGoal(editor.snapshot.goal); } else { targetReadOwner.current = null; setUser(null); setGoal(null); setIsAdmin(false); setCoachActions([]); setLastAdjustMacrosAction(null); } }, [editor.snapshot]);
+  useEffect(() => { if (editor.snapshot) { setUser(editor.snapshot.profile); setGoal(editor.snapshot.goal); } else { targetReadOwner.current = null; setUser(null); setGoal(null); setCoachActions([]); setLastAdjustMacrosAction(null); } }, [editor.snapshot]);
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -119,8 +119,6 @@ export default function SettingsScreen() {
   });
   const [savingFoodPrefs, setSavingFoodPrefs] = useState(false);
 
-  // Admin state
-  const [isAdmin, setIsAdmin] = useState(false);
 
   // Avatar upload state
   const [avatarUploading, setAvatarUploading] = useState(false);
@@ -267,7 +265,6 @@ export default function SettingsScreen() {
       if (!active() || !current()) return;
       if (targetReadOwner.current === preserveFor) targetReadOwner.current = null;
       setUser(verified.profile); setGoal(verified.goal);
-      setIsAdmin(verified.profile.is_admin === true);
       setAutoShare(verified.profile.auto_share_achievements !== false);
       // History is supplemental: do not keep Profile or a save waiting for it.
       void (async () => {
@@ -283,7 +280,7 @@ export default function SettingsScreen() {
       return true;
     } catch (error) {
       if (!active() || error instanceof AcceptedGoalReadSuperseded) return;
-      if (!preserveFor) { setUser(null); setGoal(null); setIsAdmin(false); setCoachActions([]); setLastAdjustMacrosAction(null); }
+      if (!preserveFor) { setUser(null); setGoal(null); setCoachActions([]); setLastAdjustMacrosAction(null); }
       return false;
     } finally { if (active()) { setLoading(false); setRefreshing(false); } }
   }, [refreshAcceptedEditor, captureAcceptedEditor]);
@@ -1448,38 +1445,6 @@ export default function SettingsScreen() {
                 </Text>
                 <Text style={[styles.accordionHeaderSubtitle, { color: isDark ? colors.textSecondaryDark : colors.textSecondary }]}>
                   {foodPrefsSummary}
-                </Text>
-              </View>
-            </View>
-            <IconSymbol
-              ios_icon_name="chevron.right"
-              android_material_icon_name="arrow-forward"
-              size={18}
-              color={isDark ? colors.textSecondaryDark : colors.textSecondary}
-            />
-          </TouchableOpacity>
-
-          {/* Divider between sections */}
-          <View style={[styles.sectionDivider, { backgroundColor: (isDark ? colors.textSecondaryDark : colors.border) + '20' }]} />
-
-          {/* ── Section D: Invite Friends & Earn XP (non-accordion row) ──── */}
-          <TouchableOpacity
-            style={styles.accordionHeader}
-            onPress={() => {
-              console.log('[Profile] Refer & Earn pressed, isAdmin:', isAdmin);
-              if (isAdmin) {
-                router.push('/affiliate-admin');
-              } else {
-                router.push('/affiliate-welcome');
-              }
-            }}
-            activeOpacity={0.7}
-          >
-            <View style={styles.accordionHeaderLeft}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <IconSymbol ios_icon_name="person.2" android_material_icon_name="group" size={18} color={isDark ? '#aaa' : '#666'} />
-                <Text style={[styles.accordionHeaderTitle, { color: isDark ? colors.textDark : colors.text }]}>
-                  {t('profile.earnMoney')}
                 </Text>
               </View>
             </View>

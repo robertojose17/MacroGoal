@@ -285,7 +285,6 @@ export default function HomeScreen() {
   const isDark = colorScheme === 'dark';
   const { t } = useTranslation();
   const { tab } = useLocalSearchParams<{ tab?: string }>();
-  const referralChecked = useRef(false);
 
   const [activeTab, setActiveTab] = useState<'tracking' | 'planning' | 'recipes'>('tracking');
   const isSelectedTab = (tab: 'tracking' | 'planning' | 'recipes') => activeTab === tab;
@@ -668,32 +667,6 @@ export default function HomeScreen() {
   useFocusEffect(
     useCallback(() => {
       console.log('[Home] Screen focused, loading data');
-      if (!referralChecked.current) {
-        referralChecked.current = true;
-        console.log('[Home] Checking referral prompt');
-        const checkReferral = async () => {
-          const { data: { user } } = await supabase.auth.getUser();
-          if (!user) return;
-          const { data } = await supabase
-            .from('users')
-            .select('referral_prompt_shown')
-            .eq('id', user.id)
-            .single();
-          if (data && !data.referral_prompt_shown) {
-            console.log('[Home] Navigating to referrals with showPrompt');
-            await supabase.from('users').update({ referral_prompt_shown: true }).eq('id', user.id);
-            router.push('/referrals?showPrompt=true');
-          }
-        };
-        // Try immediately, then retry after 1.5s in case auth session isn't ready yet
-        checkReferral().catch(() => {}).then(async () => {
-          const { data: { user } } = await supabase.auth.getUser();
-          if (!user) {
-            console.log('[Home] Auth not ready, retrying referral check in 1500ms');
-            setTimeout(() => { checkReferral().catch(() => {}); }, 1500);
-          }
-        });
-      }
       // Auto-advance to today if the date has changed (e.g. app left open overnight)
       setSelectedDate(prev => {
         const today = new Date();
@@ -703,7 +676,7 @@ export default function HomeScreen() {
       });
       loadData();
       loadPlans();
-    }, [loadData, loadPlans, router])
+    }, [loadData, loadPlans])
   );
 
   // Switch to planning tab when navigated with ?tab=planning

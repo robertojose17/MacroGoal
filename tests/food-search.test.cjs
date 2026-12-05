@@ -576,7 +576,7 @@ test('verified barcode text match uses the correct lane and does not call extra 
 });
 test('barcode scope gets USDA Branded and returns only complete products with checked GTIN',async()=>{
  const calls=[];
- const valid={fdcId:123,description:'Pancakes',dataType:'Branded',brandName:'Brand',gtinUpc:'024126018312',servingSize:30,servingSizeUnit:'ml',foodNutrients:coreNutrients};
+ const valid={fdcId:123,description:'Pancakes',dataType:'Branded',brandName:'Brand',gtinUpc:'024126018312',servingSize:30,servingSizeUnit:'g',foodNutrients:coreNutrients};
  const f=edgeFixture([], {fetch:async (url,opts)=>{calls.push({url,opts});return Response.json({foods:[valid,{...valid,fdcId:124,gtinUpc:'024126018313'},{...valid,fdcId:125,foodNutrients:coreNutrients.slice(1)}]})}});
  const body=await (await f.run({query:'pancakes',category:'barcode',review_capability:'label_confirmation_v1'})).json();
  assert.deepEqual(JSON.parse(calls[0].opts.body).dataType,['Branded']);
@@ -614,4 +614,41 @@ test('categorical client rejects old server and mismatched results rather than s
   return Response.json({category:'barcode',products:[{_search_category:'barcode'}],status:'complete',ranking_version:'food-v2'});
  });
  assert.equal((await f.api.fetchSearchResponse('pancakes',undefined,1000,'barcode')).cacheable,true);
+});
+
+test('direct USDA response preserves nutrients on a proven mass basis and sends volume for review',async()=>{
+ let unit='g';
+ const f=edgeFixture([], {fetch:async()=>Response.json({foods:[{
+  fdcId:123,description:'Pancakes',dataType:'Branded',brandName:'Brand',gtinUpc:'024126018312',
+  servingSize:30,servingSizeUnit:unit,foodNutrients:[...coreNutrients,
+   {nutrientId:1162,unitName:'MG',value:8},{nutrientId:1114,unitName:'UG',value:2},
+   {nutrientId:1093,unitName:'MG',value:0},{nutrientId:1258,unitName:'G',value:1.5}],
+ }]})});
+ const response=await f.run({query:'024126018312',limit:10,category:'barcode'});
+ assert.equal(response.status,200);
+ const body=await response.json();
+ assert.equal(body.products.length,1);
+ const p=body.products[0];
+ assert.equal(p.serving_size,'100 g');
+ assert.equal(p._usda_mass_basis_v1,'100g');
+ assert.equal(p.nutriments['vitamin-c_100g'],.008);
+ assert.equal(p.nutriments['vitamin-d_100g'],.000002);
+ assert.equal(p.nutriments['sodium_100g'],0);
+ assert.equal(p.nutriments['saturated-fat_100g'],1.5);
+ unit='mL';
+ const volume=await f.run({query:'024126018312',limit:10,category:'barcode',review_capability:'label_confirmation_v1'});
+ assert.equal(volume.status,200);
+ const unsafe=(await volume.json()).products[0];
+ assert.equal(unsafe.requires_label_confirmation,true);
+ assert.equal(unsafe.code,'024126018312');
+ assert.equal(unsafe.nutrition_issue,'volume_basis_requires_confirmation');
+ assert.deepEqual(unsafe.nutriments,{});
+ assert.equal(unsafe.serving_size,undefined);
+});
+
+test('cache does not restore an old direct USDA response without an explicit gram basis',async()=>{
+ const cache=load('utils/foodSearchCache.ts',{'@react-native-async-storage/async-storage':{
+  getItem:async()=>JSON.stringify({products:[{_source:'usda',code:'123',nutriments:{'vitamin-c_100g':.01}}],timestamp:Date.now()}),
+ }});
+ assert.equal(await cache.getLocalCache('apple','generic'),null);
 });

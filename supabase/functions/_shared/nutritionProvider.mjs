@@ -142,15 +142,29 @@ export function createRefreshService({fetchProvider,claimRefresh,refreshEvidence
  }};
 }
 
-// USDA search values are already per100g even for branded foods. Select exact
-// nutrient IDs AND units; convert sodium mg to OFF grams exactly once.
+// USDA branded values are per 100 g OR 100 mL, based on the supplier.
+// Never put an ambiguous branded value into the gram-based diary mapper.
 export function usdaSearchNutriments(food) {
+ if(String(food?.dataType??food?.datatype??'').toLowerCase()==='branded'&&
+   !/^(?:g|grams?|oz)$/i.test(String(food?.servingSizeUnit??'').trim()))return {};
  let evidence;try{const id=food?.fdcId??food?.fdcid;evidence=captureUSDA({...food,fdcId:id},{expectedId:String(id),capturedAt:new Date().toISOString()});}catch{return {};}
  const result={};
  for(const [key,ids,expectedUnit,factor] of [
   ['energy-kcal_100g',['1008','2048','2047'],'kcal',1],['proteins_100g',['1003'],'g',1],
   ['carbohydrates_100g',['1005'],'g',1],['fat_100g',['1004'],'g',1],['fiber_100g',['1079'],'g',1],
-  ['sugars_100g',['2000','1063'],'g',1],['sodium_100g',['1093'],'mg',.001]
+  ['sugars_100g',['2000','1063'],'g',1],['sodium_100g',['1093'],'mg',.001],
+  ['added-sugars_100g',['1235'],'g',1],['saturated-fat_100g',['1258'],'g',1],
+  ['trans-fat_100g',['1257'],'g',1],['monounsaturated-fat_100g',['1292'],'g',1],
+  ['polyunsaturated-fat_100g',['1293'],'g',1],['cholesterol_100g',['1253'],'mg',.001],
+  ['soluble-fiber_100g',['1082'],'g',1],['insoluble-fiber_100g',['1084'],'g',1],
+  ['starch_100g',['1009'],'g',1],['fructose_100g',['1012'],'g',1],
+  ['glucose_100g',['1011'],'g',1],['lactose_100g',['1013'],'g',1],['sucrose_100g',['1010'],'g',1],
+  ['water_100g',['1051'],'g',1],['alcohol_100g',['1018'],'g',1],['caffeine_100g',['1057'],'mg',.001],
+  ['vitamin-a_100g',['1106'],'mcg',.000001],['pantothenic-acid_100g',['1170'],'mg',.001],
+  ['choline_100g',['1180'],'mg',.001],['biotin_100g',['1176'],'mcg',.000001],
+  ...NUTRIENT_MAP.filter(n=>n.off.length&&n.key!=='sodium_mg').map(n=>[
+    (n.key==='folate_mcg'?'folate':n.off[0])+'_100g',n.usda,n.unit,n.unit==='mg'?.001:.000001
+  ])
  ]){
   for(const id of ids){const rows=evidence.nutrients.filter(n=>n.provider_key===id&&n.unit===expectedUnit&&n.status==='valid');
    if(!rows.length)continue;if(rows.some(n=>n.amount!==rows[0].amount))break;result[key]=rows[0].amount*factor;break;}

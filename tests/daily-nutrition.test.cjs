@@ -4,7 +4,7 @@ const amounts=r=>Object.fromEntries(r.rows.map(x=>[x.key,[x.amount,x.known,x.cat
 const meal=(...meal_items)=>({meal_items});
 
 test('daily grams sum across meals and skip planned and duplicate entries',()=>{
- const fruit={id:'a',grams:150,logged_source:'usda',logged_nutriments:{'vitamin-c_100g':0.01,'sugars_100g':10,'sodium_100g':0,'salt_100g':0.002}};
+ const fruit={id:'a',grams:150,logged_source:'usda',logged_usda_basis:'100g',logged_nutriments:{'vitamin-c_100g':0.01,'sugars_100g':10,'sodium_100g':0,'salt_100g':0.002}};
  const yogurt={id:'b',grams:60,food_items:{macros_per:'serving',serving_size:120,serving_unit:'g',vitamin_c_mg:6,sodium_mg:36,sugar_g:6}};
  const planned={id:'c',is_scheduled:true,grams:300,food_items:{macros_per:'100g',vitamin_c_mg:1000}};
  const r=sumDailyNutrition([meal(fruit),meal(yogurt,planned,fruit)]);
@@ -12,7 +12,7 @@ test('daily grams sum across meals and skip planned and duplicate entries',()=>{
  assert.deepEqual(amounts(r),{sugars:[18,2,1],salt:[0.003,1,0],sodium:[18,2,1],'vitamin-c':[18,2,1]});
 });
 test('missing or invalid data is not counted as zero; an explicit zero is valid',()=>{
- const r=sumDailyNutrition([meal({id:'a', grams:100, logged_source:'usda',logged_nutriments:{'sodium_100g':0,'potassium_100g':null,'calcium_100g':-1}},
+ const r=sumDailyNutrition([meal({id:'a', grams:100, logged_source:'usda',logged_usda_basis:'100g',logged_nutriments:{'sodium_100g':0,'potassium_100g':null,'calcium_100g':-1}},
   {id:'b',grams:100,measured:{},food_items:{macros_per:'100g',sodium_mg:25}},
   {id:'c',grams:100,food_items:{macros_per:'serving',serving_size:50,serving_unit:'ml',sodium_mg:15}},
   {id:'d',grams:100,food_items:{macros_per:'100g',sodium_mg:'',calcium_mg:null}})]);

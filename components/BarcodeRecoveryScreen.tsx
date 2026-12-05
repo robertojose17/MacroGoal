@@ -93,9 +93,9 @@ export default function FoodPhotoCaptureScreen({unknownEnabled=true}:{unknownEna
     let response:Response;
     try { response=await fetch(SUPABASE_PROJECT_URL+'/functions/v1/vision-nutrition-extract',{
       method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},
-      body:JSON.stringify(packagePhoto?body:knownOff?{...body,scan_beta_633:'v1',confirm_catalog_v1:'v1',volume_scan:'v1',
+      body:JSON.stringify(packagePhoto?body:knownOff?{...body,scan_beta_633:'v1',confirm_catalog_v1:'v1',volume_scan:'v1',measured_nutrients_v1:'v1',
         ...(body.action==='recovery_discover'?{off_matched_correction:'v1'}:{})}:(measuredUnknown||scanDiary)?{
-          ...body,scan_beta_633:'v1',confirm_catalog_v1:'v1',...(measuredUnknown?{volume_scan:'v1'}:{}),
+          ...body,scan_beta_633:'v1',confirm_catalog_v1:'v1',...(measuredUnknown?{volume_scan:'v1',measured_nutrients_v1:'v1'}:{}),
           ...(body.photo_front_url?{front_verify_barcode:'v1',front_diary_only:'v1'}:{}),
         }:body),signal:controller.signal,
     }); } catch(error) { if(body.action==='recovery_confirm')throw Error('save_unknown');throw error; } finally { clearTimeout(timer); }

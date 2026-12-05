@@ -1,3 +1,4 @@
+import { DAILY_NUTRIENTS, measuredValue, normalizedValue } from '@/utils/dailyNutrition';
 import NutritionDisclosure from '@/components/NutritionDisclosure';
 import {canUseScanDiary,readScanDiaryOnlyPreview} from '@/utils/scanDiaryOnlyPreview';
 import { convertScannedServingAmount, parseScannedPortion, readScannedServingDiary, scaleScannedPortion, scannedServingDiaryFields, scannedServingOptions, type ScannedServingKey } from '@/utils/scannedMeasuredPortion';
@@ -1110,6 +1111,19 @@ export default function FoodDetailsLayout({
 
       // Approved recovery nutrition wins even when this diary item has an old/missing catalog link.
       // The diary item and its quantity/grams below are read-only and remain unchanged.
+      const savedUsda = savedData?._source === 'usda' && savedData._usda_mass_basis_v1 === '100g' && !approvedProduct && savedData.nutriments &&
+        typeof savedData.nutriments === 'object' && !Array.isArray(savedData.nutriments)
+        ? savedData.nutriments as NonNullable<OpenFoodFactsProduct['nutriments']> : null;
+      const validSavedUsdaMacros = savedUsda && ['energy-kcal_100g','proteins_100g','carbohydrates_100g','fat_100g']
+        .every(key => typeof (savedUsda as Record<string, unknown>)[key] === 'number' &&
+          Number.isFinite((savedUsda as Record<string, number>)[key]) && (savedUsda as Record<string, number>)[key] >= 0);
+      if (savedUsda) {
+        mockProduct = {...mockProduct, _source:'usda', nutriments:{...mockProduct.nutriments, ...savedUsda}};
+        if (validSavedUsdaMacros) {
+          per100Cals=safeNum(savedUsda['energy-kcal_100g']);per100Protein=safeNum(savedUsda.proteins_100g);
+          per100Carbs=safeNum(savedUsda.carbohydrates_100g);per100Fats=safeNum(savedUsda.fat_100g);per100Fiber=safeNum(savedUsda.fiber_100g);
+        }
+      }
       mockProduct = preferRecoveryProduct(mockProduct, approvedProduct);
       if (approvedProduct) {
         const nm = approvedProduct.nutriments;
@@ -1139,7 +1153,7 @@ export default function FoodDetailsLayout({
       });
 
       // Set foodItemRef so calculateMacros can use calcMacros with correct serving_size/macros_per
-      if (mealItem.food_item_id && foodItem?.serving_size) {
+      if (!validSavedUsdaMacros && mealItem.food_item_id && foodItem?.serving_size) {
         setFoodItemRef({
           serving_size: safeNum(foodItem.serving_size, 100),
           macros_per: foodItem.macros_per ?? null,
@@ -2308,7 +2322,24 @@ export default function FoodDetailsLayout({
 
         {/* ── Micronutrients section ── */}
         {(() => {
-          if (measured) return null;
+          if (measured || product?._source === 'usda') {
+            const grams = measured ? 0 : getTotalGrams();
+            const rows = DAILY_NUTRIENTS.flatMap(row => {
+              const amount = measured ? measuredValue(measured.additionalNutrients,row,measuredValues?.quantity ?? 0)
+                : grams > 0 ? normalizedValue(product?.nutriments,row,grams) : undefined;
+              return amount === undefined || !Number.isFinite(amount) ? [] : [{...row, amount}];
+            });
+            if (measured || rows.length) return rows.length ? <View style={styles.microSection}>
+              <NutritionDisclosure open={showMicroDetails} toggle={()=>setShowMicroDetails(v=>!v)} background={cardBackground} textColor={textColor}>
+                <View style={[styles.microCard,{backgroundColor:cardBackground}]}>
+                {rows.map(row=><View key={row.key} style={styles.macroRow}>
+                  <Text style={[styles.macroLabel,{color:textColor}]}>{i18n.language.startsWith('es') ? row.es : row.en}</Text>
+                  <Text style={[styles.macroValue,{color:textColor}]}>{row.amount.toLocaleString(getAppLocale(),{maximumSignificantDigits:5})} {row.unit}</Text>
+                </View>)}
+                </View>
+              </NutritionDisclosure>
+            </View> : null;
+          }
           if (providerOnly) {
             const rows = sourceNutrientRows(product).rows.filter(row => row.amount !== null && !['energy-kcal','proteins','carbohydrates','fat','fiber'].includes(row.key));
             const ingredients = sourceIngredients(product);

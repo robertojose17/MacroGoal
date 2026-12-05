@@ -1,3 +1,5 @@
+import { readScannedServingDiary, scaleScannedPortion, type MeasuredNutrients } from './scannedMeasuredPortion.ts';
+
 type Unit = 'g' | 'mg' | 'mcg';
 type Group = 'extendedMacros' | 'vitaminsLabel' | 'mineralsLabel';
 type Spec = { key: string; group: Group; en: string; es: string; unit: Unit; columns: readonly string[] };
@@ -69,17 +71,17 @@ const num = (x: unknown) => {
 const record = (x: unknown): Record<string, unknown> | undefined =>
   x !== null && typeof x === 'object' && !Array.isArray(x) ? x as Record<string, unknown> : undefined;
 
-export const DAILY_NUTRITION_SELECT = 'meal_items(id,grams,is_scheduled,logged_nutriments:off_data->nutriments,logged_source:off_data->>_source,measured:off_data->_macrogoal_scan_volume_v1,food_items!meal_items_food_item_id_fkey(macros_per,serving_size,serving_unit,nutriments,' +
+export const DAILY_NUTRITION_SELECT = 'meal_items(id,grams,is_scheduled,logged_nutriments:off_data->nutriments,logged_source:off_data->>_source,logged_usda_basis:off_data->>_usda_mass_basis_v1,measured:off_data->_macrogoal_scan_volume_v1,food_items!meal_items_food_item_id_fkey(macros_per,serving_size,serving_unit,nutriments,' +
   [...new Set(DAILY_NUTRIENTS.flatMap(n => n.columns))].join(',') + '))';
 
 type Item = { id?: string; grams?: unknown; is_scheduled?: boolean | null; logged_nutriments?: unknown;
-  logged_source?: unknown; measured?: unknown; food_items?: unknown };
+  logged_source?: unknown; logged_usda_basis?: unknown; measured?: unknown; food_items?: unknown };
 type Meal = { meal_items?: Item[] | null };
 export type DailyNutritionRow = Spec & { amount: number; known: number; catalog: number };
 export type DailyNutrition = { foods: number; rows: DailyNutritionRow[] };
 
 const multiplier: Record<Unit, number> = {g:1,mg:1000,mcg:1000000};
-function normalizedValue(nutrients: Record<string, unknown> | undefined, nutrient: Spec, grams: number) {
+export function normalizedValue(nutrients: Record<string, unknown> | undefined, nutrient: Spec, grams: number) {
   if (!nutrients) return undefined;
   for (const key of [nutrient.key,...(aliases[nutrient.key] ?? [])]) {
     const value = num(nutrients[key+'_100g']);
@@ -87,19 +89,38 @@ function normalizedValue(nutrients: Record<string, unknown> | undefined, nutrien
   }
 }
 
+/** Use a portion multiple from the printed measurement, not an inferred weight. */
+export function measuredValue(rows: MeasuredNutrients | undefined, nutrient: Spec, servings: number) {
+  if (!rows || !Number.isFinite(servings) || servings <= 0) return undefined;
+  const row = rows[nutrient.key];
+  if (row === undefined) return undefined;
+  const value = row.amount * (multiplier[nutrient.unit] / multiplier[row.unit]) * servings;
+  return Number.isFinite(value) ? value : undefined;
+}
+
 export function sumDailyNutrition(meals: readonly Meal[]): DailyNutrition {
   const entries = new Map<string,Item>();
   for (const meal of meals) for (const item of meal.meal_items ?? []) {
     if (item.id && item.is_scheduled !== true) entries.set(item.id,item);
   }
+  const measuredEntries = new Map([...entries].map(([id, entry]) => {
+    const saved = readScannedServingDiary(entry.measured);
+    return [id, saved ? { rows: saved.portion.additionalNutrients, servings: scaleScannedPortion(saved.portion,saved.text,saved.key)?.quantity ?? 0 } : null] as const;
+  }));
   const rows: DailyNutritionRow[] = [];
   for (const nutrient of DAILY_NUTRIENTS) {
     let amount = 0, known = 0, catalog = 0;
     for (const entry of entries.values()) {
       const grams = num(entry.grams);
-      if (!grams || entry.measured != null) continue; // a volume is not a mass
+      if (entry.measured != null) {
+        const measured = entry.id ? measuredEntries.get(entry.id) : null;
+        const value = measured ? measuredValue(measured.rows,nutrient,measured.servings) : undefined;
+        if (value !== undefined && Number.isFinite(amount + value)) { amount += value; known++; }
+        continue; // a volume is not a mass
+      }
+      if (!grams) continue;
       // Logged USDA/canonical search payloads keep the original gram-normalized snapshot.
-      let found = ['usda','supabase'].includes(String(entry.logged_source))
+      let found = (entry.logged_source==='supabase'||(entry.logged_source==='usda'&&entry.logged_usda_basis==='100g'))
         ? normalizedValue(record(entry.logged_nutriments),nutrient,grams)
         : undefined;
       let fromCatalog = false;

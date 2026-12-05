@@ -38,6 +38,8 @@ export async function getLocalCache(query: string, category?: SearchCategory): P
       AsyncStorage.removeItem(key).catch(() => {});
       return null;
     }
+    // Old USDA search responses did not distinguish a 100 g basis from 100 mL.
+    if (entry.products.some(p=>p?._source==='usda'&&p._usda_mass_basis_v1!=='100g'&&p.requires_label_confirmation!==true)) return null;
     console.log('[FoodSearchCache] HIT for query:', query, '(', entry.products.length, 'products, age:', Math.round(age / 1000), 's)');
     return entry.products;
   } catch (err) {

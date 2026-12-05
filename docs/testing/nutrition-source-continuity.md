@@ -1,0 +1,10 @@
+# Nutrition source continuity before native QA
+
+Food Tracking and Food Details scale from the same saved per-100g USDA data or the verified nutrient amounts for one printed measured serving. No inference from %DV, upper bounds, absent fields or mL-to-g. Missing numbers remain partial coverage. Existing diary rows do not get retroactive guesses. Legacy unlinked USDA snapshots without a confirmed gram basis remain partial; available linked catalog values can still contribute. USDA branded search results without a proven mass basis use the scanner confirmation route, not a guessed gram portion. See [USDA branded data documentation](https://fdc.nal.usda.gov/GBFPD_Documentation/).
+
+The currently deployed photo reader contains more releases than its checkout copy. To avoid clobbering live scanner recovery, the measured-portion change is a pinned overlay against authenticated `vision-nutrition-extract` v103, not a full deploy from its older repo folder:
+
+- Apply `supabase/function-overlays/vision-103-measured-nutrients.patch` to the complete fetched v103 function bundle, with relative directories intact and JWT verification unchanged. Add `supabase/functions/_shared/measuredNutrients.mjs` to the bundle at `vision-nutrition-extract/measuredNutrients.mjs`.
+- Use the exact basic and additional published-panel contracts in the receipt wrapper. Do not drop the receipt, owner, date, serving or identity checks. Current installed clients do not request the additional photo work. The enriched published panel has a bounded optional corroboration; physical labels reuse the existing two reads.
+- Wire `search-foods` using all original v53 bundle dependencies. Only the main mapper and the shared USDA mapper should change. Validate scoped and legacy searches after deployment.
+- Check the actual newer iPhone candidate with a newly selected USDA food without a catalog match, and a readable mL product with a declared portion and sodium, fat, sugars and vitamins. Add to today's diary, reopen, change the portion, switch dates, then go back. Check a printed zero, an illegible value, and a planned meal. No paid build or App Store send is part of this change.

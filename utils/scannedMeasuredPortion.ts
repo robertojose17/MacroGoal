@@ -1,8 +1,10 @@
 // Measured scanner nutrition is per printed serving. Never assume a density.
+export type MeasuredNutrient = { amount: number; unit: 'g' | 'mg' | 'mcg' };
+export type MeasuredNutrients = Record<string, MeasuredNutrient>;
 export type ScanMeasure = { amount: number; unit: string };
 export type ScannedPortion = {
   name: string; brand: string; label: string; basis: ScanMeasure;
-  calories: number; protein: number; carbs: number; fat: number; fiber: number | null;
+  calories: number; protein: number; carbs: number; fat: number; fiber: number | null; additionalNutrients?: MeasuredNutrients;
 };
 const record = (input: unknown): Record<string, unknown> | null =>
   input && typeof input === 'object' && !Array.isArray(input) ? input as Record<string, unknown> : null;
@@ -11,6 +13,17 @@ const number = (input: unknown, max: number): input is number =>
 const measuredAmount = (input: unknown): input is number => number(input, 10000) && input > 0;
 function label(input: unknown, max: number): string {
   return typeof input === 'string' && input.trim().length <= max ? input.trim() : '';
+}
+function parseMeasuredNutrients(input: unknown): MeasuredNutrients | undefined {
+  const rows = record(input);
+  if (!rows || Object.keys(rows).length > 64) return;
+  const valid: MeasuredNutrients = {};
+  for (const [key, value] of Object.entries(rows)) {
+    const row = record(value);
+    if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(key) || key.length > 48 || !row || !number(row.amount, 1000000)) continue;
+    if (row.unit === 'g' || row.unit === 'mg' || row.unit === 'mcg') valid[key] = { amount: row.amount, unit: row.unit };
+  }
+  return Object.keys(valid).length ? valid : undefined;
 }
 export function parseScannedPortion(input: unknown): ScannedPortion | null {
   const row = record(input);
@@ -31,7 +44,8 @@ export function parseScannedPortion(input: unknown): ScannedPortion | null {
         /^(?:g|grams?|gramos?|servings?|porci[oó]n(?:es)?)$/i.test(unit)) return null;
     basis = { amount: measure.amount, unit };
   } else return null;
-  return { name, brand:label(row.brand,100), label:declared, basis, calories, protein, carbs, fat, fiber:fiber ?? null };
+  const additionalNutrients = parseMeasuredNutrients(row.additionalNutrients);
+  return { name, brand:label(row.brand,100), label:declared, basis, calories, protein, carbs, fat, fiber:fiber ?? null, ...(additionalNutrients ? {additionalNutrients} : {}) };
 }
 export type ScannedServingKey = 'serving' | 'measure' | 'tbsp' | 'tsp' | 'cup' | 'fl-oz' | 'grams' | 'weight-oz';
 type ScannedServingOption = {key: ScannedServingKey; label: string; amountPerUnit: number; gramsPerUnit: number};
@@ -154,7 +168,7 @@ export function scanPortionDetailsData(input:unknown) {
     _macrogoal_measured_portion_v1: {
       name: portion.name, brand: portion.brand, label: portion.label,
       measure: portion.basis, calories: portion.calories, protein: portion.protein,
-      carbs: portion.carbs, fat: portion.fat, fiber: portion.fiber,
+      carbs: portion.carbs, fat: portion.fat, fiber: portion.fiber, ...(portion.additionalNutrients ? {additionalNutrients:portion.additionalNutrients} : {}),
     },
   };
 }
