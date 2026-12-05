@@ -280,6 +280,7 @@
     "email": "Correo electrónico"
   },
   "home": {
+    "dailyNutrition": {"noFood": "Registra un alimento para ver los totales de este día.", "noNutrients": "Los alimentos registrados este día no tienen más datos nutricionales.", "partial": "Algunos alimentos no tienen todos los datos. Los totales solo incluyen los valores disponibles.", "catalog": "Si falta un valor en el registro, se puede usar el de su ficha en la biblioteca.", "coverage": "{{known}} de {{count}} alimentos", "retry": "Toca para volver a cargar la nutrición"},
     "title": "Registro de Comida",
     "breakfast": "Desayuno",
     "lunch": "Almuerzo",

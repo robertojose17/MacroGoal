@@ -1,3 +1,4 @@
+import NutritionDisclosure from '@/components/NutritionDisclosure';
 import {canUseScanDiary,readScanDiaryOnlyPreview} from '@/utils/scanDiaryOnlyPreview';
 import { convertScannedServingAmount, parseScannedPortion, readScannedServingDiary, scaleScannedPortion, scannedServingDiaryFields, scannedServingOptions, type ScannedServingKey } from '@/utils/scannedMeasuredPortion';
 import { sourceReadonly, sourceRouteReadonly, sourceDisplayValue, sourceBasis, sourceNutrientRows, sourceIngredients } from '@/utils/barcodeSourcePreview';
@@ -410,19 +411,6 @@ const styles = StyleSheet.create({
   },
   microSection: {
     marginBottom: spacing.lg,
-  },
-  microToggle: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-    borderRadius: borderRadius.md,
-    marginBottom: spacing.sm,
-  },
-  microToggleText: {
-    fontSize: 16,
-    fontWeight: '600',
   },
   microCard: {
     borderRadius: borderRadius.md,
@@ -2326,16 +2314,15 @@ export default function FoodDetailsLayout({
             const ingredients = sourceIngredients(product);
             if (!rows.length && !ingredients) return null;
             return <View style={styles.microSection}>
-              <TouchableOpacity style={[styles.microToggle,{backgroundColor:cardBackground}]} onPress={() => setShowMicroDetails(v=>!v)}>
-                <Text style={[styles.microToggleText,{color:textColor}]}>{showMicroDetails?t('foodDetails.hideDetailedNutrition'):t('foodDetails.showMoreNutrition')}</Text>
-              </TouchableOpacity>
-              {showMicroDetails && <View style={[styles.microCard,{backgroundColor:cardBackground}]}>
+              <NutritionDisclosure open={showMicroDetails} toggle={()=>setShowMicroDetails(v=>!v)} background={cardBackground} textColor={textColor}>
+              <View style={[styles.microCard,{backgroundColor:cardBackground}]}>
                 {rows.map(row=><View key={row.key} style={styles.macroRow}>
                   <Text style={[styles.macroLabel,{color:textColor}]}>{i18n.language.startsWith('es')?row.es:row.en}</Text>
                   <Text style={[styles.macroValue,{color:textColor}]}>{sourceDisplayValue(product,row.key)}</Text>
                 </View>)}
                 {ingredients ? <Text style={{color:textColor}}>{ingredients}</Text> : null}
-              </View>}
+              </View>
+              </NutritionDisclosure>
             </View>;
           }
           const n = (product.nutriments ?? {}) as Record<string, number | undefined>;
@@ -2369,28 +2356,7 @@ export default function FoodDetailsLayout({
 
           return (
             <View style={styles.microSection}>
-              {/* Toggle button */}
-              {(hasAnyMicro || ingredientsText || (allergensTags && allergensTags.length > 0)) && (
-                <TouchableOpacity
-                  style={[styles.microToggle, { backgroundColor: cardBackground }]}
-                  onPress={() => {
-                    console.log('[FoodDetails] Show more nutrition toggled, now:', !showMicroDetails);
-                    setShowMicroDetails((v) => !v);
-                  }}
-                >
-                  <Text style={[styles.microToggleText, { color: textColor }]}>
-                    {showMicroDetails ? t('foodDetails.hideDetailedNutrition') : t('foodDetails.showMoreNutrition')}
-                  </Text>
-                  <IconSymbol
-                    ios_icon_name={showMicroDetails ? 'chevron.up' : 'chevron.down'}
-                    android_material_icon_name={showMicroDetails ? 'expand-less' : 'expand-more'}
-                    size={18}
-                    color={textColor}
-                  />
-                </TouchableOpacity>
-              )}
-
-              {showMicroDetails && (
+              <NutritionDisclosure open={showMicroDetails} toggle={()=>setShowMicroDetails(v=>!v)} background={cardBackground} textColor={textColor}>
                 <View style={[styles.microCard, { backgroundColor: cardBackground }]}>
                   {/* Extended macros */}
                   {extMacroRows.length > 0 && (
@@ -2464,7 +2430,7 @@ export default function FoodDetailsLayout({
                     </>
                   )}
                 </View>
-              )}
+              </NutritionDisclosure>
             </View>
           );
         })()}

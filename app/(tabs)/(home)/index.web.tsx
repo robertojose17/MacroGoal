@@ -1,3 +1,4 @@
+import DailyNutritionDisclosure from '@/components/DailyNutritionDisclosure';
 import {useDiaryReviewDate} from '@/utils/diaryReviewDate';
 import DiaryDayReviewCard from '@/components/DiaryDayReviewCard';
 import { getAppLocale } from '@/lib/localization';
@@ -542,6 +543,8 @@ export default function HomeScreen() {
             </View>
           </View>
         </View>
+
+        <DailyNutritionDisclosure date={formatDateForStorage(selectedDate)} refreshKey={meals} dark={isDark} />
 
         {/* Meal Cards */}
         {meals.map((meal) => (

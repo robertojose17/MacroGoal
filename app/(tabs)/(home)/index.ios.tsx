@@ -1,3 +1,4 @@
+import DailyNutritionDisclosure from '@/components/DailyNutritionDisclosure';
 import {useDiaryReviewDate} from '@/utils/diaryReviewDate';
 import DiaryDayReviewCard from '@/components/DiaryDayReviewCard';
 import { readActiveGoal, type ActiveGoal } from '@/utils/activeGoal';
@@ -1163,6 +1164,8 @@ export default function HomeScreen() {
             </View>
           </View>
         </View>
+
+        <DailyNutritionDisclosure date={toLocalDateString(selectedDate)} refreshKey={meals} dark={isDark} />
 
         {/* ── Adaptive TDEE Banner ── */}
         {showAdaptiveBanner && adaptiveCalories !== null && (
