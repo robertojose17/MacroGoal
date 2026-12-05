@@ -18,9 +18,21 @@ export function searchPackageServing(product: SearchServingProduct | null) {
   if (typeof grams !== 'number' || !Number.isFinite(grams) || grams <= 0 || grams > 100000 ||
     !label || label.length > 160 || /[<>]|[\u0000-\u001f]/.test(label)) return null;
   const count = label.match(/^(\d+(?:[.,]\d+)?)\s+(.+)$/);
-  const description = count && Number(count[1].replace(',', '.')) === 1
-    ? count[2] : label === `${grams} g` ? 'serving' : `serving (${label})`;
-  return { grams, description, label: label === `${grams} g` ? label : `${label} (${Number(grams.toFixed(4))} g)` };
+  const unit = count && Number(count[1].replace(',', '.')) === 1 ? count[2] : null;
+  const weightOnly = label === `${grams} g`;
+  const massLabel = `${Number(grams.toFixed(4))} g`;
+  const description = unit ?? (weightOnly ? 'serving' : `serving (${label})`);
+  return { grams, description, label: weightOnly ? label : `${label} (${massLabel})`, unit, massLabel,
+    servingContents: weightOnly || unit ? null : label };
+}
+
+/** The picker already has a count input. Display the unit being counted, not a second count. */
+export function packageServingPickerLabel(serving: NonNullable<ReturnType<typeof searchPackageServing>>, locale: string) {
+  const es = locale.toLowerCase().startsWith('es');
+  const base = serving.unit && !/^(?:serving|porci[oó]n)$/i.test(serving.unit) ? serving.unit : es ? 'Porción' : 'Serving';
+  const title = base.charAt(0).toUpperCase() + base.slice(1);
+  const contents = serving.servingContents ? `${serving.servingContents}, ` : '';
+  return `${title} (${contents}${serving.massLabel})`;
 }
 
 export function requiresSearchGramQuantity(product: SearchServingProduct | null, hasVerifiedPortion: boolean) {

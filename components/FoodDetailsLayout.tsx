@@ -8,7 +8,7 @@ import { sourceReadonly, sourceRouteReadonly, sourceDisplayValue, sourceBasis, s
 import { usdaPortionOptions, dedupePracticalServingOptions } from '@/utils/usdaPortionOptions';
 import { resolveCatalogUsdaPortions } from '@/utils/catalogUsdaPortions';
 import { captureSelectedNutrition } from '@/utils/selectedNutritionCapture';
-import { positiveServingQuantity, requiresSearchGramQuantity, searchPackageServing } from '@/utils/searchServing';
+import { packageServingPickerLabel, positiveServingQuantity, requiresSearchGramQuantity, searchPackageServing } from '@/utils/searchServing';
 import { preferredUsdaPortion, readProductPracticalPortions } from '@/utils/preferredUsdaPortion';
 import { persistUsdaSelection, usdaIdentityIsCurrent, type UsdaSelectionOutcome } from '@/utils/usdaSelectionPersistence';
 import { foodJsonSnapshot, savedMealForFoodDetails, savedMealFoodUpdate, savedMealPortionForDetails } from '@/utils/foodPersistence';
@@ -638,7 +638,7 @@ export default function FoodDetailsLayout({
         const labelKey = (text: string) => text.toLowerCase().replace(/\s+/g,'');
         const same = options.findIndex(o => o.gramsPerUnit === declared.grams && labelKey(o.label) === labelKey(declared.label));
         if (same >= 0) options.splice(same,1);
-        options.unshift({key:'package_serving',label:declared.label,gramsPerUnit:declared.grams});
+        options.unshift({key:'package_serving',label:packageServingPickerLabel(declared,i18n.language),gramsPerUnit:declared.grams});
       }
       // A generic reference value is not a suggested serving.
       if (requiresSearchGramQuantity(product, !!preferredUsdaPortion(product, mode, itemId))) options.length = 0;

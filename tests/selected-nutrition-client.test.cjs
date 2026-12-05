@@ -119,3 +119,19 @@ test('real Food Details saves precision while the display can round',()=>{
  assert.ok(Math.abs(ctx.calculate().protein-0.77)<1e-12);
  assert.equal(ctx.calculate(true).calories,18);
 });
+
+test('the package picker shows only one editable count and names multipacks as servings',()=>{
+ const packaging=(grams,label)=>serving.searchPackageServing({_search_category:'barcode',_declared_gram_serving_v1:{grams,label}});
+ const slice=packaging(28,'1 slice');
+ assert.equal(slice.label,'1 slice (28 g)'); // Search result still shows the complete serving.
+ assert.equal(serving.packageServingPickerLabel(slice,'en'),'Slice (28 g)');
+ assert.equal(slice.grams*serving.positiveServingQuantity('0.5'),14);
+ const multi=packaging(56,'2 slices');
+ assert.equal(serving.packageServingPickerLabel(multi,'en'),'Serving (2 slices, 56 g)');
+ assert.equal(serving.packageServingPickerLabel(multi,'es'),'Porción (2 slices, 56 g)');
+ assert.equal(multi.grams*serving.positiveServingQuantity('2'),112);
+ assert.equal(serving.packageServingPickerLabel(packaging(120,'1/2 cup'),'en'),'Serving (1/2 cup, 120 g)');
+ assert.equal(serving.packageServingPickerLabel(packaging(28,'28 g'),'en'),'Serving (28 g)');
+ const source=file('FoodDetailsLayout.catalog-portions-proposal.tsx');
+ assert.match(source,/key:'package_serving',label:packageServingPickerLabel\(declared,i18n.language\)/);
+});
