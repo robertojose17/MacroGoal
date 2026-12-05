@@ -92,7 +92,7 @@ export interface AddMealPlanItemBody {
   protein?: number;
   carbs?: number;
   fats?: number;
-  fiber?: number;
+  fiber?: number | null;
   dish_description?: string;
   recipe_url?: string;
   food_item_id?: string | null;
@@ -200,7 +200,7 @@ export async function addMealPlanItem(planId: string, body: AddMealPlanItemBody,
   if (guard) await assertMealPlanWriter(guard);
   const type = mealType(body.meal_type);
   const nutrition = { calories: nutrient(body.calories), protein: nutrient(body.protein), carbs: nutrient(body.carbs), fats: nutrient(body.fats) };
-  if (body.fiber !== undefined) nutrient(body.fiber);
+  if (body.fiber != null) nutrient(body.fiber);
   const { data, error } = await supabase
     .from('meal_plan_items')
     .insert({

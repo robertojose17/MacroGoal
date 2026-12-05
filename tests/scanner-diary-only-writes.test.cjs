@@ -4,6 +4,7 @@ const {readFileSync}=require('node:fs');
 const vm=require('node:vm');
 const ts=require('typescript');
 const {DAILY_NUTRIENTS,sumDailyNutrition}=require('../utils/dailyNutrition.ts');
+const {optionalFiber,scaleOptionalFiber}=require('../utils/optionalFiber.ts');
 
 function fixture({tamper=false,changedOwner=false,missingMeal=false,withGramLabel=false}={}){
  const writes=[],queries=[],alerts=[],source='barcode',offData='{"product_name":"Label food"}';
@@ -22,7 +23,7 @@ function fixture({tamper=false,changedOwner=false,missingMeal=false,withGramLabe
   return {select(){return selections(table);},insert(rows){writes.push([table,...rows]);return table==='meals'?{select:()=>({single:async()=>({data:{id:'new-meal'}})})}:Promise.resolve({error:null});}};
  }};
  let catalogAttempts=0;
- const context=vm.createContext({...helper.exports,hasScanDiaryKey:true,scanDiaryKey:mark,scanDiarySaveLock:{current:false},
+ const context=vm.createContext({...helper.exports,optionalFiber,scaleOptionalFiber,hasScanDiaryKey:true,scanDiaryKey:mark,scanDiarySaveLock:{current:false},
   source,offData,routeContext:{mode:'view',scanDiaryKey:mark},context:'',mode:'view',itemId:undefined,measured:null,onMealPlanSave:null,
   product,supabase,t:x=>x,date:'2026-11-24',mealType:'lunch',
   sourceRouteReadonly:()=>false,sourceReadonly:()=>false,selectedServingOptionKey:'g',numberOfServings:'40',

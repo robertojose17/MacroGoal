@@ -16,7 +16,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { readUsdaPortions } from '../supabase/functions/_shared/foodPortions.mjs';
 import { normalizeUsdaProduct } from '@/utils/openFoodFacts';
 import { recoveryRouteContext, macroDisplayGrams, recoveryProduct, preferRecoveryProduct, createLoadGeneration } from '@/utils/recoveryRouteContext';
-import { optionalFiber } from '@/utils/optionalFiber';
+import { optionalFiber, scaleOptionalFiber } from '@/utils/optionalFiber';
 import i18n from '@/lib/i18n';
 import {coachFoodDetailsPresentation,coachDisplayServingOptions} from '@/utils/coachFoodDetailsPresentation';
 import {clearCoachPrivateMealDetails,hasCoachPrivateDetailsReference,loadCoachPrivateMealDetails,type CoachPrivateMealDetails} from '@/utils/coachPrivateMealDetails';
@@ -1112,6 +1112,18 @@ export default function FoodDetailsLayout({
           per100Carbs=safeNum(savedUsda.carbohydrates_100g);per100Fats=safeNum(savedUsda.fat_100g);per100Fiber=safeNum(savedUsda.fiber_100g);
         }
       }
+      if (!approvedProduct && mealItem.fiber===null) {
+        const clean={...mockProduct.nutriments};delete clean.fiber_100g;delete clean.fiber;
+        mockProduct={...mockProduct,nutriments:clean};
+        per100Fiber=0; // Display/scaling only; the missing datum is not persisted as zero.
+      } else if (!approvedProduct && optionalFiber(mockProduct.nutriments)===null &&
+          typeof mealItem.fiber==='number' && typeof mealItem.grams==='number' && mealItem.grams>0) {
+        const originalFiber=scaleOptionalFiber(mealItem.fiber,100/mealItem.grams);
+        if(originalFiber!==null){
+          mockProduct={...mockProduct,nutriments:{...mockProduct.nutriments,fiber_100g:originalFiber}};
+          per100Fiber=originalFiber;
+        }
+      }
       mockProduct = preferRecoveryProduct(mockProduct, approvedProduct);
       if (approvedProduct) {
         const nm = approvedProduct.nutriments;
@@ -1477,7 +1489,7 @@ export default function FoodDetailsLayout({
           per100_protein: safeNum(nutrition.protein),
           per100_carbs: safeNum(nutrition.carbs),
           per100_fat: safeNum(nutrition.fat),
-          per100_fiber: safeNum(nutrition.fiber),
+          per100_fiber: optionalFiber(product.nutriments),
           serving_size: servingInfo.description,
           serving_unit: 'g',
           default_grams: servingInfo.grams,
@@ -1715,7 +1727,7 @@ export default function FoodDetailsLayout({
         if(!itemId||user.id!==measuredEdit.owner||latestEditRoute.current!==measuredEdit.route)throw Error('scan_diary_preview_invalid');
         const {error}=await supabase.from('meal_items').update({
           grams,quantity,serving_description,serving_unit,calories,protein,carbs,fats,
-          ...(fiber===null?{}:{fiber}),
+          fiber,
           off_data:foodJsonSnapshot({...measuredEdit.offData,_macrogoal_scan_volume_v1:{portion:measuredEdit.entry.rawPortion,...consumption}}),
         }).eq('id',itemId);
         if(error)throw error;
@@ -1748,7 +1760,7 @@ export default function FoodDetailsLayout({
       const {error}=await supabase.from('meal_items').insert([{
         meal_id:mealId,food_name:measured.name,food_brand:measured.brand||null,
         grams,quantity,serving_description,serving_unit,calories,protein,carbs,fats,
-        ...(fiber===null?{}:{fiber}),
+        fiber,
         off_data:{_macrogoal_scan_volume_v1:{portion:rawPortion,...consumption}},
       }]);
       if(error)throw error;
@@ -1892,7 +1904,7 @@ export default function FoodDetailsLayout({
           protein: safeNum(macros.protein),
           carbs: safeNum(macros.carbs),
           fats: safeNum(macros.fats),
-          fiber: safeNum(macros.fiber),
+          fiber: scaleOptionalFiber(optionalFiber(product.nutriments),totalGrams/100) ?? undefined,
         };
         await onMealPlanSave({
           food_name: foodName,
@@ -1917,7 +1929,7 @@ export default function FoodDetailsLayout({
         protein: safeNum(macros.protein),
         carbs: safeNum(macros.carbs),
         fats: safeNum(macros.fats),
-        fiber: safeNum(macros.fiber),
+        fiber: scaleOptionalFiber(optionalFiber(product.nutriments),totalGrams/100),
       };
 
       if (mode === 'edit' && itemId) {

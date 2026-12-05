@@ -50,7 +50,7 @@ type FoodEdit = {
   protein: number;
   carbs: number;
   fats: number;
-  fiber: number;
+  fiber: number | null;
 };
 
 export function savedMealFoodUpdate(item: FoodEdit): TablesUpdate<'saved_meal_items'> {

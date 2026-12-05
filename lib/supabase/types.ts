@@ -1984,7 +1984,7 @@ export type Database = {
           per100_calories: number
           per100_carbs: number
           per100_fat: number
-          per100_fiber: number
+          per100_fiber: number | null
           per100_protein: number
           serving_size: string | null
           serving_unit: string | null
@@ -2004,7 +2004,7 @@ export type Database = {
           per100_calories?: number
           per100_carbs?: number
           per100_fat?: number
-          per100_fiber?: number
+          per100_fiber?: number | null
           per100_protein?: number
           serving_size?: string | null
           serving_unit?: string | null
@@ -2024,7 +2024,7 @@ export type Database = {
           per100_calories?: number
           per100_carbs?: number
           per100_fat?: number
-          per100_fiber?: number
+          per100_fiber?: number | null
           per100_protein?: number
           serving_size?: string | null
           serving_unit?: string | null
@@ -3077,7 +3077,7 @@ export type Database = {
           carbs: number
           created_at: string | null
           fats: number
-          fiber: number
+          fiber: number | null
           food_brand: string | null
           food_id: string | null
           food_item_id: string | null
@@ -3098,7 +3098,7 @@ export type Database = {
           carbs: number
           created_at?: string | null
           fats: number
-          fiber?: number
+          fiber?: number | null
           food_brand?: string | null
           food_id?: string | null
           food_item_id?: string | null
@@ -3119,7 +3119,7 @@ export type Database = {
           carbs?: number
           created_at?: string | null
           fats?: number
-          fiber?: number
+          fiber?: number | null
           food_brand?: string | null
           food_id?: string | null
           food_item_id?: string | null

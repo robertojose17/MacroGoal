@@ -1,3 +1,4 @@
+import { optionalFiber,scaleOptionalFiber } from '@/utils/optionalFiber';
 import { savedMealDiaryRows } from '@/utils/savedMealNutrition';
 import { nutritionForReuse } from '@/utils/nutritionContinuity';
 import { writeDiaryFoods } from '@/utils/writeDiaryFoods';
@@ -588,7 +589,7 @@ export default function AddFoodScreen() {
         protein: safeNum(nutrition.protein),
         carbs: safeNum(nutrition.carbs),
         fats: safeNum(nutrition.fat),
-        fiber: safeNum(nutrition.fiber),
+        fiber:scaleOptionalFiber(optionalFiber(product.nutriments),serving.grams/100)??undefined,
       });
       showSuccessBanner(t('addFood.addedToPlan'));
     } catch (err) {
@@ -640,7 +641,7 @@ export default function AddFoodScreen() {
       const protein = nutrition.protein;
       const carbs = nutrition.carbs;
       const fat = nutrition.fat;
-      const fiber = nutrition.fiber;
+      const fiber=scaleOptionalFiber(optionalFiber(product.nutriments),servingInfo.grams/100);
 
       // Ensure food exists in database
       let foodId: string | null = null;
@@ -711,7 +712,7 @@ export default function AddFoodScreen() {
         protein: safeNum(protein),
         carbs: safeNum(carbs),
         fats: safeNum(fat),
-        fiber: safeNum(fiber),
+        fiber,
       }, isCurrent);
 
       if (!tempId) {
@@ -886,10 +887,10 @@ export default function AddFoodScreen() {
         // Fallback: build minimal product from favorite columns
         const favFoodItem = (favorite as any).food_items;
         const grams = favorite.default_grams;
-        let cal100: number, prot100: number, carb100: number, fat100: number, fib100: number;
+        let cal100: number, prot100: number, carb100: number, fat100: number, fib100: number|null;
         if (!favorite.nutrition_snapshot && favFoodItem && favFoodItem.serving_size > 0) {
           const m = calcMacros(favFoodItem, 100);
-          cal100 = m.calories; prot100 = m.protein; carb100 = m.carbs; fat100 = m.fat; fib100 = m.fiber;
+          cal100 = m.calories; prot100 = m.protein; carb100 = m.carbs; fat100 = m.fat; fib100 = favFoodItem.fiber==null?null:m.fiber;
         } else {
           cal100 = favorite.per100_calories;
           prot100 = favorite.per100_protein;
@@ -908,7 +909,7 @@ export default function AddFoodScreen() {
             'proteins_100g': prot100,
             'carbohydrates_100g': carb100,
             'fat_100g': fat100,
-            'fiber_100g': fib100,
+            'fiber_100g': fib100??undefined,
           },
         };
       }
@@ -961,17 +962,17 @@ export default function AddFoodScreen() {
       // Calculate nutrition for default serving using calcMacros when food_items JOIN is available
       const favFoodItem = (favorite as any).food_items;
       const grams = favorite.default_grams;
-      let calories: number, protein: number, carbs: number, fat: number, fiber: number;
+      let calories: number, protein: number, carbs: number, fat: number, fiber: number|null;
       if (!favorite.nutrition_snapshot && favFoodItem && favFoodItem.serving_size > 0) {
         const m = calcMacros(favFoodItem, grams);
-        calories = m.calories; protein = m.protein; carbs = m.carbs; fat = m.fat; fiber = m.fiber;
+        calories = m.calories; protein = m.protein; carbs = m.carbs; fat = m.fat; fiber = favFoodItem.fiber==null?null:m.fiber;
       } else {
         const multiplier = grams / 100;
         calories = favorite.per100_calories * multiplier;
         protein = favorite.per100_protein * multiplier;
         carbs = favorite.per100_carbs * multiplier;
         fat = favorite.per100_fat * multiplier;
-        fiber = favorite.per100_fiber * multiplier;
+        fiber = scaleOptionalFiber(favorite.per100_fiber,multiplier);
       }
       console.log('[AddFood] handleQuickAddFavorite: grams=', grams, 'calories=', calories);
 
@@ -1039,7 +1040,7 @@ export default function AddFoodScreen() {
         protein: safeNum(protein),
         carbs: safeNum(carbs),
         fats: safeNum(fat),
-        fiber: safeNum(fiber),
+        fiber,
       });
 
       console.log('[AddFood] ✅ Quick added favorite to My Meal draft!');
@@ -1074,17 +1075,17 @@ export default function AddFoodScreen() {
         if(owner.error||owner.data.user?.id!==favorite.user_id)throw Error('favorite_owner_changed');
         const favFoodItemPlan = (favorite as any).food_items;
         const gramsPlan = favorite.default_grams;
-        let calPlan: number, protPlan: number, carbPlan: number, fatPlan: number, fibPlan: number;
+        let calPlan: number, protPlan: number, carbPlan: number, fatPlan: number, fibPlan: number|null;
         if (!favorite.nutrition_snapshot && favFoodItemPlan && favFoodItemPlan.serving_size > 0) {
           const m = calcMacros(favFoodItemPlan, gramsPlan);
-          calPlan = m.calories; protPlan = m.protein; carbPlan = m.carbs; fatPlan = m.fat; fibPlan = m.fiber;
+          calPlan = m.calories; protPlan = m.protein; carbPlan = m.carbs; fatPlan = m.fat; fibPlan = favFoodItemPlan.fiber==null?null:m.fiber;
         } else {
           const multiplier = gramsPlan / 100;
           calPlan = favorite.per100_calories * multiplier;
           protPlan = favorite.per100_protein * multiplier;
           carbPlan = favorite.per100_carbs * multiplier;
           fatPlan = favorite.per100_fat * multiplier;
-          fibPlan = favorite.per100_fiber * multiplier;
+          fibPlan = scaleOptionalFiber(favorite.per100_fiber,multiplier);
         }
         console.log('[AddFood] Adding favorite to meal plan:', planId, favorite.food_name, 'grams=', gramsPlan);
         await addMealPlanItem(planId, {
@@ -1101,7 +1102,7 @@ export default function AddFoodScreen() {
           protein: safeNum(protPlan),
           carbs: safeNum(carbPlan),
           fats: safeNum(fatPlan),
-          fiber: safeNum(fibPlan),
+          fiber: fibPlan??undefined,
         });
         showSuccessBanner(t('addFood.addedToPlan'));
       } catch (err) {
@@ -1128,17 +1129,17 @@ export default function AddFoodScreen() {
       // Calculate nutrition for default serving using calcMacros when food_items JOIN is available
       const favFoodItemDiary = (favorite as any).food_items;
       const gramsDiary = favorite.default_grams;
-      let calories: number, protein: number, carbs: number, fat: number, fiber: number;
+      let calories: number, protein: number, carbs: number, fat: number, fiber: number|null;
       if (!favorite.nutrition_snapshot && favFoodItemDiary && favFoodItemDiary.serving_size > 0) {
         const m = calcMacros(favFoodItemDiary, gramsDiary);
-        calories = m.calories; protein = m.protein; carbs = m.carbs; fat = m.fat; fiber = m.fiber;
+        calories = m.calories; protein = m.protein; carbs = m.carbs; fat = m.fat; fiber = favFoodItemDiary.fiber==null?null:m.fiber;
       } else {
         const multiplier = gramsDiary / 100;
         calories = favorite.per100_calories * multiplier;
         protein = favorite.per100_protein * multiplier;
         carbs = favorite.per100_carbs * multiplier;
         fat = favorite.per100_fat * multiplier;
-        fiber = favorite.per100_fiber * multiplier;
+        fiber = scaleOptionalFiber(favorite.per100_fiber,multiplier);
       }
       console.log('[AddFood] handleAddFavorite diary: grams=', gramsDiary, 'calories=', calories);
 

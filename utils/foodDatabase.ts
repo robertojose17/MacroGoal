@@ -387,7 +387,7 @@ export interface RecentFoodItem {
   meal_item_id:string; recent_key:string; owner_id:string; food_id:string|null; food_item_id:string|null;
   food_name:string; food_brand:string|null; off_data:import('../lib/supabase/types').Json|null;
   catalog_data:import('../lib/supabase/types').Json|null;
-  calories_logged:number; protein_logged:number; carbs_logged:number; fat_logged:number; fiber_logged:number;
+  calories_logged:number; protein_logged:number; carbs_logged:number; fat_logged:number; fiber_logged:number|null;
   grams_logged:number|null; quantity_logged:number; serving_description_logged:string|null; serving_unit:string|null;
 }
 

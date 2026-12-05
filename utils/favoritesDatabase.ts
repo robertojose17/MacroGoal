@@ -18,7 +18,7 @@ export interface Favorite {
   per100_protein: number;
   per100_carbs: number;
   per100_fat: number;
-  per100_fiber: number;
+  per100_fiber: number | null;
   serving_size?: string;
   serving_unit?: string;
   default_grams: number;
@@ -280,7 +280,7 @@ export async function toggleFavorite(
     per100_protein: number;
     per100_carbs: number;
     per100_fat: number;
-    per100_fiber: number;
+    per100_fiber: number | null;
     serving_size?: string;
     serving_unit?: string;
     default_grams: number;

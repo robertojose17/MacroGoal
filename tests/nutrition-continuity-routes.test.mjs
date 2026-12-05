@@ -5,6 +5,7 @@ import {nutritionForReuse} from '../utils/nutritionContinuity.ts';
 import {savedMealDiaryRows} from '../utils/savedMealNutrition.ts';
 import {resizedPlanFood,scheduledDiaryRows} from '../utils/scheduledNutrition.ts';
 import {catalogPer100Nutrition,sumDailyNutrition} from '../utils/dailyNutrition.ts';
+import {scaleOptionalFiber} from '../utils/optionalFiber.ts';
 
 const usda={_source:'usda',_usda_mass_basis_v1:'100g',nutriments:{
  'energy-kcal_100g':100,'vitamin-c_100g':.02,'sugars_100g':0,'bad_100g':1,
@@ -66,4 +67,17 @@ test('recents no longer remove diary entries, and all reuse surfaces carry only 
  for(const platform of ['ios','android'])assert.match(read('app/(tabs)/(home)/index.'+platform+'.tsx'),/scheduledDiaryRows\(byMealType/);
  assert.match(read('app/my-meals.tsx'),/writeDiaryFoods\(user.id,date,mealType,savedMealDiaryRows\(mealItems\)\)/);
  for(const route of ['recipe-create','recipe-edit'])assert.match(read('app/'+route+'.tsx'),/nutrition_snapshot:nutritionForReuse/);
+});
+
+test('half of a My Meals item preserves null fiber, printed zero and a reported amount separately',()=>{
+ const input=[{...saved,fiber:null},{...saved,fiber:0},{...saved,fiber:2.5},
+   {...saved,calories:null,fiber:null,food_items:{...saved.food_items,fiber:null}}];
+ assert.deepEqual(savedMealDiaryRows(input,.5).map(r=>r.fiber),[null,0,1.25,null]);
+ assert.equal(scaleOptionalFiber(null,.5),null);
+ assert.equal(scaleOptionalFiber(0,.5),0);
+ assert.equal(scaleOptionalFiber(2.5,.5),1.25);
+ const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8');
+ for(const path of ['app/add-food.tsx','app/my-meals.tsx','app/my-meals-details.tsx'])assert.match(read(path),/savedMealDiaryRows\(/);
+ assert.match(read('app/add-food.tsx'),/scaleOptionalFiber\(favorite.per100_fiber,multiplier\)/);
+ assert.match(read('components/FoodDetailsLayout.tsx'),/mealItem.fiber===null/);
 });

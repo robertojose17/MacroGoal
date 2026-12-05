@@ -23,7 +23,7 @@ export interface DraftItem {
   protein: number;
   carbs: number;
   fats: number;
-  fiber: number;
+  fiber: number | null;
 }
 
 // Serialize every local writer so reconciliation cannot restore a removed item,
