@@ -52,7 +52,7 @@ test('selection saves once and navigates with returned data only after approved 
  const {readFileSync}=await import('node:fs');const source=readFileSync(new URL('../components/BarcodeRecoveryScreen.tsx',import.meta.url),'utf8');
  const select=source.slice(source.indexOf('async function select('),source.indexOf('const button='));
  assert.match(select,/inFlight.current/);assert.match(select,/selected.proposal!==candidate.proposal/);
- assert.match(select,/await request/);assert.match(select,/data.status!=='approved'/);assert.match(select,/finish\(data.food_item\)/);
+ assert.match(select,/await request/);assert.match(select,/data.status!=='approved'/);assert.match(select,/finish\(data.food_item,candidate\)/);
  assert.match(select,/router.dismissTo\(destination\)/);assert.match(select,/buildSyntheticOffData\(saved,\{preserveServing:true\}\)/);
  assert.doesNotMatch(select,/beginPhotos|router.back|setStage\('done'\)/);
  assert.doesNotMatch(source,/stage==='confirm'|stage==='done'/);assert.match(source,/shared barcode catalog/);assert.match(source,/Saving product data/);

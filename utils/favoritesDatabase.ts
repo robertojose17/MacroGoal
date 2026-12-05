@@ -22,6 +22,7 @@ export interface Favorite {
   serving_size?: string;
   serving_unit?: string;
   default_grams: number;
+  nutrition_snapshot?: import('../lib/supabase/types').Json | null;
   created_at: string;
   updated_at?: string;
   food_items?: {
@@ -133,6 +134,7 @@ export async function addFavorite(favorite: Omit<Favorite, 'id' | 'created_at' |
           serving_size: favorite.serving_size || null,
           serving_unit: favorite.serving_unit || null,
           default_grams: favorite.default_grams,
+          ...(favorite.nutrition_snapshot?{nutrition_snapshot:favorite.nutrition_snapshot}:{}),
           updated_at: new Date().toISOString(),
         },
         {
@@ -282,6 +284,7 @@ export async function toggleFavorite(
     serving_size?: string;
     serving_unit?: string;
     default_grams: number;
+  nutrition_snapshot?: import('../lib/supabase/types').Json | null;
   }
 ): Promise<boolean> {
   try {

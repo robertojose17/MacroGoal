@@ -1,6 +1,9 @@
+import { savedMealDiaryRows } from '@/utils/savedMealNutrition';
+import { nutritionForReuse } from '@/utils/nutritionContinuity';
+import { writeDiaryFoods } from '@/utils/writeDiaryFoods';
+import { readScannedServingDiary,scanPortionDetailsData } from '@/utils/scannedMeasuredPortion';
 import { scheduleSearchPracticalPortion } from '@/utils/searchPracticalPortions';
 import { captureSelectedNutrition } from '@/utils/selectedNutritionCapture';
-import { foodLogIds } from '@/utils/foodPersistence';
 import { searchSelectionNeedsConfirmation, searchConfirmationRoute } from '@/utils/searchSelectionSafety';
 import { PremiumCheckpointInline } from '@/components/PremiumCheckpointInline';
 import type { PremiumFlow } from '@/utils/premiumCheckpointContract';
@@ -576,7 +579,9 @@ export default function AddFoodScreen() {
         meal_type: mealType,
         food_name: product.product_name || product.generic_name || 'Unknown',
         brand: product.brands || undefined,
-        quantity: serving.grams / 100,
+        quantity: 1,
+        nutrition_snapshot:nutritionForReuse(product),
+        food_item_id:product._db_id||undefined,
         grams: serving.grams,
         serving_description: serving.displayText,
         calories: safeNum(nutrition.calories),
@@ -692,6 +697,7 @@ export default function AddFoodScreen() {
         ? { ...identity, navigationId: navigation.id } : undefined;
       // The nutrition snapshot is valid even when its optional catalog link is pending.
       const tempId = await addToDraft({
+        nutrition_snapshot:nutritionForReuse(product),
         food_id: foodId,
         ...((product._db_id || capturedFoodItemId) ? { food_item_id: product._db_id || capturedFoodItemId } : {}),
         ...(pending ? { pending_usda_identity: pending } : {}),
@@ -860,10 +866,12 @@ export default function AddFoodScreen() {
     console.log('[AddFood] CRITICAL: Passing context to Food Details');
 
     try {
+      const owner=await supabase.auth.getUser();
+      if(owner.error||owner.data.user?.id!==favorite.user_id)return;
       const favFoodItemId = (favorite as any).food_item_id as string | undefined;
       let offProduct: OpenFoodFactsProduct | null = null;
 
-      if (favFoodItemId) {
+      if (favFoodItemId && !favorite.nutrition_snapshot) {
         // Use shared helper for full micronutrient shape
         console.log('[AddFood] handleOpenFavoriteDetails: using buildOffProductFromFoodItemId for food_item_id=', favFoodItemId);
         offProduct = await buildOffProductFromFoodItemId(favFoodItemId);
@@ -879,7 +887,7 @@ export default function AddFoodScreen() {
         const favFoodItem = (favorite as any).food_items;
         const grams = favorite.default_grams;
         let cal100: number, prot100: number, carb100: number, fat100: number, fib100: number;
-        if (favFoodItem && favFoodItem.serving_size > 0) {
+        if (!favorite.nutrition_snapshot && favFoodItem && favFoodItem.serving_size > 0) {
           const m = calcMacros(favFoodItem, 100);
           cal100 = m.calories; prot100 = m.protein; carb100 = m.carbs; fat100 = m.fat; fib100 = m.fiber;
         } else {
@@ -901,12 +909,20 @@ export default function AddFoodScreen() {
             'carbohydrates_100g': carb100,
             'fat_100g': fat100,
             'fiber_100g': fib100,
-            'sugars_100g': 0,
           },
         };
       }
 
-      console.log('[AddFood] Navigating to food-details with favorite data');
+      const snapshot=favorite.nutrition_snapshot;
+      if(snapshot&&typeof snapshot==='object'&&!Array.isArray(snapshot)){
+        const facts=snapshot.nutriments;
+        if(facts&&typeof facts==='object'&&!Array.isArray(facts)){
+          offProduct={...offProduct,
+            _source:snapshot._source==='usda'?'usda':'supabase',
+            _usda_mass_basis_v1:snapshot._usda_mass_basis_v1==='100g'?'100g':undefined,
+            nutriments:{...offProduct.nutriments,...facts} as OpenFoodFactsProduct['nutriments']};
+        }
+      }
 
       router.push({
         pathname: '/food-details',
@@ -946,7 +962,7 @@ export default function AddFoodScreen() {
       const favFoodItem = (favorite as any).food_items;
       const grams = favorite.default_grams;
       let calories: number, protein: number, carbs: number, fat: number, fiber: number;
-      if (favFoodItem && favFoodItem.serving_size > 0) {
+      if (!favorite.nutrition_snapshot && favFoodItem && favFoodItem.serving_size > 0) {
         const m = calcMacros(favFoodItem, grams);
         calories = m.calories; protein = m.protein; carbs = m.carbs; fat = m.fat; fiber = m.fiber;
       } else {
@@ -1012,6 +1028,7 @@ export default function AddFoodScreen() {
       // Add to draft
       await addToDraft({
         food_id: foodId,
+        nutrition_snapshot:favorite.nutrition_snapshot,
         food_item_id: (favorite as any).food_item_id || undefined,
         food_name: favorite.food_name,
         food_brand: favorite.brand || undefined,
@@ -1053,10 +1070,12 @@ export default function AddFoodScreen() {
     // MEAL PLAN MODE: add directly to plan
     if (mode === 'meal-plan' && planId) {
       try {
+        const owner=await supabase.auth.getUser();
+        if(owner.error||owner.data.user?.id!==favorite.user_id)throw Error('favorite_owner_changed');
         const favFoodItemPlan = (favorite as any).food_items;
         const gramsPlan = favorite.default_grams;
         let calPlan: number, protPlan: number, carbPlan: number, fatPlan: number, fibPlan: number;
-        if (favFoodItemPlan && favFoodItemPlan.serving_size > 0) {
+        if (!favorite.nutrition_snapshot && favFoodItemPlan && favFoodItemPlan.serving_size > 0) {
           const m = calcMacros(favFoodItemPlan, gramsPlan);
           calPlan = m.calories; protPlan = m.protein; carbPlan = m.carbs; fatPlan = m.fat; fibPlan = m.fiber;
         } else {
@@ -1073,7 +1092,9 @@ export default function AddFoodScreen() {
           meal_type: mealType,
           food_name: favorite.food_name,
           brand: favorite.brand || undefined,
-          quantity: gramsPlan / 100,
+          quantity: 1,
+          nutrition_snapshot:favorite.nutrition_snapshot,
+          food_item_id:favorite.food_item_id,
           grams: gramsPlan,
           serving_description: favorite.serving_size || formatServing(gramsPlan, 'g'),
           calories: safeNum(calPlan),
@@ -1099,7 +1120,7 @@ export default function AddFoodScreen() {
     
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
+      if (!user || user.id!==favorite.user_id) {
         Alert.alert(t('common.error'), t('common.loggedIn'));
         return;
       }
@@ -1108,7 +1129,7 @@ export default function AddFoodScreen() {
       const favFoodItemDiary = (favorite as any).food_items;
       const gramsDiary = favorite.default_grams;
       let calories: number, protein: number, carbs: number, fat: number, fiber: number;
-      if (favFoodItemDiary && favFoodItemDiary.serving_size > 0) {
+      if (!favorite.nutrition_snapshot && favFoodItemDiary && favFoodItemDiary.serving_size > 0) {
         const m = calcMacros(favFoodItemDiary, gramsDiary);
         calories = m.calories; protein = m.protein; carbs = m.carbs; fat = m.fat; fiber = m.fiber;
       } else {
@@ -1121,98 +1142,12 @@ export default function AddFoodScreen() {
       }
       console.log('[AddFood] handleAddFavorite diary: grams=', gramsDiary, 'calories=', calories);
 
-      // Check if food exists in database
-      let foodId: string | null = null;
-
-      if (favorite.food_code && favorite.food_source === 'barcode') {
-        const { data: existingFood } = await supabase
-          .from('foods')
-          .select('id')
-          .eq('barcode', favorite.food_code)
-          .maybeSingle();
-
-        if (existingFood) {
-          foodId = existingFood.id;
-        }
-      }
-
-      // Create food if it doesn't exist
-      if (!foodId) {
-        const { data: newFood, error: foodError } = await supabase
-          .from('foods')
-          .insert({
-            name: favorite.food_name,
-            brand: favorite.brand || null,
-            serving_amount: 100,
-            serving_unit: 'g',
-            calories: safeNum(favorite.per100_calories),
-            protein: safeNum(favorite.per100_protein),
-            carbs: safeNum(favorite.per100_carbs),
-            fats: safeNum(favorite.per100_fat),
-            fiber: safeNum(favorite.per100_fiber),
-            barcode: favorite.food_source === 'barcode' ? favorite.food_code : null,
-            user_created: false,
-          })
-          .select()
-          .single();
-
-        if (foodError) {
-          console.error('[AddFood] Error creating food:', foodError);
-          Alert.alert(t('common.error'), t('addFood.failedToAdd'));
-          return;
-        }
-
-        foodId = newFood.id;
-      }
-
-      // NORMAL DIARY MODE: Log to diary via RPC
-      console.log('[AddFood] Calling log_food RPC for favorite:', favorite.food_name);
-      const { data: rpcDataFav, error: rpcErrorFav } = await supabase.rpc('log_food', {
-        p_user_id: user.id,
-        p_date: date,
-        p_meal_type: mealType,
-        p_food_id: foodId,
-        p_food_item_id: (favorite as any).food_item_id ?? null,
-        p_quantity: 1,
-        p_calories: safeNum(calories),
-        p_protein: safeNum(protein),
-        p_carbs: safeNum(carbs),
-        p_fats: safeNum(fat),
-        p_fiber: safeNum(fiber),
-        p_serving_description: favorite.serving_size || formatServing(gramsDiary, 'g'),
-        p_grams: gramsDiary,
-        p_logged_at: new Date().toISOString(),
-      });
-
-      if (rpcErrorFav) {
-        console.error('[AddFood] log_food RPC error for favorite:', rpcErrorFav);
-        Alert.alert(t('common.error'), t('addFood.failedToAddToMeal'));
-        return;
-      }
-
-      const mealId = foodLogIds(rpcDataFav).meal_id;
-      console.log('[AddFood] ✅ Favorite added to meal successfully, meal_id:', mealId, 'meal_item_id:', foodLogIds(rpcDataFav).meal_item_id);
-      console.log('[AddFood] Triggering success banner');
-
-      // ── Log food usage (fire-and-forget) — resolve catalog food_item_id first ──
-      {
-        const { data: miRow } = await supabase
-          .from('meal_items')
-          .select('food_item_id')
-          .eq('food_id', foodId)
-          .not('food_item_id', 'is', null)
-          .limit(1)
-          .maybeSingle();
-        const catalogId: string | null = miRow?.food_item_id ?? null;
-        if (catalogId) {
-          console.log('[AddFood] Logging food usage for favorite, food_item_id:', catalogId);
-          logFoodUsage(catalogId, 'search');
-        } else {
-          console.log('[AddFood] Skipping logFoodUsage for favorite — no catalog food_item_id found for food_id:', foodId);
-        }
-      }
-
-      console.log('[AddFood] Meal logged from favorite — mealId:', mealId, 'date:', date);
+      await writeDiaryFoods(user.id,date,mealType,[{
+        food_name:favorite.food_name,food_brand:favorite.brand??null,food_item_id:favorite.food_item_id??null,
+        quantity:1,grams:gramsDiary,serving_description:favorite.serving_size||formatServing(gramsDiary,'g'),
+        calories,protein,carbs,fats:fat,fiber,off_data:nutritionForReuse(favorite.nutrition_snapshot,1,gramsDiary),
+      }]);
+      if(favorite.food_item_id)logFoodUsage(favorite.food_item_id,'search');
       trackFirstMealIfNeeded();
       
       // Show success banner (will interrupt if one is already showing)
@@ -1457,59 +1392,45 @@ export default function AddFoodScreen() {
     }
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { Alert.alert(t('common.error'), t('common.loggedIn')); return; }
+      if (user?.id!==item.owner_id) { Alert.alert(t('common.error'), t('common.loggedIn')); return; }
 
-      const gramsLogged = item.grams_logged ?? item.serving_size ?? 100;
-      console.log('[AddFood] Logging recent food via RPC (pre-calculated):', item.food_name, 'grams=', gramsLogged, 'calories=', item.calories_logged, 'protein=', item.protein_logged, 'carbs=', item.carbs_logged, 'fat=', item.fat_logged);
-
-      const { data: rpcData, error: rpcError } = await supabase.rpc('log_food', {
-        p_user_id: user.id,
-        p_date: date,
-        p_meal_type: mealType,
-        p_food_item_id: item.food_item_id,
-        p_quantity: item.quantity_logged,
-        p_calories: item.calories_logged,
-        p_protein: item.protein_logged,
-        p_carbs: item.carbs_logged,
-        p_fats: item.fat_logged,
-        p_fiber: item.fiber_logged,
-        p_serving_description: item.serving_description_logged || item.serving_description || `${Math.round(gramsLogged)}g`,
-        p_grams: gramsLogged,
-        p_logged_at: new Date().toISOString(),
-      });
-
-      if (rpcError) {
-        console.error('[AddFood] RPC error logging recent food:', rpcError);
-        Alert.alert(t('common.error'), t('addFood.failedToAddToMeal'));
+      const row={
+        food_id:item.food_id,food_item_id:item.food_item_id,food_name:item.food_name,food_brand:item.food_brand,
+        quantity:item.quantity_logged,grams:item.grams_logged,serving_description:item.serving_description_logged,
+        serving_unit:item.serving_unit,calories:item.calories_logged,protein:item.protein_logged,carbs:item.carbs_logged,
+        fats:item.fat_logged,fiber:item.fiber_logged,off_data:nutritionForReuse(item.off_data,item.quantity_logged,item.grams_logged),
+      };
+      if(mode==='meal-plan'&&planId){
+        await addMealPlanItem(planId,{...row,date,meal_type:mealType,brand:row.food_brand??undefined,
+          grams:row.grams??undefined,serving_description:row.serving_description??undefined,nutrition_snapshot:row.off_data});
+        showSuccessBanner(t('addFood.addedToPlan'));
         return;
       }
-
-      const mealId = foodLogIds(rpcData).meal_id;
-      const xpSourceId = `${mealId}_${item.food_item_id}_${date}`;
+      await writeDiaryFoods(user.id,date,mealType,[row]);
       trackFirstMealIfNeeded();
       showSuccessBanner();
     } catch (error) {
       console.error('[AddFood] Error quick adding recent food:', error);
       Alert.alert(t('common.error'), t('common.unexpectedError'));
     }
-  }, [context, date, mealType, showSuccessBanner, t]);
+  }, [context, date, mealType, mode, planId, showSuccessBanner, t]);
 
-  const handleOpenRecentFoodDetails = useCallback((item: RecentFoodItem) => {
+  const handleOpenRecentFoodDetails = useCallback(async (item: RecentFoodItem) => {
+    const owner=await supabase.auth.getUser();
+    if(owner.error||owner.data.user?.id!==item.owner_id)return;
     console.log('[AddFood] Opening recent food details:', item.food_name, 'off_data:', !!item.off_data);
 
-    if (item.off_data) {
-      // Has OFF data — open in view mode from the food catalog (1 serving default, matches row display)
+    const raw=item.off_data&&typeof item.off_data==='object'&&!Array.isArray(item.off_data)?item.off_data:null;
+    const measured=readScannedServingDiary(raw?._macrogoal_scan_volume_v1);
+    const product=measured?scanPortionDetailsData(measured.rawPortion):raw?.nutriments?raw:item.catalog_data;
+    if (product && typeof product==='object' && !Array.isArray(product)) {
       router.push({
         pathname: '/food-details',
         params: {
-          offData: JSON.stringify(item.off_data),
-          meal: mealType,
-          date,
-          returnTo: returnTo || '/(tabs)/(home)',
-          mode: 'view',
-          context: context || '',
-          planId: planId || '',
-          source: 'recent',
+          offData: JSON.stringify({...product,product_name:item.food_name,brands:item.food_brand??'',
+            ...(measured?{_macrogoal_initial_measure_v1:raw?._macrogoal_scan_volume_v1}:{})}),
+          meal: mealType,date,returnTo: returnTo || '/(tabs)/(home)',mode:mode||'view',
+          context: context || '',planId: planId || '',source:'recent',
         },
       });
     } else {
@@ -1528,38 +1449,21 @@ export default function AddFoodScreen() {
         },
       });
     }
-  }, [router, mealType, date, returnTo, context, planId]);
+  }, [router, mealType, date, returnTo, context, mode, planId]);
 
   const renderRecentFoodItem = useCallback((item: RecentFoodItem, index: number) => {
-    if (hiddenRecentIds.has(item.food_item_id)) return null;
+    if (hiddenRecentIds.has(item.recent_key)) return null;
 
     const calories = Math.round(item.calories_logged);
     const protein = Math.round(item.protein_logged);
     const carbs = Math.round(item.carbs_logged);
     const fat = Math.round(item.fat_logged);
-    const displayGrams = item.grams_logged ?? item.serving_size ?? 100;
-    const displayDesc = item.serving_description_logged || item.serving_description;
-    const servingText = formatFoodRowServing(displayDesc, 1, displayGrams);
+    const servingText = item.serving_description_logged || (item.grams_logged==null?'':formatFoodRowServing(null,item.quantity_logged,item.grams_logged));
 
     return (
-      <React.Fragment key={item.food_item_id}>
+      <React.Fragment key={item.recent_key}>
         <SwipeToDeleteRow
-          onDelete={async () => {
-            console.log('[AddFood] Deleting recent food permanently:', item.food_name, 'meal_item_id:', item.meal_item_id);
-            // Optimistic UI update
-            setHiddenRecentIds(prev => new Set([...prev, item.food_item_id]));
-            setRecentFoods(prev => prev.filter(f => f.meal_item_id !== item.meal_item_id));
-            // Permanent delete from Supabase
-            const { error } = await supabase
-              .from('meal_items')
-              .delete()
-              .eq('id', item.meal_item_id);
-            if (error) {
-              console.error('[AddFood] Failed to delete meal_item:', error.message);
-            } else {
-              console.log('[AddFood] meal_item deleted successfully:', item.meal_item_id);
-            }
-          }}
+          onDelete={() => setHiddenRecentIds(prev => new Set([...prev,item.recent_key]))}
         >
           <TouchableOpacity
             style={[styles.foodCard, { backgroundColor: isDark ? colors.cardDark : colors.card }]}
@@ -1621,210 +1525,34 @@ export default function AddFoodScreen() {
    * Adds all foods from the saved meal with 1 serving each
    */
   const handleQuickAddSavedMeal = useCallback(async (meal: SavedMeal) => {
-    console.log('[AddFood] ========== QUICK ADD SAVED MEAL ==========');
-    console.log('[AddFood] Meal:', meal.name);
-    console.log('[AddFood] Context:', context);
-
-    // CRITICAL: Only allow quick add in meal_log context
     if (context === 'my_meals_builder') {
-      console.log('[AddFood] ❌ Cannot quick-add in my_meals_builder context');
       Alert.alert(t('addFood.notAvailable'), t('addFood.tapToViewDetailsMeal'));
       return;
     }
-
-    // MEAL PLAN MODE: add all saved meal items directly to plan
-    if (mode === 'meal-plan' && planId) {
-      console.log('[AddFood] Meal plan mode — adding saved meal to plan:', planId);
-      try {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (!user) { Alert.alert(t('common.error'), t('common.loggedIn')); return; }
-
-        const { data: mealItems, error: itemsError } = await supabase
-          .from('saved_meal_items')
-          .select(`
-            id, food_item_id, food_id, food_name, food_brand,
-            serving_amount, serving_unit, servings_count,
-            calories, protein, carbs, fat, fiber,
-            food_items!saved_meal_items_food_item_id_fkey (
-              id, name, brand, calories, protein, carbs, fat, fiber, serving_size, macros_per
-            )
-          `)
-          .eq('saved_meal_id', meal.id);
-
-        if (itemsError || !mealItems || mealItems.length === 0) {
-          Alert.alert(t('common.error'), t('addFood.failedToLoadMealItems'));
-          return;
-        }
-
-        for (const item of mealItems as any[]) {
-          const fi = item.food_items;
-          const itemName = fi?.name ?? item.food_name ?? 'Unknown';
-          let calories = 0, protein = 0, carbs = 0, fats = 0, fiber = 0;
-
-          // Use stored macros first (already correct per serving)
-          if (item.calories != null) {
-            calories = item.calories;
-            protein = item.protein ?? 0;
-            carbs = item.carbs ?? 0;
-            fats = item.fat ?? 0;
-            fiber = item.fiber ?? 0;
-          } else if (fi && fi.serving_size && fi.serving_size > 0) {
-            // Fallback: calculate from food_items join
-            const divisor = fi.macros_per === '100g' ? 100 : fi.serving_size;
-            const ratio = (item.serving_amount * item.servings_count) / divisor;
-            calories = fi.calories * ratio;
-            protein = fi.protein * ratio;
-            carbs = fi.carbs * ratio;
-            fats = fi.fat * ratio;
-            fiber = (fi.fiber ?? 0) * ratio;
-          }
-          console.log('[AddFood] Adding saved meal item to plan:', itemName, { calories, protein, carbs, fats, fiber });
-          await addMealPlanItem(planId, {
-            date,
-            meal_type: mealType,
-            food_name: itemName,
-            brand: fi?.brand ?? item.food_brand ?? undefined,
-            quantity: item.servings_count,
-            grams: item.serving_amount * item.servings_count,
-            serving_description: `${item.serving_amount} ${item.serving_unit}`,
-            calories: safeNum(calories),
-            protein: safeNum(protein),
-            carbs: safeNum(carbs),
-            fats: safeNum(fats),
-            fiber: safeNum(fiber),
-          });
-        }
-        showSuccessBanner(t('addFood.addedToPlan'));
-      } catch (err) {
-        console.error('[AddFood] Error adding saved meal to plan:', err);
-        Alert.alert(t('common.error'), t('addFood.failedToAddMealToPlan'));
-      }
-      return;
-    }
-
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        Alert.alert(t('common.error'), t('common.loggedIn'));
-        return;
-      }
-
-      // Fetch the saved meal items
-      console.log('[AddFood] Fetching saved meal items for diary, meal_id:', meal.id);
-      const { data: mealItems, error: itemsError } = await supabase
-        .from('saved_meal_items')
-        .select(`
-          id,
-          food_item_id,
-          food_id,
-          food_name,
-          food_brand,
-          serving_amount,
-          serving_unit,
-          servings_count,
-          calories,
-          protein,
-          carbs,
-          fat,
-          fiber,
-          food_items!saved_meal_items_food_item_id_fkey (
-            id,
-            name,
-            brand,
-            calories,
-            protein,
-            carbs,
-            fat,
-            fiber,
-            serving_size,
-            macros_per
-          )
-        `)
-        .eq('saved_meal_id', meal.id);
-
-      if (itemsError || !mealItems || mealItems.length === 0) {
-        console.error('[AddFood] Error loading meal items:', itemsError);
-        Alert.alert(t('common.error'), t('addFood.failedToLoadMealItems'));
-        return;
-      }
-
-      console.log('[AddFood] Loaded', mealItems.length, 'items from saved meal');
-
-      // Add each food item from the saved meal via RPC
-      console.log('[AddFood] Logging', mealItems.length, 'saved meal items via log_food RPC');
-
-      for (const item of mealItems as any[]) {
-        const fi = item.food_items;
-        const itemName = fi?.name ?? item.food_name ?? 'Unknown';
-        let calories = 0, protein = 0, carbs = 0, fats = 0, fiber = 0;
-
-        if (item.calories != null) {
-          // Use stored macros directly — already correct
-          calories = item.calories;
-          protein = item.protein ?? 0;
-          carbs = item.carbs ?? 0;
-          fats = item.fat ?? 0;
-          fiber = item.fiber ?? 0;
-        } else if (fi && fi.serving_size && fi.serving_size > 0) {
-          // Fallback: calculate from food_items join
-          const divisor = fi.macros_per === '100g' ? 100 : fi.serving_size;
-          const ratio = (item.serving_amount * item.servings_count) / divisor;
-          calories = fi.calories * ratio;
-          protein = fi.protein * ratio;
-          carbs = fi.carbs * ratio;
-          fats = fi.fat * ratio;
-          fiber = (fi.fiber ?? 0) * ratio;
-        }
-
-        console.log('[AddFood] Calling log_food RPC for saved meal item:', itemName);
-        const { data: rpcData, error: rpcError } = await supabase.rpc('log_food', {
-          p_user_id: user.id,
-          p_date: date,
-          p_meal_type: mealType,
-          p_food_id: item.food_id ?? null,
-          p_food_item_id: item.food_item_id ?? null,
-          p_quantity: item.servings_count,
-          p_calories: calories,
-          p_protein: protein,
-          p_carbs: carbs,
-          p_fats: fats,
-          p_fiber: fiber,
-          p_serving_description: `${item.serving_amount} ${item.serving_unit}`,
-          p_grams: item.serving_amount,
-          p_logged_at: new Date().toISOString(),
+      const {data:{user},error:authError}=await supabase.auth.getUser();
+      if(authError||!user)throw Error('auth');
+      const {data:items,error}=await supabase.from('saved_meal_items')
+        .select('*, food_items!saved_meal_items_food_item_id_fkey(name,brand,calories,protein,carbs,fat,fiber,serving_size,macros_per), foods!saved_meal_items_food_id_fkey(name,brand,calories,protein,carbs,fats,fiber,serving_amount)')
+        .eq('saved_meal_id',meal.id);
+      if(error||!items?.length)throw Error('invalid_saved_meal');
+      const rows=savedMealDiaryRows(items);
+      if(mode==='meal-plan'&&planId){
+        for(const item of rows)await addMealPlanItem(planId,{
+          ...item,date,meal_type:mealType,brand:item.food_brand??undefined,nutrition_snapshot:item.off_data,
         });
-
-        if (rpcError) {
-          console.error('[AddFood] log_food RPC error for saved meal item:', itemName, rpcError);
-          Alert.alert(t('common.error'), t('addFood.failedToAddMealItems'));
-          return;
-        }
-
-        console.log('[AddFood] log_food RPC success for', itemName, 'meal_id:', foodLogIds(rpcData).meal_id, 'meal_item_id:', foodLogIds(rpcData).meal_item_id);
-
-        // ── Log food usage (fire-and-forget) ──
-        const catalogId: string | null = item.food_item_id ?? null;
-        if (catalogId) {
-          console.log('[AddFood] Logging food usage for saved meal item, food_item_id:', catalogId);
-          logFoodUsage(catalogId, 'search');
-        } else {
-          console.log('[AddFood] Skipping logFoodUsage for saved meal item — no food_item_id for item:', item.id);
-        }
+        showSuccessBanner(t('addFood.addedToPlan'));
+        return;
       }
-
-      console.log('[AddFood] ✅ Saved meal added successfully!');
-
+      await writeDiaryFoods(user.id,date,mealType,rows);
+      for(const item of rows)if(item.food_item_id)logFoodUsage(item.food_item_id,'search');
       trackFirstMealIfNeeded();
-      
-      // Show success banner
       showSuccessBanner(t('addFood.mealAdded'));
-      
-      console.log('[AddFood] Keeping modal open for multiple adds');
-    } catch (error) {
-      console.error('[AddFood] Error quick adding saved meal:', error);
-      Alert.alert(t('common.error'), t('addFood.unexpectedErrorAddingMeal'));
+    } catch(error) {
+      console.error('[AddFood] Error adding saved meal:',error);
+      Alert.alert(t('common.error'),t('addFood.unexpectedErrorAddingMeal'));
     }
-  }, [context, date, mealType, showSuccessBanner, mode, planId, t]);
+  }, [context,date,mealType,showSuccessBanner,mode,planId,t]);
 
   const renderSavedMealItem = useCallback((meal: SavedMeal, index: number) => {
     const mealCalories = Math.round(meal.total_calories || 0);
@@ -2207,7 +1935,7 @@ export default function AddFoodScreen() {
                   <View style={styles.emptyState}>
                     <ActivityIndicator size="small" color={colors.primary} />
                   </View>
-                ) : recentFoods.filter(f => !hiddenRecentIds.has(f.food_item_id)).length > 0 ? (
+                ) : recentFoods.filter(f => !hiddenRecentIds.has(f.recent_key)).length > 0 ? (
                   recentFoods.map((item, index) => renderRecentFoodItem(item, index))
                 ) : (
                   <View style={[styles.emptyState, { paddingVertical: 16 }]}>

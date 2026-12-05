@@ -1,4 +1,4 @@
-import {canUseScanDiary,completeScanCandidate,exactScanProposal,makeScanDiaryOnlyPreview,scanCandidateOffData} from '@/utils/scanDiaryOnlyPreview';
+import {canUseScanDiary,attachVerifiedGramLabel, completeScanCandidate,exactScanProposal,makeScanDiaryOnlyPreview,scanCandidateOffData} from '@/utils/scanDiaryOnlyPreview';
 import { parseScannedPortion, scanPortionDetailsData } from '@/utils/scannedMeasuredPortion';
 import { recoveryRouteContext } from '@/utils/recoveryRouteContext';
 import { packagePickerPage } from '@/utils/packagePhotoPicker';
@@ -20,7 +20,7 @@ import { useColorScheme } from '@/hooks/useColorScheme';
 
 type Candidate = {
   name:string; brand:string; variant:string; barcode:string|null; serving:string; serving_g:number;
-  nutrition:Record<string,number|null>; image_url:string; nutrition_image_url?:string; exact_barcode:boolean;
+  nutrition:Record<string,number|null>; additional_nutriments_100g?:unknown; image_url:string; nutrition_image_url?:string; exact_barcode:boolean;
   can_confirm:boolean; proposal?:string; conflicts?:string[]; label_issue?:string;
   provenance:{kind:string;url:string;retrieved_at:string};
 };
@@ -347,7 +347,7 @@ export default function FoodPhotoCaptureScreen({unknownEnabled=true}:{unknownEna
       const data=await request({action:'recovery_confirm',proposal,confirmations:{identity:true,serving:true,nutrition:true,shared:true}},active);
       if(!active())return;
       if(data.status!=='approved'||!data.food_item?.id)throw Error('save_unknown');
-      finish(data.food_item);
+      finish(data.food_item,candidate);
     }); } finally {if(focused.current)setSaving(false);}
   }
   const measuredReview=parseScannedPortion(review.volume?.portion);
@@ -376,9 +376,10 @@ export default function FoodPhotoCaptureScreen({unknownEnabled=true}:{unknownEna
       });
     }finally{if(focused.current)setSaving(false);}
   }
-  function finish(saved:any) {
+  function finish(saved:any,candidate?:Candidate) {
+    const product=buildSyntheticOffData(saved,{preserveServing:true});
     const destination={pathname:'/food-details' as const,params:{
-      offData:JSON.stringify(buildSyntheticOffData(saved,{preserveServing:true})),food_item_id:saved.id,source:'barcode',
+      offData:JSON.stringify(candidate?attachVerifiedGramLabel(product,candidate):product),food_item_id:saved.id,source:'barcode',
       ...recoveryRouteContext(params),recoverySaved:'1',
     }};
     if(param('type')==='correction')router.dismissTo(destination);

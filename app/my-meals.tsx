@@ -1,3 +1,5 @@
+import { savedMealDiaryRows } from '@/utils/savedMealNutrition';
+import { writeDiaryFoods } from '@/utils/writeDiaryFoods';
 
 import React, { useState, useCallback } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert, TextInput, ActivityIndicator } from 'react-native';
@@ -10,7 +12,6 @@ import { IconSymbol } from '@/components/IconSymbol';
 import { supabase, TABLE_SAVED_MEALS, TABLE_SAVED_MEAL_ITEMS } from '@/lib/supabase/client';
 import SwipeToDeleteRow from '@/components/SwipeToDeleteRow';
 import { toLocalDateString } from '@/utils/dateUtils';
-import { calcMacros } from '@/utils/macros';
 
 interface SavedMeal {
   id: string;
@@ -185,19 +186,7 @@ export default function MyMealsScreen() {
       // Fetch the saved meal items
       const { data: mealItems, error: itemsError } = await supabase
         .from('saved_meal_items')
-        .select(`
-          id,
-          food_item_id,
-          food_id,
-          food_name,
-          food_brand,
-          serving_amount,
-          serving_unit,
-          servings_count,
-          food_items!saved_meal_items_food_item_id_fkey (
-            id, name, brand, calories, protein, carbs, fat, fiber, serving_size, macros_per
-          )
-        `)
+        .select('*, food_items!saved_meal_items_food_item_id_fkey(name,brand,calories,protein,carbs,fat,fiber,serving_size,macros_per), foods!saved_meal_items_food_id_fkey(name,brand,calories,protein,carbs,fats,fiber,serving_amount)')
         .eq('saved_meal_id', meal.id);
 
       if (itemsError || !mealItems || mealItems.length === 0) {
@@ -205,71 +194,7 @@ export default function MyMealsScreen() {
         return;
       }
 
-      // Find or create meal for the date and meal type
-      const { data: existingMeal } = await supabase
-        .from('meals')
-        .select('id')
-        .eq('user_id', user.id)
-        .eq('date', date)
-        .eq('meal_type', mealType)
-        .maybeSingle();
-
-      let targetMealId = existingMeal?.id;
-
-      if (!targetMealId) {
-        const { data: newMeal, error: mealError } = await supabase
-          .from('meals')
-          .insert({
-            user_id: user.id,
-            date: date,
-            meal_type: mealType,
-          })
-          .select()
-          .single();
-
-        if (mealError) {
-          Alert.alert(t('common.error'), t('myMeals.failedToCreateMeal'));
-          return;
-        }
-
-        targetMealId = newMeal.id;
-      }
-
-      // Add each food item from the saved meal
-      const itemsToInsert = mealItems.map((item: any) => {
-        const fi = item.food_items;
-        const foodName = fi?.name ?? item.food_name ?? t('myMeals.unknownFood');
-        const foodBrand = fi?.brand ?? item.food_brand ?? null;
-        const grams = item.serving_amount * item.servings_count;
-        const macros = fi ? calcMacros(fi, grams) : { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 };
-
-        return {
-          meal_id: targetMealId,
-          food_id: item.food_id ?? null,
-          food_item_id: item.food_item_id ?? null,
-          food_name: foodName,
-          food_brand: foodBrand,
-          quantity: 1,
-          calories: macros.calories,
-          protein: macros.protein,
-          carbs: macros.carbs,
-          fats: macros.fat,
-          fiber: macros.fiber,
-          serving_description: `${Math.round(item.serving_amount)} ${item.serving_unit}`,
-          grams: Math.round(grams),
-        };
-      });
-
-      console.log('[MyMeals] Inserting meal items count:', itemsToInsert.length);
-
-      const { error: insertError } = await supabase
-        .from('meal_items')
-        .insert(itemsToInsert);
-
-      if (insertError) {
-        Alert.alert(t('common.error'), t('myMeals.failedToAddItems'));
-        return;
-      }
+      await writeDiaryFoods(user.id,date,mealType,savedMealDiaryRows(mealItems));
 
       Alert.alert(t('common.success'), t('myMeals.addedTo', { name: meal.name, mealType }));
 

@@ -38,7 +38,7 @@ export function savedMealForFoodDetails<T extends Tables<'saved_meal_items'>>(it
     quantity: item.servings_count,
     // Saved labels are not diary measurement instructions.
     serving_description: null,
-    off_data: null,
+    off_data: item.nutrition_snapshot ?? null,
   };
 }
 

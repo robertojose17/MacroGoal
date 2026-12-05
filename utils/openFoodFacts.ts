@@ -42,6 +42,7 @@ export interface OpenFoodFactsProduct {
   /** Set by the Supabase edge function to indicate the data source */
   _source?: string;
   _usda_mass_basis_v1?: '100g';
+  _macrogoal_catalog_mass_v1?: '100g';
   requires_label_confirmation?: boolean;
   /** USDA FoodData Central ID, set when the product came from a USDA search */
   _usda_fdc_id?: string;

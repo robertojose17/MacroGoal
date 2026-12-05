@@ -1,4 +1,6 @@
-import { DAILY_NUTRIENTS, measuredValue, normalizedValue } from '@/utils/dailyNutrition';
+import { nutritionForReuse } from '@/utils/nutritionContinuity';
+import type { Json as NutritionSnapshotJson } from '@/lib/supabase/types';
+import { DAILY_NUTRIENTS, catalogPer100Nutrition, measuredValue, normalizedValue } from '@/utils/dailyNutrition';
 import NutritionDisclosure from '@/components/NutritionDisclosure';
 import {canUseScanDiary,readScanDiaryOnlyPreview} from '@/utils/scanDiaryOnlyPreview';
 import { convertScannedServingAmount, parseScannedPortion, readScannedServingDiary, scaleScannedPortion, scannedServingDiaryFields, scannedServingOptions, type ScannedServingKey } from '@/utils/scannedMeasuredPortion';
@@ -210,6 +212,9 @@ interface FoodDetailsLayoutProps {
     quantity: number;
     grams?: number;
     serving_description?: string;
+    serving_unit?: string;
+    nutrition_snapshot?: NutritionSnapshotJson | null;
+    food_item_id?: string;
     calories: number;
     protein: number;
     carbs: number;
@@ -701,8 +706,9 @@ export default function FoodDetailsLayout({
         setProduct(parsedProduct);
         setPer100Macros(null);
         setIsFav(false);
-        setMeasuredUnit('serving');
-        setNumberOfServings('1');
+        const recent=String(source)==='recent'?readScannedServingDiary((JSON.parse(offData) as Record<string, unknown>)._macrogoal_initial_measure_v1):null;
+        setMeasuredUnit(recent?.key??'serving');
+        setNumberOfServings(recent?.text??'1');
         viewLoadComplete.current = true;
         return;
       }
@@ -1051,25 +1057,7 @@ export default function FoodDetailsLayout({
                 'carbohydrates_100g': n.macros_per === '100g' ? n.carbs : (totalGrams ? (n.carbs / totalGrams) * 100 : n.carbs),
                 'fat_100g': n.macros_per === '100g' ? n.fat : (totalGrams ? (n.fat / totalGrams) * 100 : n.fat),
                 'fiber_100g': n.fiber == null ? undefined : n.macros_per === '100g' ? n.fiber : (totalGrams ? (n.fiber / totalGrams) * 100 : n.fiber),
-                'sugars_100g': n.sugar_g != null ? (n.macros_per === '100g' ? n.sugar_g : (totalGrams ? (n.sugar_g / totalGrams) * 100 : n.sugar_g)) : undefined,
-                'saturated-fat_100g': n.saturated_fat_g != null ? (n.macros_per === '100g' ? n.saturated_fat_g : (totalGrams ? (n.saturated_fat_g / totalGrams) * 100 : n.saturated_fat_g)) : undefined,
-                'sodium_100g': n.sodium_mg != null ? n.sodium_mg / 1000 : undefined,
-                'potassium_100g': n.potassium_mg != null ? n.potassium_mg / 1000 : undefined,
-                'calcium_100g': n.calcium_mg != null ? n.calcium_mg / 1000 : undefined,
-                'iron_100g': n.iron_mg != null ? n.iron_mg / 1000 : undefined,
-                'vitamin-c_100g': n.vitamin_c_mg != null ? n.vitamin_c_mg / 1000 : undefined,
-                'vitamin-a_100g': n.vitamin_a_mcg != null ? n.vitamin_a_mcg / 1000000 : undefined,
-                'vitamin-d_100g': n.vitamin_d_mcg != null ? n.vitamin_d_mcg / 1000000 : undefined,
-                'vitamin-e_100g': n.vitamin_e_mg != null ? n.vitamin_e_mg / 1000 : undefined,
-                'vitamin-k_100g': n.vitamin_k_mcg != null ? n.vitamin_k_mcg / 1000000 : undefined,
-                'vitamin-b6_100g': n.vitamin_b6_mg != null ? n.vitamin_b6_mg / 1000 : undefined,
-                'vitamin-b12_100g': n.vitamin_b12_mcg != null ? n.vitamin_b12_mcg / 1000000 : undefined,
-                'folate_100g': n.folate_mcg != null ? n.folate_mcg / 1000000 : undefined,
-                'magnesium_100g': n.magnesium_mg != null ? n.magnesium_mg / 1000 : undefined,
-                'phosphorus_100g': n.phosphorus_mg != null ? n.phosphorus_mg / 1000 : undefined,
-                'zinc_100g': n.zinc_mg != null ? n.zinc_mg / 1000 : undefined,
-                'selenium_100g': n.selenium_mcg != null ? n.selenium_mcg / 1000000 : undefined,
-                'cholesterol_100g': n.cholesterol_mg != null ? n.cholesterol_mg / 1000 : undefined,
+                ...catalogPer100Nutrition(n),
               };
             })(),
           };
@@ -1111,14 +1099,14 @@ export default function FoodDetailsLayout({
 
       // Approved recovery nutrition wins even when this diary item has an old/missing catalog link.
       // The diary item and its quantity/grams below are read-only and remain unchanged.
-      const savedUsda = savedData?._source === 'usda' && savedData._usda_mass_basis_v1 === '100g' && !approvedProduct && savedData.nutriments &&
+      const savedUsda = (savedData?._source === 'usda' && savedData._usda_mass_basis_v1 === '100g'||savedData?._source==='supabase') && !approvedProduct && savedData.nutriments &&
         typeof savedData.nutriments === 'object' && !Array.isArray(savedData.nutriments)
         ? savedData.nutriments as NonNullable<OpenFoodFactsProduct['nutriments']> : null;
       const validSavedUsdaMacros = savedUsda && ['energy-kcal_100g','proteins_100g','carbohydrates_100g','fat_100g']
         .every(key => typeof (savedUsda as Record<string, unknown>)[key] === 'number' &&
           Number.isFinite((savedUsda as Record<string, number>)[key]) && (savedUsda as Record<string, number>)[key] >= 0);
       if (savedUsda) {
-        mockProduct = {...mockProduct, _source:'usda', nutriments:{...mockProduct.nutriments, ...savedUsda}};
+        mockProduct = {...mockProduct, _source:savedData?._source==='usda'?'usda':'supabase', nutriments:{...mockProduct.nutriments, ...savedUsda}};
         if (validSavedUsdaMacros) {
           per100Cals=safeNum(savedUsda['energy-kcal_100g']);per100Protein=safeNum(savedUsda.proteins_100g);
           per100Carbs=safeNum(savedUsda.carbohydrates_100g);per100Fats=safeNum(savedUsda.fat_100g);per100Fiber=safeNum(savedUsda.fiber_100g);
@@ -1493,6 +1481,8 @@ export default function FoodDetailsLayout({
           serving_size: servingInfo.description,
           serving_unit: 'g',
           default_grams: servingInfo.grams,
+          food_item_id: product._db_id||undefined,
+          nutrition_snapshot: nutritionForReuse(product),
         }
       );
 
@@ -1735,7 +1725,10 @@ export default function FoodDetailsLayout({
       }
       if(onMealPlanSave){
         if(hasScanDiaryKey)throw Error('scan_diary_preview_invalid');
-        await onMealPlanSave({food_name:measured.name,brand:measured.brand,quantity,...(grams===null?{}:{grams}),serving_description,calories,protein,carbs,fats,...(fiber===null?{}:{fiber})});
+        const rawPortion=JSON.parse(offData??'{}')._macrogoal_measured_portion_v1;
+        const nutrition_snapshot=nutritionForReuse({_macrogoal_scan_volume_v1:{portion:rawPortion,...consumption}});
+        await onMealPlanSave({food_name:measured.name,brand:measured.brand,quantity,...(grams===null?{}:{grams}),serving_description,serving_unit,
+          nutrition_snapshot,calories,protein,carbs,fats,...(fiber===null?{}:{fiber})});
         saved=true;
         return;
       }
@@ -1786,12 +1779,14 @@ export default function FoodDetailsLayout({
       const ingredient = {
         name: foodName,
         grams: totalGrams,
-        kcal: Math.round(macros.calories),
-        protein: Math.round(macros.protein),
-        carbs: Math.round(macros.carbs),
-        fat: Math.round(macros.fats),
+        kcal: macros.calories,
+        protein: macros.protein,
+        carbs: macros.carbs,
+        fat: macros.fats,
+        fiber:optionalFiber(product.nutriments)==null?null:macros.fiber,
+        nutrition_snapshot:nutritionForReuse(product),
       };
-      (global as any).__pendingIngredient = ingredient;
+      (globalThis as any).__pendingIngredient = ingredient;
       router.back();
       return;
     }
@@ -1905,6 +1900,8 @@ export default function FoodDetailsLayout({
           quantity: parseFloat(numberOfServings) || 1,
           grams: totalGrams,
           serving_description: servingDescription,
+          nutrition_snapshot:nutritionForReuse(saveOffData,servingsCountForDisplay,totalGrams),
+          food_item_id:product._db_id || undefined,
           calories: safeMacros.calories,
           protein: safeMacros.protein,
           carbs: safeMacros.carbs,
@@ -1926,9 +1923,9 @@ export default function FoodDetailsLayout({
       if (mode === 'edit' && itemId) {
         const quantity = parseFloat(numberOfServings) || 1;
         const { error } = itemTable === 'saved_meal_items'
-          ? await supabase.from('saved_meal_items').update(savedMealFoodUpdate({
+          ? await supabase.from('saved_meal_items').update({...savedMealFoodUpdate({
               ...safeMacros, quantity, grams: totalGrams, servingDescription,
-            })).eq('id', itemId)
+            }),nutrition_snapshot:nutritionForReuse(saveOffData,quantity,totalGrams)}).eq('id', itemId)
           : await supabase.from('meal_items').update({
               quantity,
               ...safeMacros,
@@ -2034,6 +2031,7 @@ export default function FoodDetailsLayout({
             serving_unit: portionSnapshot ? servingDescription : servingUnit,
             serving_description: servingDescription,
             servings_count: servingsCount,
+            nutrition_snapshot:nutritionForReuse(saveOffData,servingsCount,totalGrams),
             calories: safeMacros.calories,
             protein: safeMacros.protein,
             carbs: safeMacros.carbs,
@@ -2322,7 +2320,7 @@ export default function FoodDetailsLayout({
 
         {/* ── Micronutrients section ── */}
         {(() => {
-          if (measured || product?._source === 'usda') {
+          if (measured || product?._source === 'usda' || product?._source==='supabase' || product?._macrogoal_catalog_mass_v1==='100g') {
             const grams = measured ? 0 : getTotalGrams();
             const rows = DAILY_NUTRIENTS.flatMap(row => {
               const amount = measured ? measuredValue(measured.additionalNutrients,row,measuredValues?.quantity ?? 0)

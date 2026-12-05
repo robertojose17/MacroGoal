@@ -1972,6 +1972,7 @@ export type Database = {
       }
       favorites: {
         Row: {
+          nutrition_snapshot: Json | null
           brand: string | null
           created_at: string
           default_grams: number
@@ -1991,6 +1992,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          nutrition_snapshot?: Json | null
           brand?: string | null
           created_at?: string
           default_grams?: number
@@ -2010,6 +2012,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          nutrition_snapshot?: Json | null
           brand?: string | null
           created_at?: string
           default_grams?: number
@@ -3158,6 +3161,7 @@ export type Database = {
       }
       meal_plan_items: {
         Row: {
+          nutrition_snapshot: Json | null
           brand: string | null
           calories: number
           carbs: number
@@ -3181,6 +3185,7 @@ export type Database = {
           translations: Json | null
         }
         Insert: {
+          nutrition_snapshot?: Json | null
           brand?: string | null
           calories?: number
           carbs?: number
@@ -3204,6 +3209,7 @@ export type Database = {
           translations?: Json | null
         }
         Update: {
+          nutrition_snapshot?: Json | null
           brand?: string | null
           calories?: number
           carbs?: number
@@ -4112,6 +4118,7 @@ export type Database = {
       }
       saved_meal_items: {
         Row: {
+          nutrition_snapshot: Json | null
           calories: number | null
           carbs: number | null
           created_at: string | null
@@ -4129,6 +4136,7 @@ export type Database = {
           servings_count: number
         }
         Insert: {
+          nutrition_snapshot?: Json | null
           calories?: number | null
           carbs?: number | null
           created_at?: string | null
@@ -4146,6 +4154,7 @@ export type Database = {
           servings_count?: number
         }
         Update: {
+          nutrition_snapshot?: Json | null
           calories?: number | null
           carbs?: number | null
           created_at?: string | null

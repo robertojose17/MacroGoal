@@ -1,3 +1,4 @@
+import { nutritionForReuse } from '@/utils/nutritionContinuity';
 import { knownNonnegative } from '@/utils/savedMealDraftContract';
 
 import React, { useState, useCallback } from 'react';
@@ -26,6 +27,8 @@ interface Ingredient {
   protein: number;
   carbs: number;
   fat: number;
+  fiber?: number | null;
+  nutrition_snapshot?: import('@/lib/supabase/types').Json | null;
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -92,11 +95,11 @@ export default function RecipeCreateScreen() {
   // ── Consume pendingIngredient when screen regains focus ──
   useFocusEffect(
     useCallback(() => {
-      const pending = (global as any).__pendingIngredient;
+      const pending = (globalThis as any).__pendingIngredient;
       if (pending) {
         console.log('[RecipeCreate] Consuming pendingIngredient:', pending.name);
         setIngredients(prev => [...prev, pending as Ingredient]);
-        (global as any).__pendingIngredient = null;
+        (globalThis as any).__pendingIngredient = null;
       }
     }, [])
   );
@@ -246,6 +249,8 @@ export default function RecipeCreateScreen() {
       const ingredientsPayload = ingredients.map(i => ({
         name: i.name,
         amount: `${i.grams}g`, grams: i.grams, kcal: i.kcal, protein: i.protein, carbs: i.carbs, fat: i.fat,
+        ...(knownNonnegative(i.fiber)?{fiber:i.fiber}:{}),
+        ...(i.nutrition_snapshot?{nutrition_snapshot:nutritionForReuse(i.nutrition_snapshot)}:{}),
       }));
 
       const payload = {

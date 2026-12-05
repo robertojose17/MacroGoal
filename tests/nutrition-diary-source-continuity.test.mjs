@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {usdaSearchNutriments} from '../supabase/functions/_shared/nutritionProvider.mjs';
-import {carryMeasuredLabel,carryPublishedMeasuredLabel,sanitizeMeasuredNutrients} from '../supabase/functions/_shared/measuredNutrients.mjs';
+import {carryMeasuredLabel,carryPublishedMeasuredLabel,gramNutrientsFromAgreement,sanitizeMeasuredNutrients} from '../supabase/functions/_shared/measuredNutrients.mjs';
 import {reconcileSupplementalReads} from '../supabase/functions/vision-nutrition-extract/label-all-rows.mjs';
 import {readScannedServingDiary,scaleScannedPortion,scannedServingDiaryFields,scanPortionDetailsData} from '../utils/scannedMeasuredPortion.ts';
 import {DAILY_NUTRIENTS,measuredValue,normalizedValue,sumDailyNutrition} from '../utils/dailyNutrition.ts';
@@ -97,4 +97,17 @@ test('candidate connects the mobile routes and keeps the owner and calendar-day 
  assert.match(read('components/FoodDetailsLayout.tsx'),/portion:measuredEdit.entry.rawPortion/);
  assert.match(read('components/DailyNutritionDisclosure.tsx'),/\.eq\('user_id',owner\)\.eq\('date',date\)/);
  assert.match(read('supabase/function-overlays/vision-103-measured-nutrients.patch'),/reconcileSupplementalReads/);
+});
+
+test('two-read gram label projects exact nutrients once and rejects missing or qualified rows',()=>{
+ const v=[sodium,calcium,vitaminD,zeros];
+ const evidence=reconcileSupplementalReads(label(v),label(v),{header:heading,serving_line:servingLine,basis:'per_serving'});
+ const perServing=gramNutrientsFromAgreement(evidence,50);
+ assert.equal(perServing['sodium_100g'],.36);
+ assert.equal(perServing['sugars_100g'],0);
+ assert.equal(perServing['vitamin-d_100g'],.000008);
+ assert.equal(gramNutrientsFromAgreement({...evidence,basis:'per_100g'},50)['sodium_100g'],.18);
+ assert.deepEqual(gramNutrientsFromAgreement(evidence,0),{});
+ assert.deepEqual(gramNutrientsFromAgreement({...evidence,status:'unavailable'},50),{});
+ assert.deepEqual(gramNutrientsFromAgreement({...evidence,basis:'per_100mL'},50),{});
 });

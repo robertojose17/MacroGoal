@@ -1,3 +1,4 @@
+import { scheduledDiaryRows } from '@/utils/scheduledNutrition';
 import DailyNutritionDisclosure from '@/components/DailyNutritionDisclosure';
 import {useDiaryReviewDate} from '@/utils/diaryReviewDate';
 import DiaryDayReviewCard from '@/components/DiaryDayReviewCard';
@@ -847,33 +848,11 @@ export default function HomeScreen() {
             continue;
           }
 
-          // Insert items, skipping duplicates by food_name
-          const { data: existingItems } = await supabase
-            .from('meal_items')
-            .select('food_name')
-            .eq('meal_id', mealId)
-            .eq('is_scheduled', true);
-
-          const existingNames = new Set((existingItems || []).map((e: any) => e.food_name?.toLowerCase()));
-
-          const itemsToInsert = byMealType[mealType]
-            .filter((pi: any) => !existingNames.has(pi.food_name?.toLowerCase()))
-            .map((pi: any) => ({
-              meal_id: mealId,
-              food_name: pi.food_name,
-              quantity: pi.quantity ?? 1,
-              grams: pi.grams ?? null,
-              serving_unit: pi.serving_unit ?? null,
-              serving_description: pi.serving_description ?? null,
-              calories: pi.calories ?? 0,
-              protein: pi.protein ?? 0,
-              carbs: pi.carbs ?? 0,
-              fats: pi.fats ?? 0,
-              fiber: pi.fiber ?? 0,
-              food_item_id: pi.food_item_id ?? null,
-              food_id: pi.food_id ?? null,
-              is_scheduled: true,
-            }));
+          const {data:existingItems,error:scheduledReadError}=await supabase.from('meal_items')
+            .select('off_data,food_name,quantity,grams,serving_description,calories,protein,carbs,fats,fiber')
+            .eq('meal_id',mealId).eq('is_scheduled',true);
+          if(scheduledReadError)throw scheduledReadError;
+          const itemsToInsert=scheduledDiaryRows(byMealType[mealType],existingItems??[]).map(item=>({...item,meal_id:mealId}));
 
           if (itemsToInsert.length > 0) {
             console.log('[Home Android] Inserting', itemsToInsert.length, 'scheduled items for', dateStr, mealType);

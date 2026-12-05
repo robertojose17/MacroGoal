@@ -98,6 +98,24 @@ export function measuredValue(rows: MeasuredNutrients | undefined, nutrient: Spe
   return Number.isFinite(value) ? value : undefined;
 }
 
+function catalogValue(item:Record<string,unknown>,nutrient:Spec,grams:number) {
+  const isGram=/^(?:g|gram|grams)$/i.test(String(item.serving_unit??'').trim());
+  if(/^(?:ml|milliliters?|l|liters?|fl[ .]*oz)$/i.test(String(item.serving_unit??'').trim()))return undefined;
+  const basis=item.macros_per==='100g' ? 100 : item.macros_per==='serving'&&isGram ? num(item.serving_size) : undefined;
+  if(!basis)return undefined;
+  for(const col of nutrient.columns){
+    const amount=num(item[col]);
+    if(amount!==undefined)return amount*(grams/basis);
+  }
+  if(isGram||!item.serving_unit)return normalizedValue(record(item.nutriments),nutrient,grams);
+}
+export function catalogPer100Nutrition(item:Record<string,unknown>):Record<string,number>{
+  return Object.fromEntries(DAILY_NUTRIENTS.flatMap(n=>{
+    const amount=catalogValue(item,n,100);
+    return amount===undefined||!Number.isFinite(amount)?[]:[[n.key+'_100g',amount/multiplier[n.unit]]];
+  }));
+}
+
 export function sumDailyNutrition(meals: readonly Meal[]): DailyNutrition {
   const entries = new Map<string,Item>();
   for (const meal of meals) for (const item of meal.meal_items ?? []) {
@@ -126,17 +144,7 @@ export function sumDailyNutrition(meals: readonly Meal[]): DailyNutrition {
       let fromCatalog = false;
       if (found === undefined) {
         const item = record(entry.food_items);
-        if (item) {
-          const isGram = /^(?:g|gram|grams)$/i.test(String(item.serving_unit ?? '').trim());
-          const basisGrams = item.macros_per === '100g' ? 100 : item.macros_per === 'serving' && isGram ? num(item.serving_size) : undefined;
-          if (basisGrams) {
-            for (const col of nutrient.columns) {
-              const value = num(item[col]);
-              if (value !== undefined) { found = value * (grams / basisGrams); break; }
-            }
-            if (found === undefined && (isGram || !item.serving_unit)) found = normalizedValue(record(item.nutriments),nutrient,grams);
-          }
-        }
+        if (item) found=catalogValue(item,nutrient,grams);
         fromCatalog = true;
       }
       if (found !== undefined && Number.isFinite(found) && Number.isFinite(amount + found)) {

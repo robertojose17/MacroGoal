@@ -1,3 +1,4 @@
+import { nutritionForReuse } from '@/utils/nutritionContinuity';
 import { knownNonnegative } from '@/utils/savedMealDraftContract';
 
 import React, { useState, useCallback, useEffect } from 'react';
@@ -26,6 +27,8 @@ interface Ingredient {
   protein: number;
   carbs: number;
   fat: number;
+  fiber?: number | null;
+  nutrition_snapshot?: import('@/lib/supabase/types').Json | null;
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -139,7 +142,8 @@ export default function RecipeEditScreen() {
         const parsed: Ingredient[] = [];
         for (const item of recipe.ingredients) {
           if (!item || typeof item !== 'object' || Array.isArray(item) || typeof item.name !== 'string' || !knownNonnegative(item.grams) || !knownNonnegative(item.kcal) || !knownNonnegative(item.protein) || !knownNonnegative(item.carbs) || !knownNonnegative(item.fat)) throw new Error('Ingredient nutrition is unavailable. Review the original recipe before editing.');
-          parsed.push({ name: item.name, grams: item.grams, kcal: item.kcal, protein: item.protein, carbs: item.carbs, fat: item.fat });
+          parsed.push({ name: item.name, grams: item.grams, kcal: item.kcal, protein: item.protein, carbs: item.carbs, fat: item.fat,
+            fiber:knownNonnegative(item.fiber)?item.fiber:null,nutrition_snapshot:nutritionForReuse(item.nutrition_snapshot) });
         }
         setIngredients(parsed);
       }
@@ -161,11 +165,11 @@ export default function RecipeEditScreen() {
   // ── Consume pendingIngredient when screen regains focus ──
   useFocusEffect(
     useCallback(() => {
-      const pending = (global as any).__pendingIngredient;
+      const pending = (globalThis as any).__pendingIngredient;
       if (pending) {
         console.log('[RecipeEdit] Consuming pendingIngredient:', pending.name);
         setIngredients(prev => [...prev, pending as Ingredient]);
-        (global as any).__pendingIngredient = null;
+        (globalThis as any).__pendingIngredient = null;
       }
     }, [])
   );
@@ -302,6 +306,8 @@ export default function RecipeEditScreen() {
         protein: i.protein,
         carbs: i.carbs,
         fat: i.fat,
+        ...(knownNonnegative(i.fiber)?{fiber:i.fiber}:{}),
+        ...(i.nutrition_snapshot?{nutrition_snapshot:nutritionForReuse(i.nutrition_snapshot)}:{}),
       }));
 
       const payload = {

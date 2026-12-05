@@ -12,6 +12,7 @@ export function prepareSavedMealDraftItems(items: DraftItem[]): SavedItem[] {
     if (!item.food_name?.trim() || !item.serving_unit?.trim() || !knownNonnegative(item.serving_amount) || item.serving_amount === 0 || !knownNonnegative(item.servings_count) || item.servings_count === 0 || ![item.calories,item.protein,item.carbs,item.fats,item.fiber].every(knownNonnegative)) throw Error('A food has unknown nutrition or serving data. Review it before saving; your draft is preserved.');
     return { food_id:item.food_id, food_item_id:item.food_item_id || null, food_name:item.food_name, food_brand:item.food_brand || null,
       serving_amount:item.serving_amount, serving_unit:item.serving_unit, servings_count:item.servings_count,
-      calories:item.calories, protein:item.protein, carbs:item.carbs, fat:item.fats, fiber:item.fiber };
+      calories:item.calories, protein:item.protein, carbs:item.carbs, fat:item.fats, fiber:item.fiber,
+      ...(item.nutrition_snapshot ? {nutrition_snapshot:item.nutrition_snapshot} : {}) };
   });
 }

@@ -384,161 +384,42 @@ export async function updateDailySummary(date: string): Promise<void> {
 }
 
 export interface RecentFoodItem {
-  meal_item_id: string;
-  food_item_id: string;
-  food_name: string;
-  food_brand: string | null;
-  serving_description: string | null;
-  serving_size: number;
-  serving_count: number | null;
-  calories_per_100: number;
-  protein_per_100: number;
-  carbs_per_100: number;
-  fat_per_100: number;
-  fiber_per_100: number;
-  macros_per: string | null;
-  quantity: number; // grams logged last time
-  off_data: any;
-  // Pre-calculated values read directly from the meal_item row
-  calories_logged: number;
-  protein_logged: number;
-  carbs_logged: number;
-  fat_logged: number;
-  fiber_logged: number;
-  grams_logged: number | null;
-  quantity_logged: number;
-  serving_description_logged: string | null;
+  meal_item_id:string; recent_key:string; owner_id:string; food_id:string|null; food_item_id:string|null;
+  food_name:string; food_brand:string|null; off_data:import('../lib/supabase/types').Json|null;
+  catalog_data:import('../lib/supabase/types').Json|null;
+  calories_logged:number; protein_logged:number; carbs_logged:number; fat_logged:number; fiber_logged:number;
+  grams_logged:number|null; quantity_logged:number; serving_description_logged:string|null; serving_unit:string|null;
 }
 
 export async function getRecentFoods(userId: string): Promise<RecentFoodItem[]> {
-  try {
-    console.log('[FoodDB] Getting recent foods for user:', userId);
-    // Get the user's most recent meal_ids (last 90 days)
-    const { data: meals, error: mealsError } = await supabase
-      .from('meals')
-      .select('id')
-      .eq('user_id', userId)
-      .gte('date', new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]);
-
-    if (mealsError || !meals || meals.length === 0) return [];
-
-    const mealIds = meals.map((m: any) => m.id);
-
-    // Get meal_items with food_items join, only where food_item_id is set
-    const { data: items, error: itemsError } = await supabase
-      .from('meal_items')
-      .select(`
-        id,
-        food_item_id,
-        quantity,
-        created_at,
-        meal_id,
-        calories,
-        protein,
-        carbs,
-        fats,
-        fiber,
-        grams,
-        serving_description,
-        food_name,
-        food_brand,
-        food_items (
-          id,
-          name,
-          brand,
-          calories,
-          protein,
-          carbs,
-          fat,
-          fiber,
-          serving_size,
-          serving_description,
-          serving_count,
-          macros_per,
-          off_data
-        )
-      `)
-      .in('meal_id', mealIds)
-      .not('food_item_id', 'is', null)
-      .order('created_at', { ascending: false })
-      .limit(500);
-
-    if (itemsError || !items) return [];
-
-    // Deduplicate by food_item_id — keep the most recent (first occurrence since sorted desc)
-    const seen = new Set<string>();
-    const result: RecentFoodItem[] = [];
-
-    for (const item of items as any[]) {
-      const fi = item.food_items;
-      if (!fi || seen.has(item.food_item_id)) continue;
-      seen.add(item.food_item_id);
-
-      // Build serving description — derive a human-readable label
-      let servingDesc: string | null = null;
-      const servingSize = fi.serving_size ?? 100;
-      const servingCount = fi.serving_count ?? 1;
-
-      // Helper: is this a raw unit word (g, ml, oz, etc.) rather than a label?
-      const isPureUnitWord = (s: string) =>
-        /^(g|ml|oz|cups?|tbsp|tsp|lbs?|kg|fl\s*oz|floz|gram|grams|milliliter|millilitre)s?$/i.test(s.trim());
-
-      if (fi.serving_description && fi.serving_size && !isPureUnitWord(fi.serving_description)) {
-        // Good human-readable label (e.g. "serving", "slice", "cup")
-        servingDesc = `${servingCount} ${fi.serving_description} (${Math.round(servingSize)}g)`;
-      } else if (fi.off_data?.serving_size) {
-        // Try to extract a label from off_data.serving_size string (e.g. "1 serving (170g)", "170 g")
-        const offServingStr = String(fi.off_data.serving_size).trim();
-        // If it already looks like "N label (Xg)" or "N label", use it directly
-        const labelMatch = offServingStr.match(/^[\d.]+\s*(.+)$/);
-        const label = labelMatch ? labelMatch[1].trim() : '';
-        if (label && !isPureUnitWord(label)) {
-          // Has a real label — format as "1 label (Xg)"
-          servingDesc = `${servingCount} ${label.replace(/\(\d+g\)/i, '').trim()} (${Math.round(servingSize)}g)`;
-        } else {
-          // Pure grams — show as "1 serving (Xg)"
-          servingDesc = `${servingCount} serving (${Math.round(servingSize)}g)`;
-        }
-      } else {
-        // Fallback: "1 serving (Xg)"
-        servingDesc = `${servingCount} serving (${Math.round(servingSize)}g)`;
-      }
-
+  try{
+    const {data:items,error}=await supabase.from('meal_items')
+      .select('id,food_id,food_item_id,food_name,food_brand,off_data,quantity,grams,serving_description,serving_unit,calories,protein,carbs,fats,fiber,meals!inner(user_id,date),food_items!meal_items_food_item_id_fkey(name,brand,off_data)')
+      .eq('meals.user_id',userId)
+      .gte('meals.date',new Date(Date.now()-90*86400000).toISOString().slice(0,10))
+      .eq('is_scheduled',false).order('created_at',{ascending:false}).limit(500);
+    if(error||!items)return [];
+    const result:RecentFoodItem[]=[];
+    const seen=new Set<string>();
+    for(const item of items){
+      const fi=item.food_items;
+      const name=item.food_name??fi?.name;
+      if(!name)continue;
+      const brand=item.food_brand??fi?.brand??null;
+      const snapshot=item.off_data&&typeof item.off_data==='object'&&!Array.isArray(item.off_data)?item.off_data:null;
+      const id=snapshot?._source==='usda'&&typeof snapshot._usda_fdc_id==='string'?snapshot._usda_fdc_id:null;
+      // Don't merge unknown variants just because their names match.
+      const key=item.food_item_id??id??item.food_id??item.id;
+      if(seen.has(key))continue;
+      seen.add(key);
       result.push({
-        meal_item_id: item.id,
-        food_item_id: item.food_item_id,
-        food_name: item.food_name ?? fi.name,
-        food_brand: item.food_brand ?? fi.brand ?? null,
-        serving_description: servingDesc,
-        serving_size: fi.serving_size ?? 100,
-        serving_count: fi.serving_count ?? null,
-        calories_per_100: fi.calories ?? 0,
-        protein_per_100: fi.protein ?? 0,
-        carbs_per_100: fi.carbs ?? 0,
-        fat_per_100: fi.fat ?? 0,
-        fiber_per_100: fi.fiber ?? 0,
-        macros_per: fi.macros_per ?? null,
-        quantity: item.quantity ?? fi.serving_size ?? 100,
-        off_data: fi.off_data ?? null,
-        // Pre-calculated values read directly from the meal_item row
-        calories_logged: item.calories ?? 0,
-        protein_logged: item.protein ?? 0,
-        carbs_logged: item.carbs ?? 0,
-        fat_logged: item.fats ?? 0,
-        fiber_logged: item.fiber ?? 0,
-        grams_logged: item.grams ?? item.quantity ?? fi.serving_size ?? 100,
-        quantity_logged: item.quantity ?? 1,
-        serving_description_logged: item.serving_description ?? null,
+        meal_item_id:item.id,recent_key:key,owner_id:userId,food_id:item.food_id,food_item_id:item.food_item_id,food_name:name,food_brand:brand,
+        off_data:item.off_data,catalog_data:fi?.off_data??null,calories_logged:item.calories,protein_logged:item.protein,
+        carbs_logged:item.carbs,fat_logged:item.fats,fiber_logged:item.fiber,grams_logged:item.grams,quantity_logged:item.quantity,
+        serving_description_logged:item.serving_description,serving_unit:item.serving_unit,
       });
-      console.log('[FoodDB] Recent food item:', item.food_name ?? fi.name, '| calories_logged:', item.calories, '| grams_logged:', item.grams ?? item.quantity ?? fi.serving_size ?? 100);
-
-      if (result.length >= 50) break;
+      if(result.length>=50)break;
     }
-
-    console.log('[FoodDB] Returning', result.length, 'recent foods');
     return result;
-  } catch (error) {
-    console.error('[FoodDB] Error getting recent foods:', error);
-    return [];
-  }
+  }catch{return [];}
 }

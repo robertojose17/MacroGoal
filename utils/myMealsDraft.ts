@@ -17,6 +17,7 @@ export interface DraftItem {
   serving_amount: number;
   serving_unit: string;
   serving_description?: string;
+  nutrition_snapshot?: import('../lib/supabase/types').Json | null;
   servings_count: number;
   calories: number;
   protein: number;

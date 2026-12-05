@@ -167,7 +167,7 @@ export async function buildOffProductFromFoodItemId(foodItemId: string): Promise
   const { data: fi, error } = await supabase
     .from('food_items')
     .select(`id, name, brand, barcode, calories, protein, carbs, fat, fiber,
-             serving_size, serving_unit, serving_quantity, serving_description, serving_count, macros_per,
+             serving_size, serving_unit, serving_quantity, serving_description, serving_count, macros_per, nutriments,
              sugar_g, saturated_fat_g, polyunsaturated_fat_g, monounsaturated_fat_g, trans_fat_g,
              cholesterol_mg, sodium_mg, potassium_mg, calcium_mg, iron_mg, magnesium_mg,
              phosphorus_mg, zinc_mg, vitamin_a_mcg, vitamin_c_mg, vitamin_d_mcg, vitamin_e_mg,

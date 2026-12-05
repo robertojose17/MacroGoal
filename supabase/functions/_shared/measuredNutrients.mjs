@@ -89,3 +89,14 @@ export function carryPublishedMeasuredLabel(portion, first, second, validatePane
   {selected_column_header:first.header,serving_size_evidence:servingLine,supplemental_label:first.supplemental_label},
   {supplemental_label:second.supplemental_label},reconcile);
 }
+
+/** Two agreeing exact printed values from the selected weight column, as mass per 100 g. */
+export function gramNutrientsFromAgreement(evidence, grams){
+ if(!['per_100g','per_serving'].includes(evidence?.basis)||!Number.isFinite(grams)||grams<=0||grams>10000)return {};
+ const per100=evidence.basis==='per_100g'?1:100/grams;
+ const rows=measuredNutrientsFromAgreement({...evidence,basis:'per_serving'});
+ return Object.fromEntries(Object.entries(rows).flatMap(([key,{amount,unit}])=>{
+  const normalized=amount/factors[unit]*per100;
+  return bounded(normalized)?[[key+'_100g',normalized]]:[];
+ }));
+}

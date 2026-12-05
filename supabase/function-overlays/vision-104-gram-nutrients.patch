@@ -1,0 +1,40 @@
+--- a/vision-nutrition-extract/index.ts
++++ b/vision-nutrition-extract/index.ts
+@@ -1,4 +1,4 @@
+-import {carryMeasuredLabel,carryPublishedMeasuredLabel} from './measuredNutrients.mjs';
++import {carryMeasuredLabel,carryPublishedMeasuredLabel,gramNutrientsFromAgreement} from './measuredNutrients.mjs';
+ import { sweepPackagePhotos } from './package-photo-sweep.mjs';
+ import { handleUnboundPackage,isUnboundPackageAction } from './recovery-unbound-package.ts';
+ import {publishedPanelFormat,publishedPanelPrompt,publishedNutrientFormat,publishedNutrientPrompt,validatePublishedPanel} from './published-volume-read.mjs';
+@@ -356,7 +356,10 @@
+               return {result:extractJSON(response.text),finishReason:response.finishReason};
+             },supplementalAnchor,{timeoutMs:Math.max(1,Math.min(30000,photoDeadline-Date.now()))});
+           }
+-          return {...result,identity,partialEvidence,supplementalEvidence};
++          const additionalNutriments100g=result.ok&&!sourceLabel&&body.measured_nutrients_v1==='v1'
++            ? gramNutrientsFromAgreement(supplementalEvidence,result.servingSize) : {};
++          return {...result,identity,partialEvidence,supplementalEvidence,
++            ...(Object.keys(additionalNutriments100g).length?{additionalNutriments100g}:{})};
+         },
+       });
+       if(scanBeta&&body.action==='recovery_discover'){
+--- a/vision-nutrition-extract/recovery-beta633.ts
++++ b/vision-nutrition-extract/recovery-beta633.ts
+@@ -198,6 +198,7 @@
+       photo={name:result.productName,brand:result.brand||'',variant:result.productName,
+         barcode:session.binding.barcode,exact_barcode:false,serving:result.servingQuantity,serving_g:result.servingSize,
+         nutrition:result.nutrition,image_url:frontUrl,nutrition_image_url:body.photo_label_url,
++        ...(result.additionalNutriments100g?{additional_nutriments_100g:result.additionalNutriments100g}:{}),
+         validated:true,confidence:'physical_label',supplemental_capture:{status:supplementalStored?result.supplementalEvidence.status:'not_saved',complete:supplementalStored&&result.supplementalEvidence.complete===true,revision},provenance:{kind:'physical_label',url:body.photo_label_url,
+           front_url:frontUrl,retrieved_at:new Date().toISOString(),basis:'two_independent_label_reads',serving_mass_basis:result.servingMassBasis||'label_grams',identity:'user_confirms_scanned_package'}};
+       session.name=photo.name; session.brand=photo.brand;
+--- a/vision-nutrition-extract/recovery.ts
++++ b/vision-nutrition-extract/recovery.ts
+@@ -113,6 +113,7 @@
+       photo={name:result.productName,brand:result.brand||'',variant:result.productName,
+         barcode:session.binding.barcode,exact_barcode:false,serving:result.servingQuantity,serving_g:result.servingSize,
+         nutrition:result.nutrition,image_url:frontUrl,nutrition_image_url:body.photo_label_url,
++        ...(result.additionalNutriments100g?{additional_nutriments_100g:result.additionalNutriments100g}:{}),
+         validated:true,confidence:'physical_label',supplemental_capture:{status:supplementalStored?result.supplementalEvidence.status:'not_saved',complete:supplementalStored&&result.supplementalEvidence.complete===true,revision},provenance:{kind:'physical_label',url:body.photo_label_url,
+           front_url:frontUrl,retrieved_at:new Date().toISOString(),basis:'two_independent_label_reads',serving_mass_basis:result.servingMassBasis||'label_grams',identity:'user_confirms_scanned_package'}};
+       session.name=photo.name; session.brand=photo.brand;

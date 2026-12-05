@@ -1,8 +1,10 @@
+import { savedMealDiaryRows } from '@/utils/savedMealNutrition';
+import { writeDiaryFoods } from '@/utils/writeDiaryFoods';
 import { prepareSavedMealDraftItems } from '@/utils/savedMealDraftContract';
 
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { addReviewedSavedMeal, prepareSavedMealDiaryItems, type ManualAddResult } from '@/utils/manualSavedMealAdd';
+import { addReviewedSavedMeal, type ManualAddResult } from '@/utils/manualSavedMealAdd';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert, TextInput, ActivityIndicator, Animated } from 'react-native';
 import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -34,6 +36,7 @@ interface SavedMealItem {
   carbs: number | null;
   fat: number | null;
   fiber: number | null;
+  nutrition_snapshot?: import('@/lib/supabase/types').Json | null;
   food_items: {
     id: string;
     name: string;
@@ -190,6 +193,7 @@ export default function MyMealsDetailsScreen() {
             carbs,
             fat,
             fiber,
+            nutrition_snapshot,
             food_items!saved_meal_items_food_item_id_fkey (
               id,
               name,
@@ -394,61 +398,27 @@ export default function MyMealsDetailsScreen() {
         return;
       }
 
-      // MEAL PLAN MODE: add all items directly to plan
-      if (mode === 'meal-plan' && planId) {
-        const validItems = savedMeal.saved_meal_items.filter(item => item.food_items || item.foods || item.food_name);
-        for (const item of validItems) {
-          const macros = calcItemMacros(item, multiplier);
-          const itemName = item.food_items?.name ?? item.foods?.name ?? item.food_name ?? '';
-          await addMealPlanItem(planId, {
-            date,
-            meal_type: mealType,
-            food_name: itemName,
-            brand: item.food_items?.brand ?? item.foods?.brand ?? undefined,
-            quantity: item.servings_count * multiplier,
-            grams: Math.round(item.serving_amount * item.servings_count * multiplier),
-            serving_description: `${Math.round(item.servings_count * multiplier)} × ${Math.round(item.serving_amount)} ${item.serving_unit}`,
-            calories: macros.calories,
-            protein: macros.protein,
-            carbs: macros.carbs,
-            fats: macros.fats,
-            fiber: macros.fiber,
-            food_item_id: item.food_item_id || null,
-            food_id: item.food_id || null,
-          });
-        }
-        showSuccessBanner(t('myMealsDetails.addedToPlan'));
-        setAdding(false);
-        setTimeout(() => { router.back(); }, 600);
-        return;
-      }
-
-      // Preflight every item before any diary RPC; name-only items need the explicit fallback.
       let diaryItems;
       try {
-        diaryItems = prepareSavedMealDiaryItems(savedMeal.saved_meal_items, multiplier, calcItemMacros);
+        diaryItems=savedMealDiaryRows(savedMeal.saved_meal_items,multiplier);
       } catch {
-        setManualOutcome({ status: 'unavailable', completed: 0 });
+        setManualOutcome({status:'unavailable',completed:0});
         return;
       }
-      const outcome = await addReviewedSavedMeal({
-        owner, date, mealId, mealType, items: diaryItems, store: AsyncStorage,
-        isCurrent: () => generation === loadGeneration.current && loadedOwner.current === owner && (!coachReview || date === toLocalDateString()),
-        currentOwner: async () => { const auth = await supabase.auth.getUser(); return auth.error ? undefined : auth.data.user?.id; },
-        write: async item => {
-        const { data: rpcData, error: rpcError } = await supabase.rpc('log_food', {
-          ...item,
-          p_food_id: item.p_food_id ?? undefined,
-          p_food_item_id: item.p_food_item_id ?? undefined,
-          p_food_brand: item.p_food_brand ?? undefined,
-          p_user_id: user.id,
-          p_date: date,
-          p_meal_type: mealType,
-          p_logged_at: new Date().toISOString(),
+      if(mode==='meal-plan'&&planId){
+        for(const item of diaryItems)await addMealPlanItem(planId,{
+          ...item,date,meal_type:mealType,brand:item.food_brand??undefined,nutrition_snapshot:item.off_data,
         });
-
-          if (rpcError) throw rpcError;
-        },
+        showSuccessBanner(t('myMealsDetails.addedToPlan'));
+        setAdding(false);
+        setTimeout(()=>router.back(),600);
+        return;
+      }
+      const outcome=await addReviewedSavedMeal({
+        owner,date,mealId,mealType,items:[diaryItems],store:AsyncStorage,
+        isCurrent:()=>generation===loadGeneration.current&&loadedOwner.current===owner&&(!coachReview||date===toLocalDateString()),
+        currentOwner:async()=>{const auth=await supabase.auth.getUser();return auth.error?undefined:auth.data.user?.id;},
+        write:async rows=>{await writeDiaryFoods(owner,date,mealType,rows);},
       });
       if (outcome.status === 'review' || outcome.status === 'complete') saveStopped.current = true;
       if (generation !== loadGeneration.current) return;

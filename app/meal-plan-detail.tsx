@@ -1,3 +1,4 @@
+import { resizedPlanFood } from '@/utils/scheduledNutrition';
 
 import React, { useState, useCallback } from 'react';
 import {
@@ -59,7 +60,7 @@ function deduplicateItems(items: MealPlanItem[]): MealPlanItem[] {
   const seen = new Set<string>();
   const result: MealPlanItem[] = [];
   for (const item of items) {
-    const key = item.food_name.toLowerCase().trim() + '|' + item.meal_type;
+    const key = JSON.stringify([item.food_name.toLowerCase().trim(),item.brand,item.meal_type,item.food_item_id,item.food_id,item.quantity,item.grams,item.calories,item.nutrition_snapshot]);
     if (!seen.has(key)) {
       seen.add(key);
       result.push(item);
@@ -90,7 +91,7 @@ function buildInitialStates(items: MealPlanItem[]): Record<string, ItemEditState
     // Default serving label
     const defaultLabel = totalGrams != null
       ? `${Math.round(totalGrams)}g`
-      : 'serving';
+      : item.serving_description || 'serving';
 
     // Serving options
     const servingOptions: ItemEditState['servingOptions'] = [
@@ -109,7 +110,7 @@ function buildInitialStates(items: MealPlanItem[]): Record<string, ItemEditState
     const useGramDefault = totalGrams != null && totalGrams > 0;
 
     initialStates[item.id] = {
-      servings: useGramDefault ? String(Math.round(totalGrams!)) : '1',
+      servings: useGramDefault ? String(totalGrams!) : '1',
       selectedOptionKey: useGramDefault ? 'g' : 'default',
       gramsPerUnit: useGramDefault ? 1 : (totalGrams ?? 0),
       servingOptions,
@@ -268,31 +269,18 @@ export default function MealPlanDetailScreen() {
       Alert.alert(t('mealPlanDetail.invalidAmount'), t('mealPlanDetail.invalidAmountMessage'));
       return;
     }
-    const m = computeLiveMacros(state, state.servings);
-    const newQuantity = servings;
-    const newGrams = m.grams > 0 ? m.grams : null;
-    console.log('[MealPlanDetail] Save item pressed:', item.id, 'food:', item.food_name, 'newGrams:', newGrams, 'newCalories:', m.calories, 'newQuantity:', newQuantity);
     try {
-      await updateMealPlanItem(planId, item.id, {
-        grams: newGrams ?? undefined,
-        calories: m.calories,
-        protein: m.protein,
-        carbs: m.carbs,
-        fats: m.fats,
-        quantity: newQuantity,
-      });
-      console.log('[MealPlanDetail] Item updated successfully:', item.id);
-      setPlan(prev => {
-        if (!prev) return prev;
-        return {
-          ...prev,
-          items: prev.items.map(i =>
-            i.id === item.id
-              ? { ...i, grams: newGrams ?? undefined, quantity: newQuantity, calories: m.calories, protein: m.protein, carbs: m.carbs, fats: m.fats }
-              : i
-          ),
-        };
-      });
+      const factor=state.selectedOptionKey==='default'?servings:servings*state.gramsPerUnit/(item.grams??0);
+      const updated=resizedPlanFood({
+        ...item,grams:item.grams??null,serving_unit:item.serving_unit??null,
+        serving_description:item.serving_description??null,brand:item.brand??null,fiber:item.fiber??null,
+        food_id:item.food_id??null,food_item_id:item.food_item_id??null,nutrition_snapshot:item.nutrition_snapshot??null,
+      },factor);
+      await updateMealPlanItem(planId,item.id,updated);
+      const viewItem: MealPlanItem={...item,...updated,grams:updated.grams??undefined,fiber:updated.fiber??undefined,
+        serving_description:updated.serving_description??undefined,serving_unit:updated.serving_unit??undefined};
+      setPlan(prev=>prev?{...prev,items:prev.items.map(i=>i.id===item.id?viewItem:i)}:prev);
+      setItemEditStates(prev=>({...prev,...buildInitialStates([viewItem])}));
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Unknown error';
       Alert.alert(t('mealPlanDetail.error'), t('mealPlanDetail.failedToUpdateItem'));

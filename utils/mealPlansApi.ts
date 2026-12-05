@@ -37,6 +37,7 @@ export interface MealPlanItem {
   recipe_url?: string;
   food_item_id?: string | null;
   food_id?: string | null;
+  nutrition_snapshot?: Json | null;
   translations?: { [key: string]: Json | undefined };
 }
 
@@ -96,6 +97,7 @@ export interface AddMealPlanItemBody {
   recipe_url?: string;
   food_item_id?: string | null;
   food_id?: string | null;
+  nutrition_snapshot?: Json | null;
 }
 
 export async function listMealPlans(): Promise<{ plans: MealPlan[] }> {
@@ -220,6 +222,7 @@ export async function addMealPlanItem(planId: string, body: AddMealPlanItemBody,
       recipe_url: body.recipe_url || null,
       food_item_id: body.food_item_id || null,
       food_id: body.food_id || null,
+      ...(body.nutrition_snapshot?{nutrition_snapshot:body.nutrition_snapshot}:{}),
     })
     .select()
     .single();
@@ -253,13 +256,14 @@ export async function updateMealPlan(planId: string, body: { name?: string; star
   }
 }
 
-export async function updateMealPlanItem(planId: string, itemId: string, body: { grams?: number; quantity?: number; calories?: number; protein?: number; carbs?: number; fats?: number }): Promise<void> {
+export async function updateMealPlanItem(planId: string, itemId: string, body: { grams?: number | null; quantity?: number; calories?: number; protein?: number; carbs?: number; fats?: number; fiber?: number | null; serving_description?: string | null; serving_unit?: string | null; nutrition_snapshot?: Json | null }): Promise<void> {
   console.log('[MealPlansApi] updateMealPlanItem()', planId, itemId, body);
-  const { error } = await supabase
+  const { data,error } = await supabase
     .from('meal_plan_items')
     .update(body)
     .eq('id', itemId)
-    .eq('plan_id', planId);
+    .eq('plan_id', planId).select('id').single();
+  if (!data && !error)throw Error('meal_plan_item_write_unverified');
   if (error) {
     console.error('[MealPlansApi] updateMealPlanItem error:', error.message);
     throw new Error(error.message);

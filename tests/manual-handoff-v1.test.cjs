@@ -129,11 +129,11 @@ test('whole diary batch is validated before first write; invalid names, IDs, por
   assert.deepEqual(state.writes,[]);
  }
 });
-test('Details wires prepared food identity to existing RPC only within explicit guarded Add',()=>{
+test('Details validates the full snapshot batch before the guarded diary write',()=>{
  const source=fs.readFileSync(path.join(__dirname,'../app/my-meals-details.tsx'),'utf8');
- const prepare=source.indexOf('diaryItems = prepareSavedMealDiaryItems('),dispatch=source.indexOf("supabase.rpc('log_food'");
+ const prepare=source.indexOf('diaryItems=savedMealDiaryRows(');
+ const dispatch=source.indexOf('await writeDiaryFoods(owner,date,mealType,rows)');
  assert.ok(prepare>source.indexOf('const handleAddToMeal = async'));assert.ok(dispatch>prepare);
- assert.match(source,/items: diaryItems/);assert.match(source,/supabase\.rpc\('log_food', \{\s*\.\.\.item,/);
- const sql=fs.readFileSync(path.join(__dirname,'../supabase/migrations/20261012215214_protect_log_food_owner_authorization.sql'),'utf8');
- assert.match(sql,/v_food_name text := p_food_name/);assert.match(sql,/p_food_name text DEFAULT/);
+ assert.match(source,/items:\[diaryItems\]/);
+ assert.match(source,/const outcome=await addReviewedSavedMeal/);
 });

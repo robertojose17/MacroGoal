@@ -9,4 +9,12 @@ test('create validates batch before saved parent write',()=>{const s=fs.readFile
 test('failed saved-food inserts preserve draft for review',()=>{for(const file of ['app/my-meals-details.tsx','app/my-meals-edit.tsx']){const s=fs.readFileSync(file,'utf8');assert.match(s,/if \(error\) \{[\s\S]*?return;[\s\S]*?clearDraft\(\)/);assert.match(s,/\.eq\('user_id', (?:user.id|owner)\)/);}});
 test('recipe ingredient inputs and stored JSON must have known nutrients',()=>{for(const file of ['app/recipe-create.tsx','app/recipe-edit.tsx']){const s=fs.readFileSync(file,'utf8');assert.match(s,/ingredients.every\(i =>.*knownNonnegative/);assert.doesNotMatch(s,/Math.round\(total(?:Kcal|Protein|Carbs|Fat)\) \|\| null/);assert.match(s,/value.trim\(\) !== ''/);}assert.doesNotMatch(fs.readFileSync('app/recipe-edit.tsx','utf8'),/Number\(item\.(?:kcal|protein|carbs|fat)\) \|\| 0/);});
 test('template preflights fiber and all meals before creating parent',()=>{const s=fs.readFileSync('app/template-plan-detail.tsx','utf8');assert.ok(s.indexOf("Reflect.get(item, 'fiber_g')")<s.indexOf(".from('meal_plans')"));assert.doesNotMatch(s,/fiber: 0/);});
-test('copy preflights full batch and preserves exact nutrients before any RPC',()=>{const s=fs.readFileSync('app/copy-from-previous.tsx','utf8');assert.ok(s.indexOf('selected.every')<s.indexOf("supabase.rpc('log_food'"));for(const k of ['calories','protein','carbs','fats','fiber'])assert.match(s,new RegExp('p_'+k+': entry\\.'+k));assert.doesNotMatch(s,/Number\(entry\.(?:calories|protein|carbs|fats|fiber)\) \|\| 0/);});
+test('copy sends source IDs only and the migration writes the typed snapshots together',()=>{
+ const s=fs.readFileSync('app/copy-from-previous.tsx','utf8');
+ assert.match(s,/rpc\('copy_diary_items_v1'/);
+ assert.match(s,/p_item_ids:selected.map\(entry=>entry.id\)/);
+ const sql=fs.readFileSync('supabase/migrations/20261205164710_copy_diary_items_preserve_nutrition.sql','utf8');
+ assert.match(sql,/security invoker/);
+ assert.match(sql,/r.protein,r.carbs,r.fats,coalesce\(r.fiber,0\),r.grams,r.serving_description,r.serving_unit,r.is_scheduled,snap/);
+ assert.match(sql,/if v_done <> v_n then/);
+});

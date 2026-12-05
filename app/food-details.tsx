@@ -36,6 +36,9 @@ export default function FoodDetailsScreen() {
       quantity: number;
       grams?: number;
       serving_description?: string;
+      serving_unit?: string;
+      nutrition_snapshot?: import('@/lib/supabase/types').Json | null;
+      food_item_id?: string;
       calories: number;
       protein: number;
       carbs: number;
@@ -43,7 +46,6 @@ export default function FoodDetailsScreen() {
       fiber?: number;
     }) => {
       console.log('[FoodDetails] Meal plan mode save, planId:', planId, 'date:', date, 'meal:', mealType);
-      console.log('[FoodDetails] POST /api/meal-plans/:id/items body:', JSON.stringify(foodData));
 
       try {
         const body = {
