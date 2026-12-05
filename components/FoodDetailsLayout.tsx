@@ -630,7 +630,7 @@ export default function FoodDetailsLayout({
 
     // Only new selections receive verified choices; saved diary edit grams remain untouched.
     if(mode!=='edit'&&!itemId&&product&&product._serving_authority!=='confirmed_correction'){
-      options.unshift(...usdaPortionOptions(readProductPracticalPortions(product),i18n.language,preferredUsdaPortion(product,mode,itemId)?.key));
+      options.unshift(...usdaPortionOptions(readProductPracticalPortions(product),i18n.language,preferredUsdaPortion(product,mode,itemId)?.key,product.product_name||product.generic_name));
     }
     if (mode !== 'edit' && !itemId && product) {
       const declared = searchPackageServing(product);

@@ -1,3 +1,4 @@
+import { withoutPortionFoodName } from './portionLabel.mjs';
 import { preferredUsdaPortion } from './preferredUsdaPortion';
 import { requiresSearchGramQuantity, searchPackageServing } from './searchServing';
 
@@ -35,7 +36,8 @@ export interface SearchResultItem {
 }
 
 /** Display only: omit dimensional size notes, never preparation qualifiers or source evidence. */
-export function practicalPortionRowText(description: string, grams: number): string {
+export function practicalPortionRowText(description: string, grams: number, foodName?:string): string {
+  description=withoutPortionFoodName(description,foodName);
   const size = description.trim().match(/^(extra small|extra large|medium|average|small|large|extrapequeña|extragrande|mediana|mediano|promedio|pequeña|pequeño|grande)\s*\(([^()]*)\)$/i);
   const dimensional = size && /\d/.test(size[2]) && /(?:["″]|\b(?:inches?|cm|diameter|dia|long|pulgadas?|diámetro|largo)\b)/i.test(size[2]);
   const dimensionsOnly = dimensional && size[2].toLowerCase()
@@ -69,7 +71,7 @@ export function buildResultItem(product: OpenFoodFactsProduct, source: ResultSou
     displayCarbs: nutrition.carbs,
     displayFats: nutrition.fat,
     displayFiber: nutrition.fiber,
-    servingText: declared?.label ?? (gramsOnly ? '100 g' : practical ? practicalPortionRowText(practical.description, practical.gramsPerUnit) : formatFoodRowServing(servingInfo.displayText, 1, servingInfo.grams)),
+    servingText: declared?.label ?? (gramsOnly ? '100 g' : practical ? practicalPortionRowText(practical.description, practical.gramsPerUnit,product.product_name||product.generic_name) : formatFoodRowServing(servingInfo.displayText, 1, servingInfo.grams)),
     hasNutrition: nutrition.calories > 0 || nutrition.protein > 0 || nutrition.carbs > 0 || nutrition.fat > 0,
     source,
   };

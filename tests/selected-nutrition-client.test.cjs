@@ -33,6 +33,7 @@ test('actual search row adapter uses cached source medium and matching quick-add
  const shared=await import(pathToFileURL(artifacts?path.join(__dirname,'foodPortions.github-ff43e511.mjs'):path.resolve(__dirname,'../supabase/functions/_shared/foodPortions.mjs')).href);
  const preference=moduleFrom(file('preferredUsdaPortion.proposal.ts'),()=>shared);
  const build=moduleFrom(file('foodSearchUtils.practical-proposal.ts'),name=>{
+  if(name.includes('portionLabel'))return require('../utils/portionLabel.mjs');
   if(name.includes('searchServing'))return serving;
   if(name.includes('preferredUsdaPortion'))return preference;
   if(name.includes('searchSelectionSafety'))return {searchSelectionNeedsConfirmation:p=>p.pending};
