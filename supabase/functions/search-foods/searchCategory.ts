@@ -6,7 +6,7 @@ export function isSearchCategory(value: unknown): value is SearchCategory {
 
 // Keep the catalog rule aligned with catalog_food_category_v1. No inference
 // from a brand alone, result query, ingredient name, or a bare FDC number.
-const RESTAURANT_NAME = /(^|,\s*)(restaurant(?:[- ]prepared)?|fast[- ]foods?|as served in (?:a )?restaurant)([ ,.-]|$)|(^|,\s*)(mcdonald'?s|burger king|wendy'?s|taco bell|chick[- ]fil[- ]a|kfc|pizza hut|domino'?s|sonic|dairy queen|popeyes|ihop|jack in the box|arby'?s|white castle)(?=\s|,|$)/i;
+const RESTAURANT_NAME = /(^|,\s*)(restaurant(?:[- ]prepared)?|fast[- ]foods?|as served in (?:a )?restaurant)([ ,.-]|$)|(^|,\s*)(mcdonald'?s|burger king|wendy'?s|taco bell|chick[- ]fil[- ]a|kfc|pizza hut|domino'?s|sonic|dairy queen|popeyes|ihop|jack in the box|arby'?s|white castle|subway)(?=\s|,|$)/i;
 const INTERNAL_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const clean = (v: unknown) => typeof v === 'string' || typeof v === 'number' ? String(v).trim() : '';
 const restaurantName = (v: unknown) => RESTAURANT_NAME.test(clean(v).replace(/[’‘]/g, "'"));
