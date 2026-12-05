@@ -1,5 +1,6 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const ts=require(process.env.BARCODE_RECOVERY_NODE_MODULES?process.env.BARCODE_RECOVERY_NODE_MODULES+'/typescript':'typescript');
+const serving=require('../utils/searchServing.ts');
 const artifacts=process.env.NUTRITION_CLIENT_ARTIFACTS==='1';
 const sourcePaths={'selectedNutritionCapture.proposal.ts':'utils/selectedNutritionCapture.ts','preferredUsdaPortion.proposal.ts':'utils/preferredUsdaPortion.ts','FoodDetailsLayout.catalog-portions-proposal.tsx':'components/FoodDetailsLayout.tsx','food-search.capture-proposal.tsx':'app/food-search.tsx','add-food.capture-proposal.tsx':'app/add-food.tsx','foodSearchUtils.practical-proposal.ts':'utils/foodSearchUtils.ts'};
 const file=n=>fs.readFileSync(artifacts?path.join(__dirname,n):path.resolve(__dirname,'..',sourcePaths[n]),'utf8');
@@ -20,7 +21,7 @@ test('128 uncertain reservations never evict or retry; changed account epoch has
 test('all actual AddFood selection callbacks retain provisional guard and deduplicate capture',async()=>{const c=client(),routes=[],ctx={captureSelectedNutrition:c.captureSelectedNutrition,searchSelectionNeedsConfirmation:()=>true,searchConfirmationRoute:()=>({pathname:'/search-food-confirmation'}),router:{push:r=>routes.push(r)},params:{},mealType:'lunch',date:'today',mode:'meal-plan',context:'my_meals_builder',returnTo:undefined,planId:'plan'};for(const name of ['handleOpenSearchResultDetails','handleQuickAddSearchResultToMealPlan','handleQuickAddSearchResult']){vm.runInNewContext(callback(file('add-food.capture-proposal.tsx'),name),ctx);await ctx.callback({product:{_source:'openfoodfacts',code:'012345678905'},source:'off'});}for(let i=0;i<30;i++)await Promise.resolve();assert.equal(routes.length,3);assert(routes.every(r=>r.pathname==='/search-food-confirmation'));assert.equal(c.calls.length,1);});
 const p={code:'173944',_usda_fdc_id:'173944',product_name:'Bananas, raw',nutriments:{},_portion_evidence:{version:1,provider:'usda',fdcId:'173944',foodDescription:'Bananas, raw',retrievedAt:'2026-11-08T00:00:00Z',portions:[{description:'small',amount:1,grams:101},{description:'medium',amount:1,grams:118},{description:'large',amount:1,grams:136}]}};
 async function detailHarness(product=p){const shared=await import(pathToFileURL(artifacts?path.join(__dirname,'foodPortions.github-ff43e511.mjs'):path.resolve(__dirname,'../supabase/functions/_shared/foodPortions.mjs')).href);const pref=moduleFrom(file('preferredUsdaPortion.proposal.ts'),()=>shared).preferredUsdaPortion;const state={},captures=[];let valid=true;
- const ctx={mode:'view',itemId:undefined,food_item_id:undefined,offData:JSON.stringify(product),routeContext:{},viewRouteKey:'route',latestViewRoute:{current:'route'},viewGeneration:{current:{begin:()=>()=>valid,invalidate:()=>valid=false}},usdaHydrationActive:{current:true},viewLoadComplete:{current:false},viewSelectionRequest:{current:null},resolveCatalogUsdaPortions:async()=>null,captureSelectedNutrition:async(...args)=>captures.push(args),preferredUsdaPortion:pref,exactFdcId:v=>typeof v==='string'&&/^\d+$/.test(v)?v:null,readUsdaPortions:shared.readUsdaPortions,normalizeUsdaProduct:x=>shared.applyUsdaPortion(x,x._portion_evidence),persistUsdaSelection:async()=>({status:'not_applicable'}),usdaIdentityIsCurrent:()=>true,extractNutrition:()=>({calories:89,protein:1,carbs:23,fat:0,fiber:2}),safeNum:x=>x||0,extractServingSize:()=>({grams:100}),resolveProductGrams:x=>Number(x.serving_quantity)||100,extractUnitFromString:()=>({unitName:null,unitCount:1}),singularizeUnit:x=>x,checkFavoriteStatus:async()=>{},Alert:{alert:()=>{throw Error('load alert')}},t:x=>x,console:{log(){},error(){}}};
+ const ctx={...serving,measured:null,sourceReadonly:()=>false,source:'search',mode:'view',itemId:undefined,food_item_id:undefined,offData:JSON.stringify(product),routeContext:{},viewRouteKey:'route',latestViewRoute:{current:'route'},viewGeneration:{current:{begin:()=>()=>valid,invalidate:()=>valid=false}},usdaHydrationActive:{current:true},viewLoadComplete:{current:false},viewSelectionRequest:{current:null},resolveCatalogUsdaPortions:async()=>null,captureSelectedNutrition:async(...args)=>captures.push(args),preferredUsdaPortion:pref,exactFdcId:v=>typeof v==='string'&&/^\d+$/.test(v)?v:null,readUsdaPortions:shared.readUsdaPortions,normalizeUsdaProduct:x=>shared.applyUsdaPortion(x,x._portion_evidence),persistUsdaSelection:async()=>({status:'not_applicable'}),usdaIdentityIsCurrent:()=>true,extractNutrition:()=>({calories:89,protein:1,carbs:23,fat:0,fiber:2}),safeNum:x=>x||0,extractServingSize:()=>({grams:100}),resolveProductGrams:x=>Number(x.serving_quantity)||100,extractUnitFromString:()=>({unitName:null,unitCount:1}),singularizeUnit:x=>x,checkFavoriteStatus:async()=>{},Alert:{alert:()=>{throw Error('load alert')}},t:x=>x,console:{log(){},error(){}}};
  for(const key of ['Product','Per100Macros','FoodItemRef','ServingUnit','ServingAmount','NumberOfServings','SelectedServingOptionKey','Loading'])ctx['set'+key]=value=>{state[key]=value;};
  vm.runInNewContext(callback(file('FoodDetailsLayout.catalog-portions-proposal.tsx'),'loadViewData'),ctx);ctx.loadViewData=ctx.callback;
  vm.runInNewContext(focusCallback(file('FoodDetailsLayout.catalog-portions-proposal.tsx')),ctx);
@@ -32,6 +33,7 @@ test('actual search row adapter uses cached source medium and matching quick-add
  const shared=await import(pathToFileURL(artifacts?path.join(__dirname,'foodPortions.github-ff43e511.mjs'):path.resolve(__dirname,'../supabase/functions/_shared/foodPortions.mjs')).href);
  const preference=moduleFrom(file('preferredUsdaPortion.proposal.ts'),()=>shared);
  const build=moduleFrom(file('foodSearchUtils.practical-proposal.ts'),name=>{
+  if(name.includes('searchServing'))return serving;
   if(name.includes('preferredUsdaPortion'))return preference;
   if(name.includes('searchSelectionSafety'))return {searchSelectionNeedsConfirmation:p=>p.pending};
   if(name.includes('openFoodFacts'))return {normalizeUsdaProduct:p=>shared.applyUsdaPortion(p,p._portion_evidence),extractServingSize:p=>({grams:Number(p.serving_quantity),displayText:p.serving_size}),extractNutritionPerServing:(p,g)=>({calories:89*g/100,protein:g/100,carbs:23*g/100,fat:0,fiber:2*g/100})};
@@ -61,4 +63,58 @@ test('actual UUID skinless apple first opening chooses exact source161g, not old
  const envelope={version:1,provider:'usda',fdcId:'171689',foodDescription:'Apples, raw, without skin',retrievedAt:'2026-11-08T00:00:00Z',portions:[{key:'0',sourcePortionId:'89199',amount:1,grams:161,description:'medium (3" dia)'}]};
  const h=await detailHarness({_db_id:'0963bb3b-f75f-415e-ade5-49b7f5f16bdb',product_name:envelope.foodDescription,serving_size:'182 g',serving_quantity:100,nutriments:{}});
  h.ctx.resolveCatalogUsdaPortions=async id=>({foodItemId:id,fdcId:'171689',foodDescription:envelope.foodDescription,portionEvidence:envelope});await h.ctx.loadViewData();assert.equal(h.state.ServingAmount,161);assert.equal(h.state.SelectedServingOptionKey,'portion:0');assert.equal(h.state.Product._usda_fdc_id,'171689');
+});
+
+test('actual Search Details defaults to the full printed package serving',async()=>{
+ const h=await detailHarness({...p,product_name:'Bread',_search_category:'barcode',_declared_gram_serving_v1:{grams:56,label:'2 slices'}});
+ h.ctx.persistUsdaSelection=()=>{throw Error('no extra USDA portion lookup for a printed serving')};
+ await h.ctx.loadViewData();
+ assert.equal(h.state.ServingAmount,56);
+ assert.equal(h.state.NumberOfServings,'1');
+ assert.equal(h.state.SelectedServingOptionKey,'package_serving');
+});
+test('actual Search Details opens in grams without fabricating a portion for generic rows',async()=>{
+ const h=await detailHarness({...p,_search_category:'generic',_portion_evidence:null});
+ await h.ctx.loadViewData();
+ assert.equal(h.state.ServingAmount,1);
+ assert.equal(h.state.NumberOfServings,'');
+ assert.equal(h.state.SelectedServingOptionKey,'g');
+});
+test('actual Search Details retains distinct exact raw versus cooked household equivalents',async()=>{
+ for (const [form,grams] of [['cooked',158],['dry',185]]) {
+  const desc='Rice, '+form;
+  const h=await detailHarness({...p,_search_category:'generic',product_name:desc,_portion_evidence:{...p._portion_evidence,foodDescription:desc,portions:[{amount:1,grams,description:'cup'}]}});
+  await h.ctx.loadViewData();
+  assert.equal(h.state.ServingAmount,grams);
+  assert.equal(h.state.SelectedServingOptionKey,'portion:0');
+ }
+});
+test('printed-serving quantities scale every known nutrient without inventing missing values',()=>{
+ const {sumDailyNutrition}=require('../utils/dailyNutrition.ts');
+ for (const [count,grams] of [['0,5',14],['1',28],['2',56]]) {
+  const pack=serving.searchPackageServing({_search_category:'barcode',_declared_gram_serving_v1:{grams:28,label:'1 slice'}});
+  assert.equal(pack.label,'1 slice (28 g)');
+  const actual=pack.grams*serving.positiveServingQuantity(count);
+  assert.equal(actual,grams);
+  const r=sumDailyNutrition([{meal_items:[{id:'a',grams:actual,logged_source:'supabase',logged_nutriments:{'sodium_100g':0.5,'sugars_100g':0,'calcium_100g':0.08}}]}]);
+  const nutrients=Object.fromEntries(r.rows.map(x=>[x.key,x.amount]));
+  assert.ok(Math.abs(nutrients.calcium-grams*.8)<1e-8);
+  assert.equal(nutrients.sodium,grams*5);
+  assert.equal(nutrients.sugars,0);
+  assert.equal(nutrients['vitamin-d'],undefined);
+ }
+ for(const value of ['','0','-1','1 garbage','2,3.4','Infinity'])assert.equal(serving.positiveServingQuantity(value),null);
+});
+
+test('real Food Details saves precision while the display can round',()=>{
+ const source=file('FoodDetailsLayout.catalog-portions-proposal.tsx');
+ const ast=ts.createSourceFile('FoodDetailsLayout.tsx',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+ let implementation;
+ function visit(n){if(ts.isVariableDeclaration(n)&&n.name.getText(ast)==='calculateMacros')implementation=n.initializer.getText(ast);ts.forEachChild(n,visit);}
+ visit(ast);
+ const ctx={per100Macros:{calories:125,protein:5.5,carbs:4.5,fats:2.5,fiber:0},getTotalGrams:()=>14,calcMacros:require('../utils/macros.ts').calcMacros,macroDisplayGrams:Math.round};
+ vm.runInNewContext(compile('globalThis.calculate='+implementation),ctx);
+ assert.equal(ctx.calculate().calories,17.5);
+ assert.ok(Math.abs(ctx.calculate().protein-0.77)<1e-12);
+ assert.equal(ctx.calculate(true).calories,18);
 });

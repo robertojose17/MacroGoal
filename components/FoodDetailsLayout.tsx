@@ -8,6 +8,7 @@ import { sourceReadonly, sourceRouteReadonly, sourceDisplayValue, sourceBasis, s
 import { usdaPortionOptions, dedupePracticalServingOptions } from '@/utils/usdaPortionOptions';
 import { resolveCatalogUsdaPortions } from '@/utils/catalogUsdaPortions';
 import { captureSelectedNutrition } from '@/utils/selectedNutritionCapture';
+import { positiveServingQuantity, requiresSearchGramQuantity, searchPackageServing } from '@/utils/searchServing';
 import { preferredUsdaPortion, readProductPracticalPortions } from '@/utils/preferredUsdaPortion';
 import { persistUsdaSelection, usdaIdentityIsCurrent, type UsdaSelectionOutcome } from '@/utils/usdaSelectionPersistence';
 import { foodJsonSnapshot, savedMealForFoodDetails, savedMealFoodUpdate, savedMealPortionForDetails } from '@/utils/foodPersistence';
@@ -631,6 +632,17 @@ export default function FoodDetailsLayout({
     if(mode!=='edit'&&!itemId&&product&&product._serving_authority!=='confirmed_correction'){
       options.unshift(...usdaPortionOptions(readProductPracticalPortions(product),i18n.language,preferredUsdaPortion(product,mode,itemId)?.key));
     }
+    if (mode !== 'edit' && !itemId && product) {
+      const declared = searchPackageServing(product);
+      if (declared) {
+        const labelKey = (text: string) => text.toLowerCase().replace(/\s+/g,'');
+        const same = options.findIndex(o => o.gramsPerUnit === declared.grams && labelKey(o.label) === labelKey(declared.label));
+        if (same >= 0) options.splice(same,1);
+        options.unshift({key:'package_serving',label:declared.label,gramsPerUnit:declared.grams});
+      }
+      // A generic reference value is not a suggested serving.
+      if (requiresSearchGramQuantity(product, !!preferredUsdaPortion(product, mode, itemId))) options.length = 0;
+    }
     if(savedPortion)options.push({key:'saved_portion',label:portionDescription(savedPortion.description,1,savedPortion.gramsPerUnit),gramsPerUnit:savedPortion.gramsPerUnit});
     // ── Standard measurement units (always present) ──────────────────────
     options.push(
@@ -723,7 +735,7 @@ export default function FoodDetailsLayout({
       }
       if(routeContext.recoverySaved==='1')parsedProduct._serving_authority='confirmed_correction';
       if(mode!=='edit'&&!itemId)void captureSelectedNutrition(parsedProduct,food_item_id).catch(()=>{});
-      if(mode!=='edit'&&!itemId&&!preferredUsdaPortion(parsedProduct,mode,itemId)&&!exactFdcId(parsedProduct._usda_fdc_id)&&parsedProduct._db_id&&parsedProduct._serving_authority!=='confirmed_correction'&&!parsedProduct._manual_food_id){
+      if(mode!=='edit'&&!itemId&&!searchPackageServing(parsedProduct)&&!preferredUsdaPortion(parsedProduct,mode,itemId)&&!exactFdcId(parsedProduct._usda_fdc_id)&&parsedProduct._db_id&&parsedProduct._serving_authority!=='confirmed_correction'&&!parsedProduct._manual_food_id){
         const catalogPortions=await resolveCatalogUsdaPortions(parsedProduct._db_id);
         if(!isCurrent())return;
         const identityName=(value:unknown)=>typeof value==='string'?value.normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' '):'';
@@ -732,7 +744,7 @@ export default function FoodDetailsLayout({
         }
       }
       const fdcId=exactFdcId(parsedProduct._usda_fdc_id);
-      if (fdcId && parsedProduct._serving_authority!=='confirmed_correction') {
+      if (fdcId && !searchPackageServing(parsedProduct) && parsedProduct._serving_authority!=='confirmed_correction') {
         parsedProduct._usda_fdc_id=fdcId;
         if (!readUsdaPortions(parsedProduct._portion_evidence,parsedProduct._usda_fdc_id).length) {
           // Refocus resumes this route's initial hydration, not a new explicit capture.
@@ -777,11 +789,20 @@ export default function FoodDetailsLayout({
       const servingSizeStr = typeof parsedProduct.serving_size === 'string' ? parsedProduct.serving_size.trim() : '';
       const { unitName, unitCount } = extractUnitFromString(servingSizeStr);
 
+      const declared = searchPackageServing(parsedProduct);
       const practicalPortion=preferredUsdaPortion(parsedProduct,mode,itemId);
-      if(practicalPortion){
+      if (declared && mode!=='edit' && !itemId) {
+        setServingAmount(declared.grams);
+        setNumberOfServings('1');
+        setSelectedServingOptionKey('package_serving');
+      } else if(practicalPortion){
         setServingAmount(practicalPortion.gramsPerUnit);
         setNumberOfServings('1');
         setSelectedServingOptionKey(practicalPortion.key);
+      } else if (mode!=='edit' && !itemId && requiresSearchGramQuantity(parsedProduct, false)) {
+        setServingAmount(1);
+        setNumberOfServings('');
+        setSelectedServingOptionKey('g');
       } else if (unitName && totalGrams > 0) {
         // We have a real unit — select natural_unit, set quantity to unitCount
         const gramsPerUnit = unitCount > 1 ? totalGrams / unitCount : totalGrams;
@@ -1515,21 +1536,19 @@ export default function FoodDetailsLayout({
     const currentOption =
       servingOptions.find((o) => o.key === selectedServingOptionKey) ?? servingOptions[0];
     const currentGramsPerUnit = currentOption?.gramsPerUnit ?? servingAmount;
-    const totalGrams = currentGramsPerUnit * (parseFloat(numberOfServings) || 1);
+    const quantity = positiveServingQuantity(numberOfServings);
+    if (quantity === null) {
+      setServingAmount(option.gramsPerUnit);
+      setNumberOfServings('');
+      setSelectedServingOptionKey(option.key);
+      return;
+    }
+    const totalGrams = currentGramsPerUnit * quantity;
     const newNumberOfServings = totalGrams / option.gramsPerUnit;
     console.log('[FoodDetails] Serving unit changed to:', option.label, 'gramsPerUnit=', option.gramsPerUnit, 'currentGramsPerUnit=', currentGramsPerUnit, 'totalGrams=', totalGrams, 'newNumberOfServings=', newNumberOfServings);
     setServingAmount(option.gramsPerUnit);
-    // Discrete units (default / natural_unit / natural_serving) must be whole numbers.
-    // Continuous units (g/oz/lb) can be fractional.
-    const isDiscrete = option.key === 'default' || option.key === 'natural_unit' || option.key === 'natural_serving';
-    if(option.key.startsWith('portion:') || option.key==='saved_portion' || (mode!=='edit' && !!(product?._portion_evidence || product?._practical_portion_evidence))) {
-      setNumberOfServings(String(newNumberOfServings));
-    } else if (isDiscrete) {
-      const rounded = Math.max(1, Math.round(newNumberOfServings));
-      setNumberOfServings(rounded.toString());
-    } else {
-      setNumberOfServings(newNumberOfServings.toFixed(2));
-    }
+    // Switching units preserves the amount eaten, including fractions of a slice.
+    setNumberOfServings(newNumberOfServings.toLocaleString('en-US', {useGrouping:false, maximumSignificantDigits:15}));
     setSelectedServingOptionKey(option.key);
   };
 
@@ -1539,7 +1558,7 @@ export default function FoodDetailsLayout({
   };
 
   const getTotalGrams = (): number => {
-    const servings = parseFloat(numberOfServings) || 1;
+    const servings = positiveServingQuantity(numberOfServings) ?? 0;
     return servingAmount * servings;
   };
 
@@ -1560,11 +1579,11 @@ export default function FoodDetailsLayout({
     };
     const result = calcMacros(fi, totalGrams);
     return {
-      calories: Math.round(result.calories),
-      protein: forDisplay ? macroDisplayGrams(result.protein) : Math.round(result.protein),
-      carbs: forDisplay ? macroDisplayGrams(result.carbs) : Math.round(result.carbs),
-      fats: forDisplay ? macroDisplayGrams(result.fat) : Math.round(result.fat),
-      fiber: forDisplay ? macroDisplayGrams(result.fiber) : Math.round(result.fiber),
+      calories: forDisplay ? Math.round(result.calories) : result.calories,
+      protein: forDisplay ? macroDisplayGrams(result.protein) : result.protein,
+      carbs: forDisplay ? macroDisplayGrams(result.carbs) : result.carbs,
+      fats: forDisplay ? macroDisplayGrams(result.fat) : result.fat,
+      fiber: forDisplay ? macroDisplayGrams(result.fiber) : result.fiber,
     };
   };
 
@@ -1779,9 +1798,7 @@ export default function FoodDetailsLayout({
     if (measured) {await saveMeasuredToMeal();return;}
     if(hasScanDiaryKey&&(scanDiarySaveLock.current||source!=='barcode'||itemId||onMealPlanSave||mode!=='view'||!canUseScanDiary({...routeContext,context})))return;
     console.log('[FoodDetails] Save button pressed');
-    if (!product) {
-      return;
-    }
+    if (!product || positiveServingQuantity(numberOfServings) === null || !Number.isFinite(getTotalGrams()) || getTotalGrams() <= 0) return;
 
     // ── Ingredient mode: save to global bridge and go back ──
     if (mode === 'ingredient') {
@@ -1824,10 +1841,13 @@ export default function FoodDetailsLayout({
       //   food's base serving amount and format with the base unit. E.g. 6 × "1 slice" → "6 slices".
       // - For continuous units (g/oz/lb): show the total amount in the selected unit.
       const baseServing = extractServingSize(product);
-      const servingsCountForDisplay = parseFloat(numberOfServings) || 1;
+      const servingsCountForDisplay = positiveServingQuantity(numberOfServings) ?? 0;
 
       const verifiedPortions = product._serving_authority==='confirmed_correction' ? [] : readProductPracticalPortions(product);
-      const selectedPortion = selectedServingOptionKey === 'saved_portion' ? savedPortion
+      const declared = searchPackageServing(product);
+      const selectedPortion = selectedServingOptionKey === 'package_serving' && declared
+        ? {description:declared.description,gramsPerUnit:declared.grams}
+        : selectedServingOptionKey === 'saved_portion' ? savedPortion
         : selectedServingOptionKey.startsWith('portion:') ? (()=>{const p=readProductPracticalPortions(product).find(p=>'portion:'+p.key===selectedServingOptionKey);return p?{description:p.description,gramsPerUnit:p.grams/p.amount}:null;})()
         : ['default','natural_unit'].includes(selectedServingOptionKey) && verifiedPortions.length===1 ? {description:verifiedPortions[0].description,gramsPerUnit:verifiedPortions[0].grams/verifiedPortions[0].amount} : null;
       const portionSnapshot = selectedPortion ? savedPortionSnapshot(selectedPortion.description,servingsCountForDisplay,totalGrams) : null;
@@ -1909,7 +1929,7 @@ export default function FoodDetailsLayout({
         await onMealPlanSave({
           food_name: foodName,
           brand: foodBrand,
-          quantity: parseFloat(numberOfServings) || 1,
+          quantity: positiveServingQuantity(numberOfServings) ?? 0,
           grams: totalGrams,
           serving_description: servingDescription,
           nutrition_snapshot:nutritionForReuse(saveOffData,servingsCountForDisplay,totalGrams),
@@ -1933,7 +1953,7 @@ export default function FoodDetailsLayout({
       };
 
       if (mode === 'edit' && itemId) {
-        const quantity = parseFloat(numberOfServings) || 1;
+        const quantity = positiveServingQuantity(numberOfServings) ?? 0;
         const { error } = itemTable === 'saved_meal_items'
           ? await supabase.from('saved_meal_items').update({...savedMealFoodUpdate({
               ...safeMacros, quantity, grams: totalGrams, servingDescription,
@@ -2033,7 +2053,7 @@ export default function FoodDetailsLayout({
           }
 
           // Step 2: Add to draft with the correct DraftItem shape
-          const servingsCount = parseFloat(numberOfServings) || 1;
+          const servingsCount = positiveServingQuantity(numberOfServings) ?? 0;
           await addToDraft({
             food_id: draftFoodId,
             ...(draftFoodItemId ? { food_item_id: draftFoodItemId } : {}),
@@ -2147,7 +2167,7 @@ export default function FoodDetailsLayout({
               ...(foodItemId ? { food_item_id: foodItemId } : {}),
               food_name: foodName,
               food_brand: foodBrand || undefined,
-              quantity: parseFloat(numberOfServings) || 1,
+              quantity: positiveServingQuantity(numberOfServings) ?? 0,
               calories: safeMacros.calories,
               protein: safeMacros.protein,
               carbs: safeMacros.carbs,
@@ -2208,7 +2228,8 @@ export default function FoodDetailsLayout({
   }
 
   const macros = calculateMacros(true);
-  const saveDisabled=!!measured&&(!measuredValues||!measuredCanSave||isMeasuredSaving);
+  const saveDisabled=measured ? (!measuredValues||!measuredCanSave||isMeasuredSaving)
+    : positiveServingQuantity(numberOfServings) === null || !Number.isFinite(getTotalGrams()) || getTotalGrams() <= 0;
   const formatMeasured=(value:number|null|undefined,unit:string)=>value==null?'—':String(Math.round(value*100)/100)+unit;
   const providerOnly = sourceRouteReadonly(offData) || sourceReadonly(product);
 
@@ -2292,6 +2313,8 @@ export default function FoodDetailsLayout({
             options={coachDisplayServingOptions(servingOptions, selectedServingOptionKey, coachDetails)}
             selectedKey={selectedServingOptionKey}
             quantity={numberOfServings}
+            quantityPlaceholder={product && requiresSearchGramQuantity(product, !!preferredUsdaPortion(product,mode,itemId)) && mode!=='edit' && !itemId
+              ? (i18n.language.startsWith('es') ? 'Cantidad' : 'Amount') : undefined}
             onOptionChange={(option) => {
               console.log('[FoodDetails] ServingPicker option changed:', option.key, option.label);
               handleServingOptionChange(servingOptions.find(original => original.key === option.key) ?? option);

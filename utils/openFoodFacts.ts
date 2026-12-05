@@ -1,3 +1,4 @@
+import { searchPackageServing } from './searchServing';
 import { exactFdcId } from './catalogSelection';
 import { applyUsdaPortion } from '../supabase/functions/_shared/foodPortions.mjs';
 
@@ -24,6 +25,8 @@ import { singularizeUnit } from '@/utils/stringUtils';
 export interface OpenFoodFactsProduct {
   code: string;
   _portion_evidence?: unknown;
+  _search_category?: 'generic' | 'barcode' | 'restaurant';
+  _declared_gram_serving_v1?: unknown;
   _practical_portion_evidence?: unknown;
   _portion_source_revision?: number;
   _db_id?: string;
@@ -212,6 +215,8 @@ export function extractUnitFromString(s: string): { unitName: string | null; uni
  *   3. Build return value from totalGrams + unit info
  */
 export function extractServingSize(product: OpenFoodFactsProduct): ServingSizeInfo {
+  const declared = searchPackageServing(product);
+  if (declared) return {description:declared.label, grams:declared.grams, displayText:declared.label, hasValidGrams:true, isEstimated:false};
   // ── Step 1: Parse serving_quantity as the ONLY source of gram values ──────
   const rawQty = product.serving_quantity;
   const parsedQty = rawQty !== undefined && rawQty !== null ? parseFloat(String(rawQty)) : NaN;
@@ -538,7 +543,8 @@ export async function searchOpenFoodFacts(query: string): Promise<OpenFoodFactsS
  */
 export function extractNutritionPerServing(
   product: OpenFoodFactsProduct,
-  servingSizeGrams: number
+  servingSizeGrams: number,
+  exact = false,
 ): { calories: number; protein: number; carbs: number; fat: number; fiber: number; sugars: number } {
   const nutriments = product.nutriments || {};
   const grams = Number.isFinite(servingSizeGrams) && servingSizeGrams > 0 ? servingSizeGrams : 100;
@@ -561,9 +567,9 @@ export function extractNutritionPerServing(
   const calories = energy100 !== null ? energy100 * grams / 100
     : kj100 !== null ? kj100 / 4.184 * grams / 100
     : scaled('energy-kcal_100g', 'energy-kcal_serving');
-  const rounded = (n: number) => Math.round(n * 10) / 10;
+  const rounded = (n: number) => exact ? n : Math.round(n * 10) / 10;
   return {
-    calories: Math.round(calories),
+    calories: exact ? calories : Math.round(calories),
     protein: rounded(scaled('proteins_100g', 'proteins_serving', 'proteins')),
     carbs: rounded(scaled('carbohydrates_100g', 'carbohydrates_serving', 'carbohydrates')),
     fat: rounded(scaled('fat_100g', 'fat_serving', 'fat')),
@@ -598,6 +604,10 @@ export function mapOpenFoodFactsToFood(product: OpenFoodFactsProduct): any {
 
 /** New catalog selections only; historical edit loaders must preserve saved grams. */
 export function normalizeUsdaProduct(product:OpenFoodFactsProduct):OpenFoodFactsProduct {
+ // The USDA per-100g profile is already normalized. A printed package serving
+ // must not be replaced by the generic USDA 100 g presentation.
+ const declared = searchPackageServing(product);
+ if (declared) return {...product, serving_quantity:declared.grams, serving_size:declared.label};
  if(product._serving_authority==='confirmed_correction')return product;
  const fdcId=exactFdcId(product._usda_fdc_id);
  return fdcId ? applyUsdaPortion({...product,_usda_fdc_id:fdcId},product._portion_evidence) : product;

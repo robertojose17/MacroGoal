@@ -563,6 +563,7 @@ export default function AddFoodScreen() {
    * Only available in meal-plan mode
    */
   const handleQuickAddSearchResultToMealPlan = useCallback(async (item: SearchResultItem) => {
+    if (item.requiresQuantity) {handleOpenSearchResultDetails(item); return;}
     void captureSelectedNutrition(item.product).catch(()=>{});
     if (searchSelectionNeedsConfirmation(item.product)) {
       router.push(searchConfirmationRoute(item.product, { ...params, meal: mealType, date, mode, context, returnTo, planId }));
@@ -573,7 +574,7 @@ export default function AddFoodScreen() {
     try {
       void persistUsdaSelection(product);
       const serving = extractServingSize(product);
-      const nutrition = extractNutritionPerServing(product, serving.grams);
+      const nutrition = extractNutritionPerServing(product, serving.grams, true);
       console.log('[AddFood] Adding search result to meal plan:', planId, product.product_name);
       await addMealPlanItem(planId, {
         date,
@@ -597,13 +598,14 @@ export default function AddFoodScreen() {
       Alert.alert(t('common.error'), t('addFood.failedToAddToPlan'));
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, planId, date, mealType, showSuccessBanner, router, params, context, returnTo]);
+  }, [handleOpenSearchResultDetails, mode, planId, date, mealType, showSuccessBanner, router, params, context, returnTo]);
 
   /**
    * FAST ADD: Add search result directly to My Meal draft
    * Only available in my_meals_builder context
    */
   const handleQuickAddSearchResult = useCallback(async (item: SearchResultItem) => {
+    if (item.requiresQuantity) {handleOpenSearchResultDetails(item); return;}
     void captureSelectedNutrition(item.product).catch(()=>{});
     if (searchSelectionNeedsConfirmation(item.product)) {
       router.push(searchConfirmationRoute(item.product, { ...params, meal: mealType, date, mode, context, returnTo, planId }));
@@ -633,7 +635,7 @@ export default function AddFoodScreen() {
       const capturedFoodItemId = selection.status === 'persisted' ? selection.foodItemId : undefined;
       const packageBarcode = catalogPackageBarcode(product);
       const servingInfo = extractServingSize(product);
-      const nutrition = extractNutritionPerServing(product, servingInfo.grams);
+      const nutrition = extractNutritionPerServing(product, servingInfo.grams, true);
       const per100 = extractNutrition(product);
 
       // Nutrition already calculated for the default serving
@@ -739,7 +741,7 @@ export default function AddFoodScreen() {
     } finally {
       quickAddPendingRef.current.delete(clickKey);
     }
-  }, [context, showSuccessBanner, t, router, params, mealType, date, mode, returnTo, planId]);
+  }, [handleOpenSearchResultDetails, context, showSuccessBanner, t, router, params, mealType, date, mode, returnTo, planId]);
 
   const handleCopyFromPrevious = useCallback(() => {
     console.log('[AddFood] Navigating to copy-from-previous');

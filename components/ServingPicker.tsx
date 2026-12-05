@@ -21,6 +21,7 @@ interface ServingPickerProps {
   options: ServingOption[];
   selectedKey: string;
   quantity: string;
+  quantityPlaceholder?: string;
   onOptionChange: (option: ServingOption) => void;
   onQuantityChange: (value: string) => void;
   isDark: boolean;
@@ -30,6 +31,7 @@ export default function ServingPicker({
   options,
   selectedKey,
   quantity,
+  quantityPlaceholder = '1',
   onOptionChange,
   onQuantityChange,
   isDark,
@@ -75,7 +77,7 @@ export default function ServingPicker({
           value={quantity}
           onChangeText={handleQuantityChange}
           keyboardType="decimal-pad"
-          placeholder="1"
+          placeholder={quantityPlaceholder}
           placeholderTextColor={isDark ? '#666' : '#999'}
         />
         <TouchableOpacity

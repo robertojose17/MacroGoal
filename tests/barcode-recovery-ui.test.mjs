@@ -95,7 +95,7 @@ test('recovery return preserves edit, meal-plan and barcode context without stal
  assert.match(details,/recoveryRouteContext\(routeContext\)/);assert.match(details,/itemId: itemId/);assert.match(details,/planId: planId/);
 });
 
-test('stale focus responses are discarded and fractional macros are display-only',async()=>{
+test('stale focus responses are discarded and only displayed macros round',async()=>{
  const {macroDisplayGrams}=await import('../utils/recoveryRouteContext.ts');
  assert.equal(macroDisplayGrams(4.5),4.5);assert.equal(macroDisplayGrams(2.25),2.3);assert.equal(macroDisplayGrams(4),4);
  const {readFileSync}=await import('node:fs');const source=readFileSync(new URL('../components/FoodDetailsLayout.tsx',import.meta.url),'utf8');
@@ -104,7 +104,7 @@ test('stale focus responses are discarded and fractional macros are display-only
  assert.match(focus,/return \(\) => \{ active = false; \}/);assert.match(focus,/\[food_item_id, mode, offData\]/);
  assert.ok(focus.indexOf('!active')<focus.indexOf('setProduct(refreshedProduct)'));
  assert.match(source,/const calculateMacros = \(forDisplay = false\)/);assert.match(source,/const macros = calculateMacros\(true\)/);
- assert.match(source,/forDisplay \? macroDisplayGrams\(result.fat\) : Math.round\(result.fat\)/);
+ assert.match(source,/forDisplay \? macroDisplayGrams\(result.fat\) : result.fat/);
 });
 
 test('approved edit nutrition wins for a legacy meal without catalog link while retaining its portion',async()=>{

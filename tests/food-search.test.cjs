@@ -652,3 +652,24 @@ test('cache does not restore an old direct USDA response without an explicit gra
  }});
  assert.equal(await cache.getLocalCache('apple','generic'),null);
 });
+
+test('scoped package search sends the complete canonical label without changing the legacy response or nutrient basis',async()=>{
+ const row={id:'0963bb3b-f75f-415e-ade5-49b7f5f16bdb',name:'Test keto bread',brand:'Test',barcode:'024126018312',
+  serving_size:56,serving_unit:'g',serving_count:2,serving_description:'slices',
+  macros_per:'serving',calories:100,protein:10,carbs:8,fat:4};
+ const f=edgeFixture([row]);
+ const scoped=await f.run({query:row.barcode,category:'barcode',review_capability:'label_confirmation_v1'});
+ assert.equal(scoped.status,200);
+ const body=await scoped.json();
+ assert.deepEqual(body.products[0]._declared_gram_serving_v1,{grams:56,label:'2 slices'});
+ assert.equal(body.products[0].nutriments['energy-kcal_100g'],100*100/56);
+ const legacy=await f.run({query:row.name});
+ assert.equal((await legacy.json()).products[0]._declared_gram_serving_v1,undefined);
+});
+test('source label text cannot replace or supply a second mass/volume basis',()=>{
+ const {declaredGramServing:d}=edgeFixture().api;
+ assert.deepEqual(plain(d(28,'1 slice')),{grams:28,label:'1 slice'});
+ assert.deepEqual(plain(d(28,'1/2 cup')),{grams:28,label:'1/2 cup'});
+ for (const text of ['30 mL','1 cup (200 g)','<b>slice</b>']) assert.deepEqual(plain(d(28,text)),{grams:28,label:'28 g'});
+ assert.equal(d(NaN,'1 slice'),undefined);
+});

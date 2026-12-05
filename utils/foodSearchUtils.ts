@@ -1,4 +1,5 @@
 import { preferredUsdaPortion } from './preferredUsdaPortion';
+import { requiresSearchGramQuantity, searchPackageServing } from './searchServing';
 
 /**
  * Shared food-search utilities used by add-food.tsx and food-search.tsx.
@@ -29,6 +30,7 @@ export interface SearchResultItem {
   servingText: string;
   hasNutrition: boolean;
   requiresConfirmation?: boolean;
+  requiresQuantity?: boolean;
   source: ResultSource;
 }
 
@@ -52,19 +54,22 @@ export function buildResultItem(product: OpenFoodFactsProduct, source: ResultSou
   product = normalizeUsdaProduct(product);
   // Use only a source-measured practical portion already present in this result.
   // No detail fetch per row; quick-add receives the same serving shown here.
-  const practical=preferredUsdaPortion(product,'view');
+  const declared=searchPackageServing(product);
+  const practical=declared?null:preferredUsdaPortion(product,'view');
+  const gramsOnly=requiresSearchGramQuantity(product,!!practical);
   if(practical)product={...product,serving_quantity:practical.gramsPerUnit,
     serving_size:'1 '+practical.description+' ('+practical.gramsPerUnit+' g)'};
-  const servingInfo = practical?{grams:practical.gramsPerUnit,displayText:product.serving_size!}:extractServingSize(product);
+  const servingInfo = gramsOnly ? {grams:100,displayText:'100 g'} : practical?{grams:practical.gramsPerUnit,displayText:product.serving_size!}:extractServingSize(product);
   const nutrition = extractNutritionPerServing(product, servingInfo.grams);
   return {
     product,
+    ...(gramsOnly ? {requiresQuantity:true} : {}),
     displayCalories: nutrition.calories,
     displayProtein: nutrition.protein,
     displayCarbs: nutrition.carbs,
     displayFats: nutrition.fat,
     displayFiber: nutrition.fiber,
-    servingText: practical ? practicalPortionRowText(practical.description, practical.gramsPerUnit) : formatFoodRowServing(servingInfo.displayText, 1, servingInfo.grams),
+    servingText: declared?.label ?? (gramsOnly ? '100 g' : practical ? practicalPortionRowText(practical.description, practical.gramsPerUnit) : formatFoodRowServing(servingInfo.displayText, 1, servingInfo.grams)),
     hasNutrition: nutrition.calories > 0 || nutrition.protein > 0 || nutrition.carbs > 0 || nutrition.fat > 0,
     source,
   };

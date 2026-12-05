@@ -213,6 +213,17 @@ function mapOffProduct(
   };
 }
 
+// The existing nutrition basis is unchanged. This is display metadata only.
+export function declaredGramServing(amount: number, label: unknown) {
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 100000) return undefined;
+  const text = typeof label === 'string' ? label.trim().replace(/\s+/g, ' ') : '';
+  const safe = text.length <= 120 && !/[<>]/.test(text) ? text : '';
+  // Reject a second quantitative basis, e.g. "1 cup (200 g)" or "30 mL".
+  const isNamed = /^(?:\d+(?:[.,]\d+)?(?:\s*\/\s*\d+)?\s+)?[\p{L}][\p{L}\p{M} '-]*$/u.test(safe) &&
+    !/^(?:mg|g|gramos?|grams?|kg|ml|l|oz|lb|fl\.? oz)s?$/i.test(safe.replace(/^[\d.,/ ]+/, ''));
+  return {grams: amount, label: isNamed ? safe : `${amount} g`};
+}
+
 // Ranking RPC is unchanged. Hydration is a separately reviewed service-only read.
 // A failed hydration preserves the coherent ranking snapshot and disables enrichment.
 export async function handleSearch(req: Request): Promise<Response> {
@@ -239,11 +250,19 @@ export async function handleSearch(req: Request): Promise<Response> {
   let hydrationPartial = false;
   let requiresLabelConfirmation = false;
   const searchStarted = Date.now();
-  function projectCatalogRow(row: Record<string, unknown>, query: string, protectedRow: boolean) {
+  function projectCatalogRow(row: Record<string, unknown>, query: string, protectedRow: boolean, currentServing: boolean) {
     const product = mapDbRowToOff(row, query, protectedRow);
     if (category) {
       product._search_category = catalogCategory(row);
-      if (product._search_category === 'barcode') product._search_gtin = validGTIN(row.barcode);
+      if (product._search_category === 'barcode') {
+        product._search_gtin = validGTIN(row.barcode);
+        if (currentServing && product.requires_label_confirmation !== true && hasCanonicalGramServing(row)) {
+          const count = Number(row.serving_count ?? 1), name = firstText(row.serving_description);
+          const named = name && Number.isFinite(count) && count > 0 && count <= 10000
+            ? (/^\d/.test(name) ? name : `${count} ${name}`) : '';
+          product._declared_gram_serving_v1 = declaredGramServing(Number(row.serving_size), named);
+        }
+      }
     }
     return product;
   }
@@ -262,7 +281,7 @@ export async function handleSearch(req: Request): Promise<Response> {
       const hydrationMs = deadlineMs === undefined ? 150 : Math.min(150, Math.max(0, deadlineMs - Date.now() - 25));
       const hydrated = await hydrateSearchRows(data, supabase, signal, hydrationMs);
       return hydrated.filter(({row}) => !category || catalogCategory(row) === category).map(({ row, authority }) => {
-        const product = projectCatalogRow(row, normalized, authority === 'confirmed_correction');
+        const product = projectCatalogRow(row, normalized, authority === 'confirmed_correction', authority !== 'unknown');
         if (product.requires_label_confirmation === true) requiresLabelConfirmation = true;
         if (authority === 'unknown' || product.requires_label_confirmation === true || !hasCanonicalGramServing(row)) {
           uncertainProducts.add(product); hydrationPartial = true;
@@ -306,7 +325,12 @@ export async function handleSearch(req: Request): Promise<Response> {
           .every(key => typeof nutrients[key] === 'number' && Number.isFinite(nutrients[key]) && Number(nutrients[key]) >= 0)) return [];
         // Keep FDC identity separate: a USDA result still opens by its FDC ID.
         return [{...product,_search_category:category,
-          ...(category === 'barcode' ? {_search_gtin:validGTIN(row.gtinUpc)} : {})}];
+          ...(category === 'barcode' ? {
+            _search_gtin:validGTIN(row.gtinUpc),
+            _declared_gram_serving_v1:declaredGramServing(
+              Number(row.servingSize) * (String(row.servingSizeUnit).trim().toLowerCase() === 'oz' ? 28.349523125 : 1),
+              row.householdServingFullText),
+          } : {})}];
       });
     },
     off: async (normalized,signal,deadlineMs) => {
