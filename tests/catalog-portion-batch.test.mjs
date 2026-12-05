@@ -52,7 +52,7 @@ test('actual search handler clears uncertain identity only after valid atomic ba
  const data=s=>'data:text/javascript;base64,'+Buffer.from(ts.transpileModule(s,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText).toString('base64');
  const core=read(candidate?'search-type-contract-review/supabase/functions/search-foods/searchCore.ts':'../search-foods/searchCore.ts');
  let source=read(candidate?'search-foods.practical-batch.ts':'../search-foods/index.ts');
- source=source.replace(/import "jsr:[^"]+";/g,'').replace("import { createClient } from 'jsr:@supabase/supabase-js@2';",'const createClient=()=>globalThis.__catalogPortionTestAdmin;').replace("'./searchCore.ts'",JSON.stringify(data(core))).replace(/(['"])\.\.\/_shared\/([^'"]+)\1/g,(_,q,file)=>JSON.stringify(new URL(file,root).href));
+ source=source.replace(/import "jsr:[^"]+";/g,'').replace("import { createClient } from 'jsr:@supabase/supabase-js@2';",'const createClient=()=>globalThis.__catalogPortionTestAdmin;').replace("'./searchCore.ts'",JSON.stringify(data(core))).replace("'./searchCategory.ts'",() => JSON.stringify(data(read('../search-foods/searchCategory.ts')))).replace(/(['"])\.\.\/_shared\/([^'"]+)\1/g,(_,q,file)=>JSON.stringify(new URL(file,root).href));
  const previousDeno=globalThis.Deno,previousFetch=globalThis.fetch;
  try{
   globalThis.Deno={env:{get:()=>''},serve(){}};globalThis.fetch=()=>{throw Error('provider prohibited')};

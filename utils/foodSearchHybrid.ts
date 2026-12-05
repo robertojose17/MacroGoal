@@ -3,6 +3,12 @@ import { getLocalCache, setLocalCache } from './foodSearchCache';
 import { SUPABASE_PROJECT_URL, supabasePublicKey } from '@/lib/supabase/client';
 const SUPABASE_TIMEOUT_MS = 5000;
 
+export type SearchCategory = 'generic' | 'barcode' | 'restaurant';
+type CategorizedProduct = OpenFoodFactsProduct & { _search_category?: SearchCategory };
+function matchesCategory(products: OpenFoodFactsProduct[], category?: SearchCategory) {
+  return !category || products.every(product => (product as CategorizedProduct)?._search_category === category);
+}
+
 export interface HybridSearchCallbacks {
   onLocalCacheHit?: (products: OpenFoodFactsProduct[]) => void;
   onSupabaseHit?: (products: OpenFoodFactsProduct[]) => void;
@@ -14,7 +20,7 @@ export interface HybridSearchCallbacks {
 type SearchResponse = { products: OpenFoodFactsProduct[]; partial: boolean; sourcesUnavailable: boolean; cacheable: boolean };
 function aborted(): Error { const error = new Error('SEARCH_ABORTED'); error.name = 'AbortError'; return error; }
 
-export async function fetchSearchResponse(query: string, abortSignal?: AbortSignal, timeoutMs = SUPABASE_TIMEOUT_MS): Promise<SearchResponse> {
+export async function fetchSearchResponse(query: string, abortSignal?: AbortSignal, timeoutMs = SUPABASE_TIMEOUT_MS, category?: SearchCategory): Promise<SearchResponse> {
   if (abortSignal?.aborted) throw aborted();
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -31,7 +37,7 @@ export async function fetchSearchResponse(query: string, abortSignal?: AbortSign
       const response = await fetch(SUPABASE_PROJECT_URL + '/functions/v1/search-foods',{
         method: 'POST',signal: controller.signal,
         headers: { 'Content-Type': 'application/json','Authorization': 'Bearer ' + supabasePublicKey },
-        body: JSON.stringify({ query,limit: 30,review_capability: 'label_confirmation_v1' }),
+        body: JSON.stringify({ query,limit: 30,review_capability: 'label_confirmation_v1', ...(category ? { category } : {}) }),
       });
       if (!response.ok) {
         if (response.status === 409 || response.status === 426) {
@@ -48,6 +54,7 @@ export async function fetchSearchResponse(query: string, abortSignal?: AbortSign
       }
       const data = await response.json();
       if (!data || !Array.isArray(data.products)) throw new Error('SEARCH_INVALID_RESPONSE');
+      if (category && (data.category !== category || !matchesCategory(data.products,category))) throw new Error('SEARCH_INVALID_RESPONSE');
       const partial = data.status === 'partial';
       if (partial && data.products.length === 0) throw new Error('SEARCH_UNAVAILABLE');
       const sourcesUnavailable = partial && (!data.providers || ['db','usda','off'].some(stage => data.providers?.[stage] === 'unavailable'));
@@ -60,23 +67,23 @@ export async function fetchSearchResponse(query: string, abortSignal?: AbortSign
   }
 }
 
-export async function hybridSearch(query: string, callbacks: HybridSearchCallbacks, abortSignal?: AbortSignal): Promise<void> {
+export async function hybridSearch(query: string, callbacks: HybridSearchCallbacks, abortSignal?: AbortSignal, category?: SearchCategory): Promise<void> {
   const isAborted = () => abortSignal?.aborted === true;
   try {
-    const localProducts = await getLocalCache(query);
+    const localProducts = await getLocalCache(query,category);
     if (isAborted()) return;
-    if (localProducts?.length) callbacks.onLocalCacheHit?.(localProducts);
-    const result = await fetchSearchResponse(query,abortSignal);
+    if (localProducts?.length && matchesCategory(localProducts, category)) callbacks.onLocalCacheHit?.(localProducts);
+    const result = await fetchSearchResponse(query,abortSignal,SUPABASE_TIMEOUT_MS,category);
     if (isAborted()) return;
     callbacks.onSupabaseHit?.(result.products);
-    if (result.cacheable) setLocalCache(query,result.products).catch(() => {});
+    if (result.cacheable) setLocalCache(query,result.products,category).catch(() => {});
     if (result.sourcesUnavailable) callbacks.onError?.('supabase',new Error('SEARCH_PARTIAL'));
   } catch (error) {
     if (!isAborted()) {
       if (error instanceof Error && error.message === 'SEARCH_REVIEW_UPDATE_REQUIRED') {
         // Do not leave provisional cached foods selectable after an explicit upgrade denial.
         callbacks.onSupabaseHit?.([]);
-        setLocalCache(query,[]).catch(() => {});
+        setLocalCache(query,[],category).catch(() => {});
       }
       callbacks.onError?.('supabase',error instanceof Error ? error : new Error('SEARCH_UNAVAILABLE'));
     }

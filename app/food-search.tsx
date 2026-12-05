@@ -23,7 +23,8 @@ import { IconSymbol } from '@/components/IconSymbol';
 import { type OpenFoodFactsProduct } from '@/utils/openFoodFacts';
 import { ResultSource, SearchResultItem, buildResultItem, mergeProducts } from '@/utils/foodSearchUtils';
 import { toLocalDateString } from '@/utils/dateUtils';
-import { hybridSearch } from '@/utils/foodSearchHybrid';
+import FoodSearchCategoryBar from '@/components/FoodSearchCategoryBar';
+import { hybridSearch, type SearchCategory } from '@/utils/foodSearchHybrid';
 import { logFoodUsage } from '@/utils/logFoodUsage';
 import FoodItemRow from '@/components/FoodItemRow';
 
@@ -145,6 +146,7 @@ export default function FoodSearchScreen() {
   const planId = params.planId as string;
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchCategory,setSearchCategory] = useState<SearchCategory>('generic');
   const [results, setResults] = useState<SearchResultItem[]>([]);
   const [isSearching, setIsSearching] = useState(false); // true while any stage is pending
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -173,7 +175,7 @@ export default function FoodSearchScreen() {
 
   useFocusEffect(useCallback(()=>()=>{abortControllerRef.current?.abort();if(debounceTimerRef.current)clearTimeout(debounceTimerRef.current);},[]));
 
-  const performSearch = useCallback((query: string) => {
+  const performSearch = useCallback((query: string, category: SearchCategory) => {
     console.log('[FoodSearch] ========== PERFORMING HYBRID SEARCH ==========');
     console.log('[FoodSearch] Query:', query);
 
@@ -247,6 +249,7 @@ export default function FoodSearchScreen() {
         },
       },
       controller.signal,
+      category,
     );
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [i18n.language, t]);
@@ -292,17 +295,24 @@ export default function FoodSearchScreen() {
     console.log('[FoodSearch] Debouncing search for:', trimmedQuery);
     debounceTimerRef.current = setTimeout(() => {
       console.log('[FoodSearch] Debounce fired for:', trimmedQuery);
-      performSearch(trimmedQuery);
+      performSearch(trimmedQuery,searchCategory);
     }, 350);
-  }, [searchQuery, performSearch]);
+  }, [searchQuery, searchCategory, performSearch]);
+
+  const handleSearchCategory = useCallback((category: SearchCategory) => {
+    abortControllerRef.current?.abort();
+    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+    setResults([]);
+    setSearchCategory(category);
+  }, []);
 
   const handleRetry = useCallback(() => {
     console.log('[FoodSearch] Retry button pressed');
     const trimmedQuery = searchQuery.trim();
     if (trimmedQuery && trimmedQuery.length >= 2) {
-      performSearch(trimmedQuery);
+      performSearch(trimmedQuery,searchCategory);
     }
-  }, [searchQuery, performSearch]);
+  }, [searchQuery, searchCategory, performSearch]);
 
   const handleSelectProduct = useCallback(
     (item: SearchResultItem) => {
@@ -520,6 +530,11 @@ export default function FoodSearchScreen() {
             )}
           </View>
 
+          <FoodSearchCategoryBar value={searchCategory} onChange={handleSearchCategory} />
+          {searchCategory === 'restaurant' && results.length > 0 && (
+            <Text style={styles.categoryNote}>{t('foodSearch.restaurantCatalogNote')}</Text>
+          )}
+
           {/* Subtle inline loading indicator — only shown when actively searching with no results yet */}
           {isSearching && results.length === 0 && (
             <View style={styles.loadingContainer}>
@@ -604,6 +619,7 @@ const styles = StyleSheet.create({
   clearButton: {
     padding: spacing.xs,
   },
+  categoryNote: {color: colors.textSecondary, fontSize: 12, marginTop: 8},
   loadingContainer: {
     flexDirection: 'row',
     alignItems: 'center',

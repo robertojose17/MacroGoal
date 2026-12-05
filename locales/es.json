@@ -541,6 +541,8 @@
     "noHistory": "Sin historial aún"
   },
   "foodSearch": {
+    "categories": { "generic": "Genéricos", "barcode": "Productos con código", "restaurant": "Restaurantes y comida rápida" },
+    "restaurantCatalogNote": "La información nutricional puede diferir del menú actual.",
     "title": "Buscar Comida",
     "searchPlaceholder": "Buscar un alimento...",
     "recentFoods": "Comidas Recientes",

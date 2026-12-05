@@ -34,7 +34,8 @@ import { usePremium } from '@/hooks/usePremium';
 
 import { trackFirstMealIfNeeded } from '@/utils/onboardingAnalytics';
 import { formatServing } from '@/utils/servingFormat';
-import { hybridSearch } from '@/utils/foodSearchHybrid';
+import FoodSearchCategoryBar from '@/components/FoodSearchCategoryBar';
+import { hybridSearch, type SearchCategory } from '@/utils/foodSearchHybrid';
 import { logFoodUsage } from '@/utils/logFoodUsage';
 import { calcMacros } from '@/utils/macros';
 import { invalidatePIECache } from '@/hooks/useProgressIntelligence';
@@ -104,6 +105,7 @@ export default function AddFoodScreen() {
 
   // INLINE SEARCH STATE — hybrid engine
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchCategory,setSearchCategory] = useState<SearchCategory>('generic');
   const [searchResults, setSearchResults] = useState<SearchResultItem[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
@@ -404,7 +406,7 @@ export default function AddFoodScreen() {
   /**
    * INLINE SEARCH LOGIC — hybrid engine (local cache → Supabase → OpenFoodFacts)
    */
-  const performSearch = useCallback((query: string) => {
+  const performSearch = useCallback((query: string, category: SearchCategory) => {
     console.log('[AddFood] ========== PERFORM HYBRID SEARCH ==========');
     console.log('[AddFood] Query:', query);
 
@@ -465,6 +467,7 @@ export default function AddFoodScreen() {
         },
       },
       controller.signal,
+      category,
     );
   }, [t, i18n.language]);
 
@@ -499,9 +502,9 @@ export default function AddFoodScreen() {
 
     setIsSearching(true);
     searchDebounceRef.current = setTimeout(() => {
-      performSearch(text.trim());
+      performSearch(text.trim(), searchCategory);
     }, 350);
-  }, [performSearch]);
+  }, [performSearch, searchCategory]);
 
   /**
    * Retry search after error
@@ -509,8 +512,16 @@ export default function AddFoodScreen() {
   const handleRetrySearch = useCallback(() => {
     console.log('[AddFood] Retrying search');
     const trimmed = searchQuery.trim();
-    if (trimmed.length >= 2) performSearch(trimmed);
-  }, [searchQuery, performSearch]);
+    if (trimmed.length >= 2) performSearch(trimmed,searchCategory);
+  }, [searchQuery, searchCategory, performSearch]);
+
+  const handleSearchCategory = useCallback((category: SearchCategory) => {
+    searchAbortRef.current?.abort();
+    if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
+    setSearchCategory(category);
+    const query = searchQuery.trim();
+    if (query.length >= 2) performSearch(query,category);
+  }, [searchQuery,performSearch]);
 
   /**
    * Open food details for a search result
@@ -2044,6 +2055,10 @@ export default function AddFoodScreen() {
             </TouchableOpacity>
           )}
         </View>
+        <FoodSearchCategoryBar value={searchCategory} onChange={handleSearchCategory} />
+        {searchCategory === 'restaurant' && searchQuery.trim().length >= 2 && searchResults.length > 0 && (
+          <Text style={styles.categoryNote}>{t('foodSearch.restaurantCatalogNote')}</Text>
+        )}
       </View>
 
       {searchQuery.trim().length === 0 && (
@@ -2384,6 +2399,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     gap: spacing.sm,
   },
+  categoryNote: {color: colors.textSecondary, fontSize: 12, marginTop: 8},
   searchInput: {
     flex: 1,
     ...typography.body,

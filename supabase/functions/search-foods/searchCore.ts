@@ -45,6 +45,8 @@ export function openFoodFactsQuery(query: string): string {
 export function productName(p: Product): string { return firstText(p.product_name, p.name, p.generic_name); }
 export function productBrand(p: Product): string { return firstText(p.brands, p.brand); }
 export function matches(p: Product, query: string): boolean {
+  if (p._search_category === 'barcode' && typeof p._search_gtin === 'string' &&
+      /^\d{8,14}$/.test(query.trim()) && p._search_gtin === query.trim()) return true;
   const row = (p._db_row ?? {}) as Product;
   const haystack = words([productName(p),productBrand(p),p.generic_name,
     row.name,row.product_name,row.generic_name,row.brand,row.brands].filter(Boolean).join(' '));
@@ -84,7 +86,7 @@ export function usable(products: Product[], query: string): Product[] {
 export function satisfiesIntent(products: Product[], query: string): boolean {
   const tokens = words(normalizeQuery(query));
   const ketoBread = tokens.includes('keto') && tokens.includes('bread');
-  return products.some(p => (ketoBread && p.requires_label_confirmation !== true &&
+  return products.some(p => (p._search_category === 'barcode' && p._search_gtin === query.trim()) || (ketoBread && p.requires_label_confirmation !== true &&
         !intentPenalty(p,query) && tokens.every(token => words(productName(p)).some(word => word.startsWith(token))))
     || isBasic(p,query)
     || (tokens.some(t => PREPARATION.has(t)) && !intentPenalty(p,query))
@@ -114,7 +116,8 @@ export function mergeProducts(groups: Product[][], limit: number): Product[] {
   const output: Product[] = [];
   for (const group of groups) for (const p of group) {
     const row = p._db_row as Product | undefined;
-    const keys = [p._db_id ? 'db:' + p._db_id : '', p._usda_fdc_id ? 'fdc:' + p._usda_fdc_id : '',
+    const gtin = typeof p._search_gtin === 'string' ? 'gtin:' + p._search_gtin.padStart(14,'0') : '';
+    const keys = [gtin, p._db_id ? 'db:' + p._db_id : '', p._usda_fdc_id ? 'fdc:' + p._usda_fdc_id : '',
       row?.barcode ? 'barcode:' + row.barcode : p._source === 'openfoodfacts' && p.code ? 'barcode:' + p.code : ''].filter(Boolean);
     const n = p.nutriments as Product | undefined;
     const fingerprint = JSON.stringify([p.requires_label_confirmation === true ? [p._source,p._db_id,p.code,p.unconfirmed_serving_label] : null,words(productName(p)),words(productBrand(p)),p.serving_size,p.serving_quantity,
@@ -161,7 +164,7 @@ async function bounded(provider: Provider, query: string, ms: number, stage: 'db
   }
   finally { if (timer) clearTimeout(timer); }
 }
-export async function searchCatalog(query: string, limit: number, providers: { db: Provider; usda: Provider; off: Provider; skipFallback?: () => boolean }, budgets = { db: 1800, usda: 1400, off: 950 }) {
+export async function searchCatalog(query: string, limit: number, providers: { db: Provider; usda: Provider; off: Provider; allowOff?: boolean; skipFallback?: () => boolean }, budgets = { db: 1800, usda: 1400, off: 950 }) {
   // Preserve original-language intent; each provider chooses its request form.
   const states: Record<'db'|'usda'|'off',ProviderState> = { db: 'skipped',usda: 'skipped',off: 'skipped' };
   const db = await bounded(providers.db,query,budgets.db,'db'); states.db = db.state;
@@ -170,7 +173,7 @@ export async function searchCatalog(query: string, limit: number, providers: { d
     const result = await bounded(providers.usda,query,budgets.usda,'usda'); states.usda = result.state;
     usda = rankProducts(result.products,query);
     // OFF is last resort, not a way to pad an already useful short result list.
-    if (db.products.length + usda.length === 0) {
+    if (providers.allowOff !== false && db.products.length + usda.length === 0) {
       const result = await bounded(providers.off,query,budgets.off,'off'); states.off = result.state;
       off = rankProducts(result.products,query);
     }

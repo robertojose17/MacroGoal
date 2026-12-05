@@ -8,6 +8,8 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { firstText, normalizeQuery, queryVariants, searchCatalog, ProviderHttpError, fetchOffSearch, openFoodFactsQuery } from './searchCore.ts';
 
+import { catalogCategory, isSearchCategory, USDA_SEARCH_DATA_TYPES, usdaCategory, validGTIN, type SearchCategory } from './searchCategory.ts';
+
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
@@ -207,9 +209,14 @@ export async function handleSearch(req: Request): Promise<Response> {
   if (req.method !== 'POST') return jsonResponse({ error: 'Method not allowed' },405);
   let query: string; let limit: number;
   let supportsLabelConfirmation = false;
+  let category: SearchCategory | undefined;
   try {
     const body = await req.json();
     supportsLabelConfirmation = body?.review_capability === 'label_confirmation_v1';
+    if (body?.category !== undefined) {
+      if (!isSearchCategory(body.category)) throw new Error('Invalid category');
+      category = body.category;
+    }
     if (typeof body?.query !== 'string' || body.query.length > 160) throw new Error('Invalid query');
     query = body.query.trim(); limit = body.limit ?? 30;
     if (!Number.isInteger(limit) || limit < 1 || limit > 100 || normalizeQuery(query).length < 2
@@ -221,10 +228,21 @@ export async function handleSearch(req: Request): Promise<Response> {
   let hydrationPartial = false;
   let requiresLabelConfirmation = false;
   const searchStarted = Date.now();
+  function projectCatalogRow(row: Record<string, unknown>, query: string, protectedRow: boolean) {
+    const product = mapDbRowToOff(row, query, protectedRow);
+    if (category) {
+      product._search_category = catalogCategory(row);
+      if (product._search_category === 'barcode') product._search_gtin = validGTIN(row.barcode);
+    }
+    return product;
+  }
   const result = await searchCatalog(query,limit,{
     skipFallback: () => requiresLabelConfirmation,
     db: async (normalized,signal,deadlineMs) => {
-      const { data,error } = await supabase.rpc('search_food_catalog_v2',{ p_queries: queryVariants(normalized),p_limit: limit }).abortSignal(signal);
+      const args = {p_queries: queryVariants(normalized), p_limit: limit};
+      const { data,error } = await (category
+        ? supabase.rpc('search_food_catalog_v3', {...args,p_category: category})
+        : supabase.rpc('search_food_catalog_v2', args)).abortSignal(signal);
       if (error || !Array.isArray(data)) throw new Error('CATALOG_UNAVAILABLE');
       // Optional authority hydration shares the DB stage's existing deadline.
       // Preserve already-returned ranking rows rather than lose them while waiting
@@ -232,8 +250,8 @@ export async function handleSearch(req: Request): Promise<Response> {
       // reduce the ranking RPC or any provider's search budget.
       const hydrationMs = deadlineMs === undefined ? 150 : Math.min(150, Math.max(0, deadlineMs - Date.now() - 25));
       const hydrated = await hydrateSearchRows(data, supabase, signal, hydrationMs);
-      return hydrated.map(({ row, authority }) => {
-        const product = mapDbRowToOff(row, normalized, authority === 'confirmed_correction');
+      return hydrated.filter(({row}) => !category || catalogCategory(row) === category).map(({ row, authority }) => {
+        const product = projectCatalogRow(row, normalized, authority === 'confirmed_correction');
         if (product.requires_label_confirmation === true) requiresLabelConfirmation = true;
         if (authority === 'unknown' || product.requires_label_confirmation === true || !hasCanonicalGramServing(row)) {
           uncertainProducts.add(product); hydrationPartial = true;
@@ -247,7 +265,12 @@ export async function handleSearch(req: Request): Promise<Response> {
       const url = new URL('https://api.nal.usda.gov/fdc/v1/foods/search');
       url.searchParams.set('query', normalizeQuery(normalized));
       url.searchParams.set('pageSize', '30');
-      const response = await fetch(url, {
+      const response = category ? await fetch(new URL(url.pathname, url.origin), {
+        method: 'POST', signal, redirect: 'error',
+        headers: { 'X-Api-Key': apiKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({query: normalizeQuery(normalized), pageSize: 30,
+          dataType: category === 'barcode' ? ['Branded'] : USDA_SEARCH_DATA_TYPES}),
+      }) : await fetch(url, {
         signal, redirect: 'error', headers: { 'X-Api-Key': apiKey },
       });
       if (!response.ok) throw new ProviderHttpError('USDA_UNAVAILABLE',response.status);
@@ -255,7 +278,27 @@ export async function handleSearch(req: Request): Promise<Response> {
       if (!Array.isArray(body.foods)) throw new Error('USDA_INVALID_RESPONSE');
       console.info('[search-foods] USDA search succeeded', { count: body.foods.length });
       nutritionBatch.add('usda',body.foods);
-      return body.foods.map(mapUsdaToOff).filter((p: Record<string,unknown> | null): p is Record<string,unknown> => p !== null);
+      return body.foods.flatMap((raw: unknown) => {
+        if (!raw || typeof raw !== 'object') return [];
+        const row = raw as Record<string, unknown>;
+        if (category && usdaCategory(row) !== category) return [];
+        const product = mapUsdaToOff(row);
+        if (!product) return [];
+        if (!category) return [product];
+        const nutrients = product.nutriments as Record<string, unknown>;
+        if (!['energy-kcal_100g','proteins_100g','carbohydrates_100g','fat_100g']
+          .every(key => typeof nutrients[key] === 'number' && Number.isFinite(nutrients[key]) && Number(nutrients[key]) >= 0)) return [];
+        // USDA search reports per 100 g. An unsupported serving unit (including ml)
+        // is not a measured mass: keep the proven basis until exact portions arrive.
+        const servingUnit = firstText(row.servingSizeUnit).toLowerCase();
+        if (row.servingSize && !['g','gram','grams','oz'].includes(servingUnit)) {
+          product.serving_size = '100 g';
+          product.serving_quantity = '100';
+        }
+        // Keep FDC identity separate: a USDA result still opens by its FDC ID.
+        return [{...product,_search_category:category,
+          ...(category === 'barcode' ? {_search_gtin:validGTIN(row.gtinUpc)} : {})}];
+      });
     },
     off: async (normalized,signal,deadlineMs) => {
       const url = 'https://world.openfoodfacts.org/cgi/search.pl?search_terms=' + encodeURIComponent(openFoodFactsQuery(normalized))
@@ -266,15 +309,26 @@ export async function handleSearch(req: Request): Promise<Response> {
       const body = await response.json();
       if (!Array.isArray(body.products)) throw new Error('OFF_INVALID_RESPONSE');
       nutritionBatch.add('openfoodfacts',body.products);
-      return body.products.map((p: Record<string,unknown>) => mapOffProduct(p,scoreProduct(p)));
+      return body.products.flatMap((p: Record<string,unknown>) => {
+        if (!p || (category && !validGTIN(p.code))) return [];
+        const product = mapOffProduct(p,scoreProduct(p));
+        return [category ? {...product,_search_category:'barcode',_search_gtin:validGTIN(p.code)} : product];
+      });
     },
+    allowOff: !category || category === 'barcode',
   });
   // Preserve received nutrition without extra provider calls or query/user history.
   const nutritionRuntime=(globalThis as typeof globalThis & {EdgeRuntime?:{waitUntil?:(promise:Promise<unknown>)=>void}}).EdgeRuntime;
   const nutrition_capture=scheduleSearchNutritionBatch(supabase,nutritionBatch,{waitUntil:typeof nutritionRuntime?.waitUntil==='function'?nutritionRuntime.waitUntil.bind(nutritionRuntime):undefined});
   result.products = await attachCatalogPortionSources(result.products,supabase,
-    (row:Record<string,unknown>,protectedRow:boolean)=>mapDbRowToOff(row,query,protectedRow),
+    (row:Record<string,unknown>,protectedRow:boolean)=>projectCatalogRow(row,query,protectedRow),
     Math.min(800,Math.max(1,4200-(Date.now()-searchStarted))));
+  if (category) {
+    const count = result.products.length;
+    result.products = result.products.filter(product => product._search_category === category);
+    result.count = result.products.length;
+    if (result.count < count) result.status = 'partial';
+  }
   // Old clients default absent nutrition to zero and cannot safely consume review-only rows.
   // Gate only responses that actually contain confirmation-required results.
   const responseRequiresConfirmation = result.products.some(product => product.requires_label_confirmation === true);
@@ -293,7 +347,7 @@ export async function handleSearch(req: Request): Promise<Response> {
     : serializeSearchProduct(decorated[decoratedIndex++]));
   if (hydrationPartial) result.status = 'partial';
   // Empty + unavailable is not an authoritative no-results response.
-  return jsonResponse({...result,nutrition_capture},result.count === 0 && result.status === 'partial' ? 503 : 200,searchStarted);
+  return jsonResponse({...result,...(category ? {category} : {}),nutrition_capture},result.count === 0 && result.status === 'partial' ? 503 : 200,searchStarted);
 }
 Deno.serve(handleSearch);
 

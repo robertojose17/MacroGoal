@@ -1,5 +1,6 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { SearchCategory } from './foodSearchHybrid';
 import type { OpenFoodFactsProduct } from './openFoodFacts';
 
 const CACHE_KEY_PREFIX = '@food_search_cache:v3-review:';
@@ -12,17 +13,18 @@ interface CacheEntry {
   timestamp: number;
 }
 
-function normalizeKey(query: string): string {
-  return query.trim().toLowerCase();
+function normalizeKey(query: string, category?: SearchCategory): string {
+  const text = query.trim().toLowerCase();
+  return category ? '\u0000category:' + JSON.stringify([category, text]) : text;
 }
 
-function storageKey(query: string): string {
-  return `${CACHE_KEY_PREFIX}${normalizeKey(query)}`;
+function storageKey(query: string, category?: SearchCategory): string {
+  return `${CACHE_KEY_PREFIX}${normalizeKey(query,category)}`;
 }
 
-export async function getLocalCache(query: string): Promise<OpenFoodFactsProduct[] | null> {
+export async function getLocalCache(query: string, category?: SearchCategory): Promise<OpenFoodFactsProduct[] | null> {
   try {
-    const key = storageKey(query);
+    const key = storageKey(query,category);
     const raw = await AsyncStorage.getItem(key);
     if (!raw) {
       console.log('[FoodSearchCache] MISS for query:', query);
@@ -44,10 +46,10 @@ export async function getLocalCache(query: string): Promise<OpenFoodFactsProduct
   }
 }
 
-export async function setLocalCache(query: string, products: OpenFoodFactsProduct[]): Promise<void> {
+export async function setLocalCache(query: string, products: OpenFoodFactsProduct[], category?: SearchCategory): Promise<void> {
   try {
-    const key = storageKey(query);
-    const normalizedQuery = normalizeKey(query);
+    const key = storageKey(query,category);
+    const normalizedQuery = normalizeKey(query,category);
     const entry: CacheEntry = { products, timestamp: Date.now() };
 
     // Read current index

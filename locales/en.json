@@ -541,6 +541,8 @@
     "noHistory": "No history yet"
   },
   "foodSearch": {
+    "categories": { "generic": "Generic", "barcode": "Barcode Products", "restaurant": "Restaurants & Fast Food" },
+    "restaurantCatalogNote": "Nutrition may differ from the restaurant’s current menu.",
     "title": "Search Food",
     "searchPlaceholder": "Search for a food...",
     "recentFoods": "Recent Foods",
@@ -583,7 +585,7 @@
     "loadingMore": "Loading more...",
     "noFoodsFound": "No foods found",
     "nutritionNotAvailable": "Nutrition info not available",
-    "searchFoodLibrary": "Search food library",
+    "searchFoodLibrary": "Search Library",
     "searchForFoods": "Search for foods",
     "startTyping": "Start typing to search"
   },
