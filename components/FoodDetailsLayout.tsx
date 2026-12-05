@@ -9,7 +9,7 @@ import { usdaPortionOptions, dedupePracticalServingOptions } from '@/utils/usdaP
 import { resolveCatalogUsdaPortions } from '@/utils/catalogUsdaPortions';
 import { captureSelectedNutrition } from '@/utils/selectedNutritionCapture';
 import { packageServingPickerLabel, positiveServingQuantity, requiresSearchGramQuantity, searchPackageServing } from '@/utils/searchServing';
-import { preferredUsdaPortion, readProductPracticalPortions } from '@/utils/preferredUsdaPortion';
+import { preferredUsdaPortion, readProductPracticalPortions, selectableProductPracticalPortions } from '@/utils/preferredUsdaPortion';
 import { persistUsdaSelection, usdaIdentityIsCurrent, type UsdaSelectionOutcome } from '@/utils/usdaSelectionPersistence';
 import { foodJsonSnapshot, savedMealForFoodDetails, savedMealFoodUpdate, savedMealPortionForDetails } from '@/utils/foodPersistence';
 import { catalogPackageBarcode, exactFdcId, readSavedPortion, readSavedPortionLabel, savedPortionSnapshot, portionDescription, type SavedPortion } from '@/utils/catalogSelection';
@@ -628,11 +628,13 @@ export default function FoodDetailsLayout({
       options.push({ key: 'default', label: t('localization.shared.serving100'), gramsPerUnit: 100 });
     }
 
-    // Only new selections receive verified choices; saved diary edit grams remain untouched.
-    if(mode!=='edit'&&!itemId&&product&&product._serving_authority!=='confirmed_correction'){
-      options.unshift(...usdaPortionOptions(readProductPracticalPortions(product),i18n.language,preferredUsdaPortion(product,mode,itemId)?.key,product.product_name||product.generic_name));
-    }
     if (mode !== 'edit' && !itemId && product) {
+      const preferred = preferredUsdaPortion(product, mode, itemId);
+      // Drop legacy reference servings, not the independently verified choices.
+      const sourceChoicesOnly = requiresSearchGramQuantity(product, false);
+      if (sourceChoicesOnly) options.length = 0;
+      const measuredChoices = sourceChoicesOnly ? selectableProductPracticalPortions(product) : readProductPracticalPortions(product);
+      options.unshift(...usdaPortionOptions(measuredChoices, i18n.language, preferred?.key, product.product_name || product.generic_name));
       const declared = searchPackageServing(product);
       if (declared) {
         const labelKey = (text: string) => text.toLowerCase().replace(/\s+/g,'');
@@ -640,8 +642,6 @@ export default function FoodDetailsLayout({
         if (same >= 0) options.splice(same,1);
         options.unshift({key:'package_serving',label:packageServingPickerLabel(declared,i18n.language),gramsPerUnit:declared.grams});
       }
-      // A generic reference value is not a suggested serving.
-      if (requiresSearchGramQuantity(product, !!preferredUsdaPortion(product, mode, itemId))) options.length = 0;
     }
     if(savedPortion)options.push({key:'saved_portion',label:portionDescription(savedPortion.description,1,savedPortion.gramsPerUnit),gramsPerUnit:savedPortion.gramsPerUnit});
     // ── Standard measurement units (always present) ──────────────────────

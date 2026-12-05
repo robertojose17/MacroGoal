@@ -43,3 +43,30 @@ test('search list displays serving size, not a repeated product title',()=>{
  assert.equal(build.practicalPortionRowText('cup rice, cooked',158,'Rice, cooked'),'1 cup, cooked (158g)');
  assert.equal(build.practicalPortionRowText('cup rice flour',152,'Rice, cooked'),'1 cup rice flour (152g)');
 });
+
+test('source restaurant dimensions are not a quantity multiplier and keep nutrition on measured grams',()=>{
+ const name='SUBWAY, tuna sub on white bread with lettuce and tomato';
+ const p={...product,_search_category:'restaurant',product_name:name,_usda_fdc_id:'170316',_portion_evidence:{
+  ...evidence.portionEvidence,fdcId:'170316',foodDescription:name,portions:[
+   {description:'6 inch sub',grams:237,amount:1},{description:'12 inch sub',grams:474,amount:1}]}};
+ const preferred=pref.preferredUsdaPortion(p,'view');
+ assert.equal(preferred.gramsPerUnit,237);
+ assert.equal(preferred.gramsPerUnit*0.5,118.5);
+ assert.deepEqual(Array.from(pref.selectableProductPracticalPortions(p),x=>x.grams/x.amount),[237,474]);
+ const row=build.buildResultItem(p,'supabase');
+ assert.equal(row.servingText,'1 × 6 inch sub (237g)');
+ assert.equal(row.requiresQuantity,undefined);
+ assert.equal(row.displayCalories,89*237/100);
+});
+
+test('verified choices survive without an automatic default, while bare reference servings do not',()=>{
+ const p={...product,_search_category:'restaurant',_usda_fdc_id:'173944',_portion_evidence:{
+  ...evidence.portionEvidence,portions:[{description:'6 nuggets',grams:92,amount:1},
+   {description:'serving',grams:100,amount:1},{description:'2 slices',grams:56,amount:2}]}};
+ assert.equal(pref.preferredUsdaPortion(p,'view'),null);
+ assert.deepEqual(Array.from(pref.selectableProductPracticalPortions(p),x=>x.description),['6 nuggets']);
+ assert.equal(build.buildResultItem(p,'supabase').requiresQuantity,true);
+ assert.equal(pref.selectableProductPracticalPortions({...p,_usda_fdc_id:'999'}).length,0);
+ const details=file('FoodDetailsLayout.tsx','components/FoodDetailsLayout.tsx');
+ assert.match(details,/if \(sourceChoicesOnly\) options.length = 0;\s*const measuredChoices = sourceChoicesOnly \? selectableProductPracticalPortions\(product\) : readProductPracticalPortions\(product\);\s*options.unshift\(\.\.\.usdaPortionOptions\(measuredChoices/);
+});

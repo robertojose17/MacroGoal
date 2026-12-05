@@ -3,23 +3,31 @@ type PortionProduct={code?:unknown;_source?:unknown;_db_id?:unknown;_portion_sou
 type MeasuredOption={key:string;description:string;grams:number;amount:number};
 const hasAsciiControl=(value:string)=>Array.from(value).some(c=>c.charCodeAt(0)<32);
 const normalizedLabel=(value:string)=>value.normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ');
+// A leading number can describe the length of one menu item, not its count.
+const isDimensionalPortion = (label:string, amount:number) => amount === 1 &&
+ /^\d+(?:[.,]\d+)?(?:[ -]?(?:inch(?:es)?|in\.?|cm|pulgadas?)\s+|["″]\s*)[a-záéíóúñ]/i.test(label);
+
+function practicalMeasure(p:MeasuredOption) {
+ if(!Number.isFinite(p.grams)||p.grams<=0||!Number.isFinite(p.amount)||p.amount<=0)return null;
+ const gramsPerUnit=p.grams/p.amount;
+ if(!Number.isFinite(gramsPerUnit)||gramsPerUnit<=0||gramsPerUnit>100000)return null;
+ const description=p.description.trim(),label=normalizedLabel(description);
+ // Pure mass/volume and administrative measurements are references, not choices.
+ if(/^(?:\d+(?:[.,]\d+)?\s*)?(?:g|grams?|kg|kilograms?|mg|milligrams?|ml|milliliters?|liters?|oz|ounces?|lb|pounds?|fl\.?\s*oz)$/.test(label))return null;
+ if(gramsPerUnit === 100 && /^(?:serving|portion)$/.test(label)) return null;
+ if(/^(?:racc|nfs|nlea serving)(?:\b|$)/.test(label)||/^(?:(?:quantity|amount|portion|serving size)\s+)?(?:not specified|unspecified|unknown)$/.test(label))return null;
+ return {...p,description,label,gramsPerUnit,dimensional:isDimensionalPortion(label,p.amount)};
+}
+
 /** A display preference among already validated source measures, not a claim that
  * the source recommends a serving. No food names, densities or weight tables. */
 export function chooseMeasuredPracticalPortion(portions:MeasuredOption[]){
- const ranked=portions.flatMap(p=>{
-  if(!Number.isFinite(p.grams)||p.grams<=0||!Number.isFinite(p.amount)||p.amount<=0)return [];
-  const gramsPerUnit=p.grams/p.amount;
-  if(!Number.isFinite(gramsPerUnit)||gramsPerUnit<=0||gramsPerUnit>100000)return [];
-  const description=p.description.trim(),label=normalizedLabel(description);
-  // Pure mass/volume units are fallback units, not practical household choices.
-  if(/^(?:\d+(?:[.,]\d+)?\s*)?(?:g|grams?|kg|kilograms?|mg|milligrams?|ml|milliliters?|liters?|oz|ounces?|lb|pounds?|fl\.?\s*oz)$/.test(label))return [];
-  // Counts belong in amount; a separate count inside an unstructured label could
-  // otherwise display a double quantity or attach the wrong gram denominator.
-  if(/^\d/.test(label))return [];
-  // A bare 100 g 'serving' is not a meaningful household or menu portion.
-  if (gramsPerUnit === 100 && /^(?:serving|portion)$/.test(label)) return [];
-  // Administrative reference quantities are not household units.
-  if(/^(?:racc|nfs|nlea serving)(?:\b|$)/.test(label)||/^(?:(?:quantity|amount|portion|serving size)\s+)?(?:not specified|unspecified|unknown)$/.test(label))return [];
+ const ranked=portions.flatMap(portion=>{
+  const p=practicalMeasure(portion);
+  if(!p)return [];
+  const {label,dimensional}=p;
+  // Don't default an unstructured count like "6 nuggets" or conflate count with length.
+  if(/^\d/.test(label)&&!dimensional)return [];
   const rank=/\b(?:medium|average)\b/.test(label)?0
    :/\b(?:slice|slices|piece|pieces|item|items|unit|units|each|whole|egg|eggs)\b/.test(label)?10
    :/^(?:small|large)(?:\b|$)/.test(label)?10
@@ -29,7 +37,7 @@ export function chooseMeasuredPracticalPortion(portions:MeasuredOption[]){
    :/\b(?:teaspoons?|tsp)\b/.test(label)?50
    :/\b(?:serving|portion)\b/.test(label)?60
    :/\b(?:loaf|loaves|package|packages|pack|packs|container|containers|bottle|bottles)\b/.test(label)?80:70;
-  return [{...p,description,label,rank,gramsPerUnit}];
+  return [{...p,rank}];
  });
  if(!ranked.length)return null;
  const rank=Math.min(...ranked.map(p=>p.rank)),best=ranked.filter(p=>p.rank===rank),first=best[0];
@@ -38,7 +46,7 @@ export function chooseMeasuredPracticalPortion(portions:MeasuredOption[]){
  // duplicate labels with different normalized weights are unsafe to default.
  const weights=new Map<string,number>();
  for(const p of best){if(weights.has(p.label)&&weights.get(p.label)!==p.gramsPerUnit)return null;weights.set(p.label,p.gramsPerUnit);}
- return {key:'portion:'+first.key,gramsPerUnit:first.gramsPerUnit,description:first.description};
+ return {key:'portion:'+first.key,gramsPerUnit:first.gramsPerUnit,description:first.description,...(first.dimensional?{dimensional:true}:{})};
 }
 /** Read only source-bound measures. Legacy serving text is not evidence. */
 export function readProductPracticalPortions(product:PortionProduct):MeasuredOption[]{
@@ -60,6 +68,14 @@ export function readProductPracticalPortions(product:PortionProduct):MeasuredOpt
  const id=product._usda_fdc_id,envelope=product._portion_evidence as {foodDescription?:unknown}|null;
  if((typeof id!=='string'&&typeof id!=='number')||!/^\d+$/.test(String(id))||!productName||productName!==identity(envelope?.foodDescription))return [];
  return readUsdaPortions(envelope,id);
+}
+/** Keep measured choices separate from the initial default; no inferred ratios
+ * for labels that contain a count as well as a non-unit structured amount. */
+export function selectableProductPracticalPortions(product:PortionProduct) {
+ return readProductPracticalPortions(product).filter(p=>{
+  const measure=practicalMeasure(p);
+  return measure && (!/^\d/.test(measure.label)||p.amount===1);
+ });
 }
 /** Initial display preference only. Historical edits and confirmed corrections
  * keep their saved serving; exact source identity remains mandatory. */

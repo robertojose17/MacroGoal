@@ -36,7 +36,7 @@ export interface SearchResultItem {
 }
 
 /** Display only: omit dimensional size notes, never preparation qualifiers or source evidence. */
-export function practicalPortionRowText(description: string, grams: number, foodName?:string): string {
+export function practicalPortionRowText(description: string, grams: number, foodName?:string, dimensionInLabel = false): string {
   description=withoutPortionFoodName(description,foodName);
   const size = description.trim().match(/^(extra small|extra large|medium|average|small|large|extrapequeña|extragrande|mediana|mediano|promedio|pequeña|pequeño|grande)\s*\(([^()]*)\)$/i);
   const dimensional = size && /\d/.test(size[2]) && /(?:["″]|\b(?:inches?|cm|diameter|dia|long|pulgadas?|diámetro|largo)\b)/i.test(size[2]);
@@ -44,7 +44,7 @@ export function practicalPortionRowText(description: string, grams: number, food
     .replace(/\b(?:inches?|cm|diameter|dia|long|pulgadas?|diámetro|largo|to|de|a)\b/g, '')
     .replace(/[\d\s"″/.,–—-]/g, '') === '';
   const label = dimensionsOnly ? size[1] : description.trim();
-  return `1 ${label} (${Number(grams.toFixed(2))}g)`;
+  return `1 ${dimensionInLabel ? '× ' : ''}${label} (${Number(grams.toFixed(2))}g)`;
 }
 
 export function buildResultItem(product: OpenFoodFactsProduct, source: ResultSource): SearchResultItem {
@@ -71,7 +71,7 @@ export function buildResultItem(product: OpenFoodFactsProduct, source: ResultSou
     displayCarbs: nutrition.carbs,
     displayFats: nutrition.fat,
     displayFiber: nutrition.fiber,
-    servingText: declared?.label ?? (gramsOnly ? '100 g' : practical ? practicalPortionRowText(practical.description, practical.gramsPerUnit,product.product_name||product.generic_name) : formatFoodRowServing(servingInfo.displayText, 1, servingInfo.grams)),
+    servingText: declared?.label ?? (gramsOnly ? '100 g' : practical ? practicalPortionRowText(practical.description, practical.gramsPerUnit,product.product_name||product.generic_name,practical.dimensional) : formatFoodRowServing(servingInfo.displayText, 1, servingInfo.grams)),
     hasNutrition: nutrition.calories > 0 || nutrition.protein > 0 || nutrition.carbs > 0 || nutrition.fat > 0,
     source,
   };
