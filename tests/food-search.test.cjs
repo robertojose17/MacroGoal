@@ -685,3 +685,12 @@ test('branded USDA GRM code is a known mass, not a request to confirm volume',as
  assert.equal(product.requires_label_confirmation,undefined);
  assert.equal(product._usda_mass_basis_v1,'100g');
 });
+
+test('McDonald’s menu names classify as restaurant with or without a comma',()=>{
+ for(const description of ["McDONALD'S Bacon Ranch Salad","McDONALD'S, Hamburger","Sandwich, McDonald’s crispy chicken"]){
+  assert.equal(category.usdaCategory({dataType:'SR Legacy',fdcId:123,description}),'restaurant');
+  assert.equal(category.catalogCategory({source:'usda',usda_fdc_id:123,name:description}),'restaurant');
+ }
+ assert.equal(category.usdaCategory({dataType:'SR Legacy',fdcId:123,description:'Hamburger, plain'}),'generic');
+ assert.equal(category.catalogCategory({source:'usda',usda_fdc_id:123,name:"McDONALD'S sauce",barcode:'024126018312'}),'barcode');
+});

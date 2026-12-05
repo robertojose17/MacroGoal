@@ -1092,7 +1092,7 @@ export default function HomeScreen() {
     return (
       <View>
         {/* Calories + macros summary card */}
-        <View style={[styles.caloriesCard, { backgroundColor: cardBg }]}>
+        <DailyNutritionDisclosure date={toLocalDateString(selectedDate)} refreshKey={meals} dark={isDark} style={[styles.caloriesCard, { backgroundColor: cardBg }]}>
           <View style={styles.caloriesContent}>
             {goal ? <ProgressCircle
               current={totalCalories}
@@ -1109,9 +1109,7 @@ export default function HomeScreen() {
               <MacroSummaryRowCompact label={t('common.fiber')} eaten={Math.round(totalMacros.fiber)} goal={goal?.fiber_g ?? null} color={colors.fiber} isDark={isDark} />
             </View>
           </View>
-        </View>
-
-        <DailyNutritionDisclosure date={toLocalDateString(selectedDate)} refreshKey={meals} dark={isDark} />
+        </DailyNutritionDisclosure>
 
         {/* ── Adaptive TDEE Banner ── */}
         {showAdaptiveBanner && adaptiveCalories !== null && (

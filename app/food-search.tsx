@@ -85,7 +85,7 @@ const ResultRow = React.memo(
                 protein={proteinDisplay}
                 carbs={carbsDisplay}
                 fats={fatsDisplay}
-                servingText={item.servingText}
+                servingText={item.requiresQuantity ? t('foodSearch.nutritionPer100g') : item.servingText}
                 onPress={handlePress}
                 isDark={isDark}
               />

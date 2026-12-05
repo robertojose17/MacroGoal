@@ -36,7 +36,7 @@ export function packageServingPickerLabel(serving: NonNullable<ReturnType<typeof
 }
 
 export function requiresSearchGramQuantity(product: SearchServingProduct | null, hasVerifiedPortion: boolean) {
-  return product?._search_category === 'generic' && !product._manual_food_id &&
+  return (product?._search_category === 'generic' || product?._search_category === 'restaurant') && !product._manual_food_id &&
     product._serving_authority !== 'confirmed_correction' && !hasVerifiedPortion;
 }
 

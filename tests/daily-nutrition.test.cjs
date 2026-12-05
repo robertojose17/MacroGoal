@@ -34,16 +34,19 @@ test('standalone raw external / ambiguous serving data does not become known nut
  {id:'z',grams:40,food_items:{macros_per:'unknown',sodium_mg:99}})]);
  assert.deepEqual(r,{foods:3,rows:[]});
 });
-test('food screens draw the same disclosure after calories with selected date and log refresh',()=>{
+test('food screens embed the same disclosure in the calories card with selected date and log refresh',()=>{
  for(const suffix of ['','.ios','.android','.web']){
   const s=fs.readFileSync('app/(tabs)/(home)/index'+suffix+'.tsx','utf8');
-  const sections=[...s.matchAll(/<DailyNutritionDisclosure date=\{(\w+)\(selectedDate\)\} refreshKey=\{meals\} dark=\{isDark\} \/>/g)];
-  assert.equal(sections.length,1);assert.ok(sections[0].index>s.indexOf('styles.caloriesCard'));
+  const sections=[...s.matchAll(/<DailyNutritionDisclosure date=\{(\w+)\(selectedDate\)\} refreshKey=\{meals\} dark=\{isDark\} style=\{\[styles\.caloriesCard,/g)];
+  assert.equal(sections.length,1);assert.ok(s.indexOf('styles.caloriesContent',sections[0].index) < s.indexOf('</DailyNutritionDisclosure>',sections[0].index));
  }
  const details=fs.readFileSync('components/FoodDetailsLayout.tsx','utf8');
  assert.match(details,/<NutritionDisclosure open=\{showMicroDetails\}/);
  const panel=fs.readFileSync('components/DailyNutritionDisclosure.tsx','utf8');
  assert.match(panel,/if\(!open\)return/);
+ assert.match(panel,/alignSelf:'flex-end'/);
+ assert.match(panel,/accessibilityState=\{\{expanded:open\}\}/);
+ assert.doesNotMatch(panel,/home\.dailyNutrition\.catalog|hideDetailedNutrition|showMoreNutrition/);
  assert.match(panel,/\.eq\('user_id',owner\)\.eq\('date',date\)/);
  assert.match(panel,/after\.data\.session\?\.user\.id!==owner/);
  for(const lang of ['en','es']){

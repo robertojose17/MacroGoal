@@ -493,7 +493,7 @@ export default function HomeScreen() {
         )}
 
         {/* Calories Card */}
-        <View style={[styles.caloriesCard, { backgroundColor: isDark ? colors.cardDark : colors.card }]}>
+        <DailyNutritionDisclosure date={formatDateForStorage(selectedDate)} refreshKey={meals} dark={isDark} style={[styles.caloriesCard, { backgroundColor: isDark ? colors.cardDark : colors.card }]}>
           <Text style={[styles.cardTitle, { color: isDark ? colors.textDark : colors.text }]}>
             {t('common.calories')}
           </Text>
@@ -542,9 +542,7 @@ export default function HomeScreen() {
               />
             </View>
           </View>
-        </View>
-
-        <DailyNutritionDisclosure date={formatDateForStorage(selectedDate)} refreshKey={meals} dark={isDark} />
+        </DailyNutritionDisclosure>
 
         {/* Meal Cards */}
         {meals.map((meal) => (

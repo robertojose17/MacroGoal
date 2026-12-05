@@ -16,6 +16,8 @@ export function chooseMeasuredPracticalPortion(portions:MeasuredOption[]){
   // Counts belong in amount; a separate count inside an unstructured label could
   // otherwise display a double quantity or attach the wrong gram denominator.
   if(/^\d/.test(label))return [];
+  // A bare 100 g 'serving' is not a meaningful household or menu portion.
+  if (gramsPerUnit === 100 && /^(?:serving|portion)$/.test(label)) return [];
   // Administrative reference quantities are not household units.
   if(/^(?:racc|nfs|nlea serving)(?:\b|$)/.test(label)||/^(?:(?:quantity|amount|portion|serving size)\s+)?(?:not specified|unspecified|unknown)$/.test(label))return [];
   const rank=/\b(?:medium|average)\b/.test(label)?0

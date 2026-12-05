@@ -280,7 +280,7 @@
     "email": "Email"
   },
   "home": {
-    "dailyNutrition": {"noFood": "Log a food to see nutrition totals for this day.", "noNutrients": "The foods logged this day don’t have additional nutrition data.", "partial": "Some foods are missing nutrient values. Totals only include values we have.", "catalog": "When a logged value is missing, available values can come from the linked food in the library.", "coverage": "{{known}} of {{count}} foods", "retry": "Tap to reload nutrition"},
+    "dailyNutrition": {"noFood": "Log a food to see nutrition totals for this day.", "noNutrients": "The foods logged this day don’t have additional nutrition data.", "partial": "Some foods are missing nutrient values. Totals only include values we have.", "coverage": "{{known}} of {{count}} foods", "retry": "Tap to reload nutrition"},
     "title": "Food Log",
     "breakfast": "Breakfast",
     "lunch": "Lunch",
@@ -542,6 +542,7 @@
     "noHistory": "No history yet"
   },
   "foodSearch": {
+    "nutritionPer100g": "Nutrition per 100 g",
     "categories": { "generic": "Generic", "barcode": "Barcode Products", "restaurant": "Restaurants & Fast Food" },
     "restaurantCatalogNote": "Nutrition may differ from the restaurant’s current menu.",
     "title": "Search Food",

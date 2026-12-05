@@ -1224,7 +1224,7 @@ export default function AddFoodScreen() {
             ) : null}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2, flexWrap: 'wrap' }}>
               <Text style={{ fontSize: 12, color: isDark ? colors.textSecondaryDark : colors.textSecondary }}>
-                {item.requiresConfirmation ? (i18n.language.startsWith('es') ? 'Confirma la etiqueta nutricional' : 'Confirm nutrition label') : item.servingText}
+                {item.requiresConfirmation ? (i18n.language.startsWith('es') ? 'Confirma la etiqueta nutricional' : 'Confirm nutrition label') : item.requiresQuantity ? t('foodSearch.nutritionPer100g') : item.servingText}
               </Text>
               {!item.requiresConfirmation && <>
               <Text style={{ fontSize: 12, fontWeight: '600', color: '#E74C3C' }}>P {protein}g</Text>

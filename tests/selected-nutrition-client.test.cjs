@@ -44,6 +44,9 @@ test('actual search row adapter uses cached source medium and matching quick-add
  }).buildResultItem;
  const row=build(p,'supabase');assert.equal(row.product.serving_quantity,118);assert.equal(row.servingText,'1 medium (118g)');assert.equal(row.displayCalories,89*118/100);
  const absent=build({...p,_portion_evidence:null},'supabase');assert.equal(absent.product.serving_quantity,100);assert.match(absent.servingText,/100 g/);
+ const restaurant={...p,product_name:"McDONALD'S, Hamburger",_search_category:'restaurant',_portion_evidence:null,serving_size:'100 g',serving_quantity:100};
+ const restaurantRef=build(restaurant,'supabase');assert.equal(restaurantRef.requiresQuantity,true);assert.equal(restaurantRef.servingText,'100 g');
+ const restaurantItem=build({...restaurant,_portion_evidence:{...p._portion_evidence,foodDescription:restaurant.product_name,portions:[{amount:1,grams:103,description:'item'}]}},'supabase');assert.equal(restaurantItem.servingText,'1 item (103g)');assert.notEqual(restaurantItem.requiresQuantity,true);
  const provisional=build({...p,pending:true},'off');assert.equal(provisional.requiresConfirmation,true);assert.equal(provisional.servingText,'');assert.equal(provisional.hasNutrition,false);
  const corrected=build({...p,_serving_authority:'confirmed_correction',serving_quantity:16,serving_size:'1 piece (16 g)'},'supabase');assert.equal(corrected.product.serving_quantity,16);
 });
