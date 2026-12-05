@@ -146,7 +146,8 @@ export function mapUsdaToOff(item: Record<string, unknown>): Record<string, unkn
   const fdcId = item.fdcId ?? item.fdcid;
   const dataType = String(item.dataType ?? item.datatype ?? '').toLowerCase();
   const isBranded = dataType === 'branded';
-  const servingSizeUnit = String(item.servingSizeUnit ?? '').trim().toLowerCase();
+  const sourceUnit = String(item.servingSizeUnit ?? '').trim().toLowerCase();
+  const servingSizeUnit = sourceUnit === 'grm' ? 'g' : sourceUnit === 'onz' ? 'oz' : sourceUnit;
   if (isBranded && !/^(?:g|grams?|oz)$/.test(servingSizeUnit)) {
     const gtin=validGTIN(item.gtinUpc);
     if(!gtin)return null;
@@ -165,7 +166,7 @@ export function mapUsdaToOff(item: Record<string, unknown>): Record<string, unkn
     : /^(g|grams?)$/.test(servingSizeUnit) ? servingSizeRaw : 0;
 
   // The gram-based rows are already normalized; do not scale them again.
-  const nutriments = usdaSearchNutriments(item);
+  const nutriments = usdaSearchNutriments({...item, servingSizeUnit});
 
   const brandOwner = String(item.brandOwner ?? item.brandName ?? '').trim();
   const servingGrams = servingSizeG > 0 ? +servingSizeG.toPrecision(8) : 100;
@@ -216,7 +217,9 @@ function mapOffProduct(
 // The existing nutrition basis is unchanged. This is display metadata only.
 export function declaredGramServing(amount: number, label: unknown) {
   if (!Number.isFinite(amount) || amount <= 0 || amount > 100000) return undefined;
-  const text = typeof label === 'string' ? label.trim().replace(/\s+/g, ' ') : '';
+  let text = typeof label === 'string' ? label.trim().replace(/\s+/g, ' ') : '';
+  const statedMass = text.match(/^(.*?)\s*\(\s*(\d+(?:[.,]\d+)?)\s*g\s*\)$/i);
+  if (statedMass && Math.abs(Number(statedMass[2].replace(',', '.')) - amount) < 0.00001) text = statedMass[1].trim();
   const safe = text.length <= 120 && !/[<>]/.test(text) ? text : '';
   // Reject a second quantitative basis, e.g. "1 cup (200 g)" or "30 mL".
   const isNamed = /^(?:\d+(?:[.,]\d+)?(?:\s*\/\s*\d+)?\s+)?[\p{L}][\p{L}\p{M} '-]*$/u.test(safe) &&
@@ -250,13 +253,13 @@ export async function handleSearch(req: Request): Promise<Response> {
   let hydrationPartial = false;
   let requiresLabelConfirmation = false;
   const searchStarted = Date.now();
-  function projectCatalogRow(row: Record<string, unknown>, query: string, protectedRow: boolean, currentServing: boolean) {
+  function projectCatalogRow(row: Record<string, unknown>, query: string, protectedRow: boolean) {
     const product = mapDbRowToOff(row, query, protectedRow);
     if (category) {
       product._search_category = catalogCategory(row);
       if (product._search_category === 'barcode') {
         product._search_gtin = validGTIN(row.barcode);
-        if (currentServing && product.requires_label_confirmation !== true && hasCanonicalGramServing(row)) {
+        if (product.requires_label_confirmation !== true && hasCanonicalGramServing(row)) {
           const count = Number(row.serving_count ?? 1), name = firstText(row.serving_description);
           const named = name && Number.isFinite(count) && count > 0 && count <= 10000
             ? (/^\d/.test(name) ? name : `${count} ${name}`) : '';
@@ -281,7 +284,7 @@ export async function handleSearch(req: Request): Promise<Response> {
       const hydrationMs = deadlineMs === undefined ? 150 : Math.min(150, Math.max(0, deadlineMs - Date.now() - 25));
       const hydrated = await hydrateSearchRows(data, supabase, signal, hydrationMs);
       return hydrated.filter(({row}) => !category || catalogCategory(row) === category).map(({ row, authority }) => {
-        const product = projectCatalogRow(row, normalized, authority === 'confirmed_correction', authority !== 'unknown');
+        const product = projectCatalogRow(row, normalized, authority === 'confirmed_correction');
         if (product.requires_label_confirmation === true) requiresLabelConfirmation = true;
         if (authority === 'unknown' || product.requires_label_confirmation === true || !hasCanonicalGramServing(row)) {
           uncertainProducts.add(product); hydrationPartial = true;
@@ -328,7 +331,7 @@ export async function handleSearch(req: Request): Promise<Response> {
           ...(category === 'barcode' ? {
             _search_gtin:validGTIN(row.gtinUpc),
             _declared_gram_serving_v1:declaredGramServing(
-              Number(row.servingSize) * (String(row.servingSizeUnit).trim().toLowerCase() === 'oz' ? 28.349523125 : 1),
+              Number(row.servingSize) * (/^(?:oz|onz)$/i.test(String(row.servingSizeUnit).trim()) ? 28.349523125 : 1),
               row.householdServingFullText),
           } : {})}];
       });

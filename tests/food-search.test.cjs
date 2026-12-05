@@ -113,7 +113,7 @@ function edgeFixture(rows = [], options = {}) {
     'jsr:@supabase/supabase-js@2': { createClient: () => ({ rpc(name,values) {
       calls.push({name,values});
       assert.ok(['search_food_catalog_v2','search_food_catalog_v3','read_food_search_snapshots_v1','read_usda_portions_v1','read_catalog_portion_sources_v1'].includes(name), name);
-      const data = name === 'search_food_catalog_v3' ? rows.filter(row => category.catalogCategory(row) === values.p_category) : name === 'search_food_catalog_v2' ? rows : name === 'read_food_search_snapshots_v1' ? snapshots : name === 'read_catalog_portion_sources_v1' ? [] : [];
+      const data = name === 'search_food_catalog_v3' ? rows.filter(row => category.catalogCategory(row) === values.p_category) : name === 'search_food_catalog_v2' ? rows : name === 'read_food_search_snapshots_v1' ? (options.noHydration ? [] : snapshots) : name === 'read_catalog_portion_sources_v1' ? [] : [];
       return {abortSignal:async () => ({data,error:null})};
     } }) },
   },{ Deno:{ env:{get:()=> 'fixture'},serve:value=>{handler=value;} },fetch:options.fetch || (async()=> {throw new Error('unexpected provider');}) });
@@ -657,7 +657,7 @@ test('scoped package search sends the complete canonical label without changing 
  const row={id:'0963bb3b-f75f-415e-ade5-49b7f5f16bdb',name:'Test keto bread',brand:'Test',barcode:'024126018312',
   serving_size:56,serving_unit:'g',serving_count:2,serving_description:'slices',
   macros_per:'serving',calories:100,protein:10,carbs:8,fat:4};
- const f=edgeFixture([row]);
+ const f=edgeFixture([row],{noHydration:true});
  const scoped=await f.run({query:row.barcode,category:'barcode',review_capability:'label_confirmation_v1'});
  assert.equal(scoped.status,200);
  const body=await scoped.json();
@@ -669,7 +669,19 @@ test('scoped package search sends the complete canonical label without changing 
 test('source label text cannot replace or supply a second mass/volume basis',()=>{
  const {declaredGramServing:d}=edgeFixture().api;
  assert.deepEqual(plain(d(28,'1 slice')),{grams:28,label:'1 slice'});
+ assert.deepEqual(plain(d(28,'1 Slice (28g)')),{grams:28,label:'1 Slice'});
  assert.deepEqual(plain(d(28,'1/2 cup')),{grams:28,label:'1/2 cup'});
  for (const text of ['30 mL','1 cup (200 g)','<b>slice</b>']) assert.deepEqual(plain(d(28,text)),{grams:28,label:'28 g'});
  assert.equal(d(NaN,'1 slice'),undefined);
+});
+
+test('branded USDA GRM code is a known mass, not a request to confirm volume',async()=>{
+ const row={fdcId:2793520,description:'Hawaiian Keto Bread',dataType:'Branded',brandName:'Lewis',gtinUpc:'00024126018312',servingSize:28,servingSizeUnit:'GRM',householdServingFullText:'1 Slice (28g)',foodNutrients:coreNutrients};
+ const f=edgeFixture([],{fetch:async()=>Response.json({foods:[row]})});
+ const response=await f.run({query:'Hawaiian Keto Bread',category:'barcode',review_capability:'label_confirmation_v1'});
+ assert.equal(response.status,200);
+ const [product]=(await response.json()).products;
+ assert.deepEqual(product._declared_gram_serving_v1,{grams:28,label:'1 Slice'});
+ assert.equal(product.requires_label_confirmation,undefined);
+ assert.equal(product._usda_mass_basis_v1,'100g');
 });
