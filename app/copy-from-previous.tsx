@@ -1,4 +1,3 @@
-import { knownNonnegative } from '@/utils/savedMealDraftContract';
 import { getAppLocale } from '@/lib/localization';
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
@@ -346,69 +345,18 @@ export default function CopyFromPreviousScreen() {
 
       console.log('[CopyFromPrevious] Copying', selectedEntries.size, 'entries to', targetDate);
 
-      // Collect all selected entries from hour groups (each entry carries its meal_type)
-      const entriesByMealType: Record<MealType, FoodEntry[]> = {
-        breakfast: [],
-        lunch: [],
-        dinner: [],
-        snack: [],
-      };
-
-      hourGroups.forEach(group => {
-        group.entries.forEach(entry => {
-          if (selectedEntries.has(entry.id)) {
-            entriesByMealType[entry.meal_type].push(entry);
-          }
-        });
+      // Send only selected diary row IDs. The server copies the owned records
+      // and the supported nutrition snapshot together, or copies none.
+      const selected=hourGroups.flatMap(group=>group.entries.filter(entry=>selectedEntries.has(entry.id)));
+      if (!selectedDate || selected.length!==selectedEntries.size || selected.length>200) throw new Error('Invalid diary copy selection.');
+      const current=await supabase.auth.getUser();
+      if (current.error || current.data.user?.id!==user.id) throw new Error('Account changed.');
+      writeAttempted=true;
+      const {data: copied,error: rpcError}=await supabase.rpc('copy_diary_items_v1',{
+        p_owner:user.id,p_source_date:selectedDate,p_target_date:targetDate,p_item_ids:selected.map(entry=>entry.id),
       });
-
-      const selected = Object.values(entriesByMealType).flat();
-      if (selected.length !== selectedEntries.size || !selected.every(entry => [entry.quantity, entry.calories, entry.protein, entry.carbs, entry.fats, entry.fiber].every(knownNonnegative) && entry.quantity > 0)) throw new Error('Some selected foods have unknown nutrition or quantity. Nothing was copied.');
-      // For each meal type, log each entry via RPC
-      for (const mealType of Object.keys(entriesByMealType) as MealType[]) {
-        const entries = entriesByMealType[mealType];
-        if (entries.length === 0) continue;
-
-        console.log('[CopyFromPrevious] Processing', entries.length, 'entries for', mealType);
-
-        for (const entry of entries) {
-          console.log('[CopyFromPrevious] Calling log_food RPC for entry:', entry.foods?.name, 'mealType:', mealType);
-          const current = await supabase.auth.getUser();
-          if (current.error || current.data.user?.id !== user.id) throw new Error('Account changed. Review already copied items before continuing.');
-          writeAttempted = true;
-          const { data: receipt, error: rpcError } = await supabase.rpc('log_food', {
-            p_user_id: user.id,
-            p_date: targetDate,
-            p_meal_type: mealType,
-            p_food_id: entry.food_id || undefined,
-            p_food_item_id: entry.food_item_id ?? undefined,
-            p_food_name: entry.food_name?.trim() || entry.food_items?.name || entry.foods?.name || undefined,
-            p_food_brand: entry.food_brand?.trim() || entry.food_items?.brand || entry.foods?.brand || undefined,
-            p_quantity: entry.quantity,
-            p_calories: entry.calories,
-            p_protein: entry.protein,
-            p_carbs: entry.carbs,
-            p_fats: entry.fats,
-            p_fiber: entry.fiber,
-            p_serving_description: entry.serving_description ?? undefined,
-            p_grams: entry.grams ?? undefined,
-            p_logged_at: new Date().toISOString(),
-          });
-
-          if (rpcError) {
-            console.error('[CopyFromPrevious] log_food RPC error for entry:', entry.foods?.name, rpcError);
-            throw rpcError;
-          }
-
-          if (!receipt || typeof receipt !== 'object' || !('meal_item_id' in receipt) ||
-              typeof receipt.meal_item_id !== 'string' || !receipt.meal_item_id) {
-            throw new Error('Copy write receipt missing');
-          }
-          console.log('[CopyFromPrevious] log_food RPC completed');
-        }
-
-        console.log('[CopyFromPrevious] Logged', entries.length, 'items for', mealType);
-      }
+      if (rpcError) throw rpcError;
+      if (copied!==selected.length) throw new Error('Copy write receipt missing');
 
       console.log('[CopyFromPrevious] Copy completed successfully!');
       completed = true;

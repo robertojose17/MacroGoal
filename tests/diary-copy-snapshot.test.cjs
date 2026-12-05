@@ -9,15 +9,19 @@ function setup({rpc,platform='web',entries=[row]}={}){
  const writes=[],alerts=[],route=[],result={},block=[];
  vm.runInNewContext(compiled,{
   result,copyAttempt:{current:false},copyUncertain:false,setCopyUncertain:x=>block.push(x),setCopying:()=>{},selectedEntries:new Set(entries.map(e=>e.id)),
-  hourGroups:[{entries}],supabase:{auth:{getUser:async()=>({data:{user:{id:'owner'}}})},rpc:async(n,p)=>{writes.push([n,p]);return rpc?rpc(n,p):{data:{meal_id:'m',meal_item_id:'i'},error:null};}},
-  targetDate:'2026-11-29',Platform:{OS:platform},knownNonnegative:v=>Number.isFinite(v)&&v>=0,openDiary:()=>route.push('diary'),
+  hourGroups:[{entries}],supabase:{auth:{getUser:async()=>({data:{user:{id:'owner'}}})},rpc:async(n,p)=>{writes.push([n,p]);return rpc?rpc(n,p):{data:entries.length,error:null};}},
+  selectedDate:'2026-11-28',targetDate:'2026-11-29',Platform:{OS:platform},knownNonnegative:v=>Number.isFinite(v)&&v>=0,openDiary:()=>route.push('diary'),
   toLocalDateString:()=> '2026-11-29',Alert:{alert:(...args)=>alerts.push(args)},console:{log(){},error(){}},t:k=>k,
  });
  return {...result,writes,alerts,route,block};
 }
-test('copies a private nameless-ID snapshot once and navigates on verified web save',async()=>{
- const h=setup();await Promise.all([h.handleCopy(),h.handleCopy()]);await h.handleCopy();
- a.equal(h.writes.length,1);const [n,p]=h.writes[0];a.equal(n,'log_food');a.equal(p.p_food_name,name);a.equal(p.p_food_brand,brand);a.equal(p.p_calories,1008);a.equal(p.p_meal_type,'breakfast');a.equal(p.p_date,'2026-11-29');a.deepEqual(h.route,['diary']);
+test('copies owned source IDs in one atomic request, then navigates on a verified receipt',async()=>{
+ const h=setup({entries:[row,{...row,id:'measured',grams:null,fiber:null}]});
+ await Promise.all([h.handleCopy(),h.handleCopy()]);await h.handleCopy();
+ a.equal(h.writes.length,1);const [n,p]=h.writes[0];
+ a.equal(n,'copy_diary_items_v1');
+ a.deepEqual(JSON.parse(JSON.stringify(p)),{p_owner:'owner',p_source_date:'2026-11-28',p_target_date:'2026-11-29',p_item_ids:['entry','measured']});
+ a.deepEqual(h.route,['diary']);
 });
 test('missing receipt cannot retry or claim success; directs the user to inspect the diary',async()=>{
  const h=setup({rpc:()=>({data:null,error:null})});await h.handleCopy();await h.handleCopy();

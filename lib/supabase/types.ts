@@ -6108,6 +6108,10 @@ export type Database = {
         Args: { p_cursor?: string; p_limit?: number; p_target_id: string }
         Returns: Json
       }
+      copy_diary_items_v1: {
+        Args: { p_owner: string; p_source_date: string; p_target_date: string; p_item_ids: string[] }
+        Returns: number
+      }
       log_food: {
         Args: {
           p_calories?: number
