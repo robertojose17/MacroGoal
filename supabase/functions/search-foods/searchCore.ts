@@ -24,6 +24,9 @@ const ALIASES: Record<string, string> = {
 export function normalizeQuery(query: string): string {
   let phrase = words(query).join(' ')
     .replace(/\b(?:pan (?:de )?keto|keto pan)\b/g, 'keto bread');
+  phrase = phrase.replace(/\bmcdonald(?:\s+s\b|s\b)|\bmcdonals\b/g, 'mcdonald')
+    .replace(/\bpapas fritas(?: de)?(?= mcdonald\b)/g, 'french fries')
+    .replace(/\bmcdonald papas fritas\b/g, 'mcdonald french fries');
   if (/\bketo bread\b|\bbread keto\b/.test(phrase)) {
     phrase = phrase.replace(/\b(?:hawaian[oa]s?|hawaiian[oa]s?)\b/g, 'hawaiian');
   }

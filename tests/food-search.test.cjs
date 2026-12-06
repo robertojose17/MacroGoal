@@ -694,3 +694,25 @@ test('McDonald’s menu names classify as restaurant with or without a comma',()
  assert.equal(category.usdaCategory({dataType:'SR Legacy',fdcId:123,description:'Hamburger, plain'}),'generic');
  assert.equal(category.catalogCategory({source:'usda',usda_fdc_id:123,name:"McDONALD'S sauce",barcode:'024126018312'}),'barcode');
 });
+
+test('restaurant search resolves apostrophe, typo and Spanish dish aliases at retrieval and matching',async()=>{
+ const menu={...restaurantPancakes,name:"McDONALD'S, french fries",usda_fdc_id:'170721'};
+ const generic={...plainPancakes,name:'French fries'};
+ const branded={...packagedPancakes,name:"McDonald's French fries"};
+ const cases=["McDonald’s french fries","McDonald's french fries",'mcdonalds french fries',
+  'mcdonals french fries',"papas fritas de McDonald's",'mcdonalds papas fritas'];
+ for(const query of cases){
+  const f=edgeFixture([menu,generic,branded],{fetch:async()=>Response.json({foods:[]})});
+  const res=await f.run({query,category:'restaurant'});
+  const body=await res.json();
+  const rpc=f.calls.find(c=>c.name==='search_food_catalog_v3');
+  assert.ok(rpc.values.p_queries.some(q=>q==='mcdonald french fries'||q==='french fries mcdonald'));
+  assert.equal(res.status,200);
+  assert.deepEqual(plain(body.products.map(p=>[p._usda_fdc_id,p._search_category])),[['170721','restaurant']]);
+ }
+ const genericRes=await edgeFixture([menu,generic,branded]).run({query:'french fries',category:'generic'});
+ assert.deepEqual(plain((await genericRes.json()).products.map(p=>p._db_id)),[generic.id]);
+ const retailRes=await edgeFixture([menu,generic,branded]).run({query:'024126018312',category:'barcode'});
+ assert.deepEqual(plain((await retailRes.json()).products.map(p=>p._db_id)),[branded.id]);
+ assert.equal(core.normalizeQuery('papa cocida'),'potato cooked');
+});
