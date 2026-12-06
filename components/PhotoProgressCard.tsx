@@ -3,7 +3,7 @@ import { progressPhotoWeightLabel, progressPhotoWeightLbs } from '@/utils/progre
 import { getAppLocale } from '@/lib/localization';
 import { useTranslation } from 'react-i18next';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -17,7 +17,8 @@ import {
   Platform,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
+import FutureSelfComparison from './FutureSelfComparison';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing, borderRadius, typography } from '@/styles/commonStyles';
 import { IconSymbol } from '@/components/IconSymbol';
@@ -404,9 +405,9 @@ function PhotoProgressCardInner({ userId, isDark }: PhotoProgressCardProps) {
     }
   }, [userId, persistBeforeId, persistAfterId]);
 
-  useEffect(() => {
-    loadPhotos();
-  }, [loadPhotos]);
+  useFocusEffect(useCallback(() => {
+    void loadPhotos();
+  }, [loadPhotos]));
 
   const cardBg = isDark ? colors.cardDark : '#FFFFFF';
   const cardBorder = isDark ? colors.cardBorderDark : colors.cardBorder;
@@ -649,6 +650,11 @@ function PhotoProgressCardInner({ userId, isDark }: PhotoProgressCardProps) {
       )}
 
       {/* Date picker modal */}
+      {process.env.EXPO_PUBLIC_FUTURE_SELF_PILOT === 'true' && photos.length > 0 && (() => {
+        const newest = photos[photos.length - 1];
+        return <FutureSelfComparison key={userId} owner={userId} photo={{ id: newest.id, uri: newest.photo_url }}
+          sourceLbs={progressPhotoWeightLbs(newest.check_in_id, weightByCheckInId)} width={photoWidth - 6} dark={isDark} />;
+      })()}
       <DatePickerModal
         visible={openPicker !== null}
         photos={photos}

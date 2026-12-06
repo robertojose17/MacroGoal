@@ -5,7 +5,7 @@ export const PREMIUM_SOURCES = [
   'home_ai_plan', 'coach_preview', 'chatbot_upgrade', 'ai_meal_estimator',
   'ai_meal_planner', 'community_club', 'template_plan', 'feature_gate',
   'floating_badge', 'coach_daily_saved', 'coach_daily_preview',
-  'coach_meal_saved', 'coach_meal_preview', 'coach_conversation',
+  'coach_meal_saved', 'coach_meal_preview', 'coach_conversation', 'future_self_preview',
 ] as const;
 export type PremiumSource = typeof PREMIUM_SOURCES[number];
 // Closed labels only. Never store a URL, route parameter, query, or user-entered label.

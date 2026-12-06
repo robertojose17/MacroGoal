@@ -6,3 +6,6 @@ project_id = "esgptfiofoaeguslgvcq"
 [functions.progress-intelligence]
 verify_jwt = true
 entrypoint = "./functions/observed-snapshot-release/functions/progress-intelligence/index.ts"
+
+[functions.future-self]
+verify_jwt = true

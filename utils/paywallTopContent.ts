@@ -28,7 +28,8 @@ export const PAYWALL_TOP_THEMES: Readonly<Record<PremiumSource, Theme>> = {
   "coach_daily_preview": "coachMeals",
   "coach_meal_saved": "coachMeals",
   "coach_meal_preview": "coachMeals",
-  "coach_conversation": "coachMeals"
+  "coach_conversation": "coachMeals",
+  "future_self_preview": "general"
 };
 
 // Benefit-led copy hypotheses; conversion gains have not been established.

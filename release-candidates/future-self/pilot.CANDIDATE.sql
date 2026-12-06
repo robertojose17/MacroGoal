@@ -1,0 +1,95 @@
+-- Review and test locally before applying as a tracked migration. No production rollout here.
+BEGIN;
+CREATE TABLE public.future_self_pilot_members (
+  user_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE REFERENCES public.users(id) ON DELETE CASCADE
+);
+CREATE TABLE public.future_self_attempts (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE REFERENCES public.users(id) ON DELETE CASCADE,
+  requested_at timestamptz NOT NULL DEFAULT now(),
+  free_preview boolean NOT NULL,
+  status text NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','success','failed'))
+);
+CREATE INDEX future_self_attempts_owner ON public.future_self_attempts(user_id, requested_at DESC);
+CREATE TABLE public.future_self_budget (
+  singleton boolean PRIMARY KEY CHECK(singleton),
+  reserved integer NOT NULL DEFAULT 0 CHECK(reserved BETWEEN 0 AND 100)
+);
+INSERT INTO public.future_self_budget(singleton) VALUES(true);
+CREATE TABLE public.future_self_previews (
+  user_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE REFERENCES public.users(id) ON DELETE CASCADE,
+  source_photo_id uuid NOT NULL REFERENCES public.check_in_photos(id) ON DELETE CASCADE,
+  source_kg numeric NOT NULL CHECK(source_kg BETWEEN 20 AND 500),
+  target_kg numeric NOT NULL CHECK(target_kg BETWEEN 20 AND 500 AND target_kg < source_kg),
+  image text NOT NULL CHECK(octet_length(image) BETWEEN 32 AND 5242880),
+  generated_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.future_self_pilot_members ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.future_self_attempts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.future_self_budget ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.future_self_previews ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.future_self_pilot_members,public.future_self_attempts,public.future_self_budget,public.future_self_previews FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.future_self_pilot_members,public.future_self_attempts,public.future_self_budget,public.future_self_previews TO service_role;
+CREATE FUNCTION public.future_self_reserve(p_owner uuid) RETURNS jsonb
+LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $$
+DECLARE new_id uuid; first_done boolean; is_paid boolean;
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtextextended('future-self:'||p_owner::text,0));
+  IF NOT EXISTS(SELECT 1 FROM public.future_self_pilot_members WHERE user_id=p_owner) THEN
+    RETURN jsonb_build_object('code','disabled');
+  END IF;
+  IF EXISTS(SELECT 1 FROM public.future_self_attempts WHERE user_id=p_owner AND status='pending' AND requested_at > now()-interval '3 minutes') THEN
+    RETURN jsonb_build_object('code','busy');
+  END IF;
+  SELECT EXISTS(SELECT 1 FROM public.future_self_attempts WHERE user_id=p_owner AND status='success') INTO first_done;
+  IF first_done THEN
+    SELECT EXISTS(
+      SELECT 1 FROM public.subscriptions
+      WHERE user_id=p_owner AND environment='PRODUCTION' AND status='active' AND expiration_at>now()
+    ) INTO is_paid;
+    IF NOT is_paid THEN RETURN jsonb_build_object('code','premium'); END IF;
+    IF (SELECT count(*) FROM public.future_self_attempts WHERE user_id=p_owner AND status='success' AND NOT free_preview AND requested_at>now()-interval '30 days')>=2 THEN
+      RETURN jsonb_build_object('code','monthly_limit');
+    END IF;
+  END IF;
+  IF (SELECT count(*) FROM public.future_self_attempts WHERE user_id=p_owner AND requested_at>now()-interval '24 hours')>=3 THEN
+    RETURN jsonb_build_object('code','rate_limit');
+  END IF;
+  UPDATE public.future_self_budget SET reserved=reserved+1 WHERE singleton AND reserved<100;
+  IF NOT FOUND THEN RETURN jsonb_build_object('code','pilot_limit'); END IF;
+  INSERT INTO public.future_self_attempts(user_id,free_preview) VALUES(p_owner,NOT first_done) RETURNING id INTO new_id;
+  RETURN jsonb_build_object('id',new_id,'free_preview',NOT first_done);
+END;
+$$;
+CREATE FUNCTION public.future_self_finish(p_owner uuid,p_request uuid,p_photo uuid,p_source numeric,p_target numeric,p_image text) RETURNS boolean
+LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $$
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtextextended('future-self:'||p_owner::text,0));
+  UPDATE public.future_self_attempts SET status='success'
+    WHERE id=p_request AND user_id=p_owner AND status='pending' AND requested_at>now()-interval '3 minutes';
+  IF NOT FOUND THEN RETURN false; END IF;
+  PERFORM 1 FROM public.check_in_photos p JOIN public.check_ins c ON c.id=p.check_in_id
+    JOIN public.users u ON u.id=p_owner
+    WHERE p.id=p_photo AND p.user_id=p_owner AND c.user_id=p_owner
+    AND c.weight=p_source AND u.goal_weight=p_target
+    FOR KEY SHARE OF p;
+  IF NOT FOUND THEN RAISE EXCEPTION 'preview_source_changed'; END IF;
+  INSERT INTO public.future_self_previews(user_id,source_photo_id,source_kg,target_kg,image)
+    VALUES(p_owner,p_photo,p_source,p_target,p_image)
+    ON CONFLICT(user_id) DO UPDATE SET source_photo_id=excluded.source_photo_id,source_kg=excluded.source_kg,
+      target_kg=excluded.target_kg,image=excluded.image,generated_at=now();
+  RETURN true;
+END;
+$$;
+CREATE FUNCTION public.future_self_remove(p_owner uuid) RETURNS boolean
+LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $$
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtextextended('future-self:'||p_owner::text,0));
+  UPDATE public.future_self_attempts SET status='failed' WHERE user_id=p_owner AND status='pending';
+  DELETE FROM public.future_self_previews WHERE user_id=p_owner;
+  RETURN true;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.future_self_reserve(uuid),public.future_self_finish(uuid,uuid,uuid,numeric,numeric,text),public.future_self_remove(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.future_self_reserve(uuid),public.future_self_finish(uuid,uuid,uuid,numeric,numeric,text),public.future_self_remove(uuid) TO service_role;
+COMMIT;
