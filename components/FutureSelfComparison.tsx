@@ -10,7 +10,8 @@ import {colors} from '@/styles/commonStyles';
 import {isPurchasesAvailable,withRevenueCatUser} from '@/utils/purchases';
 import {premiumEntitlement} from '@/utils/premiumEntitlement';
 
-type Preview={image:string;target_kg:number;source_photo_id:string;source_kg:number};
+type ReportReason='inappropriate'|'inaccurate'|'other';
+type Preview={generated_at:string;image:string;target_kg:number;source_photo_id:string;source_kg:number};
 type Payload={preview:Preview|null;target_kg:number|null;unit:string|null;ready:boolean;free_used:boolean;requires_premium:boolean};
 const endpoint=SUPABASE_PROJECT_URL+'/functions/v1/future-self';
 const factor=2.20462;
@@ -22,6 +23,7 @@ export default function FutureSelfComparison({owner,photo,sourceLbs,width,dark}:
  const [data,setData]=useState<Payload|null>(null);
  const [busy,setBusy]=useState(false);
  const [notice,setNotice]=useState('');
+ const [reportFor,setReportFor]=useState<string|null>(null);
  const [consent,setConsent]=useState<string|null>(null);
  const cycle=useRef(0);
  const responseVersion=useRef(0);
@@ -42,7 +44,7 @@ export default function FutureSelfComparison({owner,photo,sourceLbs,width,dark}:
  },[owner]);
  useEffect(()=>{
   const {data:{subscription}}=supabase.auth.onAuthStateChange((event,session)=>{
-   if(event==='SIGNED_OUT'||session?.user.id!==owner){cycle.current++;setData(null);setConsent(null);setBusy(false);running.current=false;}
+   if(event==='SIGNED_OUT'||session?.user.id!==owner){cycle.current++;setData(null);setConsent(null);setReportFor(null);setNotice('');setBusy(false);running.current=false;}
   });
   return ()=>{cycle.current++;subscription.unsubscribe();};
  },[owner]);
@@ -119,6 +121,24 @@ export default function FutureSelfComparison({owner,photo,sourceLbs,width,dark}:
   }catch{if(cycle.current===epoch)setNotice(tr('Couldn’t finish. Check your saved preview before trying again.','No se pudo confirmar. Revisa tu vista guardada antes de intentar otra vez.'));}
   finally{if(cycle.current===epoch){running.current=false;setBusy(false);}}
  }
+ async function reportPreview(reason:ReportReason){
+  if(running.current||!reportFor||data?.preview?.generated_at!==reportFor)return;
+  running.current=true;responseVersion.current++;
+  const epoch=cycle.current;
+  setBusy(true);setNotice('');
+  try{
+   const r=await api('POST',{action:'report',generated_at:reportFor,reason});
+   if(cycle.current!==epoch)return;
+   if(!r?.ok||r.json.reported!==true){
+    setNotice(tr('Couldn’t send the report. Try again.','No se pudo enviar el reporte. Intenta otra vez.'));
+    return;
+   }
+   setReportFor(null);
+   setNotice(tr('Report sent. No photos were attached.','Reporte enviado. No se adjuntaron fotos.'));
+  }catch{
+   if(cycle.current===epoch)setNotice(tr('Couldn’t send the report. Try again.','No se pudo enviar el reporte. Intenta otra vez.'));
+  }finally{if(cycle.current===epoch){running.current=false;setBusy(false);}}
+ }
  const disclosure=tr('By continuing, you confirm this is a clothed, full-body photo of yourself as an adult. Macro Goal sends it to Google through OpenRouter to create and privately save this preview. It is not posted to Social.',
     'Al continuar, confirmas que esta es una foto tuya, de cuerpo entero y con ropa, como adulto. Macro Goal la envía a Google mediante OpenRouter para crear y guardar esta vista en privado. No se publica en Social.');
  const remove=async()=>{
@@ -155,6 +175,16 @@ export default function FutureSelfComparison({owner,photo,sourceLbs,width,dark}:
    <Pressable accessibilityRole="button" onPress={()=>setConsent(null)}><Text style={{color:fg}}>{tr('Cancel','Cancelar')}</Text></Pressable>
   </View>}
   {data.preview&&<Pressable accessibilityRole="button" disabled={busy} onPress={()=>void remove()}><Text style={{color:muted}}>{tr('Remove AI preview','Quitar simulación')}</Text></Pressable>}
+  {data.preview?.generated_at&&reportFor!==data.preview.generated_at&&<Pressable accessibilityRole="button" disabled={busy} onPress={()=>{setReportFor(data.preview?.generated_at??null);setNotice('');}}>
+   <Text style={{color:muted}}>{tr('Report AI preview','Reportar simulación de IA')}</Text>
+  </Pressable>}
+  {data.preview?.generated_at&&reportFor===data.preview.generated_at&&<View style={{gap:8}}>
+   <Text style={{color:fg}}>{tr('Why are you reporting this preview? No photos are attached.','¿Por qué reportas esta simulación? No se adjuntan fotos.')}</Text>
+   {([['inappropriate',tr('Inappropriate content','Contenido inapropiado')],['inaccurate',tr('Doesn’t look right','El resultado no se ve bien')],['other',tr('Something else','Otro motivo')]] as const).map(([reason,label])=><Pressable key={reason} accessibilityRole="button" disabled={busy} onPress={()=>void reportPreview(reason)}>
+    <Text style={{color:fg}}>{label}</Text>
+   </Pressable>)}
+   <Pressable accessibilityRole="button" disabled={busy} onPress={()=>setReportFor(null)}><Text style={{color:muted}}>{tr('Cancel','Cancelar')}</Text></Pressable>
+  </View>}
   {!!notice&&<Text accessibilityLiveRegion="polite" style={{color:muted}}>{notice}</Text>}
  </View>;
 }

@@ -66,6 +66,7 @@ function makeHandler({member=true,ready=true,photoOwner=true,callerAdult=true,pa
  const events=[];const id='11111111-1111-1111-1111-111111111111';const other='22222222-2222-2222-2222-222222222222';
  const bytes=Buffer.from(SAMPLE.split(',')[1],'base64');
  let saved=null;
+ const generated_at='2026-12-06T21:00:00+00:00';
  const access=()=>({free_used:freeUsed,requires_premium:freeUsed&&!paid});
  const masks=()=>{
   const tables={future_self_pilot_members:member?{user_id:id}:null,users:{date_of_birth:callerAdult?'1990-01-01':'2020-01-01',goal_weight:77,weight_unit:'lb'},check_in_photos:photoOwner?{check_in_id:other}:null,check_ins:{weight:86}};
@@ -75,8 +76,9 @@ function makeHandler({member=true,ready=true,photoOwner=true,callerAdult=true,pa
     events.push([name,args]);
     if(name==='future_self_access')return {data:access()};
     if(name==='future_self_reserve')return {data:access().requires_premium?{code:'premium'}:{id:other,free_preview:!freeUsed}};
+    if(name==='future_self_report')return {data:!!saved&&args.p_owner===id&&args.p_generated_at===generated_at};
     if(name==='future_self_finish'){
-     freeUsed=true;saved={image:args.p_image,target_kg:args.p_target};return {data:access()};
+     freeUsed=true;saved={image:args.p_image,target_kg:args.p_target,generated_at};return {data:{...access(),generated_at}};
     }
     return {data:true};
    },
@@ -90,7 +92,10 @@ function makeHandler({member=true,ready=true,photoOwner=true,callerAdult=true,pa
  new Function('require','exports','Deno','fetch',tsx)(requireFixture,{},Deno,request);
  const req=(body,token='fixture')=>handle(new Request('https://example.invalid/functions/v1/future-self',{method:'POST',headers:{Authorization:'Bearer '+token},body:JSON.stringify(body)}));
  const get=()=>handle(new Request('https://example.invalid/functions/v1/future-self',{headers:{Authorization:'Bearer fixture'}}));
- return {events,req,get,activatePremium(){paid=true;},payload:{photo_id:id,source_kg:86,target_kg:77,consent:true,own_adult_photo:true}};
+ const options=()=>handle(new Request('https://example.invalid/functions/v1/future-self',{method:'OPTIONS',headers:{
+   Origin:'https://example.test','Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'authorization,apikey,cache-control,content-type',
+ }}));
+ return {events,req,get,options,activatePremium(){paid=true;},payload:{photo_id:id,source_kg:86,target_kg:77,consent:true,own_adult_photo:true}};
 }
 test('synthetic end to end verifies owner, reads original and saves exactly one delivered preview',async()=>{
  const h=makeHandler();const res=await h.req(h.payload);assert.equal(res.status,200);
@@ -146,4 +151,26 @@ test('status, reserve and finish share one verified entitlement predicate and UI
  assert.match(ui,/if\(res\.json\.requires_premium\)await offerIfNeeded\(epoch\)/);
  assert.match(ui,/withRevenueCatUser\(owner,sdk=>sdk.getCustomerInfo\(\)\)/);
  assert.match(ui,/if\(premiumEntitlement\(info\)\)\{[\s\S]*?syncing[\s\S]*?return;[\s\S]*?openPremium\(\)/);
+});
+
+test('browser allows every custom fetch header and keeps responses private',async()=>{
+ const res=await makeHandler().options();
+ assert.equal(res.status,204);
+ const allowed=res.headers.get('access-control-allow-headers').split(',').map(s=>s.trim().toLowerCase());
+ for(const h of ['authorization','apikey','content-type','cache-control'])assert.ok(allowed.includes(h),h);
+ assert.equal(res.headers.get('cache-control'),'private, no-store');
+});
+test('in-app flag submits only a category and owned preview version, never a photo or provider call',async()=>{
+ const h=makeHandler();
+ const created=(await (await h.req(h.payload)).json()).preview;
+ const providerCount=h.events.filter(x=>x[0]==='provider').length;
+ const payload={action:'report',generated_at:created.generated_at,reason:'inappropriate'};
+ const res=await h.req(payload);
+ assert.equal(res.status,200);assert.deepEqual(await res.json(),{reported:true});
+ const rpc=h.events.find(x=>x[0]==='future_self_report');
+ assert.deepEqual(Object.keys(rpc[1]).sort(),['p_generated_at','p_owner','p_reason']);
+ assert.equal((await h.req({...payload,reason:'unrecognized'})).status,400);
+ assert.equal((await h.req({...payload,generated_at:'2025-12-06T21:00:00Z'})).status,409);
+ assert.equal((await h.req(payload,'not-the-owner')).status,401);
+ assert.equal(h.events.filter(x=>x[0]==='provider').length,providerCount);
 });

@@ -3,7 +3,7 @@ import {inlineImage, render, scenario} from './model.ts';
 const base=Deno.env.get('SUPABASE_URL')!;
 const key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET,POST,DELETE,OPTIONS',
-  'Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info','Cache-Control':'private, no-store',
+  'Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info,cache-control','Cache-Control':'private, no-store',
   'X-Content-Type-Options':'nosniff','Content-Type':'application/json'};
 const out=(value:unknown,status=200)=>new Response(JSON.stringify(value),{status,headers});
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -50,6 +50,13 @@ Deno.serve(async (req:Request)=>{
     try{while(true){const x=await input.read();if(x.done)break;total+=x.value.length;if(total>2048){await input.cancel();return out({code:'invalid'},400);}raw+=decoder.decode(x.value,{stream:true});}raw+=decoder.decode();}
     finally{input.releaseLock();}
     let args;try{args=JSON.parse(raw);}catch{return out({code:'invalid'},400);}
+    if(args?.action==='report'){
+      if(typeof args.generated_at!=='string'||args.generated_at.length>48||!Number.isFinite(Date.parse(args.generated_at))||
+        !['inappropriate','inaccurate','other'].includes(args.reason))return out({code:'invalid'},400);
+      const {data:reported,error}=await db.rpc('future_self_report',{p_owner:owner,p_generated_at:args.generated_at,p_reason:args.reason});
+      if(error)return out({code:'unavailable'},503);
+      return reported===true?out({reported:true}):out({code:'preview_changed'},409);
+    }
     if(!args||args.consent!==true||args.own_adult_photo!==true||typeof args.photo_id!=='string'||!uuid.test(args.photo_id))return out({code:'invalid'},400);
     const photoId=args.photo_id;
     if(!available())return out({code:'unavailable'},503);
@@ -79,8 +86,8 @@ Deno.serve(async (req:Request)=>{
     if(stillError||still?.id!==owner)throw Error('session_changed');
     const {data:saved,error:saveError}=await db.rpc('future_self_finish',{p_owner:owner,p_request:id,
       p_photo:photoId,p_source:source,p_target:target,p_image:preview});
-    if(saveError||!validAccess(saved))throw Error('save_unavailable');
-    return out({preview:{source_photo_id:photoId,source_kg:source,target_kg:target,image:preview},target_kg:target,unit:p.weight_unit,ready:true,free_used:saved.free_used,requires_premium:saved.requires_premium});
+    if(saveError||typeof saved?.generated_at!=='string'||!validAccess(saved))throw Error('save_unavailable');
+    return out({preview:{source_photo_id:photoId,source_kg:source,target_kg:target,image:preview,generated_at:saved.generated_at},target_kg:target,unit:p.weight_unit,ready:true,free_used:saved.free_used,requires_premium:saved.requires_premium});
   }catch{
     if(owner&&id)await db.from('future_self_attempts').update({status:'failed'}).eq('id',id).eq('user_id',owner).eq('status','pending');
     return out({code:'unavailable'},503);

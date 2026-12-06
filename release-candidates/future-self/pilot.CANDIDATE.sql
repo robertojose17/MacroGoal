@@ -24,6 +24,17 @@ CREATE TABLE public.future_self_previews (
   image text NOT NULL CHECK(octet_length(image) BETWEEN 32 AND 5242880),
   generated_at timestamptz NOT NULL DEFAULT now()
 );
+-- Private moderation signals only. No user photo, output, weight or free-form payload.
+CREATE TABLE public.future_self_reports (
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE REFERENCES public.users(id) ON DELETE CASCADE,
+  preview_generated_at timestamptz NOT NULL,
+  reason text NOT NULL CHECK(reason IN ('inappropriate','inaccurate','other')),
+  reported_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY(user_id,preview_generated_at)
+);
+ALTER TABLE public.future_self_reports ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.future_self_reports FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT, UPDATE ON public.future_self_reports TO service_role;
 ALTER TABLE public.future_self_pilot_members ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.future_self_attempts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.future_self_budget ENABLE ROW LEVEL SECURITY;
@@ -72,7 +83,8 @@ BEGIN
 END;
 $$;
 CREATE FUNCTION public.future_self_finish(p_owner uuid,p_request uuid,p_photo uuid,p_source numeric,p_target numeric,p_image text) RETURNS jsonb
-LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $$
+LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $
+DECLARE delivered_at timestamptz;
 BEGIN
   PERFORM pg_advisory_xact_lock(hashtextextended('future-self:'||p_owner::text,0));
   UPDATE public.future_self_attempts SET status='success'
@@ -87,10 +99,24 @@ BEGIN
   INSERT INTO public.future_self_previews(user_id,source_photo_id,source_kg,target_kg,image)
     VALUES(p_owner,p_photo,p_source,p_target,p_image)
     ON CONFLICT(user_id) DO UPDATE SET source_photo_id=excluded.source_photo_id,source_kg=excluded.source_kg,
-      target_kg=excluded.target_kg,image=excluded.image,generated_at=now();
-  RETURN jsonb_build_object('free_used',true,'requires_premium',NOT public.future_self_has_premium(p_owner));
+      target_kg=excluded.target_kg,image=excluded.image,generated_at=now()
+    RETURNING generated_at INTO delivered_at;
+  RETURN jsonb_build_object('generated_at',delivered_at,'free_used',true,'requires_premium',NOT public.future_self_has_premium(p_owner));
 END;
 $$;
+CREATE FUNCTION public.future_self_report(p_owner uuid,p_generated_at timestamptz,p_reason text) RETURNS boolean
+LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $
+BEGIN
+  IF p_reason IS NULL OR p_reason NOT IN ('inappropriate','inaccurate','other') THEN RETURN false; END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended('future-self:'||p_owner::text,0));
+  INSERT INTO public.future_self_reports AS existing(user_id,preview_generated_at,reason)
+    SELECT user_id, generated_at, p_reason FROM public.future_self_previews
+    WHERE user_id=p_owner AND generated_at=p_generated_at
+    ON CONFLICT (user_id,preview_generated_at) DO UPDATE SET reason=excluded.reason
+    WHERE existing.reason<>'inappropriate' AND excluded.reason='inappropriate';
+  RETURN EXISTS(SELECT 1 FROM public.future_self_reports WHERE user_id=p_owner AND preview_generated_at=p_generated_at);
+END;
+$;
 CREATE FUNCTION public.future_self_remove(p_owner uuid) RETURNS boolean
 LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $$
 BEGIN
@@ -100,6 +126,6 @@ BEGIN
   RETURN true;
 END;
 $$;
-REVOKE ALL ON FUNCTION public.future_self_has_premium(uuid),public.future_self_access(uuid),public.future_self_reserve(uuid),public.future_self_finish(uuid,uuid,uuid,numeric,numeric,text),public.future_self_remove(uuid) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.future_self_has_premium(uuid),public.future_self_access(uuid),public.future_self_reserve(uuid),public.future_self_finish(uuid,uuid,uuid,numeric,numeric,text),public.future_self_remove(uuid) TO service_role;
+REVOKE ALL ON FUNCTION public.future_self_has_premium(uuid),public.future_self_access(uuid),public.future_self_reserve(uuid),public.future_self_finish(uuid,uuid,uuid,numeric,numeric,text),public.future_self_remove(uuid),public.future_self_report(uuid,timestamptz,text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.future_self_has_premium(uuid),public.future_self_access(uuid),public.future_self_reserve(uuid),public.future_self_finish(uuid,uuid,uuid,numeric,numeric,text),public.future_self_remove(uuid),public.future_self_report(uuid,timestamptz,text) TO service_role;
 COMMIT;
