@@ -30,9 +30,23 @@ ALTER TABLE public.future_self_budget ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.future_self_previews ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.future_self_pilot_members,public.future_self_attempts,public.future_self_budget,public.future_self_previews FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.future_self_pilot_members,public.future_self_attempts,public.future_self_budget,public.future_self_previews TO service_role;
+-- All read and write paths use the same paid-access rule. Never trust the client or sandbox.
+CREATE FUNCTION public.future_self_has_premium(p_owner uuid) RETURNS boolean
+LANGUAGE sql STABLE SECURITY INVOKER SET search_path=pg_catalog AS $$
+  SELECT EXISTS(
+    SELECT 1 FROM public.subscriptions
+    WHERE user_id=p_owner AND environment='PRODUCTION' AND status='active' AND expiration_at>now()
+      AND entitlement_ids && ARRAY['pro','Macrogoal Pro','macrogoal_pro','premium']::text[]
+  );
+$$;
+CREATE FUNCTION public.future_self_access(p_owner uuid) RETURNS jsonb
+LANGUAGE sql STABLE SECURITY INVOKER SET search_path=pg_catalog AS $$
+  SELECT jsonb_build_object('free_used',used,'requires_premium',used AND NOT public.future_self_has_premium(p_owner))
+  FROM (SELECT EXISTS(SELECT 1 FROM public.future_self_attempts WHERE user_id=p_owner AND status='success') AS used) s;
+$$;
 CREATE FUNCTION public.future_self_reserve(p_owner uuid) RETURNS jsonb
 LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $$
-DECLARE new_id uuid; first_done boolean; is_paid boolean;
+DECLARE new_id uuid; first_done boolean;
 BEGIN
   PERFORM pg_advisory_xact_lock(hashtextextended('future-self:'||p_owner::text,0));
   IF NOT EXISTS(SELECT 1 FROM public.future_self_pilot_members WHERE user_id=p_owner) THEN
@@ -43,11 +57,7 @@ BEGIN
   END IF;
   SELECT EXISTS(SELECT 1 FROM public.future_self_attempts WHERE user_id=p_owner AND status='success') INTO first_done;
   IF first_done THEN
-    SELECT EXISTS(
-      SELECT 1 FROM public.subscriptions
-      WHERE user_id=p_owner AND environment='PRODUCTION' AND status='active' AND expiration_at>now()
-    ) INTO is_paid;
-    IF NOT is_paid THEN RETURN jsonb_build_object('code','premium'); END IF;
+    IF NOT public.future_self_has_premium(p_owner) THEN RETURN jsonb_build_object('code','premium'); END IF;
     IF (SELECT count(*) FROM public.future_self_attempts WHERE user_id=p_owner AND status='success' AND NOT free_preview AND requested_at>now()-interval '30 days')>=2 THEN
       RETURN jsonb_build_object('code','monthly_limit');
     END IF;
@@ -61,13 +71,13 @@ BEGIN
   RETURN jsonb_build_object('id',new_id,'free_preview',NOT first_done);
 END;
 $$;
-CREATE FUNCTION public.future_self_finish(p_owner uuid,p_request uuid,p_photo uuid,p_source numeric,p_target numeric,p_image text) RETURNS boolean
+CREATE FUNCTION public.future_self_finish(p_owner uuid,p_request uuid,p_photo uuid,p_source numeric,p_target numeric,p_image text) RETURNS jsonb
 LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $$
 BEGIN
   PERFORM pg_advisory_xact_lock(hashtextextended('future-self:'||p_owner::text,0));
   UPDATE public.future_self_attempts SET status='success'
     WHERE id=p_request AND user_id=p_owner AND status='pending' AND requested_at>now()-interval '3 minutes';
-  IF NOT FOUND THEN RETURN false; END IF;
+  IF NOT FOUND THEN RETURN NULL; END IF;
   PERFORM 1 FROM public.check_in_photos p JOIN public.check_ins c ON c.id=p.check_in_id
     JOIN public.users u ON u.id=p_owner
     WHERE p.id=p_photo AND p.user_id=p_owner AND c.user_id=p_owner
@@ -78,7 +88,7 @@ BEGIN
     VALUES(p_owner,p_photo,p_source,p_target,p_image)
     ON CONFLICT(user_id) DO UPDATE SET source_photo_id=excluded.source_photo_id,source_kg=excluded.source_kg,
       target_kg=excluded.target_kg,image=excluded.image,generated_at=now();
-  RETURN true;
+  RETURN jsonb_build_object('free_used',true,'requires_premium',NOT public.future_self_has_premium(p_owner));
 END;
 $$;
 CREATE FUNCTION public.future_self_remove(p_owner uuid) RETURNS boolean
@@ -90,6 +100,6 @@ BEGIN
   RETURN true;
 END;
 $$;
-REVOKE ALL ON FUNCTION public.future_self_reserve(uuid),public.future_self_finish(uuid,uuid,uuid,numeric,numeric,text),public.future_self_remove(uuid) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.future_self_reserve(uuid),public.future_self_finish(uuid,uuid,uuid,numeric,numeric,text),public.future_self_remove(uuid) TO service_role;
+REVOKE ALL ON FUNCTION public.future_self_has_premium(uuid),public.future_self_access(uuid),public.future_self_reserve(uuid),public.future_self_finish(uuid,uuid,uuid,numeric,numeric,text),public.future_self_remove(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.future_self_has_premium(uuid),public.future_self_access(uuid),public.future_self_reserve(uuid),public.future_self_finish(uuid,uuid,uuid,numeric,numeric,text),public.future_self_remove(uuid) TO service_role;
 COMMIT;

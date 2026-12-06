@@ -62,14 +62,24 @@ test('consent and adult flag precede reservation; purchase telemetry is a manual
  assert.match(sql,/NOT free_preview/);
  assert.match(sql,/REVOKE ALL[\s\S]+FROM PUBLIC, anon, authenticated/);
 });
-function makeHandler({member=true,ready=true,photoOwner=true,callerAdult=true}={}){
+function makeHandler({member=true,ready=true,photoOwner=true,callerAdult=true,paid=false,freeUsed=false}={}){
  const events=[];const id='11111111-1111-1111-1111-111111111111';const other='22222222-2222-2222-2222-222222222222';
  const bytes=Buffer.from(SAMPLE.split(',')[1],'base64');
+ let saved=null;
+ const access=()=>({free_used:freeUsed,requires_premium:freeUsed&&!paid});
  const masks=()=>{
   const tables={future_self_pilot_members:member?{user_id:id}:null,users:{date_of_birth:callerAdult?'1990-01-01':'2020-01-01',goal_weight:77,weight_unit:'lb'},check_in_photos:photoOwner?{check_in_id:other}:null,check_ins:{weight:86}};
   return {auth:{getUser:async(token)=>({data:{user:token==='fixture'?{id,is_anonymous:false}:null}})},
-   from(name){const api={select(){return api;},eq(k,v){events.push([name,k,v]);return api;},limit(){return api;},gt(){return api;},maybeSingle:async()=>({data:tables[name]??null})};return api;},
-   async rpc(name,args){events.push([name,args]);return name==='future_self_reserve'?{data:{id:other,free_preview:true}}:{data:true};},
+   from(name){const api={select(){return api;},eq(k,v){events.push([name,k,v]);return api;},limit(){return api;},gt(){return api;},maybeSingle:async()=>({data:name==='future_self_previews'?saved:tables[name]??null})};return api;},
+   async rpc(name,args){
+    events.push([name,args]);
+    if(name==='future_self_access')return {data:access()};
+    if(name==='future_self_reserve')return {data:access().requires_premium?{code:'premium'}:{id:other,free_preview:!freeUsed}};
+    if(name==='future_self_finish'){
+     freeUsed=true;saved={image:args.p_image,target_kg:args.p_target};return {data:access()};
+    }
+    return {data:true};
+   },
   };
  };
  const tsx=ts.transpileModule(code('supabase/functions/future-self/index.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
@@ -79,7 +89,8 @@ function makeHandler({member=true,ready=true,photoOwner=true,callerAdult=true}={
  const requireFixture=(ref)=>ref.endsWith('model.ts')?{...m,render:async(...args)=>{events.push(['provider',args[0],args[2]]);return SAMPLE;}}:{createClient:masks};
  new Function('require','exports','Deno','fetch',tsx)(requireFixture,{},Deno,request);
  const req=(body,token='fixture')=>handle(new Request('https://example.invalid/functions/v1/future-self',{method:'POST',headers:{Authorization:'Bearer '+token},body:JSON.stringify(body)}));
- return {events,req,payload:{photo_id:id,source_kg:86,target_kg:77,consent:true,own_adult_photo:true}};
+ const get=()=>handle(new Request('https://example.invalid/functions/v1/future-self',{headers:{Authorization:'Bearer fixture'}}));
+ return {events,req,get,activatePremium(){paid=true;},payload:{photo_id:id,source_kg:86,target_kg:77,consent:true,own_adult_photo:true}};
 }
 test('synthetic end to end verifies owner, reads original and saves exactly one delivered preview',async()=>{
  const h=makeHandler();const res=await h.req(h.payload);assert.equal(res.status,200);
@@ -102,4 +113,37 @@ test('auth, consent, owner, adult and route failures never invoke the model or r
   assert.equal((await h.req({...h.payload,...overrides},token)).status,status);
   assert.deepEqual(h.events.filter(x=>['future_self_reserve','provider'].includes(x[0])),[]);
  }
+});
+
+test('a paid account can create a second preview immediately after its free delivery',async()=>{
+ const h=makeHandler({paid:true});
+ const before=await (await h.get()).json();
+ assert.deepEqual([before.free_used,before.requires_premium],[false,false]);
+ const first=await (await h.req(h.payload)).json();
+ assert.deepEqual([first.free_used,first.requires_premium],[true,false]);
+ const refreshed=await (await h.get()).json();
+ assert.deepEqual([refreshed.free_used,refreshed.requires_premium],[true,false]);
+ assert.equal((await h.req(h.payload)).status,200);
+});
+test('a free user cannot generate again until a provider-verified purchase is reflected',async()=>{
+ const h=makeHandler();
+ const first=await (await h.req(h.payload)).json();
+ assert.deepEqual([first.free_used,first.requires_premium],[true,true]);
+ const denied=await h.req(h.payload);
+ assert.equal(denied.status,409);assert.deepEqual(await denied.json(),{code:'premium'});
+ assert.equal(h.events.filter(x=>x[0]==='provider').length,1);
+ h.activatePremium();
+ const refreshed=await (await h.get()).json();
+ assert.deepEqual([refreshed.free_used,refreshed.requires_premium],[true,false]);
+ const second=await (await h.req(h.payload)).json();
+ assert.deepEqual([second.free_used,second.requires_premium],[true,false]);
+});
+test('status, reserve and finish share one verified entitlement predicate and UI refreshes before upselling',()=>{
+ const sql=code('release-candidates/future-self/pilot.CANDIDATE.sql');
+ const ui=code('components/FutureSelfComparison.tsx');
+ assert.match(sql,/environment='PRODUCTION' AND status='active' AND expiration_at>now\(\)[\s\S]+entitlement_ids && ARRAY\['pro','Macrogoal Pro','macrogoal_pro','premium'\]/);
+ assert.equal((sql.match(/public\.future_self_has_premium\(p_owner\)/g)||[]).length,3);
+ assert.match(ui,/if\(res\.json\.requires_premium\)await offerIfNeeded\(epoch\)/);
+ assert.match(ui,/withRevenueCatUser\(owner,sdk=>sdk.getCustomerInfo\(\)\)/);
+ assert.match(ui,/if\(premiumEntitlement\(info\)\)\{[\s\S]*?syncing[\s\S]*?return;[\s\S]*?openPremium\(\)/);
 });

@@ -7,6 +7,10 @@ const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':
   'X-Content-Type-Options':'nosniff','Content-Type':'application/json'};
 const out=(value:unknown,status=200)=>new Response(JSON.stringify(value),{status,headers});
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+function validAccess(value:unknown):value is {free_used:boolean;requires_premium:boolean}{
+  return !!value && typeof value==='object' && 'free_used' in value && typeof value.free_used==='boolean'
+    && 'requires_premium' in value && typeof value.requires_premium==='boolean';
+}
 const available=()=>Deno.env.get('FUTURE_SELF_ZDR_VERIFIED')==='true'&&!!Deno.env.get('FUTURE_SELF_OPENROUTER_KEY');
 Deno.serve(async (req:Request)=>{
   if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
@@ -33,13 +37,12 @@ Deno.serve(async (req:Request)=>{
       return error?out({code:'unavailable'},503):out({deleted:true});
     }
     if(req.method==='GET'){
-      const [saved,used,subscription]=await Promise.all([
+      const [saved,access]=await Promise.all([
         db.from('future_self_previews').select('source_photo_id,source_kg,target_kg,image,generated_at').eq('user_id',owner).maybeSingle(),
-        db.from('future_self_attempts').select('id').eq('user_id',owner).eq('status','success').limit(1),
-        db.from('subscriptions').select('user_id').eq('user_id',owner).eq('environment','PRODUCTION').eq('status','active').gt('expiration_at',new Date().toISOString()).limit(1),
+        db.rpc('future_self_access',{p_owner:owner}),
       ]);
-      if(saved.error||used.error||subscription.error)return out({code:'unavailable'},503);
-      return out({preview:saved.data,target_kg:p.goal_weight,unit:p.weight_unit,ready:available(),free_used:!!used.data?.length,requires_premium:!!used.data?.length&&!subscription.data?.length});
+      if(saved.error||access.error||!validAccess(access.data))return out({code:'unavailable'},503);
+      return out({preview:saved.data,target_kg:p.goal_weight,unit:p.weight_unit,ready:available(),free_used:access.data.free_used,requires_premium:access.data.requires_premium});
     }
     // Consent is separate from saving a check-in. Cap the body even without Content-Length.
     const input=req.body?.getReader();if(!input)return out({code:'invalid'},400);
@@ -76,8 +79,8 @@ Deno.serve(async (req:Request)=>{
     if(stillError||still?.id!==owner)throw Error('session_changed');
     const {data:saved,error:saveError}=await db.rpc('future_self_finish',{p_owner:owner,p_request:id,
       p_photo:photoId,p_source:source,p_target:target,p_image:preview});
-    if(saveError||!saved)throw Error('save_unavailable');
-    return out({preview:{source_photo_id:photoId,source_kg:source,target_kg:target,image:preview},target_kg:target,unit:p.weight_unit,ready:true,free_used:true,requires_premium:reservation.free_preview===true});
+    if(saveError||!validAccess(saved))throw Error('save_unavailable');
+    return out({preview:{source_photo_id:photoId,source_kg:source,target_kg:target,image:preview},target_kg:target,unit:p.weight_unit,ready:true,free_used:saved.free_used,requires_premium:saved.requires_premium});
   }catch{
     if(owner&&id)await db.from('future_self_attempts').update({status:'failed'}).eq('id',id).eq('user_id',owner).eq('status','pending');
     return out({code:'unavailable'},503);
