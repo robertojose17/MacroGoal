@@ -28,6 +28,13 @@
       "env": {
         "EXPO_PUBLIC_TDEE_MODE": "observation-v1"
       }
+    },
+    "future-self-pilot": {
+      "extends": "production",
+      "env": {
+        "EXPO_PUBLIC_TDEE_MODE": "observation-v1",
+        "EXPO_PUBLIC_FUTURE_SELF_PILOT": "true"
+      }
     }
   },
   "submit": {
