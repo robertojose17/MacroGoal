@@ -1,23 +1,19 @@
 export const MODEL = 'google/gemini-3.1-flash-image';
 export const ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions';
 const maxImage = 5 * 1024 * 1024;
-export function scenario(source: number, target: number) {
-  if (![source,target].every(x=>Number.isFinite(x) && x>=20 && x<=500) || target>=source-0.2) return null;
-  const change=(source-target)/source;
-  return change<=0.05?'subtle':change<=0.13?'moderate':'conservative';
-}
 export function inlineImage(value: unknown): value is string {
   if (typeof value!=='string'||value.length>maxImage) return false;
   const m=/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(value);
   if (!m || m[2].length%4!==0) return false;
   return m[1]==='jpeg'?m[2].startsWith('/9j/'):m[1]==='png'?m[2].startsWith('iVBORw0KGgo'):m[2].startsWith('UklGR');
 }
-export function body(source: string, amount: 'subtle'|'moderate'|'conservative') {
+export function body(source: string, amount: number) {
   if (!inlineImage(source)) throw Error('invalid_image');
+  if(!Number.isInteger(amount)||amount<1||amount>30)throw Error('invalid_relative_change');
   return {model:MODEL,modalities:['image','text'],image_config:{image_size:'1K',aspect_ratio:'3:4'},
     provider:{only:['google-vertex/global'],allow_fallbacks:false,zdr:true},
     messages:[{role:'user',content:[
-      {type:'text',text:'Create one photorealistic illustrative body progression, not a prediction. Edit this photo of one fully clothed adult; if not suitable do not edit. Keep the person unmistakably the same. Preserve their face, hair, clothes, pose, background, lighting and framing. Only make a '+amount+' silhouette change consistent with lower body fat while maintaining existing muscle. Do not add muscle, abs, skin exposure, text or new anatomy. No retouching.'},
+      {type:'text',text:'Create one photorealistic illustrative body progression, not a prediction. Edit this photo of one fully clothed adult; if not suitable do not edit. Keep the person unmistakably the same. Preserve their face, hair, clothes, pose, background, lighting and framing. Use an approximate '+amount+' percent relative body-weight reduction only as a guide for how subtle the silhouette change should be. That input is not a body-fat percentage, not a reduction applied directly to body width, and not a medical prediction. Preserve existing muscle and individual proportions as much as possible. Do not add muscle, abs, skin exposure, text or new anatomy. No retouching.'},
       {type:'image_url',image_url:{url:source}},
     ]}]};
 }

@@ -1,5 +1,6 @@
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.83.0';
-import {inlineImage, render, scenario} from './model.ts';
+import {inlineImage, render} from './model.ts';
+import {FUTURE_SELF_PROMPT_REVISION,relativeLossPercent} from '../_shared/future-self-goal.ts';
 const base=Deno.env.get('SUPABASE_URL')!;
 const key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET,POST,DELETE,OPTIONS',
@@ -38,7 +39,7 @@ Deno.serve(async (req:Request)=>{
     }
     if(req.method==='GET'){
       const [saved,access]=await Promise.all([
-        db.from('future_self_previews').select('source_photo_id,source_kg,target_kg,image,generated_at').eq('user_id',owner).maybeSingle(),
+        db.from('future_self_previews').select('source_photo_id,source_kg,target_kg,image,generated_at,change_pct,prompt_revision').eq('user_id',owner).maybeSingle(),
         db.rpc('future_self_access',{p_owner:owner}),
       ]);
       if(saved.error||access.error||!validAccess(access.data))return out({code:'unavailable'},503);
@@ -64,7 +65,7 @@ Deno.serve(async (req:Request)=>{
     if(photoError||!photo?.check_in_id)return out({code:'linked_weight_required'},422);
     const {data:checkin,error:weightError}=await db.from('check_ins').select('weight').eq('user_id',owner).eq('id',photo.check_in_id).maybeSingle();
     if(weightError||checkin?.weight==null)return out({code:'linked_weight_required'},422);
-    const source=Number(checkin.weight),target=Number(p.goal_weight),amount=scenario(source,target);
+    const source=Number(checkin.weight),target=Number(p.goal_weight),amount=relativeLossPercent(source,target);
     if(!amount||Math.abs(source-Number(args.source_kg))>0.02||Math.abs(target-Number(args.target_kg))>0.02||typeof args.source_kg!=='number'||typeof args.target_kg!=='number')return out({code:'inputs_changed'},422);
     // Resolve only own photo through the existing private media endpoint.
     const media=await fetch(base+'/functions/v1/check-in-photos/media/original/'+photoId,{
@@ -77,7 +78,7 @@ Deno.serve(async (req:Request)=>{
     let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
     const sourceImage='data:'+mime+';base64,'+btoa(binary);
     if(!inlineImage(sourceImage))return out({code:'photo_unsuitable'},422);
-    const {data:reservation,error:limitError}=await db.rpc('future_self_reserve',{p_owner:owner});
+    const {data:reservation,error:limitError}=await db.rpc('future_self_reserve',{p_owner:owner,p_photo:photoId,p_change_pct:amount,p_prompt_revision:FUTURE_SELF_PROMPT_REVISION});
     if(limitError)return out({code:'unavailable'},503);
     if(!reservation?.id)return out({code:reservation?.code??'unavailable'},409);
     id=reservation.id;
@@ -85,9 +86,9 @@ Deno.serve(async (req:Request)=>{
     const {data:{user:still},error:stillError}=await db.auth.getUser(token);
     if(stillError||still?.id!==owner)throw Error('session_changed');
     const {data:saved,error:saveError}=await db.rpc('future_self_finish',{p_owner:owner,p_request:id,
-      p_photo:photoId,p_source:source,p_target:target,p_image:preview});
+      p_photo:photoId,p_source:source,p_target:target,p_image:preview,p_change_pct:amount,p_prompt_revision:FUTURE_SELF_PROMPT_REVISION});
     if(saveError||typeof saved?.generated_at!=='string'||!validAccess(saved))throw Error('save_unavailable');
-    return out({preview:{source_photo_id:photoId,source_kg:source,target_kg:target,image:preview,generated_at:saved.generated_at},target_kg:target,unit:p.weight_unit,ready:true,free_used:saved.free_used,requires_premium:saved.requires_premium});
+    return out({preview:{source_photo_id:photoId,source_kg:source,target_kg:target,image:preview,generated_at:saved.generated_at,change_pct:amount,prompt_revision:FUTURE_SELF_PROMPT_REVISION},target_kg:target,unit:p.weight_unit,ready:true,free_used:saved.free_used,requires_premium:saved.requires_premium});
   }catch{
     if(owner&&id)await db.from('future_self_attempts').update({status:'failed'}).eq('id',id).eq('user_id',owner).eq('status','pending');
     return out({code:'unavailable'},503);

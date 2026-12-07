@@ -9,9 +9,10 @@ import {premiumEntry} from '@/utils/premiumCheckpoints';
 import {colors} from '@/styles/commonStyles';
 import {isPurchasesAvailable,withRevenueCatUser} from '@/utils/purchases';
 import {premiumEntitlement} from '@/utils/premiumEntitlement';
+import {FUTURE_SELF_PROMPT_REVISION,relativeLossPercent} from '@/supabase/functions/_shared/future-self-goal';
 
 type ReportReason='inappropriate'|'inaccurate'|'other';
-type Preview={generated_at:string;image:string;target_kg:number;source_photo_id:string;source_kg:number};
+type Preview={change_pct:number;prompt_revision:number;generated_at:string;image:string;target_kg:number;source_photo_id:string;source_kg:number};
 type Payload={preview:Preview|null;target_kg:number|null;unit:string|null;ready:boolean;free_used:boolean;requires_premium:boolean};
 const endpoint=SUPABASE_PROJECT_URL+'/functions/v1/future-self';
 const factor=2.20462;
@@ -60,7 +61,15 @@ export default function FutureSelfComparison({owner,photo,sourceLbs,width,dark}:
  const weight=(kg:number)=>Math.round(kg*(unit==='lb'?factor:1))+' '+unit;
  const sourceKg=sourceLbs==null?null:sourceLbs/factor;
  const target=data.target_kg;
- const canGenerate=data.ready&&sourceKg!==null&&target!==null&&target<sourceKg-.2;
+ const amount=sourceKg===null||target===null?null:relativeLossPercent(sourceKg,target);
+ const matchesSaved=(payload:Payload)=>{
+  const signal=sourceKg===null||payload.target_kg===null?null:relativeLossPercent(sourceKg,payload.target_kg);
+  return signal!==null&&payload.preview?.source_photo_id===photo.id&&payload.preview.change_pct===signal
+    &&payload.preview.prompt_revision===FUTURE_SELF_PROMPT_REVISION;
+ };
+ const alreadyCurrent=matchesSaved(data);
+ const canGenerate=data.ready&&amount!==null&&!alreadyCurrent;
+ const frameHeight=width*4/3;
  const openPremium=()=>{
   const source='future_self_preview';
   router.push(premiumEntry(source,false,newPremiumFlow(source,'dashboard')));
@@ -95,7 +104,7 @@ export default function FutureSelfComparison({owner,photo,sourceLbs,width,dark}:
    if(epoch!==cycle.current)return;
    if(!res?.ok)throw Error('status_unavailable');
    setData(res.json);
-   if(!res.json.ready)return;
+   if(!res.json.ready||matchesSaved(res.json)||sourceKg===null||res.json.target_kg===null||relativeLossPercent(sourceKg,res.json.target_kg)===null)return;
    if(res.json.requires_premium)await offerIfNeeded(epoch);
    else setConsent(photo.id);
   }catch{if(epoch===cycle.current)setNotice(tr('Couldn’t refresh preview access. Try again.','No se pudo verificar el acceso. Intenta otra vez.'));}
@@ -113,6 +122,11 @@ export default function FutureSelfComparison({owner,photo,sourceLbs,width,dark}:
    else if(r.json.code==='premium'){
     setData(previous=>previous&&({...previous,requires_premium:true}));
     await offerIfNeeded(epoch);
+   }else if(r.json.code==='already_current'){
+    const latest=await api('GET');
+    if(cycle.current!==epoch)return;
+    if(latest?.ok)setData(latest.json);
+    setNotice(tr('Your existing preview is still here.','Tu simulación guardada sigue aquí.'));
    }else if(['monthly_limit','rate_limit','pilot_limit','busy'].includes(r.json.code)){
     setNotice(tr('No new preview is available right now. Your saved preview stays here.','No puedes generar otra ahora. Tu vista guardada sigue aquí.'));
    }else if(['photo_unsuitable','linked_weight_required'].includes(r.json.code)){
@@ -152,18 +166,20 @@ export default function FutureSelfComparison({owner,photo,sourceLbs,width,dark}:
   <Text style={{color:muted}}>{tr('What might I look like at my goal weight?','¿Cómo podría verme al alcanzar mi peso meta?')}</Text>
   <View style={styles.row}>
    <View style={styles.slot}>
-    <PrivateZoomablePanPhoto uri={photo.uri} width={width} height={width*1.25} onTap={()=>{}}/>
+    <PrivateZoomablePanPhoto uri={photo.uri} width={width} height={frameHeight} resizeMode="contain" onTap={()=>{}}/>
     <Text style={{color:fg}}>{tr('Latest photo','Última foto')}</Text>
     {sourceKg!==null&&<Text style={{color:muted}}>{weight(sourceKg)}</Text>}
    </View>
    <View style={styles.slot}>
-    {data.preview?<Image accessibilityLabel={tr('AI preview','Simulación de IA')} resizeMode="cover" source={{uri:data.preview.image}} style={{width,height:width*1.25,borderRadius:12}}/>:
-     <View style={[styles.placeholder,{height:width*1.25,borderColor:muted}]}><Text style={{color:muted}}>{tr('Your preview goes here','Aquí va tu simulación')}</Text></View>}
+    {data.preview?<Image accessibilityLabel={tr('AI preview','Simulación de IA')} resizeMode="contain" source={{uri:data.preview.image}} style={{width,height:frameHeight,borderRadius:12}}/>:
+     <View style={[styles.placeholder,{height:frameHeight,borderColor:muted}]}><Text style={{color:muted}}>{tr('Your preview goes here','Aquí va tu simulación')}</Text></View>}
     <Text style={{color:fg}}>{tr('AI Preview','Simulación de IA')}</Text>
     {data.preview&&<Text style={{color:muted}}>{weight(data.preview.target_kg)}</Text>}
    </View>
   </View>
   <Text style={{color:muted}}>{tr('AI simulation, not a prediction.','Simulación con IA, no una predicción.')}</Text>
+  {alreadyCurrent&&target!==data.preview?.target_kg&&<Text style={{color:muted}}>{tr('Your updated goal is close enough that the same preview applies.','Tu nueva meta es lo bastante cercana para usar la misma simulación.')}</Text>}
+  {data.ready&&sourceKg!==null&&target!==null&&target<sourceKg-.2&&amount===null&&<Text style={{color:muted}}>{tr('A preview isn’t available for this goal.','No hay una simulación disponible para esta meta.')}</Text>}
   {canGenerate&&consent!==photo.id&&<Pressable accessibilityRole="button" disabled={busy} onPress={()=>void requestConsent()} style={styles.button}>
    <Text style={styles.buttonText}>{data.requires_premium?tr('Generate New Preview · Premium','Generar otra · Premium'):busy?tr('Creating preview…','Creando simulación…'):data.free_used?tr('Generate New Preview','Generar otra simulación'):tr('Generate Free Preview','Generar simulación gratis')}</Text>
   </Pressable>}
