@@ -49,3 +49,20 @@ export function recipeDiaryRow(recipe: RecipeMacroInput, servings: number, descr
     serving_description:description,calories,protein,carbs,fats,
     fiber:scaleOptionalFiber(recipe.fiber_per_serving,servings),is_scheduled:false};
 }
+
+/** A named diary item saved as a serving with no mass must reopen as a serving.
+ * Do not reuse this for a food with an existing linked or measured basis. */
+export function recipeDiaryEditPortion(row: Record<string, unknown>, label: string) {
+  if (row.serving_unit !== 'serving' || row.grams !== null || row.food_id != null || row.food_item_id != null ||
+      typeof row.food_name !== 'string' || !row.food_name.trim()) return null;
+  const quantity = knownRecipeNumber(row.quantity);
+  const calories = knownRecipeNumber(row.calories), protein = knownRecipeNumber(row.protein);
+  const carbs = knownRecipeNumber(row.carbs), fat = knownRecipeNumber(row.fats), fiber = knownRecipeNumber(row.fiber);
+  if (!quantity || calories === null || protein === null || carbs === null || fat === null) return null;
+  return {quantity, portion:{
+    name:row.food_name.trim(),brand:typeof row.food_brand === 'string' ? row.food_brand : '',
+    label,basis:{amount:1,unit:'portion'},
+    calories:calories/quantity,protein:protein/quantity,carbs:carbs/quantity,
+    fat:fat/quantity,fiber:fiber === null ? null : fiber/quantity,
+  }};
+}

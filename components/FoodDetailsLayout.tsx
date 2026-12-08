@@ -1,3 +1,5 @@
+import { recipeDiaryEditPortion } from '@/utils/recipeDiaryLog';
+import { parsePlanPortion } from '@/utils/recipeQuantity';
 import { nutritionForReuse } from '@/utils/nutritionContinuity';
 import type { Json as NutritionSnapshotJson } from '@/lib/supabase/types';
 import { DAILY_NUTRIENTS, catalogPer100Nutrition, measuredValue, normalizedValue } from '@/utils/dailyNutrition';
@@ -529,6 +531,7 @@ export default function FoodDetailsLayout({
   const [savedMeasuredEntry,setSavedMeasuredEntry]=useState<{
     route:string; owner:string; entry:NonNullable<ReturnType<typeof readScannedServingDiary>>;
     offData:Record<string,unknown>;
+    recipeQuantity?:number;
   }|null>(null);
   const measuredEdit=savedMeasuredEntry?.route===editRouteKey ? savedMeasuredEntry : null;
   const measuredPreview = useMemo(() => {
@@ -536,7 +539,9 @@ export default function FoodDetailsLayout({
     try {return parseScannedPortion(JSON.parse(offData)?._macrogoal_measured_portion_v1);} catch {return null;}
   }, [source, mode, itemId, offData]);
   const measured=measuredEdit?.entry.portion??measuredPreview;
-  const measuredValues=measured?scaleScannedPortion(measured,numberOfServings,measuredUnit):null;
+  const recipeQuantity=measuredEdit?.recipeQuantity;
+  const measuredValues=measured && (recipeQuantity===undefined || parsePlanPortion(numberOfServings)!==null)
+    ? scaleScannedPortion(measured,numberOfServings,measuredUnit) : null;
   const measuredCanSave=!!measuredEdit||(mode==='view'&&!['my_meals_builder','my-meals'].includes(context??''));
   const [selectedServingOptionKey, setSelectedServingOptionKey] = useState('default');
   // In edit mode, the 'default' option gramsPerUnit is derived from the saved DB grams,
@@ -981,6 +986,21 @@ export default function FoodDetailsLayout({
         setIsFav(false);
         setMeasuredUnit(entry.key);
         setNumberOfServings(entry.text);
+        return;
+      }
+      const recipeServing = itemTable !== 'saved_meal_items'
+        ? recipeDiaryEditPortion(mealItem, i18n.language.startsWith('es') ? 'Porción' : 'Serving')
+        : null;
+      if (recipeServing) {
+        const { portion, quantity } = recipeServing;
+        const text=quantity.toLocaleString('en-US',{useGrouping:false,maximumSignificantDigits:15});
+        setSavedMeasuredEntry({route:editRouteKey,owner:user.id,recipeQuantity:quantity,
+          entry:{portion,rawPortion:null,key:'serving',text},offData:savedData??{}});
+        setProduct({product_name:portion.name,brands:portion.brand} as OpenFoodFactsProduct);
+        setPer100Macros(null);
+        setIsFav(false);
+        setMeasuredUnit('serving');
+        setNumberOfServings(text);
         return;
       }
       setSavedMeasuredEntry(null);
@@ -1744,6 +1764,16 @@ export default function FoodDetailsLayout({
       assertScanDiaryOwner(user.id);
       if(measuredEdit){
         if(!itemId||user.id!==measuredEdit.owner||latestEditRoute.current!==measuredEdit.route)throw Error('scan_diary_preview_invalid');
+        if (measuredEdit.recipeQuantity !== undefined) {
+          const {error}=await supabase.from('meal_items').update({
+            grams:null,quantity,calories,protein,carbs,fats,fiber,serving_unit:'serving',
+            serving_description:t('localization.screens.servingCount',{count:quantity,quantity:quantity.toLocaleString(getAppLocale())}),
+          }).eq('id',itemId).eq('quantity',measuredEdit.recipeQuantity).is('grams',null).select('id').single();
+          if(error)throw error;
+          saved=true;
+          if(latestEditRoute.current===measuredEdit.route){onSaveComplete?.();router.back();}
+          return;
+        }
         const {error}=await supabase.from('meal_items').update({
           grams,quantity,serving_description,serving_unit,calories,protein,carbs,fats,
           fiber,
@@ -2293,7 +2323,7 @@ export default function FoodDetailsLayout({
 
           {measured ? <>
           <ServingPicker
-            options={scannedServingOptions(measured, i18n.language.startsWith('es'))}
+            options={scannedServingOptions(measured, i18n.language.startsWith('es')).filter(option=>recipeQuantity===undefined||option.key==='serving')}
             selectedKey={measuredUnit}
             quantity={numberOfServings}
             onOptionChange={option=>{

@@ -83,3 +83,45 @@ test('scheduled dish preserves portion, canonical known nutrients, chosen date a
   const confirmed=sumDailyNutrition([{meal_items:[{...nutritionItem,is_scheduled:false}]}]);
   assert.deepEqual(confirmed.rows.map(({key,amount})=>[key,amount]),[['sodium',300],['vitamin-c',0]]);
 });
+
+test('Food reopens a logged recipe and saves by servings without inventing grams', async () => {
+  const { recipeDiaryEditPortion }=require('../utils/recipeDiaryLog.ts');
+  const { scaleScannedPortion, scannedServingDiaryFields }=require('../utils/scannedMeasuredPortion.ts');
+  const row=recipeDiaryRow(recipe,.5,'0.5 serving');
+  const binding=recipeDiaryEditPortion({...row,id:'recipe-item'},'Serving');
+  assert.equal(binding.quantity,.5);
+  assert.equal(recipeDiaryEditPortion({...row,food_item_id:'existing-food'},'Serving'),null);
+  assert.equal(recipeDiaryEditPortion({...row,grams:100},'Serving'),null);
+  const preview=scaleScannedPortion(binding.portion,'1,5','serving');
+  assert.equal(preview.grams,null);
+  assert.equal(preview.quantity,1.5);
+  assert.equal(preview.fiber,null);
+
+  const contents=readFileSync('components/FoodDetailsLayout.tsx','utf8');
+  assert.match(contents,/recipeDiaryEditPortion\(mealItem,/);
+  const code=contents.slice(contents.indexOf('  const saveMeasuredToMeal=async()=>{'),contents.indexOf('  const handleSave = async () => {'));
+  const calls=[], routes=[], noop=()=>{}, lock={current:false};
+  const deps={
+    measured:binding.portion,measuredValues:preview,measuredCanSave:true,measuredSaving:lock,
+    scannedServingDiaryFields,numberOfServings:'1,5',measuredUnit:'serving',setIsMeasuredSaving:noop,
+    supabase:{
+      auth:{getUser:async()=>({data:{user:{id:'owner'}}})},
+      from(table){assert.equal(table,'meal_items');return {update(fields){calls.push(fields);return {
+        eq(key,value){calls.push([key,value]);return this;},
+        is(key,value){calls.push([key,value]);return this;},
+        select(){return this;}, single:async()=>({data:{id:'recipe-item'}}),
+      };}};},
+    },
+    assertScanDiaryOwner:noop,measuredEdit:{owner:'owner',route:'route',recipeQuantity:.5},
+    latestEditRoute:{current:'route'},itemId:'recipe-item',t:(_,o)=>o.quantity+' servings',getAppLocale:()=> 'en-US',
+    onSaveComplete:noop,router:{back:()=>routes.push('back')},Alert:{alert:()=>routes.push('error')},
+  };
+  const run=new Function(...Object.keys(deps),code+';return saveMeasuredToMeal;')(...Object.values(deps));
+  await run();
+  assert.deepEqual(calls,[{
+    grams:null,quantity:1.5,calories:recipe.calories_per_serving*1.5,protein:recipe.protein_per_serving*1.5,
+    carbs:recipe.carbs_per_serving*1.5,fats:recipe.fat_per_serving*1.5,fiber:null,serving_unit:'serving',
+    serving_description:'1.5 servings',
+  },['id','recipe-item'],['quantity',.5],['grams',null]]);
+  assert.deepEqual(routes,['back']);
+});
