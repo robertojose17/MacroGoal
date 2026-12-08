@@ -20,7 +20,7 @@ export function parseRecipeAmount(raw: string): { quantity: number; unit: string
   return Number.isFinite(quantity) && quantity > 0 ? { quantity, unit } : null;
 }
 
-const unitWords = [['cup', 'cups'], ['slice', 'slices'], ['piece', 'pieces'], ['can', 'cans'],
+const unitWords = [['cup', 'cups'], ['slice', 'slices'], ['piece', 'pieces'], ['can', 'cans'], ['serving', 'servings'],
   ['tablespoon', 'tablespoons'], ['teaspoon', 'teaspoons'], ['taza', 'tazas'], ['rebanada', 'rebanadas'],
   ['cucharada', 'cucharadas'], ['cucharadita', 'cucharaditas'], ['lata', 'latas'], ['porción', 'porciones']];
 

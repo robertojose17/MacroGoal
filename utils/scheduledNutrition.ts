@@ -1,6 +1,7 @@
 import { readScannedServingDiary, scannedServingDiaryFields } from './scannedMeasuredPortion.ts';
 import type { Json, Tables } from '../lib/supabase/types';
 import { nutritionForReuse } from './nutritionContinuity.ts';
+import { resizePrintedPlanningPortion } from './planningGroceries.ts';
 type Plan=Pick<Tables<'meal_plan_items'>,'id'|'food_name'|'brand'|'quantity'|'grams'|'serving_unit'|'serving_description'|'calories'|'protein'|'carbs'|'fats'|'fiber'|'food_item_id'|'food_id'|'nutrition_snapshot'>;
 type Existing=Pick<Tables<'meal_items'>,'off_data'|'food_name'|'quantity'|'grams'|'serving_description'|'calories'|'protein'|'carbs'|'fats'|'fiber'>;
 const obj=(x:unknown):Record<string,Json|undefined>=>x&&typeof x==='object'&&!Array.isArray(x)?x as Record<string,Json|undefined>:{};
@@ -38,7 +39,8 @@ export function resizedPlanFood(item: Plan, factor:number){
  const nutrient=(value:number|null)=>{if(typeof value!=='number'||!Number.isFinite(value)||value<0)throw Error('unknown_plan_nutrition');return value*factor;};
  return {
    quantity:qty,grams,
-   serving_description:fields?.serving_description??(grams!==null?Number(grams.toPrecision(8))+' g':item.serving_description),
+   serving_description:fields?.serving_description??(grams!==null?Number(grams.toPrecision(8))+' g':
+     resizePrintedPlanningPortion(item.serving_description,item.serving_unit,factor)),
    serving_unit:fields?.serving_unit??(grams!==null?'g':item.serving_unit),
    calories:nutrient(item.calories),protein:nutrient(item.protein),carbs:nutrient(item.carbs),fats:nutrient(item.fats),
    fiber:item.fiber==null?null:nutrient(item.fiber),nutrition_snapshot:snapshot,

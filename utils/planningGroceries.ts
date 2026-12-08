@@ -1,5 +1,5 @@
 import { isPlanningDate, selectPlanningDayItems } from './planningCalendar.ts';
-import { parseRecipeAmount } from './recipeQuantity.ts';
+import { formatRecipeUnit, parseRecipeAmount } from './recipeQuantity.ts';
 import { readScannedServingDiary, scaleScannedPortion } from './scannedMeasuredPortion.ts';
 
 export type GrocerySelection = { date: string; planId: string };
@@ -90,6 +90,29 @@ const usableUnit = (value: string | null | undefined) => {
   return knownUnit(unit) ?? (/^\p{L}[\p{L} \p{M}.'-]{0,30}$/u.test(unit) && !/^(?:raw|cooked|grilled|unknown|n\/a|unspecified)$/.test(unit) ? unit : undefined);
 };
 
+function printedPortion(description: string | null | undefined, explicit: string | undefined) {
+  const parsed = description ? parseRecipeAmount(description) : null;
+  const unit = parsed && knownUnit(parsed.unit);
+  return parsed && unit && (!explicit || explicit === 'serving' || explicit === unit)
+    ? { amount: parsed.quantity, printedUnit: parsed.unit, unit } : null;
+}
+
+// The saved description can be the only physical measure. Scale it at the
+// moment of editing; the row quantity may be a multiplier, not mL or slices.
+export function resizePrintedPlanningPortion(
+  description: string | null, servingUnit: string | null, factor: number,
+): string | null {
+  const printed = printedPortion(description, usableUnit(servingUnit));
+  if (!printed || factor === 1) return description;
+  const amount = printed.amount * factor;
+  if (!positive(amount)) throw new Error('invalid_plan_portion');
+  // No locale grouping or exponent; the next edit must be able to parse it.
+  const shown = new Intl.NumberFormat('en-US', {
+    useGrouping: false, maximumSignificantDigits: 16,
+  }).format(amount);
+  return shown + ' ' + formatRecipeUnit(printed.printedUnit, amount);
+}
+
 function portion(row: GrocerySourceRow): { amount: number | null; unit: string | null } {
   const snapshot = row.nutrition_snapshot;
   if (snapshot && typeof snapshot === 'object' && '_macrogoal_scan_volume_v1' in snapshot) {
@@ -103,14 +126,13 @@ function portion(row: GrocerySourceRow): { amount: number | null; unit: string |
     return positive(row.grams) ? {amount: row.grams, unit: 'g'} : {amount: null, unit: null};
   }
   const explicit = usableUnit(row.serving_unit);
-  const printed = row.serving_description && parseRecipeAmount(row.serving_description);
-  const printedUnit = printed ? knownUnit(printed.unit) : undefined;
+  const printed = printedPortion(row.serving_description, explicit);
   if (explicit === 'g' && positive(row.grams)) return {amount: row.grams, unit: 'g'};
-  if (printed && printedUnit && positive(printed.quantity) && (!explicit || explicit === 'serving' || explicit === printedUnit)) {
+  if (printed) {
     // Some detail writers store the physical amount only in the known description.
     // Prefer the stored gram amount for a gram portion, not stale rounded UI text.
-    if (printedUnit === 'g' && positive(row.grams)) return {amount: row.grams, unit: 'g'};
-    if (printedUnit !== 'serving' || !positive(row.grams)) return {amount: printed.quantity, unit: printedUnit};
+    if (printed.unit === 'g' && positive(row.grams)) return {amount: row.grams, unit: 'g'};
+    if (printed.unit !== 'serving' || !positive(row.grams)) return {amount: printed.amount, unit: printed.unit};
   }
   if (explicit && explicit !== 'serving' && positive(row.quantity)) return {amount: row.quantity, unit: explicit};
   if (positive(row.grams)) return {amount: row.grams, unit: 'g'};
