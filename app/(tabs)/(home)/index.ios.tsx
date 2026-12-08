@@ -1,3 +1,4 @@
+import { completeRecipeMacros, knownRecipeNumber } from '@/utils/recipeDiaryLog';
 import { scheduledDiaryRows } from '@/utils/scheduledNutrition';
 import DailyNutritionDisclosure from '@/components/DailyNutritionDisclosure';
 import {useDiaryReviewDate} from '@/utils/diaryReviewDate';
@@ -623,7 +624,8 @@ export default function HomeScreen() {
     protein_per_serving: Number(r.protein_per_serving) || 0,
     carbs_per_serving: Number(r.carbs_per_serving) || 0,
     fat_per_serving: Number(r.fat_per_serving) || 0,
-    fiber_per_serving: Number(r.fiber_per_serving) || 0,
+    fiber_per_serving: knownRecipeNumber(r.fiber_per_serving),
+    diary_nutrition_complete: completeRecipeMacros(r),
     ingredients: Array.isArray(r.ingredients) ? r.ingredients : [],
     instructions: Array.isArray(r.instructions) ? r.instructions : [],
     reviews: Array.isArray(r.reviews) ? r.reviews : [],
@@ -704,8 +706,8 @@ export default function HomeScreen() {
       reviews: Array.isArray(recipe.reviews) ? recipe.reviews : [],
     };
     console.log('[Home iOS] Navigating to recipe detail — name:', normalized.name);
-    router.push({ pathname: '/recipe-finder-detail', params: { recipe: JSON.stringify(normalized) } });
-  }, [router, canOpen, recordOpen]);
+    router.push({ pathname: '/recipe-finder-detail', params: { recipe: JSON.stringify(normalized), date: toLocalDateString(selectedDate) } });
+  }, [router, canOpen, recordOpen, selectedDate]);
 
   // ── Planning helpers ──
   const currentWeekPlan = weekPlans[weekOffset] ?? { Mon: null, Tue: null, Wed: null, Thu: null, Fri: null, Sat: null, Sun: null };

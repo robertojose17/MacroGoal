@@ -1,3 +1,4 @@
+import { completeRecipeMacros, knownRecipeNumber } from '@/utils/recipeDiaryLog';
 import { acceptedGoalSnapshot, readActiveGoal } from '@/utils/activeGoal';
 import { subscribeGoalChanged } from '@/utils/goalChangeEvents';
 import { invokeAcceptedGoalGeneration } from '@/utils/acceptedGoalGeneration';
@@ -39,7 +40,8 @@ export type RecipeResult = {
   protein_per_serving: number;
   carbs_per_serving: number;
   fat_per_serving: number;
-  fiber_per_serving: number;
+  fiber_per_serving: number | null;
+  diary_nutrition_complete?: boolean;
   ingredients: RecipeIngredient[];
   instructions: string[];
   reviews: RecipeReview[];
@@ -77,7 +79,8 @@ function normalizeRecipes(raw: any[]): RecipeResult[] {
     protein_per_serving: Number(r.protein_per_serving) || 0,
     carbs_per_serving: Number(r.carbs_per_serving) || 0,
     fat_per_serving: Number(r.fat_per_serving) || 0,
-    fiber_per_serving: Number(r.fiber_per_serving) || 0,
+    fiber_per_serving: knownRecipeNumber(r.fiber_per_serving),
+    diary_nutrition_complete: completeRecipeMacros(r),
     ingredients: Array.isArray(r.ingredients) ? r.ingredients.map((ing: any) => ({
       name: String(ing.name || ''),
       amount: String(ing.amount || ''),

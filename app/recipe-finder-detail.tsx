@@ -42,12 +42,15 @@ import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { colors, spacing, borderRadius, typography } from '@/styles/commonStyles';
 import { useRecipeFinder, RecipeResult } from '@/hooks/useRecipeFinder';
-import { useChatbot, ChatMessage } from '@/hooks/useChatbot';
+import { readActiveGoal } from '@/utils/activeGoal';
+import { calculateRecipeFit, formatRecipeFit, sumRecipeFitConsumed } from '@/utils/recipeMacroFit';
 import { toLocalDateString } from '@/utils/dateUtils';
 import { supabase } from '@/lib/supabase/client';
 import { RecipeImage } from '@/components/RecipeImage';
 import { scaleRecipeAmount } from '@/utils/recipeQuantity';
 import { getMealPlan } from '@/utils/mealPlansApi';
+import { writeDiaryFoods } from '@/utils/writeDiaryFoods';
+import { completeRecipeMacros, knownRecipeNumber, recipeDiaryRow, recipeLogDestination, RECIPE_LOG_MEALS, type RecipeLogDestination } from '@/utils/recipeDiaryLog';
 import { makePlanRecipePreview, readDraftPlanRecipe, savedRecipeSourceUrl, selectPlanRecipeLines, type PlanRecipeLine, type PlanRecipePreview, type SourceRecipe } from '@/utils/planRecipePreview';
 
 // ── Shimmer box ───────────────────────────────────────────────────────────────
@@ -254,7 +257,7 @@ function PlanRecipeDetail({ planId, itemId, draftKey }: { planId?: string; itemI
 
 export function RecipeFinderDetailContent({ planPreview }: { planPreview?: PlanRecipePreview } = {}) {
   const { t } = useTranslation();
-  const params = useLocalSearchParams<{ recipe: string; coachReviewKey?: string }>();
+  const params = useLocalSearchParams<{ recipe: string; coachReviewKey?: string; date?: string; meal?: string; mealType?: string }>();
   const router = useRouter();
   const coachReview = readRecipeReview(params.coachReviewKey);
   const isPlanPreview = !!planPreview;
@@ -268,7 +271,6 @@ export function RecipeFinderDetailContent({ planPreview }: { planPreview?: PlanR
   const insets = useSafeAreaInsets();
 
   const { saveRecipe, unsaveRecipe } = useRecipeFinder();
-  const { sendMessage, loading: aiLoading } = useChatbot();
 
   // Parse recipe from params
   const recipe: RecipeResult | null = planPreview?.recipe ?? (() => {
@@ -308,7 +310,8 @@ export function RecipeFinderDetailContent({ planPreview }: { planPreview?: PlanR
         protein_per_serving: Number(parsed.protein_per_serving ?? 0),
         carbs_per_serving: Number(parsed.carbs_per_serving ?? 0),
         fat_per_serving: Number(parsed.fat_per_serving ?? 0),
-        fiber_per_serving: Number(parsed.fiber_per_serving ?? 0),
+        fiber_per_serving: knownRecipeNumber(parsed.fiber_per_serving),
+        diary_nutrition_complete: parsed.diary_nutrition_complete !== false && completeRecipeMacros(parsed),
         servings: Number(parsed.servings ?? 1),
       };
     } catch {
@@ -325,13 +328,15 @@ export function RecipeFinderDetailContent({ planPreview }: { planPreview?: PlanR
   // Log sheet state
   const [logSheetVisible, setLogSheetVisible] = useState(false);
   const [logServings, setLogServings] = useState(1);
+  const [logDestination, setLogDestination] = useState<RecipeLogDestination | null>(null);
+  const [logOwner, setLogOwner] = useState<string | null>(null);
   const [logging, setLogging] = useState(false);
 
-  // AI macro fit state
+  // Fit is calculated from fresh Food data on demand, not from a cached diary total.
   const [macroFitNote, setMacroFitNote] = useState<string | null>(null);
-  const [adjustedServingCount, setAdjustedServingCount] = useState<number | null>(null);
-  const [remainingCalories, setRemainingCalories] = useState(0);
-  const [remainingProtein, setRemainingProtein] = useState(0);
+  const [fitLoading, setFitLoading] = useState(false);
+  const fitRequest = useRef<{ owner: string | null } | null>(null);
+  const fitResultOwner = useRef<string | null>(null);
 
   // Toast
   const [toastMsg, setToastMsg] = useState('');
@@ -356,44 +361,26 @@ export function RecipeFinderDetailContent({ planPreview }: { planPreview?: PlanR
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // ─── Load remaining macros ──────────────────────────────────────────────────
   useEffect(() => {
-    async function loadRemaining() {
-      try {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (!user) return;
-        const today = toLocalDateString();
-        const [mealsRes, goalRes] = await Promise.all([
-          supabase
-            .from('meals')
-            .select('meal_items(calories, protein)')
-            .eq('user_id', user.id)
-            .eq('date', today),
-          supabase
-            .from('goals')
-            .select('daily_calories, protein_g')
-            .eq('user_id', user.id)
-            .eq('is_active', true)
-            .maybeSingle(),
-        ]);
-        let totalCals = 0;
-        let totalProtein = 0;
-        (mealsRes.data || []).forEach((meal: any) => {
-          (meal.meal_items || []).forEach((item: any) => {
-            totalCals += Number(item.calories) || 0;
-            totalProtein += Number(item.protein) || 0;
-          });
-        });
-        const goalCals = Number(goalRes.data?.daily_calories) || 2000;
-        const goalProtein = Number(goalRes.data?.protein_g) || 150;
-        setRemainingCalories(Math.max(0, goalCals - totalCals));
-        setRemainingProtein(Math.max(0, goalProtein - totalProtein));
-      } catch (e) {
-        console.warn('[RecipeDetail] loadRemaining error:', e);
+    if (isCoachReview || isPlanPreview) return;
+    setMacroFitNote(null);
+    setFitLoading(false);
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'INITIAL_SESSION') return;
+      const owner = fitRequest.current?.owner ?? fitResultOwner.current;
+      if (event === 'SIGNED_OUT' || (owner && session?.user.id !== owner)) {
+        fitRequest.current = null;
+        fitResultOwner.current = null;
+        setMacroFitNote(null);
+        setFitLoading(false);
       }
-    }
-    if (!isCoachReview && !isPlanPreview) loadRemaining();
-  }, []);
+    });
+    return () => {
+      fitRequest.current = null;
+      fitResultOwner.current = null;
+      subscription.unsubscribe();
+    };
+  }, [isCoachReview, isPlanPreview, params.recipe]);
 
   useEffect(() => {
     if (!isCoachReview) return;
@@ -431,41 +418,60 @@ export function RecipeFinderDetailContent({ planPreview }: { planPreview?: PlanR
 
   // ─── Make it fit my macros ──────────────────────────────────────────────────
   const handleMacroFit = useCallback(async () => {
-    if (isCoachReview || isPlanPreview || !recipe) return;
-    console.log('[RecipeDetail] Make it fit my macros — remainingCalories:', remainingCalories, 'remainingProtein:', remainingProtein);
-    if (remainingCalories <= 0) {
-      showToast(t('localization.screens.recipe2'));
-      return;
-    }
-    const messages: ChatMessage[] = [
-      {
-        role: 'user',
-        content: `Adjust the serving size of this recipe to fit exactly ${remainingCalories} remaining calories and ${remainingProtein}g remaining protein for today.
-
-Recipe: ${recipe.name}
-Per serving: ${recipe.calories_per_serving} cal, ${recipe.protein_per_serving}g protein
-Original servings: ${recipe.servings}
-
-Return ONLY a JSON object: { "adjusted_servings": 1.5, "note": "explanation" }`,
-      },
-    ];
+    if (isCoachReview || isPlanPreview || !recipe || !params.recipe || fitRequest.current) return;
+    const request: { owner: string | null } = { owner: null };
+    fitRequest.current = request;
+    fitResultOwner.current = null;
+    setFitLoading(true);
+    setMacroFitNote(null);
+    const today = toLocalDateString();
+    const unavailable = es
+      ? 'No pude verificar tus metas y el diario de hoy. No se cambió la porción.'
+      : 'Could not verify your targets and today’s diary. The portion was not changed.';
     try {
-      const result = await sendMessage({ messages, source: 'recipe-finder' });
-      if (!result) return;
-      const jsonMatch = result.message.match(/\{[\s\S]*"adjusted_servings"[\s\S]*\}/);
-      if (jsonMatch) {
-        const parsed = JSON.parse(jsonMatch[0]);
-        const adj = Math.max(0.5, Math.min(10, Number(parsed.adjusted_servings) || 1));
-        setServings(adj);
-        setMacroFitNote(parsed.note || '');
-        setAdjustedServingCount(adj);
-        console.log('[RecipeDetail] Macro fit — adjusted to', adj, 'servings');
+      const initialAuth = await supabase.auth.getUser();
+      const owner = initialAuth.data.user?.id;
+      if (fitRequest.current !== request) return;
+      if (initialAuth.error || !owner) throw Error('recipe_fit_owner_unavailable');
+      request.owner = owner;
+      const [goal, diary] = await Promise.all([
+        readActiveGoal(owner),
+        supabase
+          .from('meals')
+          .select('meal_items(calories,protein,grams,is_scheduled,food_items!meal_items_food_item_id_fkey(calories,protein,serving_size,serving_unit,macros_per))')
+          .eq('user_id', owner)
+          .eq('date', today),
+      ]);
+      const currentAuth = await supabase.auth.getUser();
+      if (fitRequest.current !== request) return;
+      if (currentAuth.error || currentAuth.data.user?.id !== owner || toLocalDateString() !== today) {
+        throw Error('recipe_fit_context_changed');
       }
-    } catch (e: any) {
-      console.error('[RecipeDetail] handleMacroFit error:', e?.message);
-      showToast(t('localization.screens.recipe3'));
+      const consumed = diary.error ? null : sumRecipeFitConsumed(diary.data);
+      if (!consumed) throw Error('recipe_fit_diary_unavailable');
+      // Recipe display has a legacy fallback to 0. A missing protein value is not a verified zero.
+      const input = JSON.parse(params.recipe);
+      if (input?.diary_nutrition_complete === false || typeof input?.calories_per_serving !== 'number' || typeof input?.protein_per_serving !== 'number') {
+        throw Error('recipe_fit_recipe_nutrition_unavailable');
+      }
+      const result = calculateRecipeFit(
+        { calories: goal.daily_calories, protein: goal.protein_g },
+        consumed,
+        { calories: input.calories_per_serving, protein: input.protein_per_serving },
+      );
+      if (!result) throw Error('recipe_fit_recipe_nutrition_unavailable');
+      if (result.servings !== null) setServings(result.servings);
+      fitResultOwner.current = owner;
+      setMacroFitNote(formatRecipeFit(result, getAppLocale()));
+    } catch {
+      if (fitRequest.current === request) showToast(unavailable);
+    } finally {
+      if (fitRequest.current === request) {
+        fitRequest.current = null;
+        setFitLoading(false);
+      }
     }
-  }, [remainingCalories, remainingProtein, recipe, sendMessage, showToast, t, isCoachReview, isPlanPreview]);
+  }, [params.recipe, recipe, showToast, es, isCoachReview, isPlanPreview]);
 
   // ─── Log to food diary ──────────────────────────────────────────────────────
   const handleLogToDiary = useCallback(async () => {
@@ -484,74 +490,61 @@ Return ONLY a JSON object: { "adjusted_servings": 1.5, "note": "explanation" }`,
       } finally { addClaim.current = false; setLogging(false); }
       return;
     }
-    const logCaloriesLocal = Math.round(recipe.calories_per_serving * logServings);
-    const logProteinLocal = Math.round(recipe.protein_per_serving * logServings);
-    const logCarbsLocal = Math.round(recipe.carbs_per_serving * logServings);
-    const logFatLocal = Math.round(recipe.fat_per_serving * logServings);
-    const logFiberLocal = Math.round(recipe.fiber_per_serving * logServings);
-    console.log('[recipe-finder-detail] handleLogToDiary pressed', { recipeId: recipe.id, logServings });
-    const servingDesc = t('localization.screens.servingCount', { count: logServings, quantity: logServings.toLocaleString(getAppLocale()) });
-    console.log('[RecipeDetail] Log to diary — recipe:', recipe.name, 'servings:', logServings, 'calories:', logCaloriesLocal, 'protein:', logProteinLocal);
+    if (!logDestination || !logOwner) return;
+    addClaim.current = true;
     setLogging(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { showToast(t('localization.screens.recipe4')); return; }
-      const today = toLocalDateString();
-
-      // Insert a temporary food entry so the diary shows the recipe name cleanly
-      console.log('[RecipeDetail] Inserting food entry for recipe:', recipe.name);
-      const { data: newFood, error: foodError } = await supabase
-        .from('foods')
-        .insert({
-          name: recipe.name,
-          brand: null,
-          serving_amount: 1,
-          serving_unit: 'serving',
-          calories: recipe.calories_per_serving,
-          protein: recipe.protein_per_serving,
-          carbs: recipe.carbs_per_serving,
-          fats: recipe.fat_per_serving,
-          fiber: recipe.fiber_per_serving,
-          barcode: null,
-          user_created: true,
-        })
-        .select('id')
-        .single();
-
-      if (foodError) {
-        console.error('[RecipeDetail] Failed to insert food entry:', foodError?.message);
-        throw foodError;
-      }
-      console.log('[RecipeDetail] Food entry created — id:', newFood.id);
-
-      console.log('[RecipeDetail] Calling supabase.rpc log_food — user:', user.id, 'date:', today, 'food_id:', newFood.id);
-      const { error: rpcError } = await supabase.rpc('log_food', {
-        p_user_id: user.id,
-        p_date: today,
-        p_meal_type: 'breakfast',
-        p_food_id: newFood.id,
-        p_food_item_id: undefined,
-        p_quantity: logServings,
-        p_calories: logCaloriesLocal,
-        p_protein: logProteinLocal,
-        p_carbs: logCarbsLocal,
-        p_fats: logFatLocal,
-        p_fiber: logFiberLocal,
-        p_serving_description: servingDesc,
-        p_grams: undefined,
-        p_logged_at: new Date().toISOString(),
+      const description = t('localization.screens.servingCount', {
+        count: logServings, quantity: logServings.toLocaleString(getAppLocale()),
       });
-      if (rpcError) throw rpcError;
-      console.log('[RecipeDetail] Logged to diary successfully via Supabase RPC');
+      const row = recipeDiaryRow(recipe, logServings, description);
+      await writeDiaryFoods(logOwner, logDestination.date, logDestination.meal, [{ ...row, logged_at: new Date().toISOString() }]);
+      fitRequest.current = null;
+      fitResultOwner.current = null;
+      setFitLoading(false);
+      setMacroFitNote(null);
       setLogSheetVisible(false);
       showToast(t('localization.screens.recipeLogged', { name: recipe.name }));
-    } catch (e: any) {
-      console.error('[RecipeDetail] handleLogToDiary error:', e?.message);
-      showToast(t('localization.screens.recipe5'));
+    } catch {
+      setLogSheetVisible(false);
+      showToast(es ? 'No pude confirmar el registro. Revisa Food antes de reintentar.' :
+        'Could not confirm the log. Check Food before trying again.');
     } finally {
+      addClaim.current = false;
       setLogging(false);
     }
-  }, [recipe, logServings, showToast, t, coachReview, isCoachReview, isPlanPreview, reviewValid, es]);
+  }, [recipe, logServings, logDestination, logOwner, showToast, t, coachReview, isCoachReview, isPlanPreview, reviewValid, es]);
+
+  const handleOpenLogSheet = useCallback(async () => {
+    if (!recipe || isPlanPreview || addClaim.current) return;
+    if (isCoachReview) {
+      setLogServings(servings);
+      setLogSheetVisible(true);
+      return;
+    }
+    if (recipe.diary_nutrition_complete === false || !completeRecipeMacros(recipe)) {
+      showToast(es ? 'Faltan datos de nutrición para registrar esta receta.' : 'This recipe is missing nutrition needed to log it.');
+      return;
+    }
+    const destination = recipeLogDestination(params.date, params.mealType ?? params.meal);
+    if (!destination) {
+      showToast(es ? 'Elige hoy o una fecha anterior en Food.' : 'Choose today or an earlier date in Food.');
+      return;
+    }
+    addClaim.current = true;
+    try {
+      const auth = await supabase.auth.getUser();
+      if (auth.error || !auth.data.user) throw Error('recipe_log_requires_owner');
+      setLogOwner(auth.data.user.id);
+      setLogDestination(destination);
+      setLogServings(servings);
+      setLogSheetVisible(true);
+    } catch {
+      showToast(t('localization.screens.recipe4'));
+    } finally {
+      addClaim.current = false;
+    }
+  }, [recipe, isPlanPreview, isCoachReview, params.date, params.mealType, params.meal, servings, showToast, es, t]);
 
   if (!recipe || (isCoachReview && !reviewValid)) {
     return (
@@ -575,7 +568,8 @@ Return ONLY a JSON object: { "adjusted_servings": 1.5, "note": "explanation" }`,
   const logProtein = Math.round(recipe.protein_per_serving * logServings);
   const logCarbs = Math.round(recipe.carbs_per_serving * logServings);
   const logFat = Math.round(recipe.fat_per_serving * logServings);
-  const logFiber = Math.round(recipe.fiber_per_serving * logServings);
+  const mealLabels = es ? { breakfast: 'Desayuno', lunch: 'Almuerzo', dinner: 'Cena', snack: 'Merienda' }
+    : { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snack: 'Snack' };
 
   const prepTimeText = recipe.prep_time_minutes != null ? `${recipe.prep_time_minutes} min` : null;
 
@@ -691,10 +685,12 @@ Return ONLY a JSON object: { "adjusted_servings": 1.5, "note": "explanation" }`,
                   const next = Math.max(0.5, servings - 0.5);
                   console.log('[RecipeDetail] Servings decreased to:', next);
                   setServings(next);
+                  setMacroFitNote(null);
                 }}
                 style={[styles.servingsBtn, { backgroundColor: isDark ? colors.backgroundDark : colors.background }]}
                 accessibilityRole="button"
                 accessibilityLabel={t('localization.screens.decreaseServings')}
+                disabled={fitLoading}
               >
                 <Minus size={18} color={colors.primary} />
               </Pressable>
@@ -704,10 +700,12 @@ Return ONLY a JSON object: { "adjusted_servings": 1.5, "note": "explanation" }`,
                   const next = Math.min(20, servings + 0.5);
                   console.log('[RecipeDetail] Servings increased to:', next);
                   setServings(next);
+                  setMacroFitNote(null);
                 }}
                 style={[styles.servingsBtn, { backgroundColor: isDark ? colors.backgroundDark : colors.background }]}
                 accessibilityRole="button"
                 accessibilityLabel={t('localization.screens.increaseServings')}
+                disabled={fitLoading}
               >
                 <Plus size={18} color={colors.primary} />
               </Pressable>
@@ -719,21 +717,21 @@ Return ONLY a JSON object: { "adjusted_servings": 1.5, "note": "explanation" }`,
             <Pressable
               onPress={handleMacroFit}
               style={[styles.macroFitBtn, { borderColor: colors.primary + '60' }]}
-              disabled={aiLoading}
+              disabled={fitLoading}
               accessibilityRole="button"
             >
-              {aiLoading ? (
+              {fitLoading ? (
                 <ActivityIndicator size="small" color={colors.primary} />
               ) : (
                 <Sparkles size={16} color={colors.primary} />
               )}
               <Text style={[styles.macroFitBtnText, { color: colors.primary }]}>
-                {aiLoading ? t('localization.screens.recipe13') : t('localization.screens.recipe14')}
+                {fitLoading ? t('localization.screens.recipe13') : t('localization.screens.recipe14')}
               </Text>
             </Pressable>
-            {(macroFitNote || adjustedServingCount !== null) && (
+            {macroFitNote && (
               <View style={[styles.macroFitNote, { backgroundColor: colors.primary + '12', borderColor: colors.primary + '30' }]}>
-                <Text style={[styles.macroFitNoteText, { color: colors.primary }]}>{macroFitNote || t('localization.screens.recipeAdjusted', { count: adjustedServingCount ?? 0, quantity: (adjustedServingCount ?? 0).toLocaleString(getAppLocale()) })}</Text>
+                <Text accessibilityLiveRegion="polite" style={[styles.macroFitNoteText, { color: colors.primary }]}>{macroFitNote}</Text>
               </View>
             )}
           </View>}
@@ -865,11 +863,7 @@ Return ONLY a JSON object: { "adjusted_servings": 1.5, "note": "explanation" }`,
               : <Bookmark size={22} color={subColor} />}
           </Pressable>}
           <Pressable
-            onPress={() => {
-              console.log('[RecipeDetail] Log to Food Diary button pressed');
-              setLogServings(servings);
-              setLogSheetVisible(true);
-            }}
+            onPress={handleOpenLogSheet}
             style={[styles.logBtn, { backgroundColor: colors.primary }]}
             accessibilityRole="button"
           >
@@ -903,6 +897,24 @@ Return ONLY a JSON object: { "adjusted_servings": 1.5, "note": "explanation" }`,
         >
           <View style={[styles.logSheetHandle, { backgroundColor: borderColor }]} />
           <Text style={[styles.logSheetTitle, { color: textColor }]}>{recipe.name}</Text>
+
+          {!isCoachReview && logDestination && <View style={styles.logDestination}>
+            <Text style={[styles.logSheetLabel, { color: subColor }]}>
+              {es ? 'Registrar el' : 'Log on'} {new Date(logDestination.date + 'T12:00:00').toLocaleDateString(getAppLocale(), {
+                month: 'short', day: 'numeric', year: 'numeric',
+              })}
+            </Text>
+            <View style={styles.logMealChoices}>
+              {RECIPE_LOG_MEALS.map(meal => {
+                const selected = logDestination.meal === meal;
+                return <Pressable key={meal} accessibilityRole="button" accessibilityState={{ selected }}
+                  disabled={logging} onPress={() => setLogDestination(current => current ? { ...current, meal } : current)}
+                  style={[styles.logMealChoice, { borderColor: selected ? colors.primary : borderColor }]}>
+                  <Text style={{ color: selected ? colors.primary : textColor }}>{mealLabels[meal]}</Text>
+                </Pressable>;
+              })}
+            </View>
+          </View>}
 
           {/* Servings */}
           <View style={styles.logSheetRow}>
@@ -963,7 +975,7 @@ Return ONLY a JSON object: { "adjusted_servings": 1.5, "note": "explanation" }`,
           <Pressable
             onPress={handleLogToDiary}
             style={[styles.addToLogBtn, { backgroundColor: colors.primary }]}
-            disabled={logging || (isCoachReview && (!reviewValid || !!coachReview?.stopped))}
+            disabled={logging || (isCoachReview ? (!reviewValid || !!coachReview?.stopped) : !logDestination || !logOwner)}
             accessibilityRole="button"
           >
             {logging
@@ -1251,6 +1263,9 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     marginBottom: spacing.md,
   },
+  logDestination: { gap: 8, marginBottom: 12 },
+  logMealChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  logMealChoice: { borderWidth: 1, borderRadius: 8, minHeight: 40, justifyContent: 'center', paddingHorizontal: 8 },
   logSheetRow: {
     flexDirection: 'row',
     alignItems: 'center',
