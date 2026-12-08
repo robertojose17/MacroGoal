@@ -47,3 +47,13 @@ export function scaleRecipeAmount(raw: string, ratio: number, locale = 'en'): st
   const unit = formatRecipeUnit(parsed.unit, quantity);
   return unit ? formatted + ' ' + unit : formatted;
 }
+
+/** Read one complete positive decimal from a portion field. No grouping or units. */
+export function parsePlanPortion(raw: string): number | null {
+  const text = raw.trim();
+  if (!/^(?:[0-9]+(?:[.,][0-9]+)?|[.,][0-9]+)$/.test(text)) return null;
+  // Never guess whether a pasted value like 1,000 means one or a thousand.
+  if (/^[1-9][0-9]{0,2},[0-9]{3}$/.test(text)) return null;
+  const value = Number(text.replace(',', '.'));
+  return Number.isFinite(value) && value > 0 ? value : null;
+}

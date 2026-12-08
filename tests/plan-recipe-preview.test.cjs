@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
-const { parseRecipeAmount, scaleRecipeAmount } = require('../utils/recipeQuantity.ts');
+const { parseRecipeAmount, scaleRecipeAmount, parsePlanPortion } = require('../utils/recipeQuantity.ts');
 const { makePlanRecipePreview, savedRecipeSourceUrl, selectPlanRecipeLines, holdDraftPlanRecipe, readDraftPlanRecipe } = require('../utils/planRecipePreview.ts');
 
 test('mixed, Unicode and plain fractions scale without changing the unit dimension', () => {
@@ -93,4 +93,26 @@ test('both Plans entry points use the shared read-only card, not generated recip
   assert.match(shared, /if \(isPlanPreview \|\| !recipe \|\| addClaim\.current\) return/);
   assert.match(shared, /!isPlanPreview && <Modal/);
   assert.match(shared, /supabase\.from\('recipes'\).+\.limit\(2\)/s);
+});
+
+test('Plans preview and save use complete decimal input without guessing grouping', () => {
+  const screen = readFileSync('app/meal-plan-detail.tsx','utf8');
+  const start = screen.indexOf('function computeLiveMacros(');
+  const end = screen.indexOf('\n}', start) + 2;
+  const preview = new Function('parsePlanPortion',screen.slice(start,end)
+    .replace('es: ItemEditState, servingsStr: string','es, servingsStr') + ';return computeLiveMacros;')(parsePlanPortion);
+  const item = {selectedOptionKey:'default',gramsPerUnit:100,baseCaloriesPerServing:130,
+    baseProteinPerServing:3,baseCarbsPerServing:28,baseFatsPerServing:.5};
+  for (const raw of ['1.5','1,5']) {
+    assert.equal(parsePlanPortion(raw),1.5);
+    assert.equal(preview(item,raw).calories,195);
+    assert.equal(preview(item,raw).grams,150);
+  }
+  assert.equal(parsePlanPortion('0,5'),.5);
+  assert.equal(preview(item,'0,5').calories,65);
+  assert.equal(parsePlanPortion('0,125'),.125);
+  for (const raw of ['1.5.2','1,000','1 000','1.5 g','3e2','-1','0','']) {
+    assert.equal(parsePlanPortion(raw),null,raw);
+  }
+  assert.match(screen,/const servings = parsePlanPortion\(state.servings\);\s*if \(servings === null\)/);
 });

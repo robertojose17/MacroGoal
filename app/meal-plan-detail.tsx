@@ -1,3 +1,4 @@
+import { parsePlanPortion } from '@/utils/recipeQuantity';
 import { resizedPlanFood } from '@/utils/scheduledNutrition';
 
 import React, { useState, useCallback } from 'react';
@@ -127,7 +128,7 @@ function buildInitialStates(items: MealPlanItem[]): Record<string, ItemEditState
 }
 
 function computeLiveMacros(es: ItemEditState, servingsStr: string) {
-  const servings = parseFloat(servingsStr) || 0;
+  const servings = parsePlanPortion(servingsStr) ?? 0;
   const isDefaultOption = es.selectedOptionKey === 'default';
   if (isDefaultOption) {
     return {
@@ -255,8 +256,8 @@ export default function MealPlanDetailScreen() {
   const handleSaveItem = async (item: MealPlanItem) => {
     const state = itemEditStates[item.id];
     if (!state) return;
-    const servings = parseFloat(state.servings) || 0;
-    if (servings <= 0) {
+    const servings = parsePlanPortion(state.servings);
+    if (servings === null) {
       Alert.alert(t('mealPlanDetail.invalidAmount'), t('mealPlanDetail.invalidAmountMessage'));
       return;
     }
