@@ -87,12 +87,17 @@ test('transactional Planning carries exact dates and preserves consumed, manual 
     assert.equal(rice.is_scheduled,true);
     assert.deepEqual(rice.off_data.nutriments,{'sodium_100g':.2,'vitamin-c_100g':0});
     assert.equal(rice.off_data.private,undefined);
+    assert.match(rice.off_data._macrogoal_planning_v2.revision,/^[0-9a-f]{64}$/);
     await db.query("update meal_items set is_scheduled=false where id=$1",[rice.id]);
     await db.query("insert into meal_items(meal_id,food_name,quantity,calories,protein,carbs,fats,is_scheduled) values($1,'Manual',1,5,0,1,0,false)",[rice.meal_id]);
     await db.query("update meal_plan_items set calories=296, fiber=0 where id=$1",[source2]);
     assert.deepEqual(await apply(day,planA,planA,'schedule'),{status:'scheduled',inserted:0,updated:1,removed:0});
     const edited=(await rows(day)).find(row=>row.id===tofu.id);
     assert.equal(edited.calories,'296'); assert.equal(edited.fiber,'0');
+    const stale=await db.query("update meal_items set is_scheduled=false where id=$1 and is_scheduled and off_data->'_macrogoal_planning_v2'->>'revision'=$2 returning id",[tofu.id,tofu.off_data._macrogoal_planning_v2.revision]);
+    assert.equal(stale.rows.length,0);
+    assert.notEqual(edited.off_data._macrogoal_planning_v2.revision,tofu.off_data._macrogoal_planning_v2.revision);
+    assert.equal(edited.is_scheduled,true);
     assert.deepEqual(await apply(day,planB,planA,'assign'),{status:'assigned',inserted:1,updated:0,removed:1});
     assert.deepEqual((await rows(day)).map(row=>[row.food_name,row.is_scheduled]),[['Beans',true],['Manual',false],['Rice',false]]);
     await assert.rejects(apply(day,planA,planA,'schedule'),/planning_assignment_changed/);

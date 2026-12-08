@@ -1,3 +1,4 @@
+import { confirmScheduledFood, scheduledFoodConfirmation, type ScheduledFoodConfirmation } from '@/utils/confirmScheduledFood';
 import { completeRecipeMacros, knownRecipeNumber } from '@/utils/recipeDiaryLog';
 import { useNativePlanningWeek } from '@/hooks/useNativePlanningWeek';
 import { describePlanningFailure, planningDateDisplay, planningWeekDates, type PlanningSelection } from '@/utils/planningCalendar';
@@ -56,6 +57,7 @@ type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack';
 
 interface FoodItem {
   id: string;
+  pendingConfirmation?: ScheduledFoodConfirmation | null;
   quantity: number;
   calories: number;
   protein: number;
@@ -164,6 +166,7 @@ export default function HomeScreen() {
   const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
   type DayKey = typeof DAYS[number];
 
+  const foodConfirmationsInFlight=useRef(new Set<string>());
   const [plans, setPlans] = useState<MealPlan[]>([]);
   const [templatePlans, setTemplatePlans] = useState<TemplatePlan[]>([]);
   const [plansLoading, setPlansLoading] = useState(false);
@@ -273,6 +276,8 @@ export default function HomeScreen() {
             food_name,
             food_brand,
             is_scheduled,
+            serving_unit,
+            planning_revision:off_data->_macrogoal_planning_v2->>revision,
             food_items!meal_items_food_item_id_fkey (
               id,
               name,
@@ -320,6 +325,7 @@ export default function HomeScreen() {
                 const enriched = {
                   ...item,
                   ...macros,
+                  pendingConfirmation: scheduledFoodConfirmation({...item,meal_id:meal.id},user.id),
                   name: item.food_name ?? item.food_items?.name ?? 'Unknown Food',
                   brand: item.food_brand ?? item.food_items?.brand ?? undefined,
                   meal_type: meal.meal_type,
@@ -737,23 +743,24 @@ export default function HomeScreen() {
   };
 
   // ── Mark scheduled item as eaten ──
-  const handleMarkEaten = async (itemId: string) => {
-    console.log('[Home iOS] Mark as eaten pressed for item:', itemId);
+  const handleMarkEaten = async (item: FoodItem) => {
+    const inFlight=foodConfirmationsInFlight.current;
+    if(inFlight.has(item.id))return;
+    inFlight.add(item.id);
     try {
-      const { error } = await supabase
-        .from('meal_items')
-        .update({ is_scheduled: false })
-        .eq('id', itemId);
-      if (error) {
-        console.error('[Home iOS] Error marking item as eaten:', error);
-        throw error;
-      }
-      console.log('[Home iOS] Item marked as eaten:', itemId);
+      const confirmed = item.pendingConfirmation
+        ? await confirmScheduledFood(item.pendingConfirmation)
+        : false;
       await loadData();
-    } catch (err: any) {
-      console.error('[Home iOS] handleMarkEaten error:', err);
+      if (!confirmed) {
+        const es=getAppLocale().startsWith('es');
+        Alert.alert(es?'La comida cambió':'Meal changed',
+          es?'Revisa la porción que aparece ahora en Food antes de marcarla como comida.'
+            :'Review the updated portion in Food before marking it as eaten.');
+      }
+    } catch {
       Alert.alert(t('common.error'), t('localization.screens.markEatenFailed'));
-    }
+    } finally { inFlight.delete(item.id); }
   };
 
   // The already-confirmed dates are reused even across local midnight and retries.
@@ -1116,7 +1123,7 @@ export default function HomeScreen() {
                               <TouchableOpacity
                                 onPress={() => {
                                   console.log('[Home iOS] Mark as eaten tapped for item:', item.id, foodName);
-                                  handleMarkEaten(item.id);
+                                  handleMarkEaten(item);
                                 }}
                                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                                 style={{ marginRight: 10 }}

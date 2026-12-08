@@ -53,16 +53,12 @@ for(const platform of ['ios','android']){
       return {data:{status:'scheduled',inserted:2,updated:0,removed:0},error:null};
     };
     const planning={schedule:(owner,days)=>schedulePlanningDates(owner,days,rpc)};
-    const supabase={from(table){
-      assert.equal(table,'meal_items');
-      return {update:fields=>({eq:async(key,id)=>{
-        assert.equal(key,'id'); assert.deepEqual(fields,{is_scheduled:false});
-        Object.assign(added.find(row=>row.id===id),fields);return {};
-      }})};
-    }};
-    const handlers=new Function('supabase','planning','refreshPlanningWeek','loadData','t','Alert','console',
+    const confirmScheduledFood=async ({id})=>{
+      Object.assign(added.find(row=>row.id===id),{is_scheduled:false}); return true;
+    };
+    const handlers=new Function('confirmScheduledFood','foodConfirmationsInFlight','planning','refreshPlanningWeek','loadData','t','Alert','console',
       'planningDateDisplay','getAppLocale','describePlanningFailure','planningEs',code+';return {handleSchedulePlan,handleMarkEaten};')(
-      supabase,planning,()=>{},async()=>{++reads;},key=>key,{alert:(...args)=>{
+      confirmScheduledFood,{current:new Set()},planning,()=>{},async()=>{++reads;},key=>key,{alert:(...args)=>{
         alerts.push(args); if(alerts.length===2)finishedRetry();
       }},{log(){},warn(){},error(){}},planningDateDisplay,()=> 'en-US',describePlanningFailure,false);
     const shown=planningWeekDates(1,new Date(2026,11,13,23,59,59));
@@ -85,7 +81,7 @@ for(const platform of ['ios','android']){
       ...row,logged_source:row.off_data._source,logged_nutriments:row.off_data.nutriments,
     }]}]);
     assert.equal(readExtended().foods,0);
-    await handlers.handleMarkEaten(row.id);
+    await handlers.handleMarkEaten({id:row.id,pendingConfirmation:{id:row.id}});
     assert.deepEqual(readExtended().rows.map(n=>[n.key,n.amount]),[
       ['sugars',0],['sodium',300],['vitamin-c',30],
     ]);

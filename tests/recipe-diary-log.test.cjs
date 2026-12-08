@@ -68,7 +68,7 @@ test('scheduled dish preserves portion, canonical known nutrients, chosen date a
     const src=readFileSync('app/(tabs)/(home)/index.'+platform+'.tsx','utf8');
     assert.match(src,/planning\.schedule\(owner,confirmed\)/);
     assert.match(src,/handleSchedulePlan\(owner,selected\)/);
-    assert.match(src,/\.update\(\{ is_scheduled: false \}\)/);
+    assert.match(src,/confirmScheduledFood\(item.pendingConfirmation\)/);
     assert.match(src,/date: toLocalDateString\(selectedDate\)/);
   }
   const [item]=scheduledDiaryRows([dish],[]);

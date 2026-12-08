@@ -208,9 +208,12 @@ begin
         or greatest(r.quantity,r.calories,r.protein,r.carbs,r.fats,coalesce(r.fiber,0),coalesce(r.grams,0))>='Infinity'::numeric then
         raise exception 'planning_bad_source_row' using errcode='22023';
       end if;
-      snap:=public.planning_copy_snapshot_v1(r.nutrition_snapshot,r.quantity,r.grams) ||
-        jsonb_build_object('_macrogoal_plan_item_v1',r.id,'_macrogoal_planning_v2',
-          jsonb_build_object('owner',p_owner,'date',p_date,'plan_id',p_plan_id,'source_id',r.id));
+      snap:=public.planning_copy_snapshot_v1(r.nutrition_snapshot,r.quantity,r.grams);
+      snap:=snap || jsonb_build_object('_macrogoal_plan_item_v1',r.id,'_macrogoal_planning_v2',
+        jsonb_build_object('owner',p_owner,'date',p_date,'plan_id',p_plan_id,'source_id',r.id,
+          'revision',encode(sha256(convert_to(jsonb_build_array(r.id,p_date,r.target_slot,r.food_id,
+            r.food_item_id,r.food_name,r.brand,r.quantity,r.grams,r.serving_unit,r.serving_description,
+            r.calories,r.protein,r.carbs,r.fats,r.fiber,snap)::text,'UTF8')),'hex')));
       insert into public.meals(user_id,date,meal_type) values(p_owner,p_date,r.target_slot)
       on conflict (user_id,date,meal_type) do nothing;
       select m.id into strict meal_target from public.meals m
