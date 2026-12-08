@@ -1,5 +1,6 @@
 import type { Database } from '@/lib/supabase/types';
 import { knownNonnegative } from '@/utils/savedMealDraftContract';
+import { TEMPLATE_PLAN_CATALOG_SELECT, templatePlanNutrition } from '@/utils/templatePlanNutrition';
 import { premiumEntry } from '@/utils/premiumCheckpoints';
 
 import React, { useState, useCallback } from 'react';
@@ -68,18 +69,28 @@ async function createMealPlanFromTemplate(
     throw new Error('Template meals are unavailable. Nothing was saved.');
   }
 
+  const ids = [...new Set(MEAL_DEFS.flatMap(({ key }) =>
+    (meals[key] ?? []).flatMap(item => item.food_item_id ? [item.food_item_id] : [])))];
+  const catalogById = new Map<string, Record<string, unknown>>();
+  if (ids.length) {
+    const { data, error } = await supabase.from('food_items').select(TEMPLATE_PLAN_CATALOG_SELECT).in('id', ids);
+    if (!error) {
+      for (const row of (data ?? []) as unknown as Record<string, unknown>[]) {
+        if (typeof row.id === 'string') catalogById.set(row.id, row);
+      }
+    }
+    // Catalog enrichment is optional. Unknown nutrients stay null if unavailable.
+  }
   const preparedItems: Omit<Database['public']['Tables']['meal_plan_items']['Insert'], 'plan_id'>[] = [];
 
   for (const mealDef of MEAL_DEFS) {
     const items: TemplateItem[] = meals[mealDef.key] ?? [];
     for (const item of items) {
-      const fiber = Reflect.get(item, 'fiber_g');
-      if (![item.grams, item.calories, item.protein_g, item.carbs_g, item.fats_g, fiber].every(knownNonnegative) || !knownNonnegative(fiber)) throw new Error('Template nutrition is incomplete, including fiber. Nothing was saved.');
-      const grams = Math.round(item.grams);
-      const calories = Math.round(item.calories);
-      const protein = Math.round(item.protein_g);
-      const carbs = Math.round(item.carbs_g);
-      const fats = Math.round(item.fats_g);
+      if (![item.grams, item.calories, item.protein_g, item.carbs_g, item.fats_g].every(knownNonnegative)) {
+        throw new Error('Template calories, macros or portion are incomplete. Nothing was saved.');
+      }
+      const { grams, calories, protein_g: protein, carbs_g: carbs, fats_g: fats } = item;
+      const nutrition = templatePlanNutrition(item, catalogById.get(item.food_item_id ?? ''));
 
       preparedItems.push({
         date: startDate,
@@ -93,7 +104,7 @@ async function createMealPlanFromTemplate(
         protein,
         carbs,
         fats,
-        fiber,
+        ...nutrition,
         food_item_id: item.food_item_id || null,
       });
     }

@@ -58,6 +58,7 @@ function nutrient(value: unknown): number {
 }
 
 export interface MealPlanDetail extends MealPlan {
+  user_id: string;
   items: MealPlanItem[];
 }
 

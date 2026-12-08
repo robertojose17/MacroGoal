@@ -11,8 +11,6 @@ import {
   ActivityIndicator,
   RefreshControl,
   TextInput,
-  Modal,
-  Platform,
 } from 'react-native';
 import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -169,13 +167,6 @@ export default function MealPlanDetailScreen() {
 
   const [goal, setGoal] = useState<{ daily_calories: number; protein_g: number; carbs_g: number; fats_g: number } | null>(null);
 
-  // Recipe modal state
-  const [recipeModalVisible, setRecipeModalVisible] = useState(false);
-  const [recipeModalMeal, setRecipeModalMeal] = useState<string | null>(null);
-  const [recipeIngredients, setRecipeIngredients] = useState<string[]>([]);
-  const [recipeInstructions, setRecipeInstructions] = useState<string[]>([]);
-  const [recipeLoading, setRecipeLoading] = useState(false);
-
   const bgColor = isDark ? colors.backgroundDark : colors.background;
   const textColor = isDark ? colors.textDark : colors.text;
   const secondaryColor = isDark ? colors.textSecondaryDark : colors.textSecondary;
@@ -302,70 +293,9 @@ export default function MealPlanDetailScreen() {
     });
   };
 
-  const handleOpenRecipe = useCallback(async (dishDescription: string | null, mealItems: MealPlanItem[]) => {
-    console.log('[MealPlanDetail] ••• recipe button pressed, dish:', dishDescription, 'items count:', mealItems.length);
-    setRecipeModalMeal(dishDescription);
-    setRecipeIngredients([]);
-    setRecipeInstructions([]);
-    setRecipeLoading(true);
-    setRecipeModalVisible(true);
-
-    const foodsPayload = mealItems.map(item => {
-      const unit = item.serving_unit || 'g';
-      const size = unit === 'g'
-        ? (item.grams != null && item.grams > 0 ? item.grams : item.quantity)
-        : item.quantity;
-      return {
-        name: item.food_name,
-        serving_size: size,
-        serving_unit: unit,
-        calories: item.calories,
-        protein: item.protein,
-        carbs: item.carbs,
-        fats: item.fats,
-      };
-    });
-
-    try {
-      console.log('[MealPlanDetail] Calling recipe-details edge function for:', dishDescription);
-      const { data: { session: recipeSession } } = await supabase.auth.getSession();
-      const SUPABASE_ANON_KEY = recipeSession?.access_token ?? '';
-      const response = await fetch('https://esgptfiofoaeguslgvcq.supabase.co/functions/v1/recipe-details', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'apikey': SUPABASE_ANON_KEY,
-          'Authorization': 'Bearer ' + SUPABASE_ANON_KEY,
-        },
-        body: JSON.stringify({ meal_name: dishDescription, foods: foodsPayload }),
-      });
-      if (!response.ok) {
-        const errText = await response.text();
-        console.error('[MealPlanDetail] recipe-details error:', response.status, errText.slice(0, 200));
-        setRecipeInstructions([t('mealPlanDetail.failedToGenerateRecipe')]);
-        return;
-      }
-      const data = await response.json();
-      console.log('[MealPlanDetail] recipe-details response received, ingredients:', data.ingredients?.length, 'instructions:', data.instructions?.length);
-      setRecipeIngredients(Array.isArray(data.ingredients) ? data.ingredients : []);
-      setRecipeInstructions(Array.isArray(data.instructions) ? data.instructions : []);
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Unknown error';
-      console.error('[MealPlanDetail] recipe-details fetch error:', msg);
-      setRecipeInstructions([t('mealPlanDetail.failedToGenerateRecipe')]);
-    } finally {
-      setRecipeLoading(false);
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const handleCloseRecipe = useCallback(() => {
-    console.log('[MealPlanDetail] Recipe modal closed');
-    setRecipeModalVisible(false);
-    setRecipeIngredients([]);
-    setRecipeInstructions([]);
-    setRecipeLoading(false);
-  }, []);
+  const handleOpenRecipe = (itemId: string) => {
+    router.push({ pathname: '/recipe-finder-detail', params: { recipePlanId: planId, recipePlanItemId: itemId } });
+  };
 
   const handleGroceryList = () => {
     console.log('[MealPlanDetail] Grocery list button pressed, planId:', planId);
@@ -619,7 +549,9 @@ export default function MealPlanDetailScreen() {
                   </Text>
                   <TouchableOpacity
                     style={styles.recipeDotsBtn}
-                    onPress={() => handleOpenRecipe(dishDescription, mealItems)}
+                    onPress={() => handleOpenRecipe(mealItems[0].id)}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('mealPlanDetail.recipe')}
                     activeOpacity={0.7}
                   >
                     <Text style={[styles.recipeDotsText, { color: colors.primary }]}>•••</Text>
@@ -798,68 +730,6 @@ export default function MealPlanDetailScreen() {
         <View style={styles.bottomSpacer} />
       </ScrollView>
 
-      {/* Recipe Full Screen Modal */}
-      <Modal
-        visible={recipeModalVisible}
-        transparent={false}
-        animationType="slide"
-        onRequestClose={handleCloseRecipe}
-      >
-        <View style={[styles.recipeModalOverlay, { backgroundColor: cardBg }]}>
-          {/* Modal header */}
-          <View style={[styles.recipeModalHeader, { borderBottomColor: borderColor }]}>
-            <Text style={[styles.recipeModalTitle, { color: textColor }]} numberOfLines={2}>
-              {recipeModalMeal ?? t('mealPlanDetail.recipe')}
-            </Text>
-            <TouchableOpacity onPress={handleCloseRecipe} style={styles.recipeCloseBtn} activeOpacity={0.7}>
-              <Text style={[styles.recipeCloseBtnText, { color: colors.primary }]}>{t('mealPlanDetail.close')}</Text>
-            </TouchableOpacity>
-          </View>
-
-            {/* Content */}
-            {recipeLoading ? (
-              <View style={styles.recipeLoadingContainer}>
-                <ActivityIndicator size="large" color={colors.primary} />
-                <Text style={[styles.recipeLoadingText, { color: secondaryColor }]}>{t('mealPlanDetail.generatingRecipe')}</Text>
-              </View>
-            ) : (
-              <ScrollView
-                style={styles.recipeScrollView}
-                contentContainerStyle={styles.recipeScrollContent}
-                showsVerticalScrollIndicator
-              >
-                {recipeIngredients.length > 0 && (
-                  <View style={styles.recipeSectionBlock}>
-                    <Text style={[styles.recipeSectionHeader, { color: textColor }]}>{t('mealPlanDetail.ingredients')}</Text>
-                    {recipeIngredients.map((ing, i) => (
-                      <View key={i} style={styles.recipeListItem}>
-                        <Text style={[styles.recipeBullet, { color: colors.primary }]}>•</Text>
-                        <Text style={[styles.recipeListText, { color: textColor }]}>{ing}</Text>
-                      </View>
-                    ))}
-                  </View>
-                )}
-                {recipeInstructions.length > 0 && (
-                  <View style={styles.recipeSectionBlock}>
-                    <Text style={[styles.recipeSectionHeader, { color: textColor }]}>{t('mealPlanDetail.instructions')}</Text>
-                    {recipeInstructions.map((step, i) => {
-                      const stepNum = i + 1;
-                      return (
-                        <View key={i} style={styles.recipeListItem}>
-                          <Text style={[styles.recipeStepNumber, { color: colors.primary }]}>{stepNum}.</Text>
-                          <Text style={[styles.recipeListText, { color: textColor }]}>{step}</Text>
-                        </View>
-                      );
-                    })}
-                  </View>
-                )}
-                {recipeIngredients.length === 0 && recipeInstructions.length === 0 && (
-                  <Text style={[styles.recipeLoadingText, { color: secondaryColor }]}>{t('mealPlanDetail.noRecipeAvailable')}</Text>
-                )}
-              </ScrollView>
-            )}
-        </View>
-      </Modal>
     </SafeAreaView>
   );
 }
@@ -1050,86 +920,4 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
   },
 
-  // Recipe modal
-  recipeModalOverlay: {
-    flex: 1,
-    paddingTop: Platform.OS === 'ios' ? 50 : 30,
-  },
-  recipeModalHeader: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    gap: spacing.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    marginBottom: spacing.sm,
-  },
-  recipeModalTitle: {
-    ...typography.bodyBold,
-    flex: 1,
-    fontSize: 16,
-  },
-  recipeCloseBtn: {
-    paddingVertical: 2,
-    paddingLeft: spacing.sm,
-  },
-  recipeCloseBtnText: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  recipeLoadingContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.xl,
-    gap: spacing.md,
-  },
-  recipeLoadingText: {
-    ...typography.caption,
-    marginTop: spacing.sm,
-  },
-  recipeNoLinkText: {
-    ...typography.body,
-    fontStyle: 'italic',
-    textAlign: 'center',
-  },
-  recipeScrollView: {
-    flex: 1,
-  },
-  recipeScrollContent: {
-    paddingHorizontal: spacing.md,
-    paddingBottom: spacing.lg,
-  },
-  recipeSectionBlock: {
-    marginBottom: spacing.lg,
-  },
-  recipeSectionHeader: {
-    fontSize: 15,
-    fontWeight: '700',
-    marginBottom: spacing.sm,
-    letterSpacing: 0.3,
-  },
-  recipeListItem: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 8,
-    marginBottom: 6,
-  },
-  recipeBullet: {
-    fontSize: 14,
-    fontWeight: '700',
-    lineHeight: 20,
-    minWidth: 12,
-  },
-  recipeStepNumber: {
-    fontSize: 13,
-    fontWeight: '700',
-    lineHeight: 20,
-    minWidth: 20,
-  },
-  recipeListText: {
-    fontSize: 13,
-    lineHeight: 20,
-    flex: 1,
-  },
 });

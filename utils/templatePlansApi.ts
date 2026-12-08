@@ -29,6 +29,7 @@ export interface TemplateMealItem {
   protein_g: number;
   carbs_g: number;
   fats_g: number;
+  fiber_g?: number | null;
   protein_role: string | null;
   food_item_id?: string | null;
 }

@@ -46,6 +46,9 @@ import { useChatbot, ChatMessage } from '@/hooks/useChatbot';
 import { toLocalDateString } from '@/utils/dateUtils';
 import { supabase } from '@/lib/supabase/client';
 import { RecipeImage } from '@/components/RecipeImage';
+import { scaleRecipeAmount } from '@/utils/recipeQuantity';
+import { getMealPlan } from '@/utils/mealPlansApi';
+import { makePlanRecipePreview, readDraftPlanRecipe, savedRecipeSourceUrl, selectPlanRecipeLines, type PlanRecipeLine, type PlanRecipePreview, type SourceRecipe } from '@/utils/planRecipePreview';
 
 // ── Shimmer box ───────────────────────────────────────────────────────────────
 function ShimmerBox({ style, isDark }: { style: any; isDark: boolean }) {
@@ -105,18 +108,18 @@ function MacroPill({
   isDark,
 }: {
   label: string;
-  value: number;
+  value: number | null;
   unit: string;
   bgColor: string;
   isDark: boolean;
 }) {
-  const displayValue = Math.round(value);
+  const displayValue = value == null ? '—' : Math.round(value);
   return (
     <View style={[styles.macroPill, { backgroundColor: bgColor + '18', borderColor: bgColor + '40' }]}>
       <Text style={[styles.macroPillLabel, { color: bgColor }]}>{label}</Text>
       <Text style={[styles.macroPillValue, { color: bgColor }]}>
         {displayValue}
-        <Text style={styles.macroPillUnit}>{unit}</Text>
+        <Text style={styles.macroPillUnit}>{value == null ? '' : unit}</Text>
       </Text>
     </View>
   );
@@ -147,7 +150,7 @@ function Toast({ message, visible }: { message: string; visible: boolean }) {
 
 // ─── Main screen ──────────────────────────────────────────────────────────────
 export default function RecipeFinderDetailScreen() {
-  const params = useLocalSearchParams<{ coachMealReviewKey?: string }>();
+  const params = useLocalSearchParams<{ coachMealReviewKey?: string; recipePlanId?: string; recipePlanItemId?: string; recipeDraftKey?: string }>();
   const router = useRouter();
   const { i18n } = useTranslation();
   if (params.coachMealReviewKey) {
@@ -157,15 +160,105 @@ export default function RecipeFinderDetailScreen() {
       {session ? <CoachMealReview session={session} onCancel={() => { clearMealReview(); router.back(); }} /> : <View style={{ padding: 24 }}><Text>{i18n.language.startsWith('es') ? 'Esta revisión ya no está disponible. Vuelve al Coach.' : 'This review is no longer available. Return to Coach.'}</Text><Pressable accessibilityRole="button" style={{ minHeight: 44, padding: 12 }} onPress={() => router.back()}><Text>{i18n.language.startsWith('es') ? 'Volver' : 'Back'}</Text></Pressable></View>}
     </SafeAreaView>;
   }
+  if (params.recipePlanId || params.recipePlanItemId || params.recipeDraftKey) {
+    const planId = typeof params.recipePlanId === 'string' ? params.recipePlanId : undefined;
+    const itemId = typeof params.recipePlanItemId === 'string' ? params.recipePlanItemId : undefined;
+    const draftKey = typeof params.recipeDraftKey === 'string' ? params.recipeDraftKey : undefined;
+    return <PlanRecipeDetail key={JSON.stringify([planId, itemId, draftKey])} planId={planId} itemId={itemId} draftKey={draftKey} />;
+  }
   return <RecipeFinderDetailContent />;
 }
 
-export function RecipeFinderDetailContent() {
+function PlanRecipeDetail({ planId, itemId, draftKey }: { planId?: string; itemId?: string; draftKey?: string }) {
+  const [preview, setPreview] = useState<PlanRecipePreview | null>(null);
+  const [loading, setLoading] = useState(true);
+  const router = useRouter();
+  const isDark = useColorScheme() === 'dark';
+  const locale = getAppLocale();
+  const es = locale.startsWith('es');
+  const textColor = isDark ? colors.textDark : colors.text;
+  const bgColor = isDark ? colors.backgroundDark : colors.background;
+
+  useEffect(() => {
+    let live = true;
+    let owner: string | undefined;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (owner && session?.user.id !== owner) {
+        live = false;
+        setPreview(null);
+        setLoading(false);
+      }
+    });
+    const load = async () => {
+      try {
+        const auth = await supabase.auth.getUser();
+        owner = auth.data.user?.id;
+        if (auth.error || !owner || !live) return;
+
+        let name: string;
+        let lines: readonly PlanRecipeLine[];
+        if (draftKey && !planId && !itemId) {
+          const draft = readDraftPlanRecipe(draftKey, owner);
+          if (!draft) return;
+          ({ name, lines } = draft);
+        } else if (!draftKey && planId && itemId) {
+          const plan = await getMealPlan(planId);
+          if (!live || plan.user_id !== owner) return;
+          const items = selectPlanRecipeLines(plan.items, itemId);
+          const anchor = items.find(item => item.id === itemId);
+          if (!anchor) return;
+          name = anchor.dish_description || anchor.food_name;
+          lines = items.map(item => ({ name: item.food_name, brand: item.brand, quantity: item.quantity, grams: item.grams,
+            unit: item.serving_unit, preparation: item.serving_description, recipeUrl: item.recipe_url, calories: item.calories, protein: item.protein,
+            carbs: item.carbs, fats: item.fats, fiber: item.fiber }));
+        } else return;
+        if (!lines.length || !live) return;
+
+        let candidates: SourceRecipe[] = [];
+        const sourceUrl = savedRecipeSourceUrl(lines);
+        if (sourceUrl) {
+          try {
+            const result = await supabase.from('recipes').select('id,title,source_url,verified,usda_verified,servings,ingredients,instructions,image_url,prep_time_minutes')
+              .eq('source_url', sourceUrl).limit(2);
+            if (!result.error && result.data) candidates = result.data;
+          } catch { /* The plan's original amounts remain available without the recipe catalog. */ }
+        }
+
+        const current = await supabase.auth.getUser();
+        if (live && !current.error && current.data.user?.id === owner) {
+          setPreview(makePlanRecipePreview(name, lines, candidates, locale));
+        }
+      } catch {
+        if (live) setPreview(null);
+      } finally {
+        if (live) setLoading(false);
+      }
+    };
+    void load();
+    return () => { live = false; subscription.unsubscribe(); };
+  }, [planId, itemId, draftKey, locale]);
+
+  if (preview) return <RecipeFinderDetailContent planPreview={preview} />;
+  return <SafeAreaView style={[styles.container, { backgroundColor: bgColor }]}>
+    <Stack.Screen options={{ headerShown: false }} />
+    <Pressable accessibilityRole="button" accessibilityLabel={es ? 'Volver' : 'Back'}
+      style={[styles.headerBackBtn, { alignSelf: 'flex-start' }]} onPress={() => router.back()}>
+      <ChevronLeft size={24} color={textColor} />
+    </Pressable>
+    <View style={styles.centered}>
+      {loading ? <ActivityIndicator color={colors.primary} /> :
+        <Text style={[styles.emptyText, { color: textColor }]}>{es ? 'El plato no está disponible.' : 'This dish is unavailable.'}</Text>}
+    </View>
+  </SafeAreaView>;
+}
+
+export function RecipeFinderDetailContent({ planPreview }: { planPreview?: PlanRecipePreview } = {}) {
   const { t } = useTranslation();
   const params = useLocalSearchParams<{ recipe: string; coachReviewKey?: string }>();
   const router = useRouter();
   const coachReview = readRecipeReview(params.coachReviewKey);
-  const isCoachReview = !!params.coachReviewKey;
+  const isPlanPreview = !!planPreview;
+  const isCoachReview = !isPlanPreview && !!params.coachReviewKey;
   const [reviewValid, setReviewValid] = useState(false);
   const [reviewMessage, setReviewMessage] = useState('');
   const addClaim = useRef(false);
@@ -178,7 +271,7 @@ export function RecipeFinderDetailContent() {
   const { sendMessage, loading: aiLoading } = useChatbot();
 
   // Parse recipe from params
-  const recipe: RecipeResult | null = (() => {
+  const recipe: RecipeResult | null = planPreview?.recipe ?? (() => {
     try {
       if (isCoachReview) return coachReview ? reviewRecipeModel(coachReview) as RecipeResult : null;
       if (!params.recipe) return null;
@@ -252,7 +345,7 @@ export function RecipeFinderDetailContent() {
 
   // ─── Track popular recipe click on mount ────────────────────────────────────
   useEffect(() => {
-    if (isCoachReview || !recipe?.id) return;
+    if (isCoachReview || isPlanPreview || !recipe?.id) return;
     console.log('[RecipeDetail] Tracking click for recipe id:', recipe.id);
     supabase.functions.invoke('popular-recipes', {
       method: 'POST',
@@ -299,7 +392,7 @@ export function RecipeFinderDetailContent() {
         console.warn('[RecipeDetail] loadRemaining error:', e);
       }
     }
-    if (!isCoachReview) loadRemaining();
+    if (!isCoachReview && !isPlanPreview) loadRemaining();
   }, []);
 
   useEffect(() => {
@@ -323,7 +416,7 @@ export function RecipeFinderDetailContent() {
 
   // ─── Save / unsave ──────────────────────────────────────────────────────────
   const handleToggleSave = useCallback(async () => {
-    if (isCoachReview || !recipe) return;
+    if (isCoachReview || isPlanPreview || !recipe) return;
     console.log('[RecipeDetail] Toggle save — currently saved:', isSaved, 'recipe:', recipe.name);
     if (isSaved) {
       setIsSaved(false);
@@ -338,7 +431,7 @@ export function RecipeFinderDetailContent() {
 
   // ─── Make it fit my macros ──────────────────────────────────────────────────
   const handleMacroFit = useCallback(async () => {
-    if (isCoachReview || !recipe) return;
+    if (isCoachReview || isPlanPreview || !recipe) return;
     console.log('[RecipeDetail] Make it fit my macros — remainingCalories:', remainingCalories, 'remainingProtein:', remainingProtein);
     if (remainingCalories <= 0) {
       showToast(t('localization.screens.recipe2'));
@@ -372,11 +465,11 @@ Return ONLY a JSON object: { "adjusted_servings": 1.5, "note": "explanation" }`,
       console.error('[RecipeDetail] handleMacroFit error:', e?.message);
       showToast(t('localization.screens.recipe3'));
     }
-  }, [remainingCalories, remainingProtein, recipe, sendMessage, showToast, t]);
+  }, [remainingCalories, remainingProtein, recipe, sendMessage, showToast, t, isCoachReview, isPlanPreview]);
 
   // ─── Log to food diary ──────────────────────────────────────────────────────
   const handleLogToDiary = useCallback(async () => {
-    if (!recipe || addClaim.current) return;
+    if (isPlanPreview || !recipe || addClaim.current) return;
     if (isCoachReview) {
       if (!coachReview || !reviewValid) return;
       addClaim.current = true; setLogging(true);
@@ -458,7 +551,7 @@ Return ONLY a JSON object: { "adjusted_servings": 1.5, "note": "explanation" }`,
     } finally {
       setLogging(false);
     }
-  }, [recipe, logServings, showToast, t, coachReview, isCoachReview, reviewValid, es]);
+  }, [recipe, logServings, showToast, t, coachReview, isCoachReview, isPlanPreview, reviewValid, es]);
 
   if (!recipe || (isCoachReview && !reviewValid)) {
     return (
@@ -472,10 +565,10 @@ Return ONLY a JSON object: { "adjusted_servings": 1.5, "note": "explanation" }`,
   }
 
   // ─── Computed macro values ──────────────────────────────────────────────────
-  const scaledCalories = Math.round(recipe.calories_per_serving * servings);
-  const scaledProtein = Math.round(recipe.protein_per_serving * servings);
-  const scaledCarbs = Math.round(recipe.carbs_per_serving * servings);
-  const scaledFat = Math.round(recipe.fat_per_serving * servings);
+  const scaledCalories = planPreview ? planPreview.totals.calories : Math.round(recipe.calories_per_serving * servings);
+  const scaledProtein = planPreview ? planPreview.totals.protein : Math.round(recipe.protein_per_serving * servings);
+  const scaledCarbs = planPreview ? planPreview.totals.carbs : Math.round(recipe.carbs_per_serving * servings);
+  const scaledFat = planPreview ? planPreview.totals.fats : Math.round(recipe.fat_per_serving * servings);
 
   // Log sheet macros
   const logCalories = Math.round(recipe.calories_per_serving * logServings);
@@ -488,25 +581,17 @@ Return ONLY a JSON object: { "adjusted_servings": 1.5, "note": "explanation" }`,
 
   // ─── Scaled ingredients ──────────────────────────────────────────────────────
   const scalingRatio = servings / (recipe.servings || 1);
-  const scaledIngredients = (recipe.ingredients ?? []).map((ing) => {
-    if (isCoachReview) return { ...ing, scaledCalories: 0 };
-    const match = String(ing.amount ?? '').match(/^([\d./]+)\s*(.*)/);
-    if (!match) return { ...ing, scaledCalories: Math.round((ing.calories || 0) * scalingRatio) };
-    let originalNum: number;
-    try {
-      // Handle fractions like "1/2"
-      const parts = match[1].split('/');
-      originalNum = parts.length === 2 ? Number(parts[0]) / Number(parts[1]) : Number(parts[0]);
-    } catch {
-      return { ...ing, scaledCalories: Math.round((ing.calories || 0) * scalingRatio) };
-    }
-    if (!isFinite(originalNum) || originalNum === 0) return { ...ing, scaledCalories: Math.round((ing.calories || 0) * scalingRatio) };
-    const scaledNum = originalNum * scalingRatio;
-    const formatted = scaledNum % 1 === 0 ? String(Math.round(scaledNum)) : scaledNum.toFixed(1);
+  const scaledIngredients = (recipe.ingredients ?? []).map((ing, index) => {
+    if (planPreview) return { ...ing, scaledCalories: planPreview.lineCalories[index] };
+    if (isCoachReview) return { ...ing, scaledCalories: null };
+    const amount = scaleRecipeAmount(ing.amount, scalingRatio, getAppLocale());
     return {
       ...ing,
-      amount: `${formatted} ${match[2]}`.trim(),
-      scaledCalories: Math.round((ing.calories || 0) * scalingRatio),
+      amount: amount ?? ing.amount,
+      // Don't double an ingredient's displayed nutrition while its quantity is still unknown.
+      scaledCalories: (amount !== null || scalingRatio === 1) && Number.isFinite(ing.calories)
+        ? Math.round(ing.calories * scalingRatio)
+        : null,
     };
   });
 
@@ -538,19 +623,28 @@ Return ONLY a JSON object: { "adjusted_servings": 1.5, "note": "explanation" }`,
           contentContainerStyle={{ paddingBottom: 120 + insets.bottom }}
         >
           {/* Hero image */}
-          {!isCoachReview && <RecipeImage
+          {!isCoachReview && (!isPlanPreview || !!recipe.id) && <RecipeImage
             recipeId={recipe.id}
             initialUrl={recipe.image_url}
             style={styles.heroImage}
             iconSize={56}
           />}
 
+          {isPlanPreview && !recipe.id && <View style={[styles.heroImage, { backgroundColor: colors.primary + '25', alignItems: 'center', justifyContent: 'center' }]}>
+            <Ionicons name="restaurant-outline" size={56} color={colors.primary} />
+          </View>}
           {isCoachReview && <View style={{ padding: spacing.md, paddingTop: 90 }}><Text style={{ color: textColor }}>{es ? 'Revisión de Coach · ' : 'Coach review · '}{coachReview ? (es ? { breakfast: 'Desayuno', lunch: 'Almuerzo', dinner: 'Cena', snack: 'Snack' } : { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snack: 'Snack' })[coachReview.meal] : ''} · {coachReview?.date}</Text><Text style={{ color: subColor }}>{es ? 'Las macros corresponden a la porción seleccionada. Ingredientes e instrucciones conservan la receta original de ' : 'Macros describe the selected portion. Ingredients and instructions remain the original recipe for '}{coachReview?.option.recipe?.source_servings}{es ? ' porciones. Confirma abajo antes de añadir al diario.' : ' servings. Confirm below before adding to your diary.'}</Text>{recipe.source_url && <Pressable accessibilityRole="link" onPress={() => { void Linking.openURL(recipe.source_url!); }}><Text style={{ color: colors.primary }}>{es ? 'Abrir fuente publicada' : 'Open published source'} · {recipe.source_name}</Text></Pressable>}</View>}
           {reviewMessage ? <Text accessibilityRole="alert" style={{ padding: spacing.md, color: textColor }}>{reviewMessage}</Text> : null}
           {/* Header section */}
           <View style={[styles.section, { paddingTop: spacing.md }]}>
             <Text style={[styles.recipeName, { color: textColor }]}>{recipe.name}</Text>
 
+            {planPreview && <Text style={[styles.metaText, { color: subColor }]}>
+              {es ? 'Cantidades y nutrición del plan. Abrir esta ficha no registra nada en Food.' : 'Plan amounts and nutrition. Opening this dish does not log anything in Food.'}
+            </Text>}
+            {planPreview && recipe.source_url && <Pressable accessibilityRole="link" onPress={() => { void Linking.openURL(recipe.source_url!); }}>
+              <Text style={[styles.metaText, { color: colors.primary }]}>{es ? 'Ver receta original' : 'View original recipe'}</Text>
+            </Pressable>}
             {/* Source row */}
             <View style={styles.sourceRow}>
               {prepTimeText && (
@@ -587,7 +681,11 @@ Return ONLY a JSON object: { "adjusted_servings": 1.5, "note": "explanation" }`,
           {/* Servings selector */}
           <View style={[styles.card, { backgroundColor: cardBg, borderColor, marginHorizontal: spacing.md, marginTop: spacing.sm }]}>
             <Text style={[styles.sectionTitle, { color: textColor }]}>{t('localization.screens.recipe12')}</Text>
-            <View style={styles.servingsRow}>
+            {planPreview ? <Text style={[styles.servingsValue, { color: textColor, marginTop: spacing.sm }]}>
+              {planPreview.plannedServings != null
+                ? planPreview.plannedServings.toLocaleString(getAppLocale(), { maximumFractionDigits: 3 })
+                : (es ? 'Según las cantidades del plan' : 'See planned amounts')}
+            </Text> : <View style={styles.servingsRow}>
               <Pressable
                 onPress={() => {
                   const next = Math.max(0.5, servings - 0.5);
@@ -613,11 +711,11 @@ Return ONLY a JSON object: { "adjusted_servings": 1.5, "note": "explanation" }`,
               >
                 <Plus size={18} color={colors.primary} />
               </Pressable>
-            </View>
+            </View>}
           </View>
 
           {/* Make it fit my macros */}
-          {!isCoachReview && <View style={{ paddingHorizontal: spacing.md, marginTop: spacing.sm }}>
+          {!isCoachReview && !isPlanPreview && <View style={{ paddingHorizontal: spacing.md, marginTop: spacing.sm }}>
             <Pressable
               onPress={handleMacroFit}
               style={[styles.macroFitBtn, { borderColor: colors.primary + '60' }]}
@@ -667,8 +765,8 @@ Return ONLY a JSON object: { "adjusted_servings": 1.5, "note": "explanation" }`,
               >
                 <Text style={[styles.ingredientName, { color: textColor }]}>{String(ing.name ?? '')}</Text>
                 <View style={styles.ingredientRight}>
-                  <Text style={[styles.ingredientAmount, { color: subColor }]}>{String(ing.amount ?? '')}</Text>
-                  {!isCoachReview && <Text style={[styles.ingredientCals, { color: subColor }]}>{ing.scaledCalories} cal</Text>}
+                  <Text style={[styles.ingredientAmount, { color: subColor }]}>{ing.amount || (isPlanPreview ? (es ? 'Sin cantidad verificada' : 'No verified amount') : '')}</Text>
+                  {ing.scaledCalories != null && <Text style={[styles.ingredientCals, { color: subColor }]}>{Math.round(ing.scaledCalories)} cal</Text>}
                 </View>
               </View>
             ))}
@@ -691,6 +789,12 @@ Return ONLY a JSON object: { "adjusted_servings": 1.5, "note": "explanation" }`,
                 ? <ChevronUp size={18} color={subColor} />
                 : <ChevronDown size={18} color={subColor} />}
             </Pressable>
+            {instructionsExpanded && planPreview && <Text style={[styles.metaText, { color: subColor, marginHorizontal: spacing.md, marginBottom: spacing.sm }]}>
+              {planPreview.sourceServings == null
+                ? (es ? 'Este plato no tiene una receta vinculada con cantidades que coincidan.' : 'This dish has no linked recipe with matching amounts.')
+                : (es ? 'Los pasos son los de la receta original para ' : 'These are the original recipe steps for ')
+                  + planPreview.sourceServings.toLocaleString(getAppLocale()) + (es ? ' porciones.' : ' servings.')}
+            </Text>}
             {instructionsExpanded && (recipe.instructions ?? []).map((step, idx) => (
               <View key={idx} style={styles.instructionRow}>
                 <View style={[styles.stepCircle, { backgroundColor: colors.primary }]}>
@@ -740,7 +844,7 @@ Return ONLY a JSON object: { "adjusted_servings": 1.5, "note": "explanation" }`,
         </ScrollView>
 
         {/* Bottom bar */}
-        <View
+        {!isPlanPreview && <View
           style={[
             styles.bottomBar,
             {
@@ -771,11 +875,11 @@ Return ONLY a JSON object: { "adjusted_servings": 1.5, "note": "explanation" }`,
           >
             <Text style={styles.logBtnText}>{t('localization.screens.recipe17')}</Text>
           </Pressable>
-        </View>
+        </View>}
       </View>
 
       {/* Log sheet modal */}
-      <Modal
+      {!isPlanPreview && <Modal
         visible={logSheetVisible}
         transparent
         animationType="slide"
@@ -867,7 +971,7 @@ Return ONLY a JSON object: { "adjusted_servings": 1.5, "note": "explanation" }`,
               : <Text style={styles.addToLogBtnText}>{t('localization.screens.recipe18')}</Text>}
           </Pressable>
         </View>
-      </Modal>
+      </Modal>}
 
       {/* Toast */}
       <Toast message={toastMsg} visible={toastVisible} />

@@ -1,3 +1,5 @@
+import { scaleOptionalFiber } from '@/utils/optionalFiber';
+import { holdDraftPlanRecipe } from '@/utils/planRecipePreview';
 import { acceptedGoalSnapshot, readActiveGoal, assertActiveGoal, type AcceptedGoalSnapshot } from '@/utils/activeGoal';
 import { subscribeGoalChanged } from '@/utils/goalChangeEvents';
 import { invokeAcceptedGoalGeneration } from '@/utils/acceptedGoalGeneration';
@@ -41,7 +43,7 @@ interface PlanFood {
   protein: number;
   carbs: number;
   fats: number;
-  fiber: number;
+  fiber: number | null;
   serving_size: number;
   serving_unit: string;
   serving_description: string;  // cooking method only: "grilled", "steamed", "raw"
@@ -52,7 +54,7 @@ interface PlanFood {
   _base_protein_per_gram?: number;
   _base_carbs_per_gram?: number;
   _base_fats_per_gram?: number;
-  _base_fiber_per_gram?: number;
+  _base_fiber_per_gram?: number | null;
 }
 
 interface MealSection {
@@ -279,7 +281,7 @@ function coerceBackendPlan(raw: any): GeneratedPlan {
     protein: Number(it?.protein ?? it?.protein_g) || 0,
     carbs: Number(it?.carbs ?? it?.carbs_g) || 0,
     fats: Number(it?.fats ?? it?.fat ?? it?.fat_g) || 0,
-    fiber: Number(it?.fiber ?? it?.fiber_g) || 0,
+    fiber: scaleOptionalFiber(it?.fiber ?? it?.fiber_g, 1),
     note: it?.note,
   });
 
@@ -553,12 +555,6 @@ export default function AIMealPlannerScreen() {
   // Preferences
   const [foodPrefs, setFoodPrefs] = useState('');
 
-  // Recipe modal
-  const [recipeModalVisible, setRecipeModalVisible] = useState(false);
-  const [recipeModalTitle, setRecipeModalTitle] = useState<string | null>(null);
-  const [recipeIngredients, setRecipeIngredients] = useState<string[]>([]);
-  const [recipeInstructions, setRecipeInstructions] = useState<string[]>([]);
-  const [recipeLoading, setRecipeLoading] = useState(false);
 
   // Save plan modal
   const [saveModalVisible, setSaveModalVisible] = useState(false);
@@ -868,65 +864,15 @@ export default function AIMealPlannerScreen() {
     }
   }, [capturePlannerWrite, generatedPlan, showToast, t]);
 
-  // ── Recipe modal ────────────────────────────────────────────────────────────
-
-  const handleOpenRecipe = useCallback(async (mealName: string, foods: PlanFood[]) => {
-    console.log('[AIMealPlanner] ••• recipe modal opened for:', mealName, 'foods count:', foods.length);
-    setRecipeModalTitle(mealName);
-    setRecipeIngredients([]);
-    setRecipeInstructions([]);
-    setRecipeLoading(true);
-    setRecipeModalVisible(true);
-
-    const foodsPayload = foods.map(f => ({
-      name: f.name,
-      serving_size: f.serving_size ?? 1,
-      serving_unit: f.serving_unit || 'g',
-      calories: f.calories ?? 0,
-      protein: f.protein ?? 0,
-      carbs: f.carbs ?? 0,
-      fats: f.fats ?? 0,
-    }));
-
-    try {
-      console.log('[AIMealPlanner] Calling recipe-details edge function for:', mealName);
-      const { data: { session: recipeSession } } = await supabase.auth.getSession();
-      const SUPABASE_ANON_KEY = recipeSession?.access_token ?? '';
-      const response = await fetch('https://esgptfiofoaeguslgvcq.supabase.co/functions/v1/recipe-details', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'apikey': SUPABASE_ANON_KEY,
-          'Authorization': 'Bearer ' + SUPABASE_ANON_KEY,
-        },
-        body: JSON.stringify({ meal_name: mealName, foods: foodsPayload }),
-      });
-      if (!response.ok) {
-        const errText = await response.text();
-        console.error('[AIMealPlanner] recipe-details error:', response.status, errText.slice(0, 200));
-        setRecipeInstructions([t('aiMealPlanner.failedToGenerateRecipe')]);
-        return;
-      }
-      const data = await response.json();
-      console.log('[AIMealPlanner] recipe-details response received, ingredients:', data.ingredients?.length, 'instructions:', data.instructions?.length);
-      setRecipeIngredients(Array.isArray(data.ingredients) ? data.ingredients : []);
-      setRecipeInstructions(Array.isArray(data.instructions) ? data.instructions : []);
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Unknown error';
-      console.error('[AIMealPlanner] recipe-details fetch error:', msg);
-      setRecipeInstructions([t('aiMealPlanner.failedToGenerateRecipe')]);
-    } finally {
-      setRecipeLoading(false);
-    }
-  }, [t]);
-
-  const handleCloseRecipe = useCallback(() => {
-    console.log('[AIMealPlanner] recipe modal closed');
-    setRecipeModalVisible(false);
-    setRecipeModalTitle(null);
-    setRecipeIngredients([]);
-    setRecipeInstructions([]);
-  }, []);
+  const handleOpenRecipe = useCallback((mealName: string, foods: PlanFood[], recipeUrl: string | null) => {
+    const owner = goalContext.current?.owner;
+    if (!owner || !foods.length) return;
+    const recipeDraftKey = holdDraftPlanRecipe({ owner, name: mealName, lines: foods.map(food => ({
+      name: food.name, brand: food.brand, quantity: food.serving_size, unit: food.serving_unit, preparation: food.serving_description,
+      recipeUrl, calories: food.calories, protein: food.protein, carbs: food.carbs, fats: food.fats, fiber: food.fiber,
+    })) });
+    router.push({ pathname: '/recipe-finder-detail', params: { recipeDraftKey } });
+  }, [router]);
 
   // ── Replace meal ────────────────────────────────────────────────────────────
 
@@ -986,7 +932,7 @@ export default function AIMealPlannerScreen() {
         : currentGrams > 0 ? (Number(f.fats) || 0) / currentGrams : 0;
       const baseFibPerG = f._base_fiber_per_gram !== undefined
         ? f._base_fiber_per_gram
-        : currentGrams > 0 ? (Number(f.fiber) || 0) / currentGrams : 0;
+        : scaleOptionalFiber(f.fiber, currentGrams > 0 ? 1 / currentGrams : 0);
 
       let newSize = currentSize;
       let newUnit = currentUnit;
@@ -1011,7 +957,7 @@ export default function AIMealPlannerScreen() {
         protein: Math.round(baseProPerG * newGrams * 10) / 10,
         carbs: Math.round(baseCarbPerG * newGrams * 10) / 10,
         fats: Math.round(baseFatPerG * newGrams * 10) / 10,
-        fiber: Math.round(baseFibPerG * newGrams * 10) / 10,
+        fiber: scaleOptionalFiber(baseFibPerG, newGrams),
         _base_calories_per_gram: baseCalPerG,
         _base_protein_per_gram: baseProPerG,
         _base_carbs_per_gram: baseCarbPerG,
@@ -1108,11 +1054,11 @@ export default function AIMealPlannerScreen() {
             quantity: food.serving_size > 0 ? food.serving_size : 1,
             serving_unit: unit,
             serving_description: food.serving_description || undefined,
-            calories: Math.round(Number(food.calories) || 0),
-            protein: Math.round(Number(food.protein) || 0),
-            carbs: Math.round(Number(food.carbs) || 0),
-            fats: Math.round(Number(food.fats) || 0),
-            fiber: Math.round(Number(food.fiber) || 0),
+            calories: food.calories,
+            protein: food.protein,
+            carbs: food.carbs,
+            fats: food.fats,
+            fiber: food.fiber,
             grams: unit === 'g' && food.serving_size > 0 ? food.serving_size : undefined,
             dish_description: getMealDescription(generatedPlan[mealType]) || undefined,
             recipe_url: getMealRecipeUrl(generatedPlan[mealType]) || undefined,
@@ -1395,7 +1341,7 @@ export default function AIMealPlannerScreen() {
                   inputBg={inputBg}
                   onReplaceMeal={handleOpenReplace}
                   onServingChange={handleFoodServingChange}
-                  onOpenRecipe={(mealName, mealFoods) => handleOpenRecipe(mealName, mealFoods)}
+                  onOpenRecipe={(mealName, mealFoods) => handleOpenRecipe(mealName, mealFoods, getMealRecipeUrl(meal))}
                 />
               );
             })}
@@ -1544,63 +1490,6 @@ export default function AIMealPlannerScreen() {
         </KeyboardAvoidingView>
       </Modal>
 
-      {/* Recipe Modal */}
-      <Modal visible={recipeModalVisible} transparent={false} animationType="slide" onRequestClose={handleCloseRecipe}>
-        <View style={[styles.recipeModalOverlay, { backgroundColor: isDark ? '#1C1C1E' : '#fff' }]}>
-          <View style={styles.recipeModalSheet}>
-            <View style={styles.recipeModalHeader}>
-              <Text style={[styles.recipeModalTitle, { color: isDark ? '#fff' : '#000' }]} numberOfLines={2}>
-                {recipeModalTitle || t('aiMealPlanner.recipe')}
-              </Text>
-              <TouchableOpacity onPress={handleCloseRecipe} style={styles.recipeModalCloseBtn} activeOpacity={0.7}>
-                <Text style={{ fontSize: 22, color: isDark ? '#aaa' : '#666' }}>✕</Text>
-              </TouchableOpacity>
-            </View>
-            {recipeLoading ? (
-              <View style={styles.recipeLoadingContainer}>
-                <ActivityIndicator size="large" color={TEAL} />
-                <Text style={[styles.recipeNoContent, { color: isDark ? '#aaa' : '#666', marginTop: 12 }]}>
-                  {t('aiMealPlanner.generatingRecipe')}
-                </Text>
-              </View>
-            ) : (
-              <PremiumCheckpointScrollView style={styles.recipeModalScroll} showsVerticalScrollIndicator={false}>
-                {recipeIngredients.length > 0 && (
-                  <View style={styles.recipeSection}>
-                    <Text style={[styles.recipeSectionTitle, { color: TEAL }]}>{t('aiMealPlanner.recipeIngredients')}</Text>
-                    {recipeIngredients.map((ing, i) => (
-                      <View key={i} style={styles.recipeIngredientRow}>
-                        <Text style={[styles.recipeBullet, { color: TEAL }]}>•</Text>
-                        <Text style={[styles.recipeIngredientText, { color: isDark ? '#e0e0e0' : '#222' }]}>{ing}</Text>
-                      </View>
-                    ))}
-                  </View>
-                )}
-                {recipeInstructions.length > 0 && (
-                  <View style={styles.recipeSection}>
-                    <Text style={[styles.recipeSectionTitle, { color: TEAL }]}>{t('aiMealPlanner.recipeInstructions')}</Text>
-                    {recipeInstructions.map((step, i) => {
-                      const stepNum = i + 1;
-                      return (
-                        <View key={i} style={styles.recipeIngredientRow}>
-                          <Text style={[styles.recipeBullet, { color: TEAL }]}>{stepNum}.</Text>
-                          <Text style={[styles.recipeIngredientText, { color: isDark ? '#e0e0e0' : '#222' }]}>{step}</Text>
-                        </View>
-                      );
-                    })}
-                  </View>
-                )}
-                {recipeIngredients.length === 0 && recipeInstructions.length === 0 && (
-                  <Text style={[styles.recipeNoContent, { color: isDark ? '#aaa' : '#666' }]}>
-                    {t('aiMealPlanner.noRecipeAvailable')}
-                  </Text>
-                )}
-                <View style={{ height: 40 }} />
-              </PremiumCheckpointScrollView>
-            )}
-          </View>
-        </View>
-      </Modal>
     </SafeAreaView>
   );
 }
@@ -1691,6 +1580,8 @@ function MealSectionCard({
           </Text>
           <TouchableOpacity
             style={styles.recipeDotsBtn}
+            accessibilityRole="button"
+            accessibilityLabel={t('aiMealPlanner.recipe')}
             onPress={() => {
               const searchName = mealName || dishDescription || '';
               console.log('[AIMealPlanner] ••• recipe button pressed for:', searchName);
@@ -2121,93 +2012,6 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '700',
     letterSpacing: 2,
-  },
-
-  // Recipe modal
-  recipeModalOverlay: {
-    flex: 1,
-  },
-  recipeModalSheet: {
-    flex: 1,
-    paddingTop: Platform.OS === 'ios' ? 50 : 30,
-    paddingHorizontal: 24,
-    paddingBottom: Platform.OS === 'ios' ? 40 : 24,
-  },
-  recipeModalHeader: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    marginBottom: 16,
-  },
-  recipeModalTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    flex: 1,
-    marginRight: 12,
-    lineHeight: 24,
-  },
-  recipeModalCloseBtn: {
-    padding: 4,
-  },
-  recipeLoadingContainer: {
-    alignItems: 'center',
-    paddingVertical: 40,
-    gap: 16,
-  },
-  recipeLoadingText: {
-    fontSize: 14,
-  },
-  recipeModalScroll: {
-    flex: 1,
-  },
-  recipeNoContent: {
-    fontSize: 14,
-    textAlign: 'center',
-    paddingVertical: 40,
-    lineHeight: 22,
-  },
-  recipeSection: {
-    marginBottom: 24,
-  },
-  recipeSectionTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    marginBottom: 12,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-  },
-  recipeIngredientRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 8,
-    marginBottom: 8,
-  },
-  recipeBullet: {
-    fontSize: 16,
-    lineHeight: 22,
-    marginTop: 1,
-  },
-  recipeIngredientText: {
-    fontSize: 14,
-    lineHeight: 22,
-    flex: 1,
-  },
-  recipeStepRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
-    marginBottom: 12,
-  },
-  recipeStepNumber: {
-    fontSize: 14,
-    fontWeight: '700',
-    lineHeight: 22,
-    minWidth: 20,
-  },
-  recipeStepText: {
-    fontSize: 14,
-    lineHeight: 22,
-    flex: 1,
   },
 
   // Food row
