@@ -1,3 +1,5 @@
+import { averagePlanningMacros } from '@/utils/planningTotals';
+import { commitPlanningDay, deletePlanningPlan, describePlanningFailure, selectPlanningDayItems, type PlanningRpc } from '@/utils/planningCalendar';
 import { completeRecipeMacros, knownRecipeNumber } from '@/utils/recipeDiaryLog';
 import DailyNutritionDisclosure from '@/components/DailyNutritionDisclosure';
 import {useDiaryReviewDate} from '@/utils/diaryReviewDate';
@@ -32,12 +34,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { clearCoachPrivateMealDetails } from '@/utils/coachPrivateMealDetails';
 import {
   listMealPlans,
-  deleteMealPlan,
   getMealPlan,
   getMonthAssignments,
   getRangeAssignments,
-  assignPlanToDay,
-  removePlanFromDay,
   type MealPlan as ApiMealPlan,
   type DayAssignment,
 } from '@/utils/mealPlansApi';
@@ -48,6 +47,8 @@ import { toLocalDateString } from '@/utils/dateUtils';
 import { calcMacros } from '@/utils/macros';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
+
+const planningRpc:PlanningRpc=(name,args)=>(supabase as unknown as {rpc:PlanningRpc}).rpc(name,args);
 
 const PLAN_COLORS = ['#14B8A6', '#8B5CF6', '#F59E0B', '#EF4444', '#3B82F6', '#10B981'];
 const WEEK_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -353,6 +354,9 @@ export default function HomeScreen() {
   const [avgMacros, setAvgMacros] = useState<AvgMacros | null>(null);
   const [avgLoading, setAvgLoading] = useState(false);
   const [rangeAssignments, setRangeAssignments] = useState<DayAssignment[]>([]);
+  const [loadedRangeKey, setLoadedRangeKey] = useState('');
+  const planningReadRevision = useRef(0);
+  const planningWriteInFlight = useRef(false);
 
   // ── Recipes state ──
   const {
@@ -537,6 +541,12 @@ export default function HomeScreen() {
       const owner = session?.user.id ?? null;
       if (owner === goalOwner.current) return;
       goalOwner.current = owner; invalidate();
+      planningReadRevision.current++;
+      setRangeAssignments([]);
+      setMonthAssignments([]);
+      setAvgMacros(null);
+      setLoadedRangeKey('');
+      setAvgLoading(false);
       if (owner) void loadData();
     });
     return () => { unsubscribe(); subscription.unsubscribe(); invalidate(); };
@@ -602,66 +612,32 @@ export default function HomeScreen() {
   const loadRangeData = useCallback(async (start: Date, end: Date) => {
     const startStr = toLocalDateString(start);
     const endStr = toLocalDateString(end);
-    console.log('[Home] Loading range assignments:', startStr, '->', endStr);
+    const key = startStr + ':' + endStr;
+    const revision = ++planningReadRevision.current;
     setAvgLoading(true);
+    setLoadedRangeKey('');
+    setAvgMacros(null);
+    setRangeAssignments([]);
     try {
+      const auth = await supabase.auth.getUser();
+      const owner = auth.data.user?.id;
+      if (auth.error || !owner) throw Error('plans_owner_unavailable');
       const assignments = await getRangeAssignments(startStr, endStr);
-      console.log('[Home] Range assignments:', assignments.length);
-      setRangeAssignments(assignments);
-
-      if (assignments.length === 0) {
-        setAvgMacros({ calories: 0, protein: 0, carbs: 0, fats: 0, assignedDays: 0 });
-        setAvgLoading(false);
-        return;
-      }
-
-      // Unique plan IDs in range
       const uniquePlanIds = [...new Set(assignments.map(a => a.meal_plan_id))];
-      console.log('[Home] Fetching details for', uniquePlanIds.length, 'unique plans');
-
-      const planDetails = await Promise.all(uniquePlanIds.map(id => getMealPlan(id).catch(() => null)));
-      const planMacroMap: Record<string, { calories: number; protein: number; carbs: number; fats: number }> = {};
-
-      planDetails.forEach(detail => {
-        if (!detail) return;
-        const totals = detail.items.reduce(
-          (acc, item) => ({
-            calories: acc.calories + (item.calories || 0),
-            protein: acc.protein + (item.protein || 0),
-            carbs: acc.carbs + (item.carbs || 0),
-            fats: acc.fats + (item.fats || 0),
-          }),
-          { calories: 0, protein: 0, carbs: 0, fats: 0 }
-        );
-        planMacroMap[detail.id] = totals;
-      });
-
-      // Sum macros across all assigned days
-      let sumCal = 0, sumP = 0, sumC = 0, sumF = 0;
-      for (const a of assignments) {
-        const macros = planMacroMap[a.meal_plan_id];
-        if (macros) {
-          sumCal += macros.calories;
-          sumP += macros.protein;
-          sumC += macros.carbs;
-          sumF += macros.fats;
-        }
-      }
-
-      const count = assignments.length;
-      setAvgMacros({
-        calories: Math.round(sumCal / count),
-        protein: Math.round(sumP / count),
-        carbs: Math.round(sumC / count),
-        fats: Math.round(sumF / count),
-        assignedDays: count,
-      });
-    } catch (err: any) {
-      console.error('[Home] Error loading range data:', err);
+      const details = await Promise.all(uniquePlanIds.map(id => getMealPlan(id).catch(() => null)));
+      const current = await supabase.auth.getUser();
+      if (revision !== planningReadRevision.current || current.error || current.data.user?.id !== owner) return;
+      const rowsByPlan = new Map(details.flatMap(p => p && p.user_id === owner ? [[p.id,p.items] as const] : []));
+      const days = assignments.map(a=>({date:a.date,planId:a.meal_plan_id}));
+      setRangeAssignments(assignments);
+      setAvgMacros(averagePlanningMacros(days,rowsByPlan,selectPlanningDayItems));
+      setLoadedRangeKey(key);
+    } catch {
+      if (revision !== planningReadRevision.current) return;
       setAvgMacros(null);
       setRangeAssignments([]);
     } finally {
-      setAvgLoading(false);
+      if (revision === planningReadRevision.current) setAvgLoading(false);
     }
   }, []);
 
@@ -694,11 +670,11 @@ export default function HomeScreen() {
     loadMonthAssignments(calYear, calMonth).catch(() => setMonthAssignments([]));
   }, [calYear, calMonth, activeTab, loadMonthAssignments]);
 
-  // Load range data when range changes
-  useEffect(() => {
-    if (activeTab !== 'planning') return;
-    loadRangeData(rangeStart, rangeEnd).catch(() => { setAvgMacros(null); setRangeAssignments([]); });
-  }, [rangeStart, rangeEnd, activeTab, loadRangeData]);
+  // Reuse the existing range and reload it on focus after editing a plan.
+  useFocusEffect(useCallback(() => {
+    if (activeTab === 'planning') void loadRangeData(rangeStart, rangeEnd);
+    return () => { planningReadRevision.current++; };
+  }, [activeTab, rangeStart, rangeEnd, loadRangeData]));
 
   const onRefresh = () => {
     setRefreshing(true);
@@ -923,7 +899,10 @@ export default function HomeScreen() {
   // ── Planning handlers ──
   const handlePlanPress = (plan: ApiMealPlan) => {
     console.log('[Home] Meal plan pressed:', plan.id, plan.name);
-    router.push({ pathname: '/meal-plan-detail', params: { planId: plan.id } });
+    const key=toLocalDateString(rangeStart)+':'+toLocalDateString(rangeEnd);
+    const dates=key===loadedRangeKey ? rangeAssignments.filter(row=>row.meal_plan_id===plan.id).map(row=>row.date) : [];
+    router.push({ pathname: '/meal-plan-detail', params: { planId: plan.id, ...(dates.length
+      ? {groceryDates:JSON.stringify(dates),groceryRange:`${formatShortDate(rangeStart)} – ${formatShortDate(rangeEnd)}`} : {}) } });
   };
 
   const handleCreatePlan = () => {
@@ -959,43 +938,61 @@ export default function HomeScreen() {
 
   const handleAssignPlan = async (planId: string) => {
     console.log('[Home] Assigning plan', planId, 'to day', selectedDayStr);
+    if(planningWriteInFlight.current)return;
+    const date=selectedDayStr;
+    const expected=monthAssignments.find(a=>a.date===date)?.meal_plan_id??null;
+    planningWriteInFlight.current=true;
     setDayAssigning(true);
     try {
-      await assignPlanToDay(selectedDayStr, planId);
+      const auth=await supabase.auth.getUser();
+      const owner=auth.data.user?.id;
+      if(auth.error||!owner)throw Error('plans_owner_unavailable');
+      await commitPlanningDay(owner,date,planId,expected,'assign',planningRpc);
       console.log('[Home] Plan assigned successfully');
       setDaySheetVisible(false);
       await loadMonthAssignments(calYear, calMonth);
       await loadRangeData(rangeStart, rangeEnd);
     } catch (err: any) {
       console.error('[Home] Error assigning plan:', err);
-      Alert.alert(t('common.error'), err?.message || t('home.failedToAssignPlan'));
+      Alert.alert(t('common.error'), describePlanningFailure(err,getAppLocale().startsWith('es')));
     } finally {
+      planningWriteInFlight.current=false;
       setDayAssigning(false);
     }
   };
 
   const handleRemoveAssignment = async () => {
     console.log('[Home] Removing assignment from day:', selectedDayStr);
+    if(planningWriteInFlight.current)return;
+    const date=selectedDayStr;
+    const expected=monthAssignments.find(a=>a.date===date)?.meal_plan_id??null;
+    if(!expected)return;
+    planningWriteInFlight.current=true;
     setDayAssigning(true);
     try {
-      await removePlanFromDay(selectedDayStr);
+      const auth=await supabase.auth.getUser();
+      const owner=auth.data.user?.id;
+      if(auth.error||!owner)throw Error('plans_owner_unavailable');
+      await commitPlanningDay(owner,date,null,expected,'remove',planningRpc);
       console.log('[Home] Assignment removed successfully');
       setDaySheetVisible(false);
       await loadMonthAssignments(calYear, calMonth);
       await loadRangeData(rangeStart, rangeEnd);
     } catch (err: any) {
       console.error('[Home] Error removing assignment:', err);
-      Alert.alert(t('common.error'), err?.message || t('home.failedToRemoveAssignment'));
+      Alert.alert(t('common.error'), describePlanningFailure(err,getAppLocale().startsWith('es')));
     } finally {
+      planningWriteInFlight.current=false;
       setDayAssigning(false);
     }
   };
 
   const handleViewGroceryList = () => {
-    const planIds = rangeAssignments.map(a => a.meal_plan_id).join(',');
+    if (loadedRangeKey !== toLocalDateString(rangeStart)+':'+toLocalDateString(rangeEnd)) return;
+    const selections = rangeAssignments.map(a=>({date:a.date,planId:a.meal_plan_id}));
+    if(!selections.length)return;
     const rangeLabel = `${formatShortDate(rangeStart)} – ${formatShortDate(rangeEnd)}`;
-    console.log('[Home] View grocery list pressed, planIds:', planIds, 'rangeLabel:', rangeLabel);
-    router.push({ pathname: '/meal-plan-grocery', params: { planIds, rangeLabel } });
+    router.push({ pathname: '/meal-plan-grocery', params: { selections:JSON.stringify(selections), rangeLabel } });
   };
 
   // ── Derived values ──
@@ -1428,7 +1425,7 @@ export default function HomeScreen() {
               </View>
             ) : (
               <Text style={[styles.weekAvgEmpty, { color: isDark ? colors.textSecondaryDark : colors.textSecondary }]}>
-                {t('home.noPlansAssigned')}
+                {rangeAssignments.length ? (getAppLocale().startsWith('es') ? 'Promedio no disponible' : 'Average unavailable') : t('home.noPlansAssigned')}
               </Text>
             )}
           </View>
@@ -1540,12 +1537,16 @@ export default function HomeScreen() {
                         onPress: async () => {
                           console.log('[Home] Confirming delete for plan:', plan.id);
                           try {
-                            await deleteMealPlan(plan.id);
+                            const auth=await supabase.auth.getUser();
+                            const owner=auth.data.user?.id;
+                            if(auth.error||!owner)throw Error('plans_owner_unavailable');
+                            await deletePlanningPlan(owner,plan.id,planningRpc);
                             console.log('[Home] Plan deleted:', plan.id);
                             setPlans(prev => prev.filter(p => p.id !== plan.id));
+                            await Promise.all([loadMonthAssignments(calYear,calMonth),loadRangeData(rangeStart,rangeEnd)]);
                           } catch (err: any) {
                             console.error('[Home] Error deleting plan:', err);
-                            Alert.alert(t('common.error'), t('home.failedToDeletePlan'));
+                            Alert.alert(t('common.error'), describePlanningFailure(err,getAppLocale().startsWith('es')));
                           }
                         },
                       },

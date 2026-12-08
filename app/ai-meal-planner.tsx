@@ -28,7 +28,8 @@ import { colors, spacing, typography } from '@/styles/commonStyles';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { IconSymbol } from '@/components/IconSymbol';
 import { supabase } from '@/lib/supabase/client';
-import { createMealPlan, addMealPlanItem } from '@/utils/mealPlansApi';
+import { saveCompleteMealPlan, type CompletePlanInput } from '@/utils/saveCompleteMealPlan';
+import { validateAiPlanFood, validateAiPlanPayload, validateAiReplacement } from '@/utils/planAiValidation';
 import { usePremium } from '@/hooks/usePremium';
 
 import { useTranslation } from 'react-i18next';
@@ -559,6 +560,7 @@ export default function AIMealPlannerScreen() {
   // Save plan modal
   const [saveModalVisible, setSaveModalVisible] = useState(false);
   const [planName, setPlanName] = useState('');
+  const preparedSave = useRef<{ plan: GeneratedPlan; owner: string; name: string; input: CompletePlanInput } | null>(null);
   const [saving, setSaving] = useState(false);
 
   // Replace sheet — now meal-level
@@ -640,6 +642,7 @@ export default function AIMealPlannerScreen() {
 
       if (data?.readyToSave && data?.planData) {
         console.log('[AIMealPlanner] raw planData keys:', Object.keys(data.planData || {}));
+        if (!validateAiPlanPayload(data.planData)) throw Error(t('aiMealPlanner.failedToGenerate'));
         const coerced = coerceBackendPlan(data.planData);
         console.log('[AIMealPlanner] coerced plan, breakfast items:', getMealItems(coerced.breakfast).length, 'lunch items:', getMealItems(coerced.lunch).length);
         const normalized = normalizePlan(coerced);
@@ -685,7 +688,7 @@ export default function AIMealPlannerScreen() {
       if (!isCurrent()) throw Error('plan_write_cancelled');
       if (session.error || session.data.session?.user.id!==context.owner) throw Error('account_changed');
     };
-    return {owner:context.owner,isCurrent,check};
+    return {owner:context.owner,snapshot:context.snapshot,isCurrent,check};
   }, []);
 
   const handleAddFood = useCallback(async (food: PlanFood, mealType: MealType) => {
@@ -992,12 +995,13 @@ export default function AIMealPlannerScreen() {
       console.log('[AIMealPlanner] replace response, readyToSave:', data?.readyToSave);
 
       if (data?.readyToSave && data?.planData) {
+        if (!validateAiReplacement(data.planData,mealType)) throw Error(t('aiMealPlanner.couldNotReplaceMeal'));
         const coerced = coerceBackendPlan(data.planData);
         const normalized = normalizePlan(coerced);
-        setGeneratedPlan(prev => ({
-          ...prev!,
-          [mealType]: normalized[mealType],
-        }));
+        const nextMeal = normalized[mealType];
+        const nextItems = getMealItems(nextMeal);
+        if (!nextItems.length || !nextItems.every(validateAiPlanFood)) throw Error(t('aiMealPlanner.couldNotReplaceMeal'));
+        setGeneratedPlan(prev => prev ? {...prev,[mealType]:nextMeal} : prev);
         setReplaceSheetVisible(false);
         showToast(t('aiMealPlanner.mealReplaced'));
       } else {
@@ -1023,60 +1027,43 @@ export default function AIMealPlannerScreen() {
   }, []);
 
   const handleSavePlan = useCallback(async () => {
-    if (!generatedPlan || !planName.trim()) return;
-    console.log('[AIMealPlanner] handleSavePlan called, planName:', planName.trim());
-    if (generationBusy.current || writeBlocked.current) return;
-    generationBusy.current=true;
-    let attempted=false, completed=false;
+    const name = planName.trim();
+    if (!generatedPlan || !name || generationBusy.current || writeBlocked.current) return;
+    generationBusy.current = true;
     setSaving(true);
     try {
-      const review=capturePlannerWrite();
+      const review = capturePlannerWrite();
       await review.check();
-      const guard={expectedUserId:review.owner,isCurrent:review.isCurrent};
-      const dateStr = getTodayStr();
-      console.log('[AIMealPlanner] creating meal plan:', planName.trim(), dateStr);
-      attempted=true;
-      const newPlan = await createMealPlan({ name: planName.trim(), start_date: dateStr, end_date: dateStr },guard);
-      console.log('[AIMealPlanner] meal plan created:', newPlan.id);
-
-      const mealTypes: MealType[] = ['breakfast', 'lunch', 'dinner', 'snack'];
-      for (const mealType of mealTypes) {
-        const foods = getMealItems(generatedPlan[mealType]);
-        for (const food of foods) {
-          const unit = food.serving_unit || 'g';
-          console.log('[AIMealPlanner] adding meal plan item:', food.name, 'to', mealType, 'unit:', unit);
-          await review.check();
-          await addMealPlanItem(newPlan.id, {
-            date: dateStr,
-            meal_type: mealType,
-            food_name: food.name,
-            brand: food.brand || undefined,
-            quantity: food.serving_size > 0 ? food.serving_size : 1,
-            serving_unit: unit,
-            serving_description: food.serving_description || undefined,
-            calories: food.calories,
-            protein: food.protein,
-            carbs: food.carbs,
-            fats: food.fats,
-            fiber: food.fiber,
-            grams: unit === 'g' && food.serving_size > 0 ? food.serving_size : undefined,
-            dish_description: getMealDescription(generatedPlan[mealType]) || undefined,
-            recipe_url: getMealRecipeUrl(generatedPlan[mealType]) || undefined,
-          },guard);
-        }
+      const previous = preparedSave.current;
+      if (!previous || previous.plan !== generatedPlan || previous.owner !== review.owner || previous.name !== name) {
+        const dateStr = getTodayStr();
+        const mealTypes: MealType[] = ['breakfast', 'lunch', 'dinner', 'snack'];
+        const items = mealTypes.flatMap(mealType => getMealItems(generatedPlan[mealType]).map(food => {
+          if (!validateAiPlanFood(food)) throw Error(t('aiMealPlanner.failedToSave'));
+          const unit = food.serving_unit;
+          return {
+            date:dateStr,meal_type:mealType,food_name:food.name,brand:food.brand ?? null,
+            quantity:food.serving_size,serving_unit:unit,serving_description:food.serving_description || null,
+            calories:food.calories,protein:food.protein,carbs:food.carbs,fats:food.fats,fiber:food.fiber,
+            grams:/^(?:g|grams?)$/i.test(unit.trim()) ? food.serving_size : null,
+            dish_description:getMealDescription(generatedPlan[mealType]) || null,
+            recipe_url:getMealRecipeUrl(generatedPlan[mealType]) || null,
+          };
+        }));
+        preparedSave.current = {owner:review.owner,name,plan:generatedPlan,
+          input:{name,description:null,startDate:dateStr,endDate:dateStr,items}};
       }
-
-      console.log('[AIMealPlanner] all items saved, navigating to plan detail:', newPlan.id);
-      await review.check();
-      completed=true;
+      const receipt = await saveCompleteMealPlan(review.owner,preparedSave.current!.input,review.snapshot,review.isCurrent);
+      if (!review.isCurrent()) return;
       setSaveModalVisible(false);
-      router.replace({ pathname: '/meal-plan-detail', params: { planId: newPlan.id } });
-    } catch (e: any) {
-      console.error('[AIMealPlanner] handleSavePlan error:', e?.message || e);
-      if (isMounted.current) Alert.alert(t('common.error'), attempted ? (i18n.language.startsWith('es') ? 'Puede que se hayan guardado cambios parciales. Revisa tu diario y tus planes antes de repetir.' : 'Some changes may have been saved. Review your diary and plans before trying again.') : t('aiMealPlanner.failedToSave'));
+      router.replace({ pathname: '/meal-plan-detail', params: { planId: receipt.id } });
+      void receipt.acknowledge().catch(() => {});
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      console.error('[AIMealPlanner] handleSavePlan error:', message);
+      if (isMounted.current) Alert.alert(t('common.error'),t('aiMealPlanner.failedToSave'));
     } finally {
-      generationBusy.current=false;
-      if (attempted && !completed) writeBlocked.current=true;
+      generationBusy.current = false;
       if (isMounted.current) setSaving(false);
     }
   }, [capturePlannerWrite, generatedPlan, planName, router, t]);

@@ -1,5 +1,5 @@
 
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Share } from 'react-native';
 import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,14 +7,19 @@ import { useTranslation } from 'react-i18next';
 import { colors, spacing, borderRadius, typography } from '@/styles/commonStyles';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { IconSymbol } from '@/components/IconSymbol';
+import { getAppLocale } from '@/lib/localization';
+import { formatGroceryAmount, parseGrocerySelections, safeGroceryText, type GroceryItem } from '@/utils/planningGroceries';
 import { getGroceryList, getMultiPlanGroceryList, type GroceryListResponse } from '@/utils/mealPlansApi';
 
 export default function MealPlanGroceryScreen() {
   const router = useRouter();
   const { t } = useTranslation();
-  const { planId, planIds, rangeLabel } = useLocalSearchParams<{
+  const locale = getAppLocale();
+  const es = locale.toLowerCase().startsWith('es');
+  const missingAmount = es ? 'Cantidad sin confirmar' : 'Amount not confirmed';
+  const { planId, selections, rangeLabel } = useLocalSearchParams<{
     planId?: string;
-    planIds?: string;
+    selections?: string;
     rangeLabel?: string;
   }>();
   const colorScheme = useColorScheme();
@@ -24,6 +29,7 @@ export default function MealPlanGroceryScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [checkedItems, setCheckedItems] = useState<Set<string>>(new Set());
+  const loadVersion = useRef(0);
 
   const bgColor = isDark ? colors.backgroundDark : colors.background;
   const textColor = isDark ? colors.textDark : colors.text;
@@ -31,108 +37,82 @@ export default function MealPlanGroceryScreen() {
   const cardBg = isDark ? colors.cardDark : colors.card;
   const borderColor = isDark ? colors.borderDark : colors.border;
 
-  // Determine mode: multi-plan or single-plan
-  const isMultiMode = Boolean(planIds && planIds.length > 0);
-
   const loadGroceryList = useCallback(async () => {
-    if (!planId && !planIds) return;
-
-    if (isMultiMode && planIds) {
-      // Multi-plan mode
-      const ids = planIds.split(',').filter(Boolean);
-      console.log('[MealPlanGrocery] Multi-plan mode, ids:', ids, 'rangeLabel:', rangeLabel);
-
-      // Count occurrences of each planId
-      const countMap: Record<string, number> = {};
-      for (const id of ids) {
-        countMap[id] = (countMap[id] || 0) + 1;
+    const version = ++loadVersion.current;
+    setLoading(true);
+    setError(null);
+    try {
+      const selected = selections === undefined ? undefined : parseGrocerySelections(selections);
+      const data = planId ? await getGroceryList(planId, selected)
+        : selected ? await getMultiPlanGroceryList(selected, typeof rangeLabel === 'string' ? safeGroceryText(rangeLabel) : '')
+        : null;
+      if (version !== loadVersion.current) return;
+      if (!data) {
+        setGroceryData(null);
+        setError(es ? 'Abre Planning y elige las fechas para generar la lista.' : 'Open Planning and choose dates to build the list.');
+        return;
       }
-      const planCounts = Object.entries(countMap).map(([id, count]) => ({ planId: id, count }));
-      console.log('[MealPlanGrocery] Plan counts:', planCounts);
-
-      try {
-        const data = await getMultiPlanGroceryList(planCounts, rangeLabel || '');
-        console.log('[MealPlanGrocery] Multi-plan grocery list loaded, categories:', data.categories?.length || 0);
-        setGroceryData(data);
-        setError(null);
-      } catch (err: any) {
-        console.error('[MealPlanGrocery] Error loading multi-plan grocery list:', err);
-        setError(t('mealPlanGrocery.failedToLoad'));
-      } finally {
-        setLoading(false);
-      }
-    } else if (planId) {
-      // Single-plan mode (backward compatible)
-      console.log('[MealPlanGrocery] Single-plan mode, planId:', planId);
-      try {
-        const data = await getGroceryList(planId);
-        console.log('[MealPlanGrocery] Grocery list loaded, categories:', data.categories?.length || 0);
-        setGroceryData(data);
-        setError(null);
-      } catch (err: any) {
-        console.error('[MealPlanGrocery] Error loading grocery list:', err);
-        setError(t('mealPlanGrocery.failedToLoad'));
-      } finally {
-        setLoading(false);
-      }
+      setGroceryData(data);
+    } catch {
+      if (version !== loadVersion.current) return;
+      setGroceryData(null);
+      setError(t('mealPlanGrocery.failedToLoad'));
+    } finally {
+      if (version === loadVersion.current) setLoading(false);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [planId, planIds, rangeLabel, isMultiMode]);
+  }, [planId, selections, rangeLabel, t, es]);
 
   useFocusEffect(
     useCallback(() => {
-      console.log('[MealPlanGrocery] Screen focused, isMultiMode:', isMultiMode);
-      loadGroceryList();
-    }, [loadGroceryList, isMultiMode])
+      void loadGroceryList();
+      return () => { loadVersion.current++; };
+    }, [loadGroceryList])
   );
 
-  const getItemKey = (category: string, itemName: string) => `${category}:${itemName}`;
-
-  const toggleItem = (category: string, itemName: string) => {
-    const key = getItemKey(category, itemName);
-    console.log('[MealPlanGrocery] Toggle item:', key);
+  const scopeKey = JSON.stringify([planId, groceryData?.scope, groceryData?.selected_dates]);
+  const getCheckKey = (item: GroceryItem) => JSON.stringify([scopeKey, item.key, item.amount]);
+  const toggleItem = (item: GroceryItem) => {
+    const key = getCheckKey(item);
     setCheckedItems(prev => {
       const next = new Set(prev);
-      if (next.has(key)) {
-        next.delete(key);
-      } else {
-        next.add(key);
-      }
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
       return next;
     });
   };
 
+  const isDated = groceryData?.scope === 'selected_dates';
+  const rangeSubtitle = isDated && typeof rangeLabel === 'string' ? safeGroceryText(rangeLabel) : '';
+  const headerSubtitle = rangeSubtitle || safeGroceryText(groceryData?.plan_name ?? '');
+  const datesText = groceryData?.selected_dates.join(', ') ?? '';
+  const scopeText = isDated
+    ? (es ? 'Fechas incluidas: ' : 'Selected dates: ') + datesText
+    : groceryData?.scope === 'full_plan'
+      ? (es ? 'Plan completo: una vez por cada día del menú' : 'Full plan: one of each menu day')
+      : (es ? 'Referencia: un menú, sin fechas asignadas' : 'Reference: one menu, no dates assigned');
+  const unavailable = groceryData?.unresolved_dates.join(', ');
+  const missingDatesText = unavailable
+    ? (es ? 'No hay menú para estas fechas: ' : 'No menu found for these dates: ') + unavailable : '';
+
   const handleShare = async () => {
-    console.log('[MealPlanGrocery] Share button pressed');
     if (!groceryData) return;
-
-    const titleLine = isMultiMode && rangeLabel
-      ? `🛒 Grocery List: ${rangeLabel}`
-      : `🛒 Grocery List: ${groceryData.plan_name}`;
-
-    let text = `${titleLine}\n\n`;
+    const titleLine = '🛒 ' + t('mealPlanGrocery.title') + (headerSubtitle ? ': ' + headerSubtitle : '');
+    let message = titleLine + '\n' + scopeText + '\n' + (missingDatesText ? missingDatesText + '\n' : '') + '\n';
     groceryData.categories.forEach(cat => {
-      text += `${cat.emoji} ${cat.category}\n`;
+      message += cat.emoji + ' ' + cat.category + '\n';
       cat.items.forEach(item => {
-        const checked = checkedItems.has(getItemKey(cat.category, item.name));
-        const checkMark = checked ? '✓ ' : '• ';
-        const brandText = item.brand ? ` (${item.brand})` : '';
-        text += `  ${checkMark}${item.name}${brandText} — ${item.display_amount}\n`;
+        const checkMark = checkedItems.has(getCheckKey(item)) ? '✓ ' : '• ';
+        const brand = item.brand ? ' (' + item.brand + ')' : '';
+        message += '  ' + checkMark + item.name + brand + ' — ' + formatGroceryAmount(item, locale, missingAmount) + '\n';
       });
-      text += '\n';
+      message += '\n';
     });
-
     try {
-      await Share.share({ message: text, title: titleLine });
-    } catch (err: any) {
-      console.error('[MealPlanGrocery] Share error:', err);
+      await Share.share({message, title: titleLine});
+    } catch {
+      // The native share sheet can be dismissed without making any changes.
     }
   };
-
-  // Subtitle shown in header
-  const headerSubtitle = isMultiMode && rangeLabel
-    ? rangeLabel
-    : groceryData?.plan_name || '';
 
   if (loading) {
     return (
@@ -172,7 +152,8 @@ export default function MealPlanGroceryScreen() {
   }
 
   const totalItems = groceryData.categories.reduce((sum, cat) => sum + cat.items.length, 0);
-  const checkedCount = checkedItems.size;
+  const checkedCount = groceryData.categories.reduce((sum, cat) =>
+    sum + cat.items.filter(item => checkedItems.has(getCheckKey(item))).length, 0);
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: bgColor }]} edges={['top']}>
@@ -197,14 +178,14 @@ export default function MealPlanGroceryScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* Multi-plan badge */}
-      {isMultiMode && rangeLabel && (
-        <View style={[styles.multiPlanBadge, { backgroundColor: isDark ? '#1A2A2A' : '#E6FAF8' }]}>
-          <IconSymbol ios_icon_name="calendar" android_material_icon_name="calendar-today" size={14} color={colors.primary} />
-          <Text style={[styles.multiPlanBadgeText, { color: colors.primary }]}>
-            {t('mealPlanGrocery.combinedListFor', { rangeLabel })}
-          </Text>
-        </View>
+      <View style={[styles.multiPlanBadge, { backgroundColor: isDark ? '#1A2A2A' : '#E6FAF8' }]}>
+        <IconSymbol ios_icon_name="calendar" android_material_icon_name="calendar-today" size={14} color={colors.primary} />
+        <Text style={[styles.multiPlanBadgeText, { color: colors.primary, flex: 1 }]}>{scopeText}</Text>
+      </View>
+      {!!missingDatesText && (
+        <Text style={[styles.emptyText, { color: secondaryColor, marginHorizontal: spacing.lg, marginBottom: spacing.md }]}>
+          {missingDatesText}
+        </Text>
       )}
 
       {/* Progress bar */}
@@ -237,18 +218,19 @@ export default function MealPlanGroceryScreen() {
 
               <View style={[styles.categoryCard, { backgroundColor: cardBg }]}>
                 {cat.items.map((item, idx) => {
-                  const key = getItemKey(cat.category, item.name);
-                  const isChecked = checkedItems.has(key);
+                  const isChecked = checkedItems.has(getCheckKey(item));
                   const isLast = idx === cat.items.length - 1;
 
                   return (
                     <TouchableOpacity
-                      key={key}
+                      key={item.key}
                       style={[
                         styles.groceryItem,
                         !isLast && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: borderColor },
                       ]}
-                      onPress={() => toggleItem(cat.category, item.name)}
+                      onPress={() => toggleItem(item)}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: isChecked }}
                       activeOpacity={0.7}
                     >
                       {/* Checkbox */}
@@ -272,7 +254,7 @@ export default function MealPlanGroceryScreen() {
 
                       {/* Amount */}
                       <Text style={[styles.groceryItemAmount, { color: secondaryColor, opacity: isChecked ? 0.5 : 1 }]}>
-                        {item.display_amount}
+                        {formatGroceryAmount(item, locale, missingAmount)}
                       </Text>
                     </TouchableOpacity>
                   );

@@ -1,3 +1,5 @@
+import { planItemGroups, planningGroceryDates } from '@/utils/planningTotals';
+import { getAppLocale } from '@/lib/localization';
 import { parsePlanPortion } from '@/utils/recipeQuantity';
 import { resizedPlanFood } from '@/utils/scheduledNutrition';
 
@@ -48,30 +50,9 @@ type ItemEditState = {
   baseFatsPerGram: number;
 };
 
-function getNumDays(startDate: string, endDate: string): number {
-  const start = new Date(startDate + 'T00:00:00');
-  const end = new Date(endDate + 'T00:00:00');
-  const diff = Math.round((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
-  return Math.max(1, diff + 1);
-}
-
-function deduplicateItems(items: MealPlanItem[]): MealPlanItem[] {
-  const seen = new Set<string>();
-  const result: MealPlanItem[] = [];
-  for (const item of items) {
-    const key = JSON.stringify([item.food_name.toLowerCase().trim(),item.brand,item.meal_type,item.food_item_id,item.food_id,item.quantity,item.grams,item.calories,item.nutrition_snapshot]);
-    if (!seen.has(key)) {
-      seen.add(key);
-      result.push(item);
-    }
-  }
-  return result;
-}
-
 function buildInitialStates(items: MealPlanItem[]): Record<string, ItemEditState> {
-  const deduped = deduplicateItems(items);
   const initialStates: Record<string, ItemEditState> = {};
-  for (const item of deduped) {
+  for (const item of items) {
     // The DB stores the TOTAL macros for the item as saved.
     // quantity/grams represent the gram amount, not a "number of servings".
     // We always start with servings=1 and treat stored macros as the full amount for 1 serving.
@@ -154,7 +135,7 @@ function computeLiveMacros(es: ItemEditState, servingsStr: string) {
 export default function MealPlanDetailScreen() {
   const router = useRouter();
   const { t } = useTranslation();
-  const { planId } = useLocalSearchParams<{ planId: string }>();
+  const { planId, groceryDates, groceryRange } = useLocalSearchParams<{ planId: string; groceryDates?: string; groceryRange?: string }>();
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
 
@@ -184,6 +165,7 @@ export default function MealPlanDetailScreen() {
       setPlan(data);
       setPlanName(data.name);
       setItemEditStates(buildInitialStates(data.items));
+      setGoal(null);
       setError(null);
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
@@ -194,7 +176,7 @@ export default function MealPlanDetailScreen() {
           .eq('is_active', true)
           .maybeSingle();
         console.log('[MealPlanDetail] Goal loaded:', goalData);
-        setGoal(goalData ?? { daily_calories: 2000, protein_g: 150, carbs_g: 200, fats_g: 65 });
+        setGoal(goalData ?? null);
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Unknown error';
@@ -280,14 +262,14 @@ export default function MealPlanDetailScreen() {
     }
   };
 
-  const handleAddFood = (mealType: MealType) => {
+  const handleAddFood = (mealType: MealType, sourceDate: string) => {
     if (!plan) return;
     console.log('[MealPlanDetail] Add food pressed, meal:', mealType, 'planId:', planId);
     router.push({
       pathname: '/add-food',
       params: {
         meal: mealType,
-        date: plan.start_date,
+        date: sourceDate,
         mode: 'meal-plan',
         planId,
       },
@@ -300,7 +282,11 @@ export default function MealPlanDetailScreen() {
 
   const handleGroceryList = () => {
     console.log('[MealPlanDetail] Grocery list button pressed, planId:', planId);
-    router.push({ pathname: '/meal-plan-grocery', params: { planId } });
+    const dates = planningGroceryDates(groceryDates);
+    const selections = dates.map(date => ({ date, planId }));
+    router.push({ pathname: '/meal-plan-grocery', params: selections.length
+      ? { planId, selections: JSON.stringify(selections), ...(groceryRange ? { rangeLabel:groceryRange } : {}) }
+      : { planId } });
   };
 
   const handleBack = () => {
@@ -338,32 +324,17 @@ export default function MealPlanDetailScreen() {
     );
   }
 
-  const dedupedItems = deduplicateItems(plan.items);
-
-  // Live totals computed from itemEditStates
-  const dayCaloriesDisplay = Math.round(dedupedItems.reduce((s, i) => {
-    const es = itemEditStates[i.id];
-    if (es) return s + computeLiveMacros(es, es.servings).calories;
-    return s + (Number(i.calories) || 0);
-  }, 0));
-  const dayProteinDisplay = Math.round(dedupedItems.reduce((s, i) => {
-    const es = itemEditStates[i.id];
-    if (es) return s + computeLiveMacros(es, es.servings).protein;
-    return s + (Number(i.protein) || 0);
-  }, 0));
-  const dayCarbsDisplay = Math.round(dedupedItems.reduce((s, i) => {
-    const es = itemEditStates[i.id];
-    if (es) return s + computeLiveMacros(es, es.servings).carbs;
-    return s + (Number(i.carbs) || 0);
-  }, 0));
-  const dayFatsDisplay = Math.round(dedupedItems.reduce((s, i) => {
-    const es = itemEditStates[i.id];
-    if (es) return s + computeLiveMacros(es, es.servings).fats;
-    return s + (Number(i.fats) || 0);
-  }, 0));
-
-  // Suppress unused variable warning
-  void getNumDays(plan.start_date, plan.end_date);
+  const menuGroups = planItemGroups(plan.items);
+  const visibleGroups = menuGroups.length ? menuGroups : [{date:plan.start_date,items:[]}];
+  const dayAverage = (key: 'calories'|'protein'|'carbs'|'fats') => Math.round(
+    plan.items.reduce((sum,item) => {
+      const edit=itemEditStates[item.id];
+      return sum + (edit && parsePlanPortion(edit.servings)!==null ? computeLiveMacros(edit,edit.servings)[key] : item[key]);
+    },0) / visibleGroups.length);
+  const dayCaloriesDisplay = dayAverage('calories');
+  const dayProteinDisplay = dayAverage('protein');
+  const dayCarbsDisplay = dayAverage('carbs');
+  const dayFatsDisplay = dayAverage('fats');
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: bgColor }]} edges={['top']}>
@@ -409,19 +380,19 @@ export default function MealPlanDetailScreen() {
             <Text style={[styles.macroRowLabel, { color: secondaryColor }]}>{t('mealPlanDetail.goal')}</Text>
             <View style={styles.macroPills}>
               <View style={[styles.macroPill, { backgroundColor: colors.calories + '22' }]}>
-                <Text style={[styles.macroPillValue, { color: colors.calories }]}>{goal?.daily_calories ?? 2000}</Text>
+                <Text style={[styles.macroPillValue, { color: colors.calories }]}>{goal?.daily_calories ?? '—'}</Text>
                 <Text style={[styles.macroPillUnit, { color: colors.calories }]}>kcal</Text>
               </View>
               <View style={[styles.macroPill, { backgroundColor: colors.protein + '22' }]}>
-                <Text style={[styles.macroPillValue, { color: colors.protein }]}>{goal?.protein_g ?? 150}</Text>
+                <Text style={[styles.macroPillValue, { color: colors.protein }]}>{goal?.protein_g ?? '—'}</Text>
                 <Text style={[styles.macroPillUnit, { color: colors.protein }]}>P</Text>
               </View>
               <View style={[styles.macroPill, { backgroundColor: colors.carbs + '22' }]}>
-                <Text style={[styles.macroPillValue, { color: colors.carbs }]}>{goal?.carbs_g ?? 200}</Text>
+                <Text style={[styles.macroPillValue, { color: colors.carbs }]}>{goal?.carbs_g ?? '—'}</Text>
                 <Text style={[styles.macroPillUnit, { color: colors.carbs }]}>C</Text>
               </View>
               <View style={[styles.macroPill, { backgroundColor: colors.fats + '22' }]}>
-                <Text style={[styles.macroPillValue, { color: colors.fats }]}>{goal?.fats_g ?? 65}</Text>
+                <Text style={[styles.macroPillValue, { color: colors.fats }]}>{goal?.fats_g ?? '—'}</Text>
                 <Text style={[styles.macroPillUnit, { color: colors.fats }]}>F</Text>
               </View>
             </View>
@@ -455,8 +426,12 @@ export default function MealPlanDetailScreen() {
         </View>
 
         {/* Meal Sections */}
-        {MEAL_TYPES_CONFIG.map((mealDef, mealIdx) => {
-          const mealItems = dedupedItems.filter(i => i.meal_type === mealDef.type);
+        {visibleGroups.map(({date,items}) => <View key={date}>
+          {visibleGroups.length > 1 && <Text accessibilityRole="header" style={[styles.mealTitle,{color:textColor,marginVertical:spacing.md}]}>
+            {new Date(date+'T12:00:00').toLocaleDateString(getAppLocale(),{weekday:'long',month:'short',day:'numeric'})}
+          </Text>}
+          {MEAL_TYPES_CONFIG.map((mealDef, mealIdx) => {
+          const mealItems = items.filter(i => i.meal_type === mealDef.type);
           const isLast = mealIdx === MEAL_TYPES_CONFIG.length - 1;
           const dishDescription = mealItems[0]?.dish_description ?? null;
 
@@ -507,7 +482,7 @@ export default function MealPlanDetailScreen() {
                 </View>
                 <TouchableOpacity
                   style={styles.addFoodButton}
-                  onPress={() => handleAddFood(mealDef.type)}
+                  onPress={() => handleAddFood(mealDef.type,date)}
                   activeOpacity={0.7}
                 >
                   <IconSymbol
@@ -727,6 +702,7 @@ export default function MealPlanDetailScreen() {
             </View>
           );
         })}
+        </View>)}
 
         <View style={styles.bottomSpacer} />
       </ScrollView>

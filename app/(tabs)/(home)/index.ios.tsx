@@ -1,5 +1,6 @@
 import { completeRecipeMacros, knownRecipeNumber } from '@/utils/recipeDiaryLog';
-import { scheduledDiaryRows } from '@/utils/scheduledNutrition';
+import { useNativePlanningWeek } from '@/hooks/useNativePlanningWeek';
+import { describePlanningFailure, planningDateDisplay, planningWeekDates, type PlanningSelection } from '@/utils/planningCalendar';
 import DailyNutritionDisclosure from '@/components/DailyNutritionDisclosure';
 import {useDiaryReviewDate} from '@/utils/diaryReviewDate';
 import DiaryDayReviewCard from '@/components/DiaryDayReviewCard';
@@ -33,7 +34,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { clearCoachPrivateMealDetails } from '@/utils/coachPrivateMealDetails';
 import {
   listMealPlans,
-  deleteMealPlan,
   createMealPlan,
   type MealPlan,
 } from '@/utils/mealPlansApi';
@@ -168,15 +168,12 @@ export default function HomeScreen() {
   const [templatePlans, setTemplatePlans] = useState<TemplatePlan[]>([]);
   const [plansLoading, setPlansLoading] = useState(false);
   const [plansError, setPlansError] = useState<string | null>(null);
-  const [weekOffset, setWeekOffset] = useState(0);
-  const [weekPlans, setWeekPlans] = useState<Record<number, Record<DayKey, string | null>>>({
-    0: { Mon: null, Tue: null, Wed: null, Thu: null, Fri: null, Sat: null, Sun: null },
-  });
-  const [planMacros, setPlanMacros] = useState<Record<string, { calories: number; protein: number; carbs: number; fats: number }>>({});
+  const planning=useNativePlanningWeek();
+  const refreshPlanningWeek=planning.refresh;
   const [newPlanModalVisible, setNewPlanModalVisible] = useState(false);
   const [newPlanName, setNewPlanName] = useState('');
   const [newPlanSaving, setNewPlanSaving] = useState(false);
-  const [isScheduling, setIsScheduling] = useState(false);
+  const isScheduling=planning.busy;
 
   // ── Recipes state ──
   const {
@@ -438,29 +435,6 @@ export default function HomeScreen() {
     }
   }, [t]);
 
-  const fetchPlanMacros = async (planId: string) => {
-    if (planMacros[planId]) return;
-    try {
-      const { data, error } = await supabase
-        .from('meal_plan_items')
-        .select('calories, protein, carbs, fats')
-        .eq('plan_id', planId);
-      if (error || !data) return;
-      const totals = data.reduce(
-        (acc, item) => ({
-          calories: acc.calories + (item.calories || 0),
-          protein: acc.protein + (item.protein || 0),
-          carbs: acc.carbs + (item.carbs || 0),
-          fats: acc.fats + (item.fats || 0),
-        }),
-        { calories: 0, protein: 0, carbs: 0, fats: 0 }
-      );
-      setPlanMacros(prev => ({ ...prev, [planId]: totals }));
-    } catch (e) {
-      console.error('[Home iOS] fetchPlanMacros error:', e);
-    }
-  };
-
   useFocusEffect(
     useCallback(() => {
       console.log('[Home iOS] Screen focused, loading data');
@@ -492,6 +466,7 @@ export default function HomeScreen() {
     setRefreshing(true);
     loadData();
     loadPlans();
+    void refreshPlanningWeek();
   };
 
   // ── Tracking handlers ──
@@ -709,17 +684,17 @@ export default function HomeScreen() {
     router.push({ pathname: '/recipe-finder-detail', params: { recipe: JSON.stringify(normalized), date: toLocalDateString(selectedDate) } });
   }, [router, canOpen, recordOpen, selectedDate]);
 
-  // ── Planning helpers ──
-  const currentWeekPlan = weekPlans[weekOffset] ?? { Mon: null, Tue: null, Wed: null, Thu: null, Fri: null, Sat: null, Sun: null };
-
-  const setCurrentDayPlan = (day: DayKey, planId: string | null) => {
-    setWeekPlans(prev => ({
-      ...prev,
-      [weekOffset]: {
-        ...(prev[weekOffset] ?? { Mon: null, Tue: null, Wed: null, Thu: null, Fri: null, Sat: null, Sun: null }),
-        [day]: planId,
-      },
-    }));
+  // Planning keeps the exact local date chosen in the shown week.
+  const avgMacros = planning.selected.length ? planning.macros : null;
+  const planningEs = getAppLocale().startsWith('es');
+  const changePlanningDay = async (owner: string, date: string, previous: string | null, planId: string | null) => {
+    try {
+      await planning.choose(owner,date,planId,previous);
+      await Promise.all([refreshPlanningWeek(),loadData()]);
+    } catch (e) {
+      Alert.alert(t('common.error'),describePlanningFailure(e,planningEs));
+      await refreshPlanningWeek();
+    }
   };
 
   const handleCreateNewPlan = async () => {
@@ -741,39 +716,24 @@ export default function HomeScreen() {
     }
   };
 
-  const handleDayPlanPress = (day: DayKey) => {
-    console.log('[Home iOS] Day plan pressed:', day);
-    const currentPlanId = currentWeekPlan[day];
-    const planOptions = plans.map(p => p.name);
-    const hasAssigned = currentPlanId != null;
-    const options = [...planOptions, hasAssigned ? 'Remove plan' : null, 'Cancel'].filter(Boolean) as string[];
-    const cancelIndex = options.length - 1;
-    const destructiveIndex = hasAssigned ? options.length - 2 : undefined;
-
-    ActionSheetIOS.showActionSheetWithOptions(
-      {
-        options,
-        cancelButtonIndex: cancelIndex,
-        destructiveButtonIndex: destructiveIndex,
-        title: day,
-        message: hasAssigned
-          ? `Current: ${plans.find(p => p.id === currentPlanId)?.name || ''}`
-          : 'Assign a plan to this day',
-      },
-      (buttonIndex) => {
-        if (buttonIndex === cancelIndex) return;
-        if (destructiveIndex !== undefined && buttonIndex === destructiveIndex) {
-          console.log('[Home iOS] Removing plan from day:', day);
-          setCurrentDayPlan(day, null);
-          return;
-        }
-        const selected = plans[buttonIndex];
-        if (!selected) return;
-        console.log('[Home iOS] Assigning plan', selected.id, 'to day:', day);
-        setCurrentDayPlan(day, selected.id);
-        fetchPlanMacros(selected.id);
-      }
-    );
+  const handleDayPlanPress = (day: DayKey, date: string) => {
+    const owner=planning.owner;
+    if(!owner||planning.busy)return;
+    const currentPlanId=planning.assignments[date]??null;
+    const planOptions=plans.map(p=>p.name);
+    const hasAssigned=currentPlanId!==null;
+    const options=[...planOptions,hasAssigned?'Remove plan':null,'Cancel'].filter(Boolean) as string[];
+    const cancelIndex=options.length-1;
+    const destructiveIndex=hasAssigned?options.length-2:undefined;
+    ActionSheetIOS.showActionSheetWithOptions({
+      options,cancelButtonIndex:cancelIndex,destructiveButtonIndex:destructiveIndex,title:day,
+      message:hasAssigned?'Current: '+(plans.find(p=>p.id===currentPlanId)?.name||''):'Assign a plan to this day',
+    },buttonIndex=>{
+      if(buttonIndex===cancelIndex)return;
+      if(buttonIndex===destructiveIndex){void changePlanningDay(owner,date,currentPlanId,null);return;}
+      const selected=plans[buttonIndex];
+      if(selected)void changePlanningDay(owner,date,currentPlanId,selected.id);
+    });
   };
 
   // ── Mark scheduled item as eaten ──
@@ -796,150 +756,32 @@ export default function HomeScreen() {
     }
   };
 
-  // ── Schedule this week's plan into Today's Food ──
-  const handleSchedulePlan = async () => {
-    console.log('[Home iOS] handleSchedulePlan started');
-    setIsScheduling(true);
+  // The already-confirmed dates are reused even across local midnight and retries.
+  const handleSchedulePlan = async (owner: string, confirmed: readonly PlanningSelection[]) => {
     try {
-      const { data: { user }, error: userError } = await supabase.auth.getUser();
-      if (userError || !user) {
-        console.error('[Home iOS] handleSchedulePlan: no user', userError);
-        throw new Error('No authenticated user');
+      const result=await planning.schedule(owner,confirmed);
+      await Promise.all([refreshPlanningWeek(),loadData()]);
+      const dateLabel=(date:string)=>planningDateDisplay(date).toLocaleDateString(getAppLocale(),{weekday:'short',month:'short',day:'numeric'});
+      const completed=result.completed.map(({selection})=>dateLabel(selection.date)).join(', ');
+      if(!result.failed.length){
+        Alert.alert(t('home.scheduleDoneTitle'),
+          (planningEs?'Confirmadas en Food: ':'Confirmed in Food: ')+completed);
+        return;
       }
-
-      // Compute startOfWeek (same logic as renderPlanningContent)
-      const now = new Date();
-      const weekStart = new Date(now);
-      weekStart.setDate(now.getDate() - ((now.getDay() + 6) % 7) + weekOffset * 7);
-      weekStart.setHours(0, 0, 0, 0);
-
-      for (let i = 0; i < DAYS.length; i++) {
-        const day = DAYS[i];
-        const planId = currentWeekPlan[day];
-        if (!planId) continue;
-
-        // Compute the calendar date for this day (Mon=0 offset)
-        const dayDate = new Date(weekStart);
-        dayDate.setDate(weekStart.getDate() + i);
-        const yyyy = dayDate.getFullYear();
-        const mm = String(dayDate.getMonth() + 1).padStart(2, '0');
-        const dd = String(dayDate.getDate()).padStart(2, '0');
-        const dateStr = `${yyyy}-${mm}-${dd}`;
-
-        console.log('[Home iOS] Scheduling day:', day, 'date:', dateStr, 'planId:', planId);
-
-        // Fetch meal plan items for this plan
-        const { data: planItems, error: planItemsError } = await supabase
-          .from('meal_plan_items')
-          .select('*')
-          .eq('plan_id', planId);
-
-        if (planItemsError) {
-          console.error('[Home iOS] Error fetching meal_plan_items for plan:', planId, planItemsError);
-          continue;
-        }
-        if (!planItems || planItems.length === 0) {
-          console.log('[Home iOS] No items in plan:', planId, 'for day:', day);
-          continue;
-        }
-
-        // Group by meal_type
-        const byMealType: Record<string, typeof planItems> = {};
-        planItems.forEach((pi: any) => {
-          const mt = pi.meal_type || 'snack';
-          if (!byMealType[mt]) byMealType[mt] = [];
-          byMealType[mt].push(pi);
-        });
-
-        for (const mealType of Object.keys(byMealType)) {
-          // Upsert meal row
-          let mealId: string | null = null;
-          const { data: upsertData, error: upsertError } = await supabase
-            .from('meals')
-            .upsert(
-              { user_id: user.id, date: dateStr, meal_type: mealType },
-              { onConflict: 'user_id,date,meal_type' }
-            )
-            .select('id')
-            .maybeSingle();
-
-          if (upsertError || !upsertData) {
-            console.warn('[Home iOS] Upsert meals failed, falling back to select:', upsertError);
-            // Fallback: select existing
-            const { data: existingMeal } = await supabase
-              .from('meals')
-              .select('id')
-              .eq('user_id', user.id)
-              .eq('date', dateStr)
-              .eq('meal_type', mealType)
-              .maybeSingle();
-            mealId = existingMeal?.id ?? null;
-          } else {
-            mealId = upsertData.id;
-          }
-
-          if (!mealId) {
-            console.error('[Home iOS] Could not get meal_id for', dateStr, mealType);
-            continue;
-          }
-
-          const {data:existingItems,error:scheduledReadError}=await supabase.from('meal_items')
-            .select('off_data,food_name,quantity,grams,serving_description,calories,protein,carbs,fats,fiber')
-            .eq('meal_id',mealId).eq('is_scheduled',true);
-          if(scheduledReadError)throw scheduledReadError;
-          const itemsToInsert=scheduledDiaryRows(byMealType[mealType],existingItems??[]).map(item=>({...item,meal_id:mealId}));
-
-          if (itemsToInsert.length > 0) {
-            console.log('[Home iOS] Inserting', itemsToInsert.length, 'scheduled items for', dateStr, mealType);
-            const { error: insertError } = await supabase
-              .from('meal_items')
-              .insert(itemsToInsert);
-            if (insertError) {
-              console.error('[Home iOS] Error inserting scheduled meal_items:', insertError);
-              throw new Error(`Failed to insert meal items for ${dateStr} ${mealType}: ${insertError.message}`);
-            }
-          } else {
-            console.log('[Home iOS] All items already scheduled for', dateStr, mealType);
-          }
-        }
-      }
-
-      console.log('[Home iOS] handleSchedulePlan complete, refreshing data');
-      await loadData();
-      Alert.alert(t('home.scheduleDoneTitle'), t('home.scheduleDoneMessage'));
-    } catch (err: any) {
-      console.error('[Home iOS] handleSchedulePlan error:', err);
-      Alert.alert(t('common.error'), t('localization.screens.scheduleFailed'));
-    } finally {
-      setIsScheduling(false);
+      const failureLines=result.failed.map(({selection,error})=>dateLabel(selection.date)+': '+describePlanningFailure(error,planningEs));
+      const pieces=completed?[(planningEs?'Confirmadas: ':'Confirmed: ')+completed]:[];
+      pieces.push(...failureLines);
+      Alert.alert(
+        result.completed.length?(planningEs?'Programación parcial':'Partially scheduled'):(planningEs?'No se programaron comidas':'No meals scheduled'),
+        pieces.join('\n'),
+        [{text:t('common.cancel'),style:'cancel'},
+          {text:planningEs?'Reintentar pendientes':'Retry unsuccessful dates',
+            onPress:()=>{void handleSchedulePlan(owner,result.failed.map(failure=>failure.selection));}}],
+      );
+    }catch(e){
+      Alert.alert(t('common.error'),describePlanningFailure(e,planningEs));
     }
   };
-
-  // ── Planning derived values ──
-  const assignedDays = DAYS.filter(d => currentWeekPlan[d] != null);
-  const avgMacros = assignedDays.length === 0 ? null : (() => {
-    const totals = assignedDays.reduce(
-      (acc, day) => {
-        const m = planMacros[currentWeekPlan[day]!];
-        if (!m) return acc;
-        return {
-          calories: acc.calories + m.calories,
-          protein: acc.protein + m.protein,
-          carbs: acc.carbs + m.carbs,
-          fats: acc.fats + m.fats,
-          count: acc.count + 1,
-        };
-      },
-      { calories: 0, protein: 0, carbs: 0, fats: 0, count: 0 }
-    );
-    if (totals.count === 0) return null;
-    return {
-      calories: Math.round(totals.calories / totals.count),
-      protein: Math.round(totals.protein / totals.count),
-      carbs: Math.round(totals.carbs / totals.count),
-      fats: Math.round(totals.fats / totals.count),
-    };
-  })();
 
   // ── Derived values ──
   const leftArrowDisabled = false;
@@ -1406,18 +1248,18 @@ export default function HomeScreen() {
   };
 
   const renderPlanningContent = () => {
-    if (plansLoading) {
+    if ((plansLoading || !planning.ready) && !planning.weekError && !plansError) {
       return (
         <View style={{ paddingVertical: 40, alignItems: 'center' }}>
           <ActivityIndicator size="large" color="#14B8A6" />
         </View>
       );
     }
-    if (plansError) {
+    if (plansError || planning.weekError) {
       return (
         <View style={{ paddingVertical: 40, alignItems: 'center' }}>
-          <Text style={{ color: isDark ? '#fff' : '#000', marginBottom: 12 }}>{plansError}</Text>
-          <TouchableOpacity onPress={loadPlans} style={{ backgroundColor: '#14B8A6', paddingHorizontal: 24, paddingVertical: 10, borderRadius: 8 }}>
+          <Text style={{ color: isDark ? '#fff' : '#000', marginBottom: 12 }}>{plansError ?? (planningEs?'No se pudo cargar la semana.':'Could not load the week.')}</Text>
+          <TouchableOpacity onPress={() => { void loadPlans(); void refreshPlanningWeek(); }} style={{ backgroundColor: '#14B8A6', paddingHorizontal: 24, paddingVertical: 10, borderRadius: 8 }}>
             <Text style={{ color: '#fff', fontWeight: '600' }}>{t('localization.screens.home11')}</Text>
           </TouchableOpacity>
         </View>
@@ -1429,12 +1271,9 @@ export default function HomeScreen() {
     const textSecondary = isDark ? '#8E8E93' : '#6B7280';
     const surfaceBg = isDark ? '#2C2C2E' : '#F5F5F5';
 
-    // Compute week start/end for selected weekOffset
-    const now = new Date();
-    const startOfWeek = new Date(now);
-    startOfWeek.setDate(now.getDate() - ((now.getDay() + 6) % 7) + weekOffset * 7);
-    const endOfWeek = new Date(startOfWeek);
-    endOfWeek.setDate(startOfWeek.getDate() + 6);
+    const startOfWeek=planningDateDisplay(planning.dates[0]);
+    const endOfWeek=planningDateDisplay(planning.dates[6]);
+    const weekOffset=[-1,0,1].find(offset=>planningWeekDates(offset)[0]===planning.dates[0]);
     const weekLabel = weekOffset === 0
       ? t('home.thisWeek')
       : weekOffset === 1
@@ -1444,9 +1283,7 @@ export default function HomeScreen() {
       : `${startOfWeek.toLocaleDateString(getAppLocale(), { month: 'short', day: 'numeric' })} – ${endOfWeek.toLocaleDateString(getAppLocale(), { month: 'short', day: 'numeric' })}`;
     const weekDateRange = `${startOfWeek.toLocaleDateString(getAppLocale(), { month: 'short', day: 'numeric' })} – ${endOfWeek.toLocaleDateString(getAppLocale(), { month: 'short', day: 'numeric' })}`;
 
-    // Grocery list for this week
-    const assignedPlanIds = [...new Set(DAYS.map(d => currentWeekPlan[d]).filter(Boolean))] as string[];
-    const allAssignedPlanIds = DAYS.map(d => currentWeekPlan[d]).filter(Boolean) as string[]; // with duplicates for counting
+    const selected=planning.selected;
 
     return (
       <View>
@@ -1457,8 +1294,9 @@ export default function HomeScreen() {
             <TouchableOpacity
               onPress={() => {
                 console.log('[Home iOS] Week selector: previous week');
-                setWeekOffset(w => w - 1);
+                planning.shiftWeek(-1);
               }}
+              disabled={isScheduling}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               style={{ padding: 4 }}
             >
@@ -1471,8 +1309,9 @@ export default function HomeScreen() {
             <TouchableOpacity
               onPress={() => {
                 console.log('[Home iOS] Week selector: next week');
-                setWeekOffset(w => w + 1);
+                planning.shiftWeek(1);
               }}
+              disabled={isScheduling}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               style={{ padding: 4 }}
             >
@@ -1482,16 +1321,18 @@ export default function HomeScreen() {
 
           {/* Horizontal day grid */}
           <View style={{ flexDirection: 'row', gap: 6, marginBottom: 14 }}>
-            {DAYS.map(day => {
-              const assignedId = currentWeekPlan[day];
+            {DAYS.map((day,index) => {
+              const date=planning.dates[index];
+              const assignedId=planning.assignments[date];
               const assignedPlan = plans.find(p => p.id === assignedId);
               const planColor = assignedPlan ? PLAN_COLORS[plans.indexOf(assignedPlan) % PLAN_COLORS.length] : null;
               return (
                 <TouchableOpacity
                   key={day}
+                  disabled={isScheduling}
                   onPress={() => {
                     console.log('[Home iOS] Day cell pressed:', day);
-                    if (plans.length > 0) { handleDayPlanPress(day); } else { setNewPlanName(''); setNewPlanModalVisible(true); }
+                    if (plans.length > 0) { handleDayPlanPress(day,date); } else { setNewPlanName(''); setNewPlanModalVisible(true); }
                   }}
                   activeOpacity={0.7}
                   style={{
@@ -1540,7 +1381,7 @@ export default function HomeScreen() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8, flexWrap: 'nowrap' }}>
               <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: '500', color: textSecondary, width: 56, flexShrink: 0 }}>{t('home.wkAvg')}</Text>
               {avgMacros == null ? (
-                <Text style={{ fontSize: 13, color: textSecondary }}>{t('home.noPlansAssigned')}</Text>
+                <Text style={{ fontSize: 13, color: textSecondary }}>{selected.length ? (planningEs?'Total pendiente de verificar':'Total not yet verified') : t('home.noPlansAssigned')}</Text>
               ) : (
                 <>
                   <View style={{ backgroundColor: '#14B8A622', borderRadius: 20, paddingHorizontal: 8, paddingVertical: 4 }}>
@@ -1561,12 +1402,10 @@ export default function HomeScreen() {
           </View>
 
           {/* Grocery list button */}
-          {assignedPlanIds.length > 0 && (
+          {selected.length > 0 && (
             <TouchableOpacity
               onPress={() => {
-                const planIdsStr = allAssignedPlanIds.join(',');
-                console.log('[Home iOS] Grocery list button pressed, planIds:', planIdsStr);
-                router.push({ pathname: '/meal-plan-grocery', params: { planIds: planIdsStr, rangeLabel: weekLabel } });
+                router.push({ pathname: '/meal-plan-grocery', params: { selections: JSON.stringify(selected), rangeLabel: weekDateRange } });
               }}
               activeOpacity={0.8}
               style={{
@@ -1586,16 +1425,19 @@ export default function HomeScreen() {
           )}
 
           {/* Schedule This Plan button */}
-          {assignedPlanIds.length > 0 && (
+          {selected.length > 0 && (
             <TouchableOpacity
               onPress={() => {
                 console.log('[Home iOS] Schedule This Plan button pressed');
                 Alert.alert(
                   t('home.schedulePlanTitle'),
-                  t('home.schedulePlanMessage'),
+                  t('home.schedulePlanMessage')+'\n'+weekDateRange,
                   [
                     { text: t('common.cancel'), style: 'cancel' },
-                    { text: t('home.schedule'), onPress: handleSchedulePlan },
+                    { text: t('home.schedule'), onPress: () => {
+                      const owner=planning.owner;
+                      if(owner)void handleSchedulePlan(owner,selected);
+                    } },
                   ]
                 );
               }}
@@ -1680,18 +1522,11 @@ export default function HomeScreen() {
                       text: t('common.delete'), style: 'destructive', onPress: async () => {
                         console.log('[Home iOS] Confirming delete for plan:', plan.id);
                         try {
-                          await deleteMealPlan(plan.id);
-                          console.log('[Home iOS] Plan deleted:', plan.id);
-                          setPlans(prev => prev.filter(p => p.id !== plan.id));
-                          setWeekPlans(prev => {
-                            const next = { ...prev };
-                            Object.keys(next).forEach(wk => {
-                              DAYS.forEach(d => { if (next[Number(wk)][d] === plan.id) next[Number(wk)][d] = null; });
-                            });
-                            return next;
-                          });
-                        } catch {
-                          Alert.alert(t('common.error'), t('errors.failedToDelete'));
+                          if(!planning.owner)throw Error('planning_owner_changed');
+                          await planning.deletePlan(planning.owner,plan.id);
+                          await Promise.all([loadPlans(),refreshPlanningWeek(),loadData()]);
+                        } catch(e) {
+                          Alert.alert(t('common.error'), describePlanningFailure(e,planningEs));
                         }
                       },
                     },
@@ -1702,7 +1537,8 @@ export default function HomeScreen() {
                   style={{ backgroundColor: cardBg, borderRadius: 12, padding: 14, marginBottom: 8, flexDirection: 'row', alignItems: 'center' }}
                   onPress={() => {
                     console.log('[Home iOS] Meal plan pressed:', plan.id, plan.name);
-                    router.push({ pathname: '/meal-plan-detail', params: { planId: plan.id } });
+                    router.push({ pathname: '/meal-plan-detail', params: { planId: plan.id,
+                      groceryDates:JSON.stringify(selected.filter(row=>row.planId===plan.id).map(row=>row.date)), groceryRange:weekDateRange } });
                   }}
                   activeOpacity={0.7}
                 >

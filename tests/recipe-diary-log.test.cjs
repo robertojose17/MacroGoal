@@ -66,8 +66,8 @@ test('scheduled dish preserves portion, canonical known nutrients, chosen date a
     nutrition_snapshot:{_source:'supabase',nutriments:{sodium_100g:.2,'vitamin-c_100g':0,unknown_100g:null}}};
   for (const platform of ['ios','android']) {
     const src=readFileSync('app/(tabs)/(home)/index.'+platform+'.tsx','utf8');
-    assert.match(src,/user_id: user\.id, date: dateStr, meal_type: mealType/);
-    assert.match(src,/scheduledDiaryRows\(byMealType\[mealType\],existingItems/);
+    assert.match(src,/planning\.schedule\(owner,confirmed\)/);
+    assert.match(src,/handleSchedulePlan\(owner,selected\)/);
     assert.match(src,/\.update\(\{ is_scheduled: false \}\)/);
     assert.match(src,/date: toLocalDateString\(selectedDate\)/);
   }

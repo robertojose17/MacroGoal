@@ -2,6 +2,12 @@ import type { Database, Json } from '@/lib/supabase/types';
 import { jsonRecord } from './jsonValue';
 import { supabase } from '@/lib/supabase/client';
 import { toLocalDateString } from '@/utils/dateUtils';
+import { planningWeekDates } from './planningCalendar';
+import {
+  buildReferenceGroceryList, buildSelectedGroceryList, normalizeGrocerySelections,
+  type GroceryListResponse, type GrocerySelection,
+} from './planningGroceries';
+export type { GroceryListResponse, GrocerySelection } from './planningGroceries';
 
 async function getCurrentUserId(): Promise<string> {
   const { data: { user }, error } = await supabase.auth.getUser();
@@ -60,24 +66,6 @@ function nutrient(value: unknown): number {
 export interface MealPlanDetail extends MealPlan {
   user_id: string;
   items: MealPlanItem[];
-}
-
-export interface GroceryItem {
-  name: string;
-  brand?: string;
-  total_grams: number;
-  display_amount: string;
-}
-
-export interface GroceryCategory {
-  category: string;
-  emoji: string;
-  items: GroceryItem[];
-}
-
-export interface GroceryListResponse {
-  plan_name: string;
-  categories: GroceryCategory[];
 }
 
 export interface AddMealPlanItemBody {
@@ -284,85 +272,46 @@ export async function deleteMealPlanItem(planId: string, itemId: string): Promis
   }
 }
 
-const PROTEIN_KEYWORDS = ['chicken', 'beef', 'pork', 'fish', 'salmon', 'tuna', 'turkey', 'egg', 'shrimp', 'tofu', 'meat', 'steak', 'lamb'];
-const VEGETABLE_KEYWORDS = ['broccoli', 'spinach', 'carrot', 'lettuce', 'tomato', 'cucumber', 'pepper', 'onion', 'garlic', 'kale', 'zucchini', 'celery', 'asparagus'];
-const FRUIT_KEYWORDS = ['apple', 'banana', 'orange', 'berry', 'strawberry', 'mango', 'grape', 'peach', 'pear', 'melon', 'blueberry', 'raspberry'];
-const DAIRY_KEYWORDS = ['milk', 'cheese', 'yogurt', 'butter', 'cream', 'whey', 'cottage'];
-const GRAIN_KEYWORDS = ['rice', 'oat', 'bread', 'pasta', 'quinoa', 'wheat', 'flour', 'cereal', 'tortilla', 'bagel', 'wrap', 'noodle'];
+const GROCERY_SOURCE_COLUMNS = 'id, plan_id, date, food_name, brand, quantity, grams, serving_unit, serving_description, food_item_id, food_id, nutrition_snapshot' as const;
 
-function categorizeFood(name: string): { category: string; emoji: string } {
-  const lower = name.toLowerCase();
-  if (PROTEIN_KEYWORDS.some(k => lower.includes(k))) return { category: 'Proteins', emoji: '🥩' };
-  if (VEGETABLE_KEYWORDS.some(k => lower.includes(k))) return { category: 'Vegetables', emoji: '🥦' };
-  if (FRUIT_KEYWORDS.some(k => lower.includes(k))) return { category: 'Fruits', emoji: '🍎' };
-  if (DAIRY_KEYWORDS.some(k => lower.includes(k))) return { category: 'Dairy', emoji: '🥛' };
-  if (GRAIN_KEYWORDS.some(k => lower.includes(k))) return { category: 'Grains', emoji: '🌾' };
-  return { category: 'Other', emoji: '🛒' };
+/** Read ingredients only for plans owned by the signed-in account. */
+async function getOwnedGrocerySource(owner: string, planIds: string[]) {
+  if (!planIds.length) throw new Error('invalid_grocery_plans');
+  const { data: plans, error: planError } = await supabase
+    .from('meal_plans').select('id, name').eq('user_id', owner).in('id', planIds);
+  if (planError) throw new Error(planError.message);
+  if (plans?.length !== planIds.length) throw new Error('grocery_plan_not_found');
+  const { data: items, error: itemsError } = await supabase
+    .from('meal_plan_items').select(GROCERY_SOURCE_COLUMNS).in('plan_id', planIds).order('id');
+  if (itemsError) throw new Error(itemsError.message);
+  if (await getCurrentUserId() !== owner) throw new Error('account_changed');
+  return { plans, rows: items ?? [] };
 }
 
-export async function getGroceryList(planId: string): Promise<GroceryListResponse> {
-  console.log('[MealPlansApi] getGroceryList()', planId);
-  const userId = await getCurrentUserId();
-  const { data: plan, error: planError } = await supabase
-    .from('meal_plans')
-    .select('name, start_date, end_date')
-    .eq('id', planId)
-    .eq('user_id', userId)
-    .single();
-  if (planError || !plan) throw new Error('Plan not found');
-
-  const { data: items, error: itemsError } = await supabase
-    .from('meal_plan_items')
-    .select('food_name, brand, grams, quantity, meal_type')
-    .eq('plan_id', planId);
-  if (itemsError) throw new Error(itemsError.message);
-
-  // Deduplicate items by food_name+meal_type (same as frontend dedup)
-  const seen = new Set<string>();
-  const uniqueItems: typeof items = [];
-  for (const item of (items || [])) {
-    const key = (item.food_name as string).toLowerCase().trim() + '|' + item.meal_type;
-    if (!seen.has(key)) {
-      seen.add(key);
-      uniqueItems.push(item);
-    }
+/** A detail entry uses the same dated quantities as Planning when the plan is
+ * assigned this week; an unassigned plan is clearly a reference, not a week. */
+export async function getGroceryList(
+  planId: string, selections?: readonly GrocerySelection[],
+): Promise<GroceryListResponse> {
+  if (!/^[\w-]{1,64}$/.test(planId)) throw new Error('invalid_grocery_plans');
+  const owner = await getCurrentUserId();
+  const { plans, rows } = await getOwnedGrocerySource(owner, [planId]);
+  if (selections !== undefined) {
+    const selection = normalizeGrocerySelections(selections);
+    if (selection.some(entry => entry.planId !== planId)) throw new Error('invalid_grocery_plans');
+    return buildSelectedGroceryList(plans[0].name, rows, selection);
   }
 
-  // Calculate numDays from plan dates
-  const start = new Date(plan.start_date + 'T00:00:00');
-  const end = new Date(plan.end_date + 'T00:00:00');
-  const numDays = Math.max(1, Math.round((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1);
-  console.log('[MealPlansApi] getGroceryList numDays:', numDays, 'uniqueItems:', uniqueItems.length);
-
-  // Aggregate with numDays multiplier
-  const grouped: Record<string, { name: string; brand: string | null; total_grams: number }> = {};
-  for (const item of uniqueItems) {
-    const key = (item.food_name as string).toLowerCase().trim();
-    if (!grouped[key]) {
-      grouped[key] = { name: item.food_name as string, brand: (item.brand as string) || null, total_grams: 0 };
-    }
-    grouped[key].total_grams += ((item.grams as number) || ((item.quantity as number) * 100)) * numDays;
+  const week = planningWeekDates(0);
+  const { data: actual, error } = await supabase.from('day_plan_assignments')
+    .select('date').eq('user_id', owner).eq('meal_plan_id', planId)
+    .gte('date', week[0]).lte('date', week[6]).order('date');
+  if (error) throw new Error(error.message);
+  if (await getCurrentUserId() !== owner) throw new Error('account_changed');
+  if (actual?.length) {
+    return buildSelectedGroceryList(plans[0].name, rows, actual.map(row => ({date: row.date, planId})));
   }
-
-  const categoryMap: Record<string, GroceryCategory> = {};
-  for (const entry of Object.values(grouped)) {
-    const { category, emoji } = categorizeFood(entry.name);
-    if (!categoryMap[category]) categoryMap[category] = { category, emoji, items: [] };
-    const totalGrams = Math.round(entry.total_grams);
-    const displayAmount = totalGrams >= 1000
-      ? `${(totalGrams / 1000).toFixed(1)} kg`
-      : `${totalGrams} g`;
-    categoryMap[category].items.push({
-      name: entry.name,
-      brand: entry.brand || undefined,
-      total_grams: totalGrams,
-      display_amount: displayAmount,
-    });
-  }
-
-  const categoryOrder = ['Proteins', 'Vegetables', 'Fruits', 'Dairy', 'Grains', 'Other'];
-  const categories = categoryOrder.filter(c => categoryMap[c]).map(c => categoryMap[c]);
-  return { plan_name: plan.name, categories };
+  return buildReferenceGroceryList(plans[0].name, rows);
 }
 
 export interface DayAssignment {
@@ -454,60 +403,12 @@ export async function getRangeAssignments(startDate: string, endDate: string): P
   }));
 }
 
-/** Consolidated grocery list for multiple plans with per-plan day counts. */
+/** Consolidate one dated menu per selection; counts-only links aren't enough for a Full Plan. */
 export async function getMultiPlanGroceryList(
-  planCounts: { planId: string; count: number }[],
-  rangeLabel: string
+  selections: readonly GrocerySelection[], rangeLabel: string,
 ): Promise<GroceryListResponse> {
-  console.log('[MealPlansApi] getMultiPlanGroceryList()', planCounts, rangeLabel);
-  await getCurrentUserId();
-  const planIds = planCounts.map(p => p.planId);
-
-  const { data: items, error } = await supabase
-    .from('meal_plan_items')
-    .select('plan_id, food_name, brand, grams, quantity, meal_type')
-    .in('plan_id', planIds);
-  if (error) throw new Error(error.message);
-
-  const perPlanSeen: Record<string, Set<string>> = {};
-  const uniqueItems: typeof items = [];
-  for (const item of (items || [])) {
-    const pid = item.plan_id as string;
-    if (!perPlanSeen[pid]) perPlanSeen[pid] = new Set();
-    const key = (item.food_name as string).toLowerCase().trim() + '|' + item.meal_type;
-    if (!perPlanSeen[pid].has(key)) {
-      perPlanSeen[pid].add(key);
-      uniqueItems.push(item);
-    }
-  }
-
-  const grouped: Record<string, { name: string; brand: string | null; total_grams: number }> = {};
-  for (const item of uniqueItems) {
-    const planCount = planCounts.find(p => p.planId === item.plan_id)?.count || 1;
-    const key = (item.food_name as string).toLowerCase().trim();
-    if (!grouped[key]) {
-      grouped[key] = { name: item.food_name as string, brand: (item.brand as string) || null, total_grams: 0 };
-    }
-    grouped[key].total_grams += ((item.grams as number) || ((item.quantity as number) * 100)) * planCount;
-  }
-
-  const categoryMap: Record<string, GroceryCategory> = {};
-  for (const entry of Object.values(grouped)) {
-    const { category, emoji } = categorizeFood(entry.name);
-    if (!categoryMap[category]) categoryMap[category] = { category, emoji, items: [] };
-    const totalGrams = Math.round(entry.total_grams);
-    const displayAmount = totalGrams >= 1000
-      ? `${(totalGrams / 1000).toFixed(1)} kg`
-      : `${totalGrams} g`;
-    categoryMap[category].items.push({
-      name: entry.name,
-      brand: entry.brand || undefined,
-      total_grams: totalGrams,
-      display_amount: displayAmount,
-    });
-  }
-
-  const categoryOrder = ['Proteins', 'Vegetables', 'Fruits', 'Dairy', 'Grains', 'Other'];
-  const categories = categoryOrder.filter(c => categoryMap[c]).map(c => categoryMap[c]);
-  return { plan_name: rangeLabel, categories };
+  const selection = normalizeGrocerySelections(selections);
+  const owner = await getCurrentUserId();
+  const { rows } = await getOwnedGrocerySource(owner, [...new Set(selection.map(entry => entry.planId))]);
+  return buildSelectedGroceryList(rangeLabel, rows, selection);
 }

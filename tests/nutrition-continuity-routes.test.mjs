@@ -64,7 +64,11 @@ test('recents no longer remove diary entries, and all reuse surfaces carry only 
  const add=read('app/add-food.tsx');
  const recent=add.slice(add.indexOf('  const handleQuickAddRecentFood'),add.indexOf('  const handleQuickAddSavedMeal'));
  assert.match(recent,/off_data:nutritionForReuse\(item.off_data/);assert.doesNotMatch(recent,/\.delete\(/);
- for(const platform of ['ios','android'])assert.match(read('app/(tabs)/(home)/index.'+platform+'.tsx'),/scheduledDiaryRows\(byMealType/);
+ for(const platform of ['ios','android'])assert.match(read('app/(tabs)/(home)/index.'+platform+'.tsx'),/useNativePlanningWeek/);
+ assert.match(read('hooks/useNativePlanningWeek.ts'),/schedulePlanningDates\(owner,confirmed,rpc\)/);
+ const calendar=read('supabase/migrations/20261208183100_planning_date_reconciliation.sql');
+ assert.match(calendar,/planning_copy_snapshot_v1\(r.nutrition_snapshot,r.quantity,r.grams\)/);
+ assert.match(calendar,/r.fiber,true,snap/);
  assert.match(read('app/my-meals.tsx'),/writeDiaryFoods\(user.id,date,mealType,savedMealDiaryRows\(mealItems\)\)/);
  for(const route of ['recipe-create','recipe-edit'])assert.match(read('app/'+route+'.tsx'),/nutrition_snapshot:nutritionForReuse/);
 });

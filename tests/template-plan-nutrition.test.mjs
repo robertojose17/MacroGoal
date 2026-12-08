@@ -38,43 +38,38 @@ test('plan portion doubles template fiber and sodium, preserves zero and unknown
 });
 
 
-test('actual save handler accepts the deployed template shape with no fiber', async () => {
+test('actual template preparation accepts deployed shape with no fiber before one atomic write', async () => {
   const source = readFileSync(new URL('../app/template-plan-detail.tsx',import.meta.url),'utf8');
   const handler = stripTypeScriptTypes(source.slice(
-    source.indexOf('async function createMealPlanFromTemplate('),
+    source.indexOf('async function prepareMealPlanFromTemplate('),
     source.indexOf('export default function TemplatePlanDetailScreen(')));
   const row = {food_name:'Rice', grams:100, calories:130, protein_g:3, carbs_g:28, fats_g:.5, food_item_id:'rice'};
   const plan = {name:'Test template',day:{meals:{lunch:[row]}}};
   for (const catalogOk of [true,false]) {
-    const created = [];
+    let reads=0;
     const supabase = {
-      auth:{getUser: async () => ({ data:{user:{id:'test-owner'}}, error:null })},
       from(table) {
         if(table==='food_items') return {select:() => ({in:async (key, ids) => {
+          reads++;
           assert.equal(key,'id'); assert.deepEqual(ids,['rice']);
           return catalogOk ? {data:[rice],error:null} : {data:null,error:{message:'offline'}};
         }})};
-        if(table==='meal_plans') return {insert(body) {
-          created.push(body);
-          return {select:()=>({single:async()=>({data:{id:'new-plan'},error:null})})};
-        }};
-        if(table==='meal_plan_items') return {insert:async body => {created.push(body);return {error:null};}};
-        throw new Error(table);
+        throw new Error('unexpected write or read on '+table);
       },
     };
-    const invoke = new Function('supabase','toLocalDateString','MEAL_DEFS','knownNonnegative','TEMPLATE_PLAN_CATALOG_SELECT','templatePlanNutrition','console',
-      handler+';return createMealPlanFromTemplate;')(
+    const prepare = new Function('supabase','toLocalDateString','MEAL_DEFS','knownNonnegative','TEMPLATE_PLAN_CATALOG_SELECT','templatePlanNutrition',
+      handler+';return prepareMealPlanFromTemplate;')(
       supabase, date => date.toISOString().slice(0,10), ['breakfast','lunch','dinner','snack'].map(key=>({key})),
       value=>typeof value==='number'&&Number.isFinite(value)&&value>=0,
-      TEMPLATE_PLAN_CATALOG_SELECT,templatePlanNutrition,{log(){},error(){}});
-    await invoke(plan, 'test');
-    assert.equal(created.length,2);
-    assert.equal(created[1][0].fiber,catalogOk ? 2 : null);
-    assert.equal(created[1][0].fats,.5);
-    assert.equal(created[1][0].meal_type,'lunch');
-    assert.equal(created[1][0].plan_id,'new-plan');
-    await assert.rejects(invoke({...plan,day:{meals:{lunch:[{...row,calories:null}]}}},'test'), /incomplete/);
-    assert.equal(created.length,2);
+      TEMPLATE_PLAN_CATALOG_SELECT,templatePlanNutrition);
+    const payload=await prepare(plan);
+    assert.equal(payload.items.length,1);
+    assert.equal(payload.items[0].fiber,catalogOk ? 2 : null);
+    assert.equal(payload.items[0].fats,.5);
+    assert.equal(payload.items[0].meal_type,'lunch');
+    assert.equal(payload.items[0].date,payload.startDate);
+    assert.equal(reads,1);
+    await assert.rejects(prepare({...plan,day:{meals:{lunch:[{...row,calories:null}]}}}),/incomplete/);
   }
 });
 
@@ -86,7 +81,7 @@ test('AI-plan response with absent fiber stays unknown, and Save as Plan preserv
   const coerce = new Function('scaleOptionalFiber',stripTypeScriptTypes(source.slice(start,end))+';return coerceBackendPlan;')(scaleOptionalFiber);
   const normalized = coerce({lunch:{items:[{name:'Missing'}, {name:'Known',fiber_g:0},{name:'Portion',fiber:0.625}]}});
   assert.deepEqual(normalized.lunch.items.map(x=>x.fiber),[null,0,0.625]);
-  const save = source.slice(source.indexOf('          await addMealPlanItem(newPlan.id'),source.indexOf('          },guard);',source.indexOf('          await addMealPlanItem(newPlan.id')));
-  assert.match(save,/fiber: food.fiber/);
-  assert.match(save,/fats: food.fats/);
+  const save = source.slice(source.indexOf('  const handleSavePlan ='),source.indexOf('  // ── Derived values',source.indexOf('  const handleSavePlan =')));
+  assert.match(save,/fiber:food.fiber/);
+  assert.match(save,/fats:food.fats/);
 });

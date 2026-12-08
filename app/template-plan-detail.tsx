@@ -1,9 +1,9 @@
-import type { Database } from '@/lib/supabase/types';
+import { saveCompleteMealPlan, type CompletePlanInput, type CompletePlanItem } from '@/utils/saveCompleteMealPlan';
 import { knownNonnegative } from '@/utils/savedMealDraftContract';
 import { TEMPLATE_PLAN_CATALOG_SELECT, templatePlanNutrition } from '@/utils/templatePlanNutrition';
 import { premiumEntry } from '@/utils/premiumCheckpoints';
 
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -48,15 +48,7 @@ const DEFAULT_PROTEINS: SelectedProteins = {
   snack: ['Halo Top Ice Cream'],
 };
 
-async function createMealPlanFromTemplate(
-  plan: TemplatePlanDetail,
-  selectedProtein: string
-): Promise<void> {
-  console.log('[TemplatePlanDetail] createMealPlanFromTemplate start:', plan.name, selectedProtein);
-
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error('Not authenticated');
-
+async function prepareMealPlanFromTemplate(plan: TemplatePlanDetail): Promise<CompletePlanInput> {
   const today = new Date();
   const nextWeek = new Date(today);
   nextWeek.setDate(today.getDate() + 6);
@@ -81,7 +73,7 @@ async function createMealPlanFromTemplate(
     }
     // Catalog enrichment is optional. Unknown nutrients stay null if unavailable.
   }
-  const preparedItems: Omit<Database['public']['Tables']['meal_plan_items']['Insert'], 'plan_id'>[] = [];
+  const preparedItems: CompletePlanItem[] = [];
 
   for (const mealDef of MEAL_DEFS) {
     const items: TemplateItem[] = meals[mealDef.key] ?? [];
@@ -111,41 +103,7 @@ async function createMealPlanFromTemplate(
   }
 
   if (!preparedItems.length) throw new Error('Template is empty. Nothing was saved.');
-  const current = await supabase.auth.getUser();
-  if (current.error || current.data.user?.id !== user.id) throw new Error('Account changed');
-  console.log('[TemplatePlanDetail] Inserting meal_plan:', planName);
-  const { data: newPlan, error: planError } = await supabase
-    .from('meal_plans')
-    .insert({
-      user_id: user.id,
-      name: planName,
-      description: plan.description || '',
-      start_date: startDate,
-      end_date: endDate,
-    })
-    .select()
-    .single();
-
-  if (planError || !newPlan) {
-    console.error('[TemplatePlanDetail] Failed to create meal plan:', planError?.message);
-    throw new Error(planError?.message || 'Failed to create meal plan');
-  }
-
-  console.log('[TemplatePlanDetail] Meal plan created:', newPlan.id);
-
-  const insertItems = preparedItems.map(item => ({ ...item, plan_id: newPlan.id }));
-  if (insertItems.length > 0) {
-    console.log('[TemplatePlanDetail] Inserting', insertItems.length, 'meal_plan_items');
-    const { error: itemsError } = await supabase
-      .from('meal_plan_items')
-      .insert(insertItems);
-    if (itemsError) {
-      console.error('[TemplatePlanDetail] Failed to insert meal plan items:', itemsError.message);
-      throw new Error(itemsError.message);
-    }
-  }
-
-  console.log('[TemplatePlanDetail] createMealPlanFromTemplate complete');
+  return {name:planName,description:plan.description || '',startDate,endDate,items:preparedItems};
 }
 
 export default function TemplatePlanDetailScreen() {
@@ -157,6 +115,11 @@ export default function TemplatePlanDetailScreen() {
   const { isPremium, loading: premiumLoading } = usePremium();
 
   const [plan, setPlan] = useState<TemplatePlanDetail | null>(null);
+  const loaded = useRef<{ plan: TemplatePlanDetail; owner: string } | null>(null);
+  const prepared = useRef<{ plan: TemplatePlanDetail; input: CompletePlanInput } | null>(null);
+  const loadRevision = useRef(0);
+  const saveClaim = useRef(false);
+  const saved = useRef(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -172,6 +135,7 @@ export default function TemplatePlanDetailScreen() {
 
   const loadPlan = useCallback(async (proteins?: SelectedProteins) => {
     if (!templateId) return;
+    const revision = ++loadRevision.current;
     const proteinsToUse = proteins ?? selectedProteins;
     console.log('[TemplatePlanDetail] Loading template plan:', templateId, 'proteins:', proteinsToUse);
     try {
@@ -180,6 +144,10 @@ export default function TemplatePlanDetailScreen() {
       if (!userId) throw new Error('Not authenticated');
       const result = await getTemplatePlanDetail(templateId, userId, undefined, proteinsToUse);
       if (!result) throw new Error('No data returned');
+      const current = await supabase.auth.getUser();
+      if (revision !== loadRevision.current) return;
+      if (current.error || current.data.user?.id !== userId) throw Error('account_changed');
+      loaded.current = {plan: result,owner: userId};
       console.log('[TemplatePlanDetail] Plan loaded:', result?.name, 'selected_proteins:', result?.selected_proteins);
       setPlan(result);
       if (result.selected_proteins && Object.keys(result.selected_proteins).length > 0) {
@@ -189,10 +157,15 @@ export default function TemplatePlanDetailScreen() {
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Unknown error';
       console.error('[TemplatePlanDetail] Error loading plan:', msg);
-      setError(t('templatePlanDetail.failedToLoad'));
+      if (revision === loadRevision.current) {
+        loaded.current = null;
+        setError(t('templatePlanDetail.failedToLoad'));
+      }
     } finally {
-      setLoading(false);
-      setProteinLoadingMeal(null);
+      if (revision === loadRevision.current) {
+        setLoading(false);
+        setProteinLoadingMeal(null);
+      }
     }
   }, [templateId]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -219,7 +192,7 @@ export default function TemplatePlanDetailScreen() {
   };
 
   const handleProteinSelect = (mealKey: string, proteinName: string) => {
-    if (proteinLoadingMeal !== null) return;
+    if (proteinLoadingMeal !== null || saveClaim.current || saved.current) return;
     console.log('[TemplatePlanDetail] Protein chip pressed — meal:', mealKey, 'protein:', proteinName);
     const current = selectedProteins[mealKey] ?? [];
     let updated: string[];
@@ -239,23 +212,32 @@ export default function TemplatePlanDetailScreen() {
   };
 
   const handleAddToMyPlans = async () => {
-    if (!plan) return;
-    const lunchProtein = selectedProteins.lunch?.[0] ?? 'Chicken';
-    console.log('[TemplatePlanDetail] Add to My Plans pressed, lunch protein:', lunchProtein);
+    const preview = loaded.current;
+    if (!plan || !preview || preview.plan !== plan || proteinLoadingMeal !== null || saveClaim.current || saved.current) return;
+    saveClaim.current = true;
     setSaving(true);
     try {
-      await createMealPlanFromTemplate(plan, lunchProtein);
-      console.log('[TemplatePlanDetail] Plan saved successfully');
+      const auth = await supabase.auth.getUser();
+      if (auth.error || auth.data.user?.id !== preview.owner) throw Error('account_changed');
+      if (prepared.current?.plan !== plan) {
+        prepared.current = {plan,input:await prepareMealPlanFromTemplate(plan)};
+      }
+      const current = () => loaded.current === preview;
+      const receipt = await saveCompleteMealPlan(preview.owner,prepared.current.input,undefined,current);
+      if (!current()) return;
+      saved.current = true;
       Alert.alert(
         t('templatePlanDetail.addedTitle'),
         t('templatePlanDetail.addedMessage'),
         [{ text: t('common.ok'), onPress: () => router.back() }]
       );
+      void receipt.acknowledge().catch(() => {});
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Unknown error';
       console.error('[TemplatePlanDetail] Save error:', msg);
       Alert.alert(t('common.error'), t('templatePlanDetail.failedToSave'));
     } finally {
+      saveClaim.current = false;
       setSaving(false);
     }
   };
