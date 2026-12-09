@@ -33,18 +33,18 @@ test('the actual Recipe Finder log handler writes the selected destination once 
   const start=source.indexOf('  const handleLogToDiary =');
   const end=source.indexOf('  const handleOpenLogSheet =',start);
   const handler=source.slice(start,end).replace('(supabase as any)','supabase');
-  for (const isPlanPreview of [false,true]) {
+  for (const [isPlanPreview, planAdd] of [[false,undefined],[true,undefined],[false,{target:{}}]]) {
     const writes=[], addClaim={current:false}, noop=()=>{};
     const fitRequest={current:{owner: "owner"}},fitResultOwner={current:"owner"},fitNotes=[];
     const writeDiaryFoods=async (...args)=>{writes.push(args);};
-    const run=new Function('useCallback','isPlanPreview','recipe','addClaim','isCoachReview','coachReview','logServings',
+    const run=new Function('useCallback','planAdd','isPlanPreview','recipe','addClaim','isCoachReview','coachReview','logServings',
       'logDestination','logOwner','setLogging','setLogSheetVisible','showToast','t','getAppLocale','writeDiaryFoods',
       'es','reviewValid','recipeDiaryRow','fitRequest','fitResultOwner','setFitLoading','setMacroFitNote',handler+';return handleLogToDiary;')(
-      f=>f,isPlanPreview,recipe,addClaim,false,null,1.5,{date:'2026-12-07',meal:'lunch'},'owner',
+      f=>f,planAdd,isPlanPreview,recipe,addClaim,false,null,1.5,{date:'2026-12-07',meal:'lunch'},'owner',
       noop,noop,noop,k=>k,()=> 'en',writeDiaryFoods,false,true,recipeDiaryRow,fitRequest,fitResultOwner,noop,note=>fitNotes.push(note));
     await Promise.all([run(),run()]);
-    assert.equal(writes.length,isPlanPreview?0:1);
-    if(!isPlanPreview){
+    assert.equal(writes.length,isPlanPreview||planAdd?0:1);
+    if(!isPlanPreview&&!planAdd){
       assert.deepEqual(writes[0].slice(0,3),['owner','2026-12-07','lunch']);
       assert.equal(writes[0][3][0].quantity,1.5);
       assert.equal(writes[0][3][0].fiber,null);
@@ -54,7 +54,7 @@ test('the actual Recipe Finder log handler writes the selected destination once 
       assert.deepEqual(fitNotes,[null]);
     }
   }
-  assert.match(source,/onPress=\{handleOpenLogSheet\}/);
+  assert.match(source,/onPress=\{planAdd \? saveToPlan : handleOpenLogSheet\}/);
   assert.match(source,/onPress=\{handleLogToDiary\}/);
   assert.match(source,/RECIPE_LOG_MEALS\.map/);
   assert.doesNotMatch(handler,/p_meal_type:\s*'breakfast'|from\('foods'\)/);

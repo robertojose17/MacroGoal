@@ -9,6 +9,8 @@ test('actual existing Recipe Detail opens without writes/provider/image calls an
   const client={auth:{getUser:async()=>({data:{user:{id:'A'}},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},functions:{invoke:async()=>{calls.push('function')}},from:()=>{throw Error('unexpected table write/read')},rpc:async(name,body)=>{calls.push({name,body});return {error:null}}};
   Module._load=function(name,parent,isMain){
     if(name==='react'&&parent?.filename.endsWith('recipe-finder-detail.tsx'))return fakeReact;
+    if(name==='expo-crypto')return {randomUUID:()=> 'test-id'};
+    if(name==='@/hooks/usePremium')return {usePremium:()=>({isPremium:false,ownerId:null})};
     if(name==='react-native')return new Proxy({Platform:{OS:'ios'}},{get:(o,k)=>k==='StyleSheet'?{create:x=>x}:o[k]??String(k)});
     if(name==='expo-router')return {Stack:{Screen:'Screen'},useLocalSearchParams:()=>({coachReviewKey:token}),useRouter:()=>({back(){}})};
     if(name==='react-native-safe-area-context')return {SafeAreaView:'SafeAreaView',useSafeAreaInsets:()=>({bottom:0})};

@@ -26,6 +26,8 @@ test('the actual Recipe Finder card in Plans renders saved amounts without diary
   const realLoad = Module._load;
   Module._load = function (name, parent, isMain) {
     if (name === 'react' && parent?.filename.endsWith('recipe-finder-detail.tsx')) return fakeReact;
+    if (name === 'expo-crypto') return { randomUUID: () => 'test-id' };
+    if (name === '@/hooks/usePremium') return { usePremium: () => ({ isPremium: false, ownerId: null }) };
     if (name === 'react-native') return new Proxy({ Platform: { OS: 'ios' } }, { get: (o,k) => k === 'StyleSheet' ? { create: x => x } : o[k] ?? String(k) });
     if (name === 'expo-router') return { Stack: { Screen: 'Screen' }, useLocalSearchParams: () => ({}), useRouter: () => ({ back() {} }) };
     if (name === 'react-native-safe-area-context') return { SafeAreaView: 'SafeAreaView', useSafeAreaInsets: () => ({ bottom: 0 }) };

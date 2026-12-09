@@ -65,7 +65,7 @@ export type UserGoals = {
 };
 
 
-function normalizeRecipes(raw: any[]): RecipeResult[] {
+export function normalizeRecipes(raw: any[]): RecipeResult[] {
   return raw.map((r: any, idx: number) => ({
     id: r.id || `recipe-${Date.now()}-${idx}-${Math.random().toString(36).substr(2, 6)}`,
     name: String(r.name || 'Unknown Recipe'),

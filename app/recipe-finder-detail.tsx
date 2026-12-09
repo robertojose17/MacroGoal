@@ -48,7 +48,10 @@ import { toLocalDateString } from '@/utils/dateUtils';
 import { supabase } from '@/lib/supabase/client';
 import { RecipeImage } from '@/components/RecipeImage';
 import { scaleRecipeAmount } from '@/utils/recipeQuantity';
-import { getMealPlan } from '@/utils/mealPlansApi';
+import { addManualPlanRecipe, getMealPlan, type MealPlanItem } from '@/utils/mealPlansApi';
+import { manualPlanRecipeSnapshot, manualRecipeTarget, savedManualRecipePreview } from '@/utils/manualPlanRecipe';
+import { usePremium } from '@/hooks/usePremium';
+import { randomUUID } from 'expo-crypto';
 import { writeDiaryFoods } from '@/utils/writeDiaryFoods';
 import { completeRecipeMacros, knownRecipeNumber, recipeDiaryRow, recipeLogDestination, RECIPE_LOG_MEALS, type RecipeLogDestination } from '@/utils/recipeDiaryLog';
 import { makePlanRecipePreview, readDraftPlanRecipe, savedRecipeSourceUrl, selectPlanRecipeLines, type PlanRecipeLine, type PlanRecipePreview, type SourceRecipe } from '@/utils/planRecipePreview';
@@ -153,7 +156,7 @@ function Toast({ message, visible }: { message: string; visible: boolean }) {
 
 // ─── Main screen ──────────────────────────────────────────────────────────────
 export default function RecipeFinderDetailScreen() {
-  const params = useLocalSearchParams<{ coachMealReviewKey?: string; recipePlanId?: string; recipePlanItemId?: string; recipeDraftKey?: string }>();
+  const params = useLocalSearchParams<{ coachMealReviewKey?: string; recipePlanId?: string; recipePlanItemId?: string; recipeDraftKey?: string; planAddId?: string; planAddDate?: string; planAddMeal?: string; planAddOwner?: string }>();
   const router = useRouter();
   const { i18n } = useTranslation();
   if (params.coachMealReviewKey) {
@@ -169,10 +172,31 @@ export default function RecipeFinderDetailScreen() {
     const draftKey = typeof params.recipeDraftKey === 'string' ? params.recipeDraftKey : undefined;
     return <PlanRecipeDetail key={JSON.stringify([planId, itemId, draftKey])} planId={planId} itemId={itemId} draftKey={draftKey} />;
   }
+  if (params.planAddId || params.planAddDate || params.planAddMeal || params.planAddOwner) {
+    return <PlanAddRecipeDetail target={manualRecipeTarget(params.planAddId, params.planAddDate, params.planAddMeal)}
+      expectedOwner={params.planAddOwner} />;
+  }
   return <RecipeFinderDetailContent />;
 }
 
+type AddTarget = NonNullable<ReturnType<typeof manualRecipeTarget>>;
+type PlanAdd = { target: AddTarget; ownerId: string };
+function PlanAddRecipeDetail({ target, expectedOwner }: { target: AddTarget | null; expectedOwner?: string }) {
+  const { loading, ownerId, isPremium } = usePremium();
+  const es = getAppLocale().startsWith('es');
+  const dark = useColorScheme() === 'dark';
+  if (target && ownerId && ownerId === expectedOwner && isPremium) {
+    return <RecipeFinderDetailContent key={JSON.stringify([ownerId, target])} planAdd={{ target, ownerId }} />;
+  }
+  return <SafeAreaView style={[styles.container, { backgroundColor: dark ? colors.backgroundDark : colors.background }]}>
+    <Stack.Screen options={{ title: es ? 'Añadir receta' : 'Add Recipe', headerShown: true }} />
+    <View style={styles.centered}>{loading ? <ActivityIndicator color={colors.primary} />
+      : <Text style={{ color: dark ? colors.textDark : colors.text }}>{es ? 'No pudimos abrir la receta para este plan.' : 'Could not open the recipe for this plan.'}</Text>}</View>
+  </SafeAreaView>;
+}
+
 function PlanRecipeDetail({ planId, itemId, draftKey }: { planId?: string; itemId?: string; draftKey?: string }) {
+  const [manual, setManual] = useState<{ recipe: RecipeResult; item: MealPlanItem } | null>(null);
   const [preview, setPreview] = useState<PlanRecipePreview | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
@@ -188,6 +212,7 @@ function PlanRecipeDetail({ planId, itemId, draftKey }: { planId?: string; itemI
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (owner && session?.user.id !== owner) {
         live = false;
+        setManual(null);
         setPreview(null);
         setLoading(false);
       }
@@ -207,6 +232,13 @@ function PlanRecipeDetail({ planId, itemId, draftKey }: { planId?: string; itemI
         } else if (!draftKey && planId && itemId) {
           const plan = await getMealPlan(planId);
           if (!live || plan.user_id !== owner) return;
+          const selected = plan.items.find(item => item.id === itemId);
+          const storedRecipe = manualPlanRecipeSnapshot(selected?.nutrition_snapshot);
+          if (storedRecipe && selected) {
+            const current = await supabase.auth.getUser();
+            if (live && !current.error && current.data.user?.id === owner) setManual({ recipe: storedRecipe, item: selected });
+            return;
+          }
           const items = selectPlanRecipeLines(plan.items, itemId);
           const anchor = items.find(item => item.id === itemId);
           if (!anchor) return;
@@ -241,6 +273,14 @@ function PlanRecipeDetail({ planId, itemId, draftKey }: { planId?: string; itemI
     return () => { live = false; subscription.unsubscribe(); };
   }, [planId, itemId, draftKey, locale]);
 
+  if (manual) {
+    const { item, recipe } = manual;
+    return <RecipeFinderDetailContent planPreview={{
+      recipe: savedManualRecipePreview(recipe, item.quantity, locale),
+      plannedServings: item.quantity, totals: { calories: item.calories, protein: item.protein, carbs: item.carbs, fats: item.fats, fiber: item.fiber ?? null },
+      lineCalories: recipe.ingredients.map(() => null), sourceServings: recipe.servings,
+    }} />;
+  }
   if (preview) return <RecipeFinderDetailContent planPreview={preview} />;
   return <SafeAreaView style={[styles.container, { backgroundColor: bgColor }]}>
     <Stack.Screen options={{ headerShown: false }} />
@@ -255,7 +295,7 @@ function PlanRecipeDetail({ planId, itemId, draftKey }: { planId?: string; itemI
   </SafeAreaView>;
 }
 
-export function RecipeFinderDetailContent({ planPreview }: { planPreview?: PlanRecipePreview } = {}) {
+export function RecipeFinderDetailContent({ planPreview, planAdd }: { planPreview?: PlanRecipePreview; planAdd?: PlanAdd } = {}) {
   const { t } = useTranslation();
   const params = useLocalSearchParams<{ recipe: string; coachReviewKey?: string; date?: string; meal?: string; mealType?: string }>();
   const router = useRouter();
@@ -312,13 +352,16 @@ export function RecipeFinderDetailContent({ planPreview }: { planPreview?: PlanR
         fat_per_serving: Number(parsed.fat_per_serving ?? 0),
         fiber_per_serving: knownRecipeNumber(parsed.fiber_per_serving),
         diary_nutrition_complete: parsed.diary_nutrition_complete !== false && completeRecipeMacros(parsed),
-        servings: Number(parsed.servings ?? 1),
+        servings: Number(parsed.servings ?? (planAdd ? 0 : 1)),
       };
     } catch {
       return null;
     }
   })();
 
+  const planRecipeReady = !!recipe && recipe.diary_nutrition_complete !== false &&
+    completeRecipeMacros(recipe) && Number.isFinite(recipe.servings) && recipe.servings > 0 &&
+    recipe.ingredients.length > 0 && recipe.ingredients.every(ing => !!ing.name.trim());
   const [servings, setServings] = useState(coachReview?.option.source_servings ?? 1);
   const [isSaved, setIsSaved] = useState(recipe?.is_saved ?? false);
   const [ingredientsExpanded, setIngredientsExpanded] = useState(true);
@@ -334,6 +377,17 @@ export function RecipeFinderDetailContent({ planPreview }: { planPreview?: PlanR
 
   // Fit is calculated from fresh Food data on demand, not from a cached diary total.
   const [macroFitNote, setMacroFitNote] = useState<string | null>(null);
+  const planAttempt = useRef<{ id: string; servings: number } | null>(null);
+  const planLive = useRef(false);
+  const [planMessage, setPlanMessage] = useState('');
+  useEffect(() => {
+    if (!planAdd) return;
+    planLive.current = true;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event !== 'INITIAL_SESSION' && session?.user.id !== planAdd.ownerId) planLive.current = false;
+    });
+    return () => { planLive.current = false; subscription.unsubscribe(); };
+  }, [planAdd?.ownerId]);
   const [fitLoading, setFitLoading] = useState(false);
   const fitRequest = useRef<{ owner: string | null } | null>(null);
   const fitResultOwner = useRef<string | null>(null);
@@ -350,7 +404,7 @@ export function RecipeFinderDetailContent({ planPreview }: { planPreview?: PlanR
 
   // ─── Track popular recipe click on mount ────────────────────────────────────
   useEffect(() => {
-    if (isCoachReview || isPlanPreview || !recipe?.id) return;
+    if (planAdd || isCoachReview || isPlanPreview || !recipe?.id) return;
     console.log('[RecipeDetail] Tracking click for recipe id:', recipe.id);
     supabase.functions.invoke('popular-recipes', {
       method: 'POST',
@@ -475,7 +529,7 @@ export function RecipeFinderDetailContent({ planPreview }: { planPreview?: PlanR
 
   // ─── Log to food diary ──────────────────────────────────────────────────────
   const handleLogToDiary = useCallback(async () => {
-    if (isPlanPreview || !recipe || addClaim.current) return;
+    if (planAdd || isPlanPreview || !recipe || addClaim.current) return;
     if (isCoachReview) {
       if (!coachReview || !reviewValid) return;
       addClaim.current = true; setLogging(true);
@@ -513,7 +567,7 @@ export function RecipeFinderDetailContent({ planPreview }: { planPreview?: PlanR
       addClaim.current = false;
       setLogging(false);
     }
-  }, [recipe, logServings, logDestination, logOwner, showToast, t, coachReview, isCoachReview, isPlanPreview, reviewValid, es]);
+  }, [recipe, logServings, logDestination, logOwner, showToast, t, coachReview, isCoachReview, isPlanPreview, reviewValid, es, planAdd]);
 
   const handleOpenLogSheet = useCallback(async () => {
     if (!recipe || isPlanPreview || addClaim.current) return;
@@ -545,6 +599,30 @@ export function RecipeFinderDetailContent({ planPreview }: { planPreview?: PlanR
       addClaim.current = false;
     }
   }, [recipe, isPlanPreview, isCoachReview, params.date, params.mealType, params.meal, servings, showToast, es, t]);
+
+  const saveToPlan = async () => {
+    if (!planLive.current || !planAdd || !recipe || addClaim.current) return;
+    if (!planRecipeReady) return;
+    const attempt = planAttempt.current ?? { id: randomUUID(), servings };
+    planAttempt.current = attempt;
+    addClaim.current = true;
+    setLogging(true);
+    setPlanMessage('');
+    try {
+      const description = t('localization.screens.servingCount', {
+        count: attempt.servings, quantity: attempt.servings.toLocaleString(getAppLocale()),
+      });
+      await addManualPlanRecipe(planAdd.target, attempt.id, recipe, attempt.servings, description,
+        { expectedUserId: planAdd.ownerId, isCurrent: () => planLive.current });
+      if (planLive.current) router.dismissTo({ pathname: '/meal-plan-detail', params: { planId: planAdd.target.planId } });
+    } catch {
+      if (planLive.current) setPlanMessage(es
+        ? 'No pudimos confirmar que se añadió. Reintenta sin duplicar la receta.'
+        : 'Could not confirm the recipe was added. Retry without duplicating it.');
+    } finally {
+      if (planLive.current) { addClaim.current = false; setLogging(false); }
+    }
+  };
 
   if (!recipe || (isCoachReview && !reviewValid)) {
     return (
@@ -672,6 +750,11 @@ export function RecipeFinderDetailContent({ planPreview }: { planPreview?: PlanR
             <MacroPill label={t('localization.screens.recipe11')} value={scaledFat} unit="g" bgColor={colors.fats} isDark={isDark} />
           </View>
 
+          {planAdd && (planMessage || !planRecipeReady) &&
+            <Text accessibilityLiveRegion="polite" style={{ color: textColor, padding: spacing.md }}>
+              {planMessage || (es ? 'Esta receta no tiene datos suficientes para añadirla al plan.' : 'This recipe does not have enough information to add it to a plan.')}
+            </Text>}
+
           {/* Servings selector */}
           <View style={[styles.card, { backgroundColor: cardBg, borderColor, marginHorizontal: spacing.md, marginTop: spacing.sm }]}>
             <Text style={[styles.sectionTitle, { color: textColor }]}>{t('localization.screens.recipe12')}</Text>
@@ -690,7 +773,7 @@ export function RecipeFinderDetailContent({ planPreview }: { planPreview?: PlanR
                 style={[styles.servingsBtn, { backgroundColor: isDark ? colors.backgroundDark : colors.background }]}
                 accessibilityRole="button"
                 accessibilityLabel={t('localization.screens.decreaseServings')}
-                disabled={fitLoading}
+                disabled={fitLoading || !!planAttempt.current}
               >
                 <Minus size={18} color={colors.primary} />
               </Pressable>
@@ -705,7 +788,7 @@ export function RecipeFinderDetailContent({ planPreview }: { planPreview?: PlanR
                 style={[styles.servingsBtn, { backgroundColor: isDark ? colors.backgroundDark : colors.background }]}
                 accessibilityRole="button"
                 accessibilityLabel={t('localization.screens.increaseServings')}
-                disabled={fitLoading}
+                disabled={fitLoading || !!planAttempt.current}
               >
                 <Plus size={18} color={colors.primary} />
               </Pressable>
@@ -713,7 +796,7 @@ export function RecipeFinderDetailContent({ planPreview }: { planPreview?: PlanR
           </View>
 
           {/* Make it fit my macros */}
-          {!isCoachReview && !isPlanPreview && <View style={{ paddingHorizontal: spacing.md, marginTop: spacing.sm }}>
+          {!planAdd && !isCoachReview && !isPlanPreview && <View style={{ paddingHorizontal: spacing.md, marginTop: spacing.sm }}>
             <Pressable
               onPress={handleMacroFit}
               style={[styles.macroFitBtn, { borderColor: colors.primary + '60' }]}
@@ -852,7 +935,7 @@ export function RecipeFinderDetailContent({ planPreview }: { planPreview?: PlanR
             },
           ]}
         >
-          {!isCoachReview && <Pressable
+          {!planAdd && !isCoachReview && <Pressable
             onPress={handleToggleSave}
             style={[styles.bookmarkBtn, { borderColor }]}
             accessibilityRole="button"
@@ -863,17 +946,18 @@ export function RecipeFinderDetailContent({ planPreview }: { planPreview?: PlanR
               : <Bookmark size={22} color={subColor} />}
           </Pressable>}
           <Pressable
-            onPress={handleOpenLogSheet}
+            onPress={planAdd ? saveToPlan : handleOpenLogSheet}
+            disabled={!!planAdd && (logging || !planRecipeReady)}
             style={[styles.logBtn, { backgroundColor: colors.primary }]}
             accessibilityRole="button"
           >
-            <Text style={styles.logBtnText}>{t('localization.screens.recipe17')}</Text>
+            <Text style={styles.logBtnText}>{planAdd ? (logging ? (es ? 'Añadiendo…' : 'Adding…') : (es ? 'Añadir al plan' : 'Add to Plan')) : t('localization.screens.recipe17')}</Text>
           </Pressable>
         </View>}
       </View>
 
       {/* Log sheet modal */}
-      {!isPlanPreview && <Modal
+      {!planAdd && !isPlanPreview && <Modal
         visible={logSheetVisible}
         transparent
         animationType="slide"

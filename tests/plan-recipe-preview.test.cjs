@@ -90,7 +90,7 @@ test('both Plans entry points use the shared read-only card, not generated recip
   }
   const shared = readFileSync('app/recipe-finder-detail.tsx', 'utf8');
   assert.match(shared, /return <RecipeFinderDetailContent planPreview=\{preview\} \/>/);
-  assert.match(shared, /if \(isPlanPreview \|\| !recipe \|\| addClaim\.current\) return/);
+  assert.match(shared, /if \(planAdd \|\| isPlanPreview \|\| !recipe \|\| addClaim\.current\) return/);
   assert.match(shared, /!isPlanPreview && <Modal/);
   assert.match(shared, /supabase\.from\('recipes'\).+\.limit\(2\)/s);
 });
@@ -114,5 +114,5 @@ test('Plans preview and save use complete decimal input without guessing groupin
   for (const raw of ['1.5.2','1,000','1 000','1.5 g','3e2','-1','0','']) {
     assert.equal(parsePlanPortion(raw),null,raw);
   }
-  assert.match(screen,/const servings = parsePlanPortion\(state.servings\);\s*if \(servings === null\)/);
+  assert.match(screen,/const servings = parsePlanPortion\(state.servings\);[\s\S]*?if \(servings === null/);
 });

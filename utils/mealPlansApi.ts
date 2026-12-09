@@ -1,4 +1,6 @@
 import type { Database, Json } from '@/lib/supabase/types';
+import { makeManualPlanRecipe, manualRecipeTarget } from './manualPlanRecipe';
+import type { RecipeResult } from '@/hooks/useRecipeFinder';
 import { jsonRecord } from './jsonValue';
 import { supabase } from '@/lib/supabase/client';
 import { toLocalDateString } from '@/utils/dateUtils';
@@ -182,6 +184,30 @@ export async function deleteMealPlan(planId: string): Promise<void> {
     console.error('[MealPlansApi] deleteMealPlan error:', error.message);
     throw new Error(error.message);
   }
+}
+
+/** One recipe instance is one atomic row. A retry only verifies its original id. */
+export async function addManualPlanRecipe(
+  target: NonNullable<ReturnType<typeof manualRecipeTarget>>, id: string, recipe: RecipeResult,
+  servings: number, description: string, guard: MealPlanWriteGuard,
+): Promise<void> {
+  if (!manualRecipeTarget(target.planId, target.date, target.meal)) throw Error('invalid_plan_recipe_target');
+  await assertMealPlanWriter(guard);
+  const { data: plan, error: planError } = await supabase.from('meal_plans')
+    .select('id,start_date,end_date').eq('id',target.planId).eq('user_id',guard.expectedUserId).maybeSingle();
+  if (planError || !plan || target.date < plan.start_date || target.date > plan.end_date) throw Error('invalid_plan_recipe_target');
+  const candidate = { ...makeManualPlanRecipe(recipe, servings, description),
+    id, plan_id: target.planId, date: target.date, meal_type: target.meal };
+  await assertMealPlanWriter(guard);
+
+  try {
+    const write = await supabase.from('meal_plan_items').insert(candidate).select('id').single();
+    if (!write.error && write.data?.id === id) return;
+  } catch { /* Check whether the original write committed before reporting failure. */ }
+  await assertMealPlanWriter(guard);
+  const check = await supabase.from('meal_plan_items').select('id').eq('id', id)
+    .eq('plan_id', target.planId).eq('date', target.date).eq('meal_type', target.meal).maybeSingle();
+  if (check.error || check.data?.id !== id) throw Error('plan_recipe_save_unconfirmed');
 }
 
 export async function addMealPlanItem(planId: string, body: AddMealPlanItemBody, guard?: MealPlanWriteGuard): Promise<MealPlanItem> {

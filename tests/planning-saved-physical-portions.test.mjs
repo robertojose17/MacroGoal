@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import test from 'node:test';
+import { manualPlanRecipeSnapshot, makeManualPlanRecipe } from '../utils/manualPlanRecipe.ts';
 import { parsePlanPortion } from '../utils/recipeQuantity.ts';
 import { resizedPlanFood, scheduledDiaryRows } from '../utils/scheduledNutrition.ts';
 import { buildReferenceGroceryList, buildSelectedGroceryList, formatGroceryAmount } from '../utils/planningGroceries.ts';
@@ -10,7 +11,7 @@ const source=readFileSync('app/meal-plan-detail.tsx','utf8');
 const states=source.slice(source.indexOf('function buildInitialStates('),source.indexOf('function computeLiveMacros('));
 const save=source.slice(source.indexOf('  const handleSaveItem ='),source.indexOf('  const handleAddFood ='));
 const makeHandlers=new Function('deps',stripTypeScriptTypes(`
-  const {parsePlanPortion,resizedPlanFood,updateMealPlanItem,Alert,t,planId,setPlan,setItemEditStates,itemEditStates}=deps;
+  const {manualPlanRecipeSnapshot,makeManualPlanRecipe,getAppLocale,parsePlanPortion,resizedPlanFood,updateMealPlanItem,Alert,t,planId,setPlan,setItemEditStates,itemEditStates}=deps;
   ${states}
   ${save}
 
@@ -27,7 +28,7 @@ async function saveAndReopen(row,value) {
   let saved; let displayed={items:[row]}; let refreshed={};
   const edit={};
   const {buildInitialStates,handleSaveItem}=makeHandlers({
-    parsePlanPortion,resizedPlanFood,itemEditStates:edit,planId:'plan-a',
+    manualPlanRecipeSnapshot,makeManualPlanRecipe,getAppLocale:()=> 'en-US',parsePlanPortion,resizedPlanFood,itemEditStates:edit,planId:'plan-a',
     t:x=>x,Alert:{alert(...args){assert.fail(args.join(' '));}},
     updateMealPlanItem:async(plan,id,body)=>{
       assert.equal(plan,row.plan_id);assert.equal(id,row.id);

@@ -1,4 +1,5 @@
 import { isPlanningDate, selectPlanningDayItems } from './planningCalendar.ts';
+import { manualPlanRecipeSnapshot, manualRecipeIngredients } from './manualPlanRecipe.ts';
 import { formatRecipeUnit, parseRecipeAmount } from './recipeQuantity.ts';
 import { readScannedServingDiary, scaleScannedPortion } from './scannedMeasuredPortion.ts';
 
@@ -25,6 +26,7 @@ export type GroceryItem = {
   brand?: string;
   amount: number | null;
   unit: string | null;
+  sourceAmount?: string;
 };
 
 export type GroceryCategory = { category: string; emoji: string; items: GroceryItem[] };
@@ -151,17 +153,34 @@ const CATEGORIES = [
 
 function collect(rows: readonly GrocerySourceRow[]): GroceryCategory[] {
   const grouped = new Map<string, GroceryItem>();
-  for (const row of rows) {
+  type GroceryEntry = { row: GrocerySourceRow; fromRecipe: false } | {
+    row: GrocerySourceRow; fromRecipe: true; ingredient: ReturnType<typeof manualRecipeIngredients>[number];
+  };
+  const expanded = rows.flatMap<GroceryEntry>(row => {
+    const recipe = manualPlanRecipeSnapshot(row.nutrition_snapshot);
+    if (!recipe || !positive(row.quantity)) return [{ row, fromRecipe: false as const }];
+    return manualRecipeIngredients(recipe, row.quantity).map(ingredient => ({
+      row: {...row, food_name: ingredient.name, brand: null, food_id: null, food_item_id: null},
+      fromRecipe: true as const, ingredient,
+    }));
+  });
+  for (const entry of expanded) {
+    const { row } = entry;
     const name = safeGroceryText(row.food_name);
     if (!name) continue;
     const brand = safeGroceryText(row.brand ?? '');
-    const { amount, unit } = portion(row);
+    const recipeUnit = entry.fromRecipe && entry.ingredient.unit != null
+      ? (entry.ingredient.unit === '' ? 'piece' : knownUnit(entry.ingredient.unit)) : undefined;
+    const { amount, unit } = entry.fromRecipe
+      ? { amount: recipeUnit ? entry.ingredient.amount : null, unit: recipeUnit ?? null }
+      : portion(row);
+    const sourceAmount = entry.fromRecipe && amount === null ? safeGroceryText(entry.ingredient.sourceAmount) : undefined;
     const source = row.food_item_id ? ['catalog', row.food_item_id] : row.food_id ? ['food', row.food_id] : ['unlinked'];
     // Same display name is not identity: keep separate brands, catalog ids and
     // incomparable units. A truly unknown amount never pollutes a known sum.
-    const key = JSON.stringify([distinctPart(name), distinctPart(brand), source, unit]);
+    const key = JSON.stringify([distinctPart(name), distinctPart(brand), source, unit, ...(sourceAmount ? [sourceAmount] : [])]);
     const previous = grouped.get(key);
-    if (!previous) grouped.set(key, {key, name, brand: brand || undefined, amount, unit});
+    if (!previous) grouped.set(key, {key, name, brand: brand || undefined, amount, unit, sourceAmount});
     else if (amount !== null && previous.amount !== null) {
       const total = previous.amount + amount;
       if (!positive(total)) throw new Error('invalid_grocery_amount');
@@ -215,7 +234,7 @@ const COUNT_LABELS: Record<string, [string, string, string, string]> = {
   piece:['piece','pieces','pieza','piezas'],
 };
 export function formatGroceryAmount(item: GroceryItem, locale: string, missing: string): string {
-  if (item.amount === null || !item.unit) return missing;
+  if (item.amount === null || !item.unit) return item.sourceAmount ? missing + ' · ' + item.sourceAmount : missing;
   const amount = new Intl.NumberFormat(locale, { maximumSignificantDigits: 12 }).format(item.amount);
   const words = Object.prototype.hasOwnProperty.call(COUNT_LABELS, item.unit) ? COUNT_LABELS[item.unit] : undefined;
   const offset = locale.toLowerCase().startsWith('es') ? 2 : 0;

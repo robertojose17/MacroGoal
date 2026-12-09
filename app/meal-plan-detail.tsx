@@ -1,6 +1,7 @@
 import { planItemGroups, planningGroceryDates } from '@/utils/planningTotals';
 import { getAppLocale } from '@/lib/localization';
 import { parsePlanPortion } from '@/utils/recipeQuantity';
+import { makeManualPlanRecipe, manualPlanRecipeSnapshot } from '@/utils/manualPlanRecipe';
 import { resizedPlanFood } from '@/utils/scheduledNutrition';
 
 import React, { useState, useCallback } from 'react';
@@ -14,6 +15,8 @@ import {
   ActivityIndicator,
   RefreshControl,
   TextInput,
+  Modal,
+  Pressable,
 } from 'react-native';
 import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -60,6 +63,20 @@ function buildInitialStates(items: MealPlanItem[]): Record<string, ItemEditState
     const baseProteinPerServing  = Number(item.protein)  || 0;
     const baseCarbsPerServing    = Number(item.carbs)    || 0;
     const baseFatsPerServing     = Number(item.fats)     || 0;
+
+    const manualRecipe = manualPlanRecipeSnapshot(item.nutrition_snapshot);
+    if (manualRecipe) {
+      const quantity = item.quantity;
+      initialStates[item.id] = {
+        servings: String(quantity), selectedOptionKey: 'default', gramsPerUnit: 0, showOptions: false,
+        servingOptions: [{ key: 'default', label: getAppLocale().startsWith('es') ? 'porción' : 'serving', gramsPerUnit: 0, isDefault: true }],
+        baseCaloriesPerServing: baseCaloriesPerServing / quantity,
+        baseProteinPerServing: baseProteinPerServing / quantity, baseCarbsPerServing: baseCarbsPerServing / quantity,
+        baseFatsPerServing: baseFatsPerServing / quantity,
+        baseCaloriesPerGram: 0, baseProteinPerGram: 0, baseCarbsPerGram: 0, baseFatsPerGram: 0,
+      };
+      continue;
+    }
 
     // Per-gram base (for unit switching to g/oz/lb)
     const totalGrams = item.grams != null && item.grams > 0 ? item.grams : null;
@@ -137,6 +154,8 @@ export default function MealPlanDetailScreen() {
   const { t } = useTranslation();
   const { planId, groceryDates, groceryRange } = useLocalSearchParams<{ planId: string; groceryDates?: string; groceryRange?: string }>();
   const colorScheme = useColorScheme();
+  const es = getAppLocale().startsWith('es');
+  const [addTarget, setAddTarget] = useState<{ meal: MealType; date: string } | null>(null);
   const isDark = colorScheme === 'dark';
 
   const [plan, setPlan] = useState<MealPlanDetail | null>(null);
@@ -239,13 +258,16 @@ export default function MealPlanDetailScreen() {
     const state = itemEditStates[item.id];
     if (!state) return;
     const servings = parsePlanPortion(state.servings);
-    if (servings === null) {
+    const recipe = manualPlanRecipeSnapshot(item.nutrition_snapshot);
+    if (servings === null || (recipe && (servings < .5 || servings > 20))) {
       Alert.alert(t('mealPlanDetail.invalidAmount'), t('mealPlanDetail.invalidAmountMessage'));
       return;
     }
     try {
       const factor=state.selectedOptionKey==='default'?servings:servings*state.gramsPerUnit/(item.grams??0);
-      const updated=resizedPlanFood({
+      const updated=recipe ? makeManualPlanRecipe(recipe, servings, t('localization.screens.servingCount', {
+        count: servings, quantity: servings.toLocaleString(getAppLocale()),
+      })) : resizedPlanFood({
         ...item,grams:item.grams??null,serving_unit:item.serving_unit??null,
         serving_description:item.serving_description??null,brand:item.brand??null,fiber:item.fiber??null,
         food_id:item.food_id??null,food_item_id:item.food_item_id??null,nutrition_snapshot:item.nutrition_snapshot??null,
@@ -274,6 +296,14 @@ export default function MealPlanDetailScreen() {
         planId,
       },
     });
+  };
+
+  const chooseAddType = (recipe: boolean) => {
+    if (!addTarget) return;
+    const { meal, date } = addTarget;
+    setAddTarget(null);
+    if (recipe) router.push({ pathname: '/plan-recipe-picker', params: { planId, date, meal } });
+    else handleAddFood(meal, date);
   };
 
   const handleOpenRecipe = (itemId: string) => {
@@ -433,7 +463,8 @@ export default function MealPlanDetailScreen() {
           {MEAL_TYPES_CONFIG.map((mealDef, mealIdx) => {
           const mealItems = items.filter(i => i.meal_type === mealDef.type);
           const isLast = mealIdx === MEAL_TYPES_CONFIG.length - 1;
-          const dishDescription = mealItems[0]?.dish_description ?? null;
+          const dishAnchor = mealItems.find(item => !!item.dish_description);
+          const dishDescription = dishAnchor?.dish_description;
 
           // Live meal totals
           const mealCalories = Math.round(mealItems.reduce((s, i) => {
@@ -482,7 +513,7 @@ export default function MealPlanDetailScreen() {
                 </View>
                 <TouchableOpacity
                   style={styles.addFoodButton}
-                  onPress={() => handleAddFood(mealDef.type,date)}
+                  onPress={() => setAddTarget({ meal: mealDef.type, date })}
                   activeOpacity={0.7}
                 >
                   <IconSymbol
@@ -491,7 +522,7 @@ export default function MealPlanDetailScreen() {
                     size={20}
                     color={colors.primary}
                   />
-                  <Text style={[styles.addFoodText, { color: colors.primary }]}>{t('mealPlanDetail.addFood')}</Text>
+                  <Text style={[styles.addFoodText, { color: colors.primary }]}>{es ? 'Añadir' : 'Add'}</Text>
                 </TouchableOpacity>
               </View>
 
@@ -518,14 +549,14 @@ export default function MealPlanDetailScreen() {
               )}
 
               {/* Dish title row */}
-              {!!dishDescription && (
+              {!!dishAnchor && !!dishDescription && (
                 <View style={styles.dishTitleRow}>
                   <Text style={[styles.dishTitleText, { color: secondaryColor }]} numberOfLines={2}>
                     {dishDescription}
                   </Text>
                   <TouchableOpacity
                     style={styles.recipeDotsBtn}
-                    onPress={() => handleOpenRecipe(mealItems[0].id)}
+                    onPress={() => handleOpenRecipe(dishAnchor.id)}
                     accessibilityRole="button"
                     accessibilityLabel={t('mealPlanDetail.recipe')}
                     activeOpacity={0.7}
@@ -571,9 +602,13 @@ export default function MealPlanDetailScreen() {
                       ]}
                     >
                       <View style={styles.foodItemInfo}>
-                        <Text style={[styles.foodItemName, { color: textColor }]} numberOfLines={1}>
-                          {getTranslated(item.translations, item.food_name)}
-                        </Text>
+                        {manualPlanRecipeSnapshot(item.nutrition_snapshot)
+                          ? <TouchableOpacity accessibilityRole="button" onPress={() => handleOpenRecipe(item.id)}>
+                              <Text style={[styles.foodItemName, { color: colors.primary }]}>{item.food_name} · {es ? 'Ver receta' : 'View recipe'}</Text>
+                            </TouchableOpacity>
+                          : <Text style={[styles.foodItemName, { color: textColor }]} numberOfLines={1}>
+                              {getTranslated(item.translations, item.food_name)}
+                            </Text>}
                         {!!item.brand && (
                           <Text style={[styles.foodItemMeta, { color: secondaryColor }]}>{item.brand}</Text>
                         )}
@@ -707,11 +742,31 @@ export default function MealPlanDetailScreen() {
         <View style={styles.bottomSpacer} />
       </ScrollView>
 
+      <Modal transparent visible={!!addTarget} animationType="fade" onRequestClose={() => setAddTarget(null)}>
+        <View style={styles.addBackdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setAddTarget(null)} accessibilityLabel={t('mealPlanDetail.cancel')} />
+          <View style={[styles.addOptions, { backgroundColor: cardBg }]} accessibilityViewIsModal>
+            <Text style={[styles.mealTitle, { color: textColor }]}>{es ? 'Añadir al plan' : 'Add to Plan'}</Text>
+            <TouchableOpacity accessibilityRole="button" style={styles.addOption} onPress={() => chooseAddType(false)}>
+              <Text style={[styles.addFoodText, { color: colors.primary }]}>{es ? 'Alimentos' : 'Foods'}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity accessibilityRole="button" style={styles.addOption} onPress={() => chooseAddType(true)}>
+              <Text style={[styles.addFoodText, { color: colors.primary }]}>{es ? 'Recetas' : 'Recipes'}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity accessibilityRole="button" style={styles.addOption} onPress={() => setAddTarget(null)}>
+              <Text style={{ color: secondaryColor }}>{t('mealPlanDetail.cancel')}</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  addBackdrop: { flex: 1, backgroundColor: '#0008', justifyContent: 'center', padding: spacing.lg },
+  addOptions: { padding: spacing.lg, borderRadius: borderRadius.lg, width: '100%', maxWidth: 440, alignSelf: 'center' },
+  addOption: { minHeight: 48, justifyContent: 'center' },
   container: { flex: 1 },
   loadingContainer: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   errorContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl },
