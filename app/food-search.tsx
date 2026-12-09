@@ -530,8 +530,8 @@ export default function FoodSearchScreen() {
             )}
           </View>
 
-          <FoodSearchCategoryBar value={searchCategory} onChange={handleSearchCategory} />
-          {searchCategory === 'restaurant' && results.length > 0 && (
+          <FoodSearchCategoryBar query={searchQuery} value={searchCategory} onChange={handleSearchCategory} />
+          {searchCategory === 'restaurant' && searchQuery.trim().length >= 2 && results.length > 0 && (
             <Text style={styles.categoryNote}>{t('foodSearch.restaurantCatalogNote')}</Text>
           )}
 

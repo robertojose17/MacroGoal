@@ -1786,7 +1786,7 @@ export default function AddFoodScreen() {
             </TouchableOpacity>
           )}
         </View>
-        <FoodSearchCategoryBar value={searchCategory} onChange={handleSearchCategory} />
+        <FoodSearchCategoryBar query={searchQuery} value={searchCategory} onChange={handleSearchCategory} />
         {searchCategory === 'restaurant' && searchQuery.trim().length >= 2 && searchResults.length > 0 && (
           <Text style={styles.categoryNote}>{t('foodSearch.restaurantCatalogNote')}</Text>
         )}

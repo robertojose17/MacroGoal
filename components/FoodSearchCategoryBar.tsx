@@ -5,11 +5,14 @@ import type { SearchCategory } from '@/utils/foodSearchHybrid';
 
 const CATEGORIES = ['generic', 'barcode', 'restaurant'] as const;
 
-export default function FoodSearchCategoryBar({ value, onChange }: {
+export default function FoodSearchCategoryBar({ query, value, onChange }: {
+  query: string;
   value: SearchCategory;
   onChange: (category: SearchCategory) => void;
 }) {
   const { t } = useTranslation();
+  // Focus or a keyboard opening is not a search. Do not reserve space for hidden filters.
+  if (query.trim().length === 0) return null;
   return (
     <View style={styles.filters}>
       {CATEGORIES.map(category => {
