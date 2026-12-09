@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {stripTypeScriptTypes} from 'node:module';
 import {makeManualPlanRecipe, manualPlanRecipeSnapshot, manualRecipeTarget, savedManualRecipePreview} from '../utils/manualPlanRecipe.ts';
-import {buildSelectedGroceryList, formatGroceryAmount} from '../utils/planningGroceries.ts';
+import {buildReferenceGroceryList, buildSelectedGroceryList, formatGroceryAmount} from '../utils/planningGroceries.ts';
 import {scheduledDiaryRows} from '../utils/scheduledNutrition.ts';
 const planId = '0b86b1d2-5927-4e91-ad44-ee278274b04a';
 const date = '2026-12-10';
@@ -124,4 +124,40 @@ test('the Add to Plan button submits the displayed servings once and returns to 
   await run();
   assert.deepEqual(calls.map(args=>args.slice(0,5)), Array.from({length:2},()=>[target,'one-id',recipe,1.5,'1.5 servings']));
   assert.deepEqual(pages,[{pathname:'/meal-plan-detail',params:{planId}}]);
+});
+
+test('grocery views scale cans and cloves in both languages without inventing a package weight', () => {
+  const english = {...recipe, servings:1, ingredients:[
+    ingredient('Milk','120 mL'), ingredient('Beans','1 can'), ingredient('Garlic','2 cloves'),
+    ingredient('Tomatoes','1 can (15 oz)'), ingredient('Salt','to taste'),
+  ]};
+  const spanish = {...english, ingredients:[
+    ingredient('Milk','120 mL'), ingredient('Beans','1 lata'), ingredient('Garlic','2 dientes'),
+    ingredient('Tomatoes','1 lata (15 oz)'), ingredient('Salt','al gusto'),
+  ]};
+  const dates = [{date,planId},{date:'2026-12-11',planId}];
+  const views = [
+    (rows) => buildSelectedGroceryList('Plan', rows, dates),
+    (rows) => buildReferenceGroceryList('Plan', rows),
+  ];
+  const expected = [
+    ['en', english, ['480 mL','4 cans','8 cloves','Unknown · 1 can (15 oz)','Unknown · to taste']],
+    ['es', spanish, ['480 mL','4 latas','8 dientes','Unknown · 1 lata (15 oz)','Unknown · al gusto']],
+  ];
+  for (const [locale, value, amounts] of expected) {
+    const row = dish('recipe-unit',value,2);
+    const nextRow = {...row,date:'2026-12-11'};
+    const byName = (list) => Object.fromEntries(list.categories.flatMap(category=>category.items.map(item=>[item.name,formatGroceryAmount(item,locale,'Unknown')])));
+    const single = byName(buildSelectedGroceryList('Plan',[row],[dates[0]]));
+    assert.equal(single.Milk,'240 mL');
+    assert.equal(single.Beans,locale==='en'?'2 cans':'2 latas');
+    assert.equal(single.Garlic,locale==='en'?'4 cloves':'4 dientes');
+    const actual = [views[0]([row]), views[1]([row,nextRow])];
+    for (const list of actual) {
+      const names = byName(list);
+      assert.deepEqual(['Milk','Beans','Garlic','Tomatoes','Salt'].map(name=>names[name]),amounts);
+    }
+    const pending = dates.map(() => scheduledDiaryRows([row],[]));
+    assert.ok(pending.every(rows=>rows.length===1 && rows[0].is_scheduled && rows[0].calories===400));
+  }
 });

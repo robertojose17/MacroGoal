@@ -20,9 +20,9 @@ export function parseRecipeAmount(raw: string): { quantity: number; unit: string
   return Number.isFinite(quantity) && quantity > 0 ? { quantity, unit } : null;
 }
 
-const unitWords = [['cup', 'cups'], ['slice', 'slices'], ['piece', 'pieces'], ['can', 'cans'], ['serving', 'servings'],
+const unitWords = [['cup', 'cups'], ['slice', 'slices'], ['piece', 'pieces'], ['can', 'cans'], ['clove', 'cloves'], ['serving', 'servings'],
   ['tablespoon', 'tablespoons'], ['teaspoon', 'teaspoons'], ['taza', 'tazas'], ['rebanada', 'rebanadas'],
-  ['cucharada', 'cucharadas'], ['cucharadita', 'cucharaditas'], ['lata', 'latas'], ['porción', 'porciones']];
+  ['cucharada', 'cucharadas'], ['cucharadita', 'cucharaditas'], ['lata', 'latas'], ['diente', 'dientes'], ['porción', 'porciones']];
 
 export function formatRecipeUnit(unit: string, quantity: number): string {
   const words = unitWords.find(pair => pair.includes(unit.toLowerCase()));

@@ -78,6 +78,8 @@ const unitAliases: Record<string, string> = {
   tbsp:'tbsp', tablespoon:'tbsp', tablespoons:'tbsp', cucharada:'tbsp', cucharadas:'tbsp',
   tsp:'tsp', teaspoon:'tsp', teaspoons:'tsp', cucharadita:'tsp', cucharaditas:'tsp',
   slice:'slice', slices:'slice', rebanada:'slice', rebanadas:'slice',
+  can:'can', cans:'can', lata:'can', latas:'can',
+  clove:'clove', cloves:'clove', diente:'clove', dientes:'clove',
   piece:'piece', pieces:'piece', pieza:'piece', piezas:'piece',
   unit:'piece', units:'piece', unidad:'piece', unidades:'piece',
   serving:'serving', servings:'serving', 'porción':'serving', porciones:'serving',
@@ -230,6 +232,8 @@ export function buildReferenceGroceryList(planName: string, rows: readonly Groce
 const COUNT_LABELS: Record<string, [string, string, string, string]> = {
   cup:['cup','cups','taza','tazas'],
   slice:['slice','slices','rebanada','rebanadas'],
+  can:['can','cans','lata','latas'],
+  clove:['clove','cloves','diente','dientes'],
   serving:['serving','servings','porción','porciones'],
   piece:['piece','pieces','pieza','piezas'],
 };
