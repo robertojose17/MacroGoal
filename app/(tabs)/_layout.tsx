@@ -25,7 +25,7 @@ export default function TabLayout() {
 }
 function VerifiedTabs({ owner }: { owner: string }) {
   const router = useRouter();
-  const segments = useSegments();
+  const segments: readonly string[] = useSegments();
   const [, refreshFirstMeal] = useReducer((n: number) => n + 1, 0);
   const showFirstMeal = segments[0] === '(tabs)' && segments[1] === 'coach' && segments.length === 2 && firstMealOffer.available(owner);
   const skipFirstMeal = useCallback(() => {
