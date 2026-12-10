@@ -39,6 +39,9 @@ import type { Attribution } from '@/utils/premiumCheckpointContract';
 import { checkpoint, checkpointActor, displayedPackage, purchaseAttribution, observedPurchaseError, actorStillCurrent, transactionCandidate } from '@/utils/premiumCheckpoints';
 import { usePremiumCheckpointVisibility } from '@/hooks/usePremiumCheckpointVisibility';
 import type { PremiumMeasurable } from '@/components/PremiumCheckpointViewport';
+import { OnboardingEntry } from '@/features/onboarding/entryContext';
+import { mayOpenTabs } from '@/features/onboarding/entryGate';
+import { firstMealOffer } from '@/features/onboarding/firstMealOffer';
 
 function loadPurchases(): { Purchases: any; LOG_LEVEL: any } {
   if (!isPurchasesAvailable) return { Purchases: null, LOG_LEVEL: null };
@@ -111,6 +114,7 @@ const ICON_GRID_ITEM_KEYS: { key: string; icon_ios: string; icon_android: React.
 
 export default function SubscriptionScreen() {
   const router = useRouter();
+  const entry = React.useContext(OnboardingEntry);
   const { t, i18n } = useTranslation();
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
@@ -1003,6 +1007,9 @@ export default function SubscriptionScreen() {
                 setShowSuccessModal(false);
                 const { data: { user } } = await supabase.auth.getUser();
                 if (user) await AsyncStorage.setItem(`first_launch_done_${user.id}`, 'true');
+                if (checkpointFlow.source === 'onboarding_complete' && user && user.id === entry.owner && mayOpenTabs(user.id, entry.gate)) {
+                  firstMealOffer.stage(user.id);
+                }
                 router.replace('/(tabs)/coach');
               }}
             >

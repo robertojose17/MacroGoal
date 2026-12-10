@@ -44,6 +44,6 @@ test('session epoch rejects a stale auth result before owner resolution', async 
 test('both native route layouts mount the shared singleton gate', () => {
   for (const name of ['_layout.tsx', '_layout.ios.tsx']) {
     const layout = fs.readFileSync(require('node:path').join(__dirname, '../app/(tabs)', name), 'utf8');
-    assert.equal((layout.match(/useFirstAppNotificationPrompt\(\)/g) || []).length, 1);
+    assert.equal((layout.match(/useFirstAppNotificationPrompt\((?:showFirstMeal)?\)/g) || []).length, 1);
   }
 });

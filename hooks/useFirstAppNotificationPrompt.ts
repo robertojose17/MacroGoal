@@ -9,14 +9,14 @@ import {
   createNotificationSessionEpoch, isFirstAppNotificationRoute, NOTIFICATION_PROMPT_KEY, promptFirstAppNotifications,
 } from '@/utils/firstAppNotificationPrompt';
 
-export function useFirstAppNotificationPrompt() {
+export function useFirstAppNotificationPrompt(firstMealPromptShowing = false) {
   const segments = useSegments();
   const route = segments.join('/');
   const eligible = isFirstAppNotificationRoute(segments);
   const { loading } = useNotifications();
 
   useEffect(() => {
-    if (!eligible || loading || Platform.OS === 'web' || Constants.appOwnership === 'expo') return;
+    if (firstMealPromptShowing || !eligible || loading || Platform.OS === 'web' || Constants.appOwnership === 'expo') return;
     let active = true;
     const epoch = createNotificationSessionEpoch();
     let authRetry: ReturnType<typeof setTimeout> | undefined;
@@ -55,5 +55,5 @@ export function useFirstAppNotificationPrompt() {
       if (state === 'active') void run();
     });
     return () => { active = false; epoch.invalidate(); if (authRetry) clearTimeout(authRetry); task.cancel(); appState.remove(); subscription.unsubscribe(); };
-  }, [eligible, route, loading]);
+  }, [eligible, route, loading, firstMealPromptShowing]);
 }

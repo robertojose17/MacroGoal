@@ -1,4 +1,23 @@
 {
+  "foodReminder": {
+    "section": "Reminders",
+    "title": "Food Reminder",
+    "description": "Get one reminder at your chosen time if you haven’t logged food today and have meals from yesterday you can review. Nothing is copied until you confirm.",
+    "enable": "Food reminder",
+    "time": "Reminder time",
+    "time24h": "Reminder time, 24-hour format",
+    "close": "Close",
+    "loading": "Loading reminder settings",
+    "permissionInfo": "To get a reminder when the app is closed, allow notifications on this phone.",
+    "deviceSettings": "Open device settings",
+    "allowOnPhone": "Allow notifications on this phone",
+    "permissionError": "Couldn’t open notification settings.",
+    "save": "Save",
+    "retry": "Try again",
+    "loadError": "Couldn’t load your reminder settings.",
+    "saveError": "Couldn’t confirm your changes. Try saving again.",
+    "timeError": "Enter a time in 24-hour format, for example 19:00."
+  },
   "diaryDayReview": {
     "manual": "Confirm food log",
     "question": "Did you log everything you ate yesterday?",

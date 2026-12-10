@@ -8,6 +8,7 @@ import { PremiumCheckpointScrollView } from '@/components/PremiumCheckpointViewp
 import { PremiumCheckpointInline } from '@/components/PremiumCheckpointInline';
 import { premiumEntry } from '@/utils/premiumCheckpoints';
 import { BlockedAccountsSettingsEntry } from '@/features/blockedAccounts/BlockedAccountsSettingsEntry';
+import { FoodReminderSettings } from '@/components/FoodReminderSettings';
 import { getAppLocale, translatePreference } from '@/lib/localization';
 
 import React, { useEffect, useState, useCallback, useRef } from 'react';
@@ -1503,6 +1504,10 @@ export default function SettingsScreen() {
               })
             )}
           </View>
+        )}
+
+        {editor.snapshot?.profile.id && (
+          <FoodReminderSettings key={editor.snapshot.profile.id} userId={editor.snapshot.profile.id} isDark={isDark} />
         )}
 
         {/* ── Actions ─────────────────────────────────────────────────────── */}

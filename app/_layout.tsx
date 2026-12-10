@@ -40,6 +40,7 @@ import GoPremiumFloatingBadge from "@/components/GoPremiumFloatingBadge";
 import Constants from "expo-constants";
 import { trackOnboardingEvent } from "@/utils/onboardingAnalytics";
 import { toLocalDateString } from "@/utils/dateUtils";
+import { parseFoodReminderDelivery, priorLocalDate, type FoodReminderDelivery } from "@/utils/foodReminderReview";
 import WelcomeBackModal from "@/components/WelcomeBackModal";
 import Purchases, { LOG_LEVEL, isPurchasesAvailable, loginRevenueCat, logoutRevenueCat } from "@/utils/purchases";
 import { syncPremiumMembership } from "@/utils/premiumSync";
@@ -128,6 +129,9 @@ function NormalRootLayout() {
     } catch { return false; }
   }, []);
   const hasNavigatedRef = React.useRef(false);
+  const [entryNavigationEpoch, setEntryNavigationEpoch] = useState(0);
+  const [pendingFoodReminder, setPendingFoodReminder] = useState<(FoodReminderDelivery & {foreground?: boolean}) | null>(null);
+  const digestShown = React.useRef<string | null>(null);
   const appOpenedTrackedRef = React.useRef(false);
   const [showWelcomeBack, setShowWelcomeBack] = useState(false);
   const [welcomeBackUserId, setWelcomeBackUserId] = useState('');
@@ -349,6 +353,7 @@ function NormalRootLayout() {
           void AsyncStorage.setItem(`first_launch_done_${entryOwner}`,'true').catch(() => {});
           router.replace('/(tabs)/coach');
         } else router.replace('/(tabs)/(home)/');
+        setEntryNavigationEpoch(x => x+1);
       } catch {
         if (!current()) return;
         setGate({owner:entryOwner,state:'unavailable'});
@@ -359,6 +364,41 @@ function NormalRootLayout() {
     void navigate();
     return () => { mounted = false; };
   }, [isReady, entryOwner, languageHydrated]);
+
+  useEffect(() => {
+    if (!pendingFoodReminder || !isReady || !hasNavigatedRef.current) return;
+    if (pendingFoodReminder.localDate !== toLocalDateString()) { setPendingFoodReminder(null); return; }
+    if (activeOwner.current !== pendingFoodReminder.recipientOwner) { setPendingFoodReminder(null); return; }
+    if (!mayOpenTabs(activeOwner.current, gate)) return;
+    const {recipientOwner, localDate, foreground} = pendingFoodReminder;
+    const key = recipientOwner+':'+localDate;
+    if (digestShown.current === key) { setPendingFoodReminder(null); return; }
+    let live = true;
+    const open = async () => {
+      try {
+        if (foreground) {
+          const hasFood = (date: string) => supabase.from('meals').select('id,meal_items!inner(id)')
+            .eq('user_id', recipientOwner).eq('date',date).eq('meal_items.is_scheduled',false).limit(1);
+          const [prefs,today,yesterday] = await Promise.all([
+            supabase.from('food_reminder_preferences').select('enabled').eq('user_id',recipientOwner).maybeSingle(),
+            hasFood(localDate),hasFood(priorLocalDate(new Date())),
+          ]);
+          if (prefs.error || !prefs.data?.enabled || today.error || today.data?.length !== 0 ||
+              yesterday.error || !yesterday.data?.length || pathRef.current !== '/') return;
+        }
+        if (!live || recipientOwner !== activeOwner.current || localDate !== toLocalDateString() ||
+            !mayOpenTabs(activeOwner.current,gateRef.current) || digestShown.current===key) return;
+        digestShown.current = key;
+        router.push({pathname:"/food-reminder-review",params:{date:localDate,owner:recipientOwner}});
+      } catch {
+        // A stale/uncertain reading is not a reason to interrupt Food.
+      } finally {
+        if (live) setPendingFoodReminder(null);
+      }
+    };
+    void open();
+    return () => { live=false; };
+  }, [pendingFoodReminder, isReady, gate, pathAtEntry, entryNavigationEpoch]);
 
   // ─── OneSignal notification click handler ────────────────────────────────
   // Deferred to ensure OneSignal.initialize() (called in NotificationContext)
@@ -377,16 +417,33 @@ function NormalRootLayout() {
             const data = event?.notification?.additionalData as
               | { screen?: string; action?: string }
               | undefined;
-            console.log("[OneSignal] Notification clicked — data:", data);
+            const reminder = parseFoodReminderDelivery(data);
+            if (reminder) { setPendingFoodReminder(reminder); return; }
             if (!data || !mayOpenTabs(activeOwner.current,gateRef.current)) return;
             if (data.screen === "dashboard" || data.screen === "missions") {
               console.log("[OneSignal] Deep linking to dashboard");
               router.push("/(tabs)/dashboard");
             }
           };
+          const foregroundHandler = (event: any) => {
+            const reminder = parseFoodReminderDelivery(event?.getNotification?.()?.additionalData);
+            if (!reminder || !mayOpenTabs(activeOwner.current, gateRef.current)) return;
+            if (reminder.recipientOwner !== activeOwner.current || reminder.localDate !== toLocalDateString()) {
+              event.preventDefault?.();
+              return;
+            }
+            // Food's tab is the root index route; never interrupt another screen.
+            if (pathRef.current === '/') {
+              event.preventDefault?.();
+              setPendingFoodReminder({...reminder,foreground:true});
+            }
+          };
           OS.Notifications.addEventListener("click", clickHandler);
-          removeListener = () =>
+          OS.Notifications.addEventListener("foregroundWillDisplay", foregroundHandler);
+          removeListener = () => {
             OS.Notifications.removeEventListener("click", clickHandler);
+            OS.Notifications.removeEventListener("foregroundWillDisplay", foregroundHandler);
+          };
         } catch (e) {
           console.warn("[OneSignal] click listener setup failed:", e);
         }
@@ -559,6 +616,10 @@ function NormalRootLayout() {
                 />
                 <Stack.Screen
                   name="copy-from-previous"
+                  options={{ headerShown: false, presentation: "modal" }}
+                />
+                <Stack.Screen
+                  name="food-reminder-review"
                   options={{ headerShown: false, presentation: "modal" }}
                 />
                 <Stack.Screen

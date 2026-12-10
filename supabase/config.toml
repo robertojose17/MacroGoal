@@ -6,3 +6,7 @@ project_id = "esgptfiofoaeguslgvcq"
 [functions.progress-intelligence]
 verify_jwt = true
 entrypoint = "./functions/observed-snapshot-release/functions/progress-intelligence/index.ts"
+
+# Server-only cron; the function verifies a dedicated secret before doing any work.
+[functions.dispatch-food-reminders]
+verify_jwt = false

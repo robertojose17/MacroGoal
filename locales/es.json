@@ -1,4 +1,23 @@
 {
+  "foodReminder": {
+    "section": "Recordatorios",
+    "title": "Recordatorio de comidas",
+    "description": "Recibe un aviso a la hora que elijas si aún no registraste comida hoy y tienes comidas de ayer que puedes revisar. No se copia nada hasta que lo confirmes.",
+    "enable": "Recordatorio de comidas",
+    "time": "Hora del recordatorio",
+    "time24h": "Hora del recordatorio, formato de 24 horas",
+    "close": "Cerrar",
+    "loading": "Cargando los ajustes del recordatorio",
+    "permissionInfo": "Para recibir el aviso con la app cerrada, permite las notificaciones en este teléfono.",
+    "deviceSettings": "Abrir ajustes del teléfono",
+    "allowOnPhone": "Permitir notificaciones en este teléfono",
+    "permissionError": "No se pudo abrir la configuración de notificaciones.",
+    "save": "Guardar",
+    "retry": "Volver a intentar",
+    "loadError": "No se pudieron cargar los ajustes del recordatorio.",
+    "saveError": "No se pudieron confirmar los cambios. Vuelve a guardar.",
+    "timeError": "Ingresa la hora en formato de 24 horas, por ejemplo 19:00."
+  },
   "diaryDayReview": {
     "manual": "Confirmar registro",
     "question": "¿Registraste todo lo que comiste ayer?",

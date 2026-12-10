@@ -1,16 +1,44 @@
 
-import React from 'react';
+import React, { useCallback, useContext, useEffect, useReducer } from 'react';
+import { OnboardingEntry } from '@/features/onboarding/entryContext';
+import { mayOpenTabs } from '@/features/onboarding/entryGate';
 import { useFirstAppNotificationPrompt } from '@/hooks/useFirstAppNotificationPrompt';
-import { View } from 'react-native';
-import { Tabs } from 'expo-router';
+import { ActivityIndicator, View } from 'react-native';
+import { Redirect, Tabs, useRouter, useSegments } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { IconSymbol } from '@/components/IconSymbol';
 import { colors } from '@/styles/commonStyles';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { AdBannerFooter } from '@/components/AdBannerFooter';
+import OnboardingFirstMealPrompt from '@/components/OnboardingFirstMealPrompt';
+import { firstMealAddFoodRoute, firstMealOffer } from '@/features/onboarding/firstMealOffer';
 
 export default function TabLayout() {
-  useFirstAppNotificationPrompt();
+  const {owner,gate} = useContext(OnboardingEntry);
+  useEffect(() => { firstMealOffer.clearForDifferentOwner(owner); }, [owner]);
+  if (!mayOpenTabs(owner,gate)) {
+    if (!owner && gate.state==='unauthenticated') return <Redirect href="/auth/signup" />;
+    if (owner && gate.owner === owner && gate.state !== 'checking') return <Redirect href="/onboarding/complete" />;
+    return <View style={{flex:1,justifyContent:'center'}}><ActivityIndicator /></View>;
+  }
+  return <VerifiedTabs owner={owner!} />;
+}
+function VerifiedTabs({ owner }: { owner: string }) {
+  const router = useRouter();
+  const segments: readonly string[] = useSegments();
+  const [, refreshFirstMeal] = useReducer((n: number) => n + 1, 0);
+  const showFirstMeal = segments[0] === '(tabs)' && segments[1] === 'coach' && segments.length === 2 && firstMealOffer.available(owner);
+  const skipFirstMeal = useCallback(() => {
+    firstMealOffer.consume(owner);
+    refreshFirstMeal();
+  }, [owner]);
+  const logFirstMeal = useCallback(() => {
+    // Consume first: double taps and a delayed tap after switching accounts cannot open twice.
+    const accepted = firstMealOffer.consume(owner);
+    refreshFirstMeal();
+    if (accepted) router.push(firstMealAddFoodRoute());
+  }, [owner, router]);
+  useFirstAppNotificationPrompt(showFirstMeal);
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
   const { t } = useTranslation();
@@ -21,6 +49,7 @@ export default function TabLayout() {
 
   return (
     <View style={{ flex: 1 }}>
+      <View style={{ flex: 1 }} pointerEvents={showFirstMeal ? 'none' : 'auto'} importantForAccessibility={showFirstMeal ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={showFirstMeal}>
       <Tabs
         screenOptions={{
           headerShown: false,
@@ -110,6 +139,8 @@ export default function TabLayout() {
         <Tabs.Screen name="profile.shared" options={{ href: null }} />
       </Tabs>
       <AdBannerFooter />
+      </View>
+      {showFirstMeal && <OnboardingFirstMealPrompt onLog={logFirstMeal} onSkip={skipFirstMeal} />}
     </View>
   );
 }
