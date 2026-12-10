@@ -1,6 +1,7 @@
 import OnboardingBirthCalendar from '@/components/OnboardingBirthCalendar';
 import { calendarAge, profileCalendarToday } from '@/utils/birthDate';
 import { OnboardingEntry } from '@/features/onboarding/entryContext';
+import { firstMealOffer } from '@/features/onboarding/firstMealOffer';
 import { metricLossRateLabel } from '@/utils/weightUnits';
 import { PremiumCheckpointInline } from '@/components/PremiumCheckpointInline';
 import type { PremiumFlow } from '@/utils/premiumCheckpointContract';
@@ -131,11 +132,12 @@ export default function CompleteOnboardingScreen() {
     try { return profileCalendarToday(onboarding.snapshot?.profile.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone); }
     catch { return profileCalendarToday('UTC'); }
   };
-  const enterSavedAccount = async () => {
+  const enterSavedAccount = async (offerFirstMeal = false) => {
     if (!entry.owner || !await entry.confirmOnboarding(entry.owner)) {
       Alert.alert(t('common.error'),t('onboarding.entryNotVerified',{defaultValue:'We could not verify your setup. Please try again.'}));
       return false;
     }
+    if (offerFirstMeal) firstMealOffer.stage(entry.owner);
     router.replace('/(tabs)/coach');
     return true;
   };
@@ -271,7 +273,7 @@ export default function CompleteOnboardingScreen() {
     await trackPaywallActionOnce('skip', sessionIdRef.current ?? undefined);
     console.log('[Onboarding] Skip trial → navigating to coach tab for first launch');
     const { data: { user } } = await supabase.auth.getUser();
-    if (!onboarding.saved || user?.id !== entry.owner || !await enterSavedAccount()) return;
+    if (!onboarding.saved || user?.id !== entry.owner || !await enterSavedAccount(true)) return;
     void AsyncStorage.setItem(`first_launch_done_${user.id}`, 'true').catch(() => {});
   };
 
