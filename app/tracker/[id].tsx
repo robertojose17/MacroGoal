@@ -48,6 +48,7 @@ import {
 import SwipeToDeleteRow from '@/components/SwipeToDeleteRow';
 import * as Haptics from 'expo-haptics';
 import { useSteps } from '@/hooks/useSteps';
+import { syncAndroidStepsFromAction } from '@/utils/androidStepsAction.mjs';
 import * as ImagePicker from 'expo-image-picker';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { supabase, SUPABASE_PROJECT_URL } from '@/lib/supabase/client';
@@ -1003,6 +1004,8 @@ export default function TrackerDetailScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [stepsRefreshing, setStepsRefreshing] = useState(false);
+  const androidStepsBusy = useRef(false);
+  const stepsTracker = useRef(tracker); stepsTracker.current = tracker;
 
   const stepsHook = useSteps();
   const focused = useRef(false);
@@ -1158,15 +1161,32 @@ export default function TrackerDetailScreen() {
 
   const handleStepsRefresh = async () => {
     console.log('[TrackerDetail] Steps refresh from Health tapped');
-    if (stepsRefreshing || !tracker) return;
+    if (stepsRefreshing || !tracker || (Platform.OS === 'android' && androidStepsBusy.current)) return;
+    if (Platform.OS === 'android') androidStepsBusy.current = true;
     setStepsRefreshing(true);
     try {
       const date=new Date();
       const {data:{user},error}=await supabase.auth.getUser();
       if(error || !user || tracker.user_id!==user.id) throw Error('checkin_account_changed');
-      const currentSteps=verifiedDeviceStepTotal(await stepsHook.refresh(date));
-      if(currentSteps!==null) {
-        await saveDashboardCheckIn(supabase,user.id,toLocalDateString(date),{kind:'steps',total:currentSteps});
+      let saved = false;
+      if (Platform.OS === 'android') {
+        const sameTracker = () => stepsTracker.current?.id === tracker.id && stepsTracker.current?.user_id === user.id;
+        const status = await syncAndroidStepsFromAction({
+          read: stepsHook.refresh, ask: stepsHook.requestPermission, dayKey: toLocalDateString,
+          isCurrent: sameTracker,
+          save: (total, day) => saveDashboardCheckIn(supabase,user.id,day,{kind:'steps',total}),
+        });
+        if (sameTracker() && (status === 'noData' || status === 'unreadable'))
+          Alert.alert(t('androidSteps.title'),t(status === 'noData' ? 'androidSteps.noData' : 'androidSteps.readError'));
+        saved = status === 'saved';
+      } else {
+        const currentSteps=verifiedDeviceStepTotal(await stepsHook.refresh(date));
+        if(currentSteps!==null) {
+          await saveDashboardCheckIn(supabase,user.id,toLocalDateString(date),{kind:'steps',total:currentSteps});
+          saved = true;
+        }
+      }
+      if(saved) {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
         // Reload entries
         const newEntries = await listEntries(tracker.id, 500);
@@ -1176,7 +1196,9 @@ export default function TrackerDetailScreen() {
     } catch (err) {
       const msg = err instanceof Error ? err.message : t('tracker.failedToLoad');
       console.error('[TrackerDetail] Steps refresh error:', msg);
+      if (Platform.OS === 'android' && stepsTracker.current?.id === tracker.id) Alert.alert(t('androidSteps.title'),t('androidSteps.saveError'));
     } finally {
+      androidStepsBusy.current = false;
       setStepsRefreshing(false);
     }
   };
@@ -1275,7 +1297,7 @@ export default function TrackerDetailScreen() {
                   ) : (
                     <>
                       <RotateCw size={14} color="#fff" strokeWidth={2.5} />
-                      <Text style={styles.logEntryBtnText}>{t('common.refresh')}</Text>
+                      <Text style={styles.logEntryBtnText}>{t(Platform.OS === 'android' && stepsHook.permission !== 'granted' ? 'common.connect' : 'common.refresh')}</Text>
                     </>
                   )}
                 </AnimatedPressable>

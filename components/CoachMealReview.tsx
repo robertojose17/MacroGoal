@@ -103,7 +103,7 @@ export default function CoachMealReview({ session, onCancel }: { session: MealRe
 
   const button = (label: string, onPress: () => void, disabled = false) => <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={[s.button, disabled && { opacity: 0.45 }]}><Text style={s.buttonText}>{label}</Text></Pressable>;
 
-  const authority = (value: string) => value === 'official' ? say('Official nutrition', 'Nutrición oficial') : value === 'publisher_reported' ? say('Nutrition reported by source', 'Nutrición publicada por la fuente') : value === 'user_edited' ? say('Your edited estimate', 'Tu estimación editada') : value === 'estimated' ? say('Estimated nutrition', 'Nutrición estimada') : say('Nutrition not yet known', 'Nutrición aún desconocida');
+  const authority = (value: string) => value === 'official' ? say('Official nutrition', 'Nutrición oficial') : value === 'publisher_reported' ? say('Nutrition available', 'Nutrición disponible') : value === 'user_edited' ? say('Your edited estimate', 'Tu estimación editada') : value === 'estimated' ? say('Estimated nutrition', 'Nutrición estimada') : say('Nutrition not yet known', 'Nutrición aún desconocida');
 
   const labels = es ? ['Calorías', 'Proteína', 'Carbohidratos', 'Grasas', 'Fibra'] : ['Calories', 'Protein', 'Carbohydrates', 'Fat', 'Fiber'];
 
@@ -148,7 +148,7 @@ export default function CoachMealReview({ session, onCancel }: { session: MealRe
         {NUTRIENTS.map((key,i) => <View key={key} style={s.nutrient}><Text style={s.body}>{labels[i]}{key === 'calories' ? ' (kcal)' : ' (g)'}</Text>{editing && !prepared ? <TextInput accessibilityLabel={labels[i]} keyboardType="decimal-pad" editable={!busy} style={s.valueInput} value={edits[key] ?? (shown?.[key] == null ? '' : String(Math.round(shown[key]! * 10) / 10))} placeholder={say('Unknown', 'Desconocido')} onChangeText={value => { change(); setEdits(values => ({ ...values, [key]: value })); }} /> : <Text style={s.body}>{shown?.[key] == null ? say('Unknown', 'Desconocido') : String(Math.round(shown[key]! * 10) / 10)}</Text>}</View>)}
 
         {button(say('Details','Detalles'),()=>setDetails(v=>!v))}
-        {details&&<View style={s.details}>{source.nutrition.confidence==='low'&&<Text style={s.muted}>{say('Low-confidence estimate: ingredient amounts and preparation may differ.','Estimaci�n de baja confianza: las cantidades y la preparaci�n pueden variar.')}</Text>}<Text style={s.muted}>{source.provenance.label}{source.provenance.url?' � '+source.provenance.url:''}</Text>
+        {details&&<View style={s.details}>{source.nutrition.confidence==='low'&&<Text style={s.muted}>{say('Low-confidence estimate: ingredient amounts and preparation may differ.','Estimaci�n de baja confianza: las cantidades y la preparaci�n pueden variar.')}</Text>}
         {(prepared?.assumptions ?? source.nutrition.assumptions).map((assumption,i) => <Text key={i} style={s.muted}>• {assumption}</Text>)}
 
         <Text style={s.muted}>{source.allergyStatus === 'contains_declared_allergen' ? say('The source lists an allergen you asked to avoid. Review before choosing this food.', 'La fuente indica un alérgeno que quieres evitar. Revísalo antes de elegir esta comida.') : say('Allergen information is not guaranteed. Confirm ingredients with the source or restaurant.', 'La información de alérgenos no está garantizada. Confirma los ingredientes con la fuente o el restaurante.')}</Text>
@@ -194,11 +194,11 @@ export default function CoachMealReview({ session, onCancel }: { session: MealRe
 
       {busy && <ActivityIndicator accessibilityLabel={say('Working', 'Procesando')} />}
 
-      {details&&source.sourceNutrition && <View style={s.details}><Text style={s.body}>{say('Original source nutrition (before estimation or edits)', 'Nutrición original de la fuente (antes de estimar o editar)')}</Text><Text style={s.muted}>{authority(source.sourceNutrition.authority)} · {source.sourceNutrition.basis.label}</Text>{NUTRIENTS.map(k=><Text key={k} style={s.muted}>{k}: {source.sourceNutrition!.values[k] ?? say('Unknown','Desconocido')}</Text>)}</View>}
+      {details&&source.sourceNutrition && <View style={s.details}><Text style={s.body}>{say('Nutrition before estimates or edits', 'Nutrición antes de estimaciones o ediciones')}</Text><Text style={s.muted}>{authority(source.sourceNutrition.authority)} · {source.sourceNutrition.basis.label}</Text>{NUTRIENTS.map(k=><Text key={k} style={s.muted}>{k}: {source.sourceNutrition!.values[k] ?? say('Unknown','Desconocido')}</Text>)}</View>}
 
-      {details&&!!source.ingredients?.length && <View style={s.details}><Text style={s.body}>{source.provenance.kind==='estimate'?say('Estimated ingredients','Ingredientes estimados'):say('Source ingredients', 'Ingredientes de la fuente')}</Text>{source.ingredients.map((item,i) => <Text key={i} style={s.muted}>{item}</Text>)}</View>}
+      {details&&!!source.ingredients?.length && <View style={s.details}><Text style={s.body}>{source.provenance.kind==='estimate'?say('Estimated ingredients','Ingredientes estimados'):say('Ingredients', 'Ingredientes')}</Text>{source.ingredients.map((item,i) => <Text key={i} style={s.muted}>{item}</Text>)}</View>}
 
-      {details&&!!source.instructions?.length && <View style={s.details}><Text style={s.body}>{source.provenance.kind==='estimate'?say('Suggested preparation (estimate)','Preparación sugerida (estimación)'):say('Source instructions', 'Instrucciones de la fuente')}</Text>{source.instructions.map((item,i) => <Text key={i} style={s.muted}>{i+1}. {item}</Text>)}</View>}
+      {details&&!!source.instructions?.length && <View style={s.details}><Text style={s.body}>{source.provenance.kind==='estimate'?say('Suggested preparation (estimate)','Preparación sugerida (estimación)'):say('Instructions', 'Instrucciones')}</Text>{source.instructions.map((item,i) => <Text key={i} style={s.muted}>{i+1}. {item}</Text>)}</View>}
 
     </>}
 

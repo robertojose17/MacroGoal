@@ -96,28 +96,43 @@ test("Postgres fixture: preferences isolation, local clock, confirmed food and a
       grant select on public.users, public.meals, public.meal_items to service_role;
     `);
     await db.exec(readFileSync(resolve(__dirname, "../supabase/migrations/20261210004000_food_reminder_delivery.sql"), "utf8"));
-    const owner = (i) => "00000000-0000-4000-8000-00000000000" + i;
+    const owner = (i) => "00000000-0000-4000-8000-" + String(i).padStart(12,"0");
     const fixed = new Date(Date.now());
     const addOwner = async (i) => {
       await db.query("insert into auth.users values ($1)", [owner(i)]);
       await db.query("insert into public.users values ($1,'es')", [owner(i)]);
     };
-    const food = async (i, yesterday, scheduled, zone = 'UTC') => {
+    const food = async (i, daysBack, scheduled, zone = 'UTC') => {
       const { rows } = await db.query(`
         insert into public.meals(id,user_id,date) values (gen_random_uuid(),$1,
           ($2::timestamptz at time zone $4)::date - $3::int)
-        returning id`, [owner(i), fixed.toISOString(), yesterday ? 1 : 0, zone]);
+        returning id`, [owner(i), fixed.toISOString(), Number(daysBack), zone]);
       await db.query("insert into public.meal_items(meal_id,is_scheduled) values ($1,$2)", [rows[0].id, scheduled]);
     };
     const claim = async (when = fixed) =>
       (await db.query("select * from public.claim_food_reminders_v1(24,null,$1)", [when.toISOString()])).rows;
-    for (let i=1; i<=9; i++) await addOwner(i);
+    for (let i=1; i<=11; i++) await addOwner(i);
 
     await db.exec("set role authenticated");
     await db.query("select set_config('test.user_id',$1,false)", [owner(1)]);
     await db.query("insert into public.food_reminder_preferences(user_id) values($1)", [owner(1)]);
     const initial = (await db.query("select enabled,local_minute,next_check_at from public.food_reminder_preferences")).rows[0];
     assert.deepEqual(initial, { enabled:false, local_minute:1140, next_check_at:null });
+    // The app's ON CONFLICT DO NOTHING initializer cannot overwrite saved Off.
+    const initialize = (i, zone = 'America/New_York') => db.query(`
+      insert into public.food_reminder_preferences(user_id,enabled,local_minute,time_zone)
+      values ($1,true,1140,$2) on conflict (user_id) do nothing
+      returning enabled,local_minute,time_zone`, [owner(i),zone]);
+    assert.deepEqual((await initialize(1)).rows, []);
+    assert.deepEqual((await db.query("select enabled,local_minute,next_check_at from public.food_reminder_preferences")).rows[0], initial);
+    await db.query("select set_config('test.user_id',$1,false)", [owner(11)]);
+    assert.deepEqual((await initialize(11)).rows, [{enabled:true,local_minute:1140,time_zone:'America/New_York'}]);
+    const clock = (await db.query(`
+      select extract(hour from next_check_at at time zone time_zone)::int as local_hour,
+             extract(minute from next_check_at at time zone time_zone)::int as local_minute
+      from public.food_reminder_preferences`)).rows[0];
+    assert.deepEqual(clock, {local_hour:19,local_minute:0});
+    await db.query("select set_config('test.user_id',$1,false)", [owner(1)]);
     await assert.rejects(db.query("insert into public.food_reminder_preferences(user_id) values($1)", [owner(2)]));
     await assert.rejects(db.query("update public.food_reminder_preferences set time_zone='Not/AZone'"));
     await assert.rejects(db.query("update public.food_reminder_preferences set local_minute=1440"));
@@ -140,7 +155,7 @@ test("Postgres fixture: preferences isolation, local clock, confirmed food and a
     // zone test below exercises a civil date different from UTC.
     fixed.setUTCHours(18, 7, 30, 0);
     await db.query("update public.food_reminder_preferences set time_zone='UTC' where user_id=$1",[owner(1)]);
-    for (let i=2; i<=9; i++) {
+    for (let i=2; i<=10; i++) {
       const zone = i===7?'Pacific/Kiritimati':'UTC';
       await db.query(`
         insert into public.food_reminder_preferences(user_id,enabled,local_minute,time_zone)
@@ -156,6 +171,8 @@ test("Postgres fixture: preferences isolation, local clock, confirmed food and a
     await food(4,false,true);
     await food(5,true,false);
     await food(6,true,false);
+    await food(10,2,false); // Activity before yesterday never qualifies.
+    // Owner 11 has no food history; default On alone must not claim a delivery.
     // At 18:07 UTC, Pacific/Kiritimati is already on the following local date.
     await food(7,true,false,'Pacific/Kiritimati');
 

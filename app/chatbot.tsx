@@ -1743,8 +1743,8 @@ Do NOT include citation markers, reference numbers, or footnotes such as [1], [2
                   const gramsRangeText = ingredient.grams_min && ingredient.grams_max
                     ? t('localization.coach.gramsRange', { min: ingredient.grams_min.toLocaleString(locale), max: ingredient.grams_max.toLocaleString(locale) })
                     : null;
-                  const sourceUrl = ingredient.nutrition_source?.source_url ?? null;
-                  const sourceName = ingredient.nutrition_source?.source_name ?? null;
+
+
                   const confidenceDetailText = t('localization.coach.confidenceDetail', { id: confidenceLabel(ingredient.id_confidence), portion: confidenceLabel(ingredient.model_portion_confidence), nutrition: confidenceLabel(ingredient.nutrition_confidence) });
 
                   // Build unit options for this ingredient
@@ -1883,13 +1883,6 @@ Do NOT include citation markers, reference numbers, or footnotes such as [1], [2
                           </Text>
                         </View>
 
-                        {/* Nutrition source label */}
-                        {sourceName !== null && (
-                          <Text style={[styles.sourceLabel, { color: isDark ? colors.textSecondaryDark : colors.textSecondary }]}>
-                            <IconSymbol ios_icon_name="chart.bar.fill" android_material_icon_name="bar_chart" size={14} color={isDark ? colors.textSecondaryDark : colors.textSecondary} />
-                            {sourceName}
-                          </Text>
-                        )}
 
                         {/* "Why this estimate?" toggle */}
                         <TouchableOpacity
@@ -1912,12 +1905,6 @@ Do NOT include citation markers, reference numbers, or footnotes such as [1], [2
                             {gramsRangeText !== null && (
                               <Text style={styles.confidenceDetailText}>
                                 {gramsRangeText}
-                              </Text>
-                            )}
-                            {sourceUrl !== null && (
-                              <Text style={styles.confidenceDetailText} numberOfLines={1}>
-                                {t('localization.coach.source')}
-                                {sourceUrl}
                               </Text>
                             )}
                           </View>

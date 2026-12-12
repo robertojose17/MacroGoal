@@ -2,12 +2,15 @@
 
 This candidate does not deploy anything or create a scheduled job. Nothing sends
 unless both the server flag and operator scheduler are explicitly enabled.
-Users are independently opted out by default, even if they have already granted
-the system's notification permission.
+The preference defaults to On at 19:00, independently of the device's
+notification permission. An authenticated native app initializes a missing
+preference at that device's known local time without opening Settings. This
+does not prompt for permission or enable production delivery.
 
 - Preferences: `public.food_reminder_preferences`; editable by the owner only.
-  Defaults: off and 19:00 on the selected device's local clock. A setting saved
-  after its scheduled minute takes effect the following day. The stored IANA
+  An existing row, including saved Off and custom times, is never replaced by
+  initialization. An unknown device time zone does not create a UTC schedule.
+  A setting saved after its scheduled minute takes effect the following day. The stored IANA
   time zone defines the account schedule; if a user travels, Preferences must
   save the new zone to move the reminder.
 - Worker reads actual diary items. A meal parent with no item or an item with

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
+import {classifyGroceryName, formatGroceryCategory} from '../utils/groceryCategories.ts';
 import {
   buildReferenceGroceryList, buildSelectedGroceryList, formatGroceryAmount,
   parseGrocerySelections, safeGroceryText,
@@ -90,4 +91,48 @@ test('route inputs are validated; share text strips forged line breaks', () => {
   assert.match(src,/getMultiPlanGroceryList\(selected,/);
   assert.match(src,/checkedItems\.has\(getCheckKey\(item\)\)/);
   assert.doesNotMatch(src,/display_amount|planIds\.split/);
+});
+
+test('whole bilingual food words and unambiguous compounds pick the right aisle', () => {
+  const fixtures = {
+    Pollo: 'Proteins', Huevos: 'Proteins', 'Salmón': 'Proteins', 'Pechuga de pollo': 'Proteins',
+    'Tomate, crudo': 'Vegetables', Cebolla: 'Vegetables', 'BRÓCOLI congelado': 'Vegetables',
+    Berenjena: 'Vegetables', Eggplant: 'Vegetables', 'Orange bell peppers': 'Vegetables',
+    Manzana: 'Fruits', 'Limón': 'Fruits', Apples: 'Fruits',
+    'Leche entera': 'Dairy', 'Queso crema': 'Dairy', 'Greek yogurt': 'Dairy',
+    Arroz: 'Grains', 'Harina de trigo': 'Grains', 'Rolled oats': 'Grains', 'Egg noodles': 'Grains',
+    'Peanut butter': 'Other', 'Mantequilla de maní': 'Other', 'Leche de almendras': 'Other',
+    'Coconut milk': 'Other', 'Black pepper': 'Other', 'Arroz con pollo': 'Other',
+    Pineapplewood: 'Other', Mystery: 'Other',
+  };
+  for (const [name, expected] of Object.entries(fixtures)) {
+    assert.equal(classifyGroceryName(name), expected, name);
+  }
+});
+
+test('selected-date grouping keeps the item quantities, identity and order while headings localize', () => {
+  const rows = [
+    line({id: 'huevos', food_name: 'Huevos', food_item_id: '44', brand: 'Marca A', grams: 100}),
+    line({id: 'berenjena', food_name: 'Berenjena', grams: 30}),
+    line({id: 'arroz', food_name: 'Arroz', grams: 200}),
+    line({id: 'mani', food_name: 'Mantequilla de maní', grams: 15}),
+  ];
+  const reference = buildReferenceGroceryList('One', rows);
+  const list = buildSelectedGroceryList('Week', rows, [selected('2026-12-07'), selected('2026-12-08')]);
+  assert.deepEqual(list.categories.map(c => formatGroceryCategory(c.category, 'es-US')),
+    ['Proteínas', 'Vegetales', 'Granos', 'Otros']);
+  assert.deepEqual(list.categories.map(c => formatGroceryCategory(c.category, 'en-US')),
+    ['Proteins', 'Vegetables', 'Grains', 'Other']);
+  assert.deepEqual(all(reference).map(i => i.key), all(list).map(i => i.key));
+  assert.deepEqual(all(list).map(i => [i.name, i.amount, i.unit]),
+    [['Huevos', 200, 'g'], ['Berenjena', 60, 'g'], ['Arroz', 400, 'g'], ['Mantequilla de maní', 30, 'g']]);
+  assert.equal(all(list)[0].brand, 'Marca A');
+});
+
+test('screen and native Share use the same heading translation', () => {
+  const src = readFileSync('app/meal-plan-grocery.tsx', 'utf8');
+  assert.match(src, /message \+= cat\.emoji \+ ' ' \+ formatGroceryCategory\(cat\.category, locale\)/);
+  assert.match(src, /{formatGroceryCategory\(cat\.category, locale\)}<\/Text>/);
+  assert.equal(formatGroceryCategory('Dairy', 'es-PR'), 'Lácteos');
+  assert.equal(formatGroceryCategory('Fruits', 'es'), 'Frutas');
 });

@@ -16,6 +16,7 @@
 
 import { Platform, Alert, Linking } from 'react-native';
 import { readAndroidSteps } from './healthConnectSteps.mjs';
+import i18n from '@/lib/i18n';
 
 // ─── DEV MOCK ─────────────────────────────────────────────────────────────────
 // Set MOCK_METRICS to a non-null object to bypass HealthKit / Health Connect.
@@ -436,54 +437,52 @@ async function android_initialize(): Promise<{ available: boolean }> {
 }
 
 async function android_requestPermission(): Promise<PermissionStatus> {
+  const title = i18n.t('androidSteps.title');
+  const okay = i18n.t('androidSteps.okay');
+  const cancel = i18n.t('common.cancel');
   try {
     const { initialize, requestPermission, getGrantedPermissions, getSdkStatus, SdkAvailabilityStatus, openHealthConnectSettings } =
       await import('react-native-health-connect');
+    const openSettings = () => {
+      void Promise.resolve().then(() => openHealthConnectSettings()).catch(() =>
+        Alert.alert(title, i18n.t('androidSteps.settingsHelp')));
+    };
+    const recovery = [{ text: cancel, style:'cancel' as const },
+      { text:i18n.t('androidSteps.openSettings'), onPress:openSettings }];
 
     const status = await getSdkStatus();
     if (status !== SdkAvailabilityStatus.SDK_AVAILABLE) {
       const needsUpdate = status === SdkAvailabilityStatus.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED;
-      Alert.alert('Health Connect', needsUpdate
-        ? 'Install or update Health Connect, then return to Macro Goal and tap Connect.'
-        : 'Health Connect is not supported on this device.', needsUpdate ? [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Install or update', onPress: () => { void Linking.openURL('https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata').catch(() => Alert.alert('Health Connect', 'Open Google Play and search for Health Connect.')); } },
-        ] : [{ text: 'OK' }]);
+      Alert.alert(title, i18n.t(needsUpdate ? 'androidSteps.installHelp' : 'androidSteps.unavailable'),
+        needsUpdate ? [{ text:cancel, style:'cancel' },
+          { text:i18n.t('androidSteps.install'), onPress: () => {
+            void Linking.openURL('https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata')
+              .catch(() => Alert.alert(title,i18n.t('androidSteps.storeHelp')));
+          }}] : [{ text:okay }]);
       return 'denied';
     }
-    const initialized = await initialize();
-    if (!initialized) {
-      console.log('[healthKit] Android Health Connect not available');
+    if (!await initialize()) {
+      Alert.alert(title,i18n.t('androidSteps.readError'),recovery);
       return 'denied';
     }
+    const hasSteps = (permissions: {recordType:string;accessType:string}[]) => Array.isArray(permissions) && permissions.some(
+      (p) => p.recordType === 'Steps' && p.accessType === 'read');
+    if (hasSteps(await getGrantedPermissions())) return 'granted';
 
-    const granted = await getGrantedPermissions();
-    const hasSteps = granted.some(
-      (p: { recordType: string; accessType: string }) =>
-        p.recordType === 'Steps' && p.accessType === 'read'
-    );
-    if (hasSteps) {
-      console.log('[healthKit] Android steps permission already granted');
-      return 'granted';
+    let selected: {recordType:string;accessType:string}[] = [];
+    try {
+      selected = await requestPermission([{ accessType:'read', recordType:'Steps' }]);
+    } catch (error) {
+      // Some Android providers reject the request when the OS will no longer
+      // show the permission sheet. Keep the settings recovery available.
+      console.warn('[healthKit] Android steps permission sheet unavailable:',error);
     }
-
-    console.log('[healthKit] Android requesting Health Connect permission');
-    const result = await requestPermission([
-      { accessType: 'read', recordType: 'Steps' },
-    ]);
-    console.log('[healthKit] Android requestPermission result:', result);
-
-    const nowGranted = result.some(
-      (p: { recordType: string; accessType: string }) =>
-        p.recordType === 'Steps' && p.accessType === 'read'
-    );
-    if (!nowGranted) Alert.alert('Health Connect', 'Steps access was not granted. You can allow Steps in Health Connect settings.', [
-      {text:'Cancel',style:'cancel'},
-      {text:'Open settings',onPress:()=>{try {openHealthConnectSettings();} catch {Alert.alert('Health Connect','Open Health Connect in Android settings to manage access.');}}},
-    ]);
+    const nowGranted = hasSteps(selected) || hasSteps(await getGrantedPermissions());
+    if (!nowGranted) Alert.alert(title,i18n.t('androidSteps.denied'),recovery);
     return nowGranted ? 'granted' : 'denied';
-  } catch (e) {
-    console.warn('[healthKit] Android requestPermission error:', e);
+  } catch (error) {
+    console.warn('[healthKit] Android steps connection failed:',error);
+    Alert.alert(title,i18n.t('androidSteps.settingsHelp'));
     return 'not_determined';
   }
 }

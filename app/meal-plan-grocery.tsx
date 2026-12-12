@@ -8,6 +8,7 @@ import { colors, spacing, borderRadius, typography } from '@/styles/commonStyles
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { IconSymbol } from '@/components/IconSymbol';
 import { getAppLocale } from '@/lib/localization';
+import { formatGroceryCategory } from '@/utils/groceryCategories';
 import { formatGroceryAmount, parseGrocerySelections, safeGroceryText, type GroceryItem } from '@/utils/planningGroceries';
 import { getGroceryList, getMultiPlanGroceryList, type GroceryListResponse } from '@/utils/mealPlansApi';
 
@@ -99,7 +100,7 @@ export default function MealPlanGroceryScreen() {
     const titleLine = '🛒 ' + t('mealPlanGrocery.title') + (headerSubtitle ? ': ' + headerSubtitle : '');
     let message = titleLine + '\n' + scopeText + '\n' + (missingDatesText ? missingDatesText + '\n' : '') + '\n';
     groceryData.categories.forEach(cat => {
-      message += cat.emoji + ' ' + cat.category + '\n';
+      message += cat.emoji + ' ' + formatGroceryCategory(cat.category, locale) + '\n';
       cat.items.forEach(item => {
         const checkMark = checkedItems.has(getCheckKey(item)) ? '✓ ' : '• ';
         const brand = item.brand ? ' (' + item.brand + ')' : '';
@@ -213,7 +214,7 @@ export default function MealPlanGroceryScreen() {
             <View key={cat.category} style={styles.categorySection}>
               <View style={styles.categoryHeader}>
                 <Text style={styles.categoryEmoji}>{cat.emoji}</Text>
-                <Text style={[styles.categoryName, { color: textColor }]}>{cat.category}</Text>
+                <Text style={[styles.categoryName, { color: textColor }]}>{formatGroceryCategory(cat.category, locale)}</Text>
               </View>
 
               <View style={[styles.categoryCard, { backgroundColor: cardBg }]}>

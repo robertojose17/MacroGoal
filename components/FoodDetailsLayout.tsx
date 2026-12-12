@@ -2427,26 +2427,8 @@ export default function FoodDetailsLayout({
           const hasAnyMicro = extMacroRows.length > 0 || vitaminRows.length > 0 || mineralRows.length > 0;
           const ingredientsText = (product as any).ingredients_text as string | undefined;
           const allergensTags = (product as any).allergens_tags as string[] | undefined;
-          const dataSource = (product as any)._source as string | undefined;
-          const qualityScore = (product as any)._data_quality_score as number | undefined;
 
           if (!hasAnyMicro && !ingredientsText && !(allergensTags && allergensTags.length > 0)) return null;
-
-          const sourceLabel =
-            dataSource === 'usda' ? 'USDA' :
-            dataSource === 'openfoodfacts' ? 'Open Food Facts' :
-            dataSource === 'ai' ? t('localization.shared.aiEstimated') :
-            dataSource === 'manual' ? t('localization.shared.manualEntry') :
-            null;
-
-          const qualityBadgeColor =
-            qualityScore != null && qualityScore >= 80 ? '#22c55e' :
-            qualityScore != null && qualityScore >= 50 ? '#f59e0b' :
-            null;
-          const qualityBadgeLabel =
-            qualityScore != null && qualityScore >= 80 ? t('localization.shared.verified') :
-            qualityScore != null && qualityScore >= 50 ? t('localization.shared.partialData') :
-            null;
 
           return (
             <View style={styles.microSection}>
@@ -2533,7 +2515,7 @@ export default function FoodDetailsLayout({
           <TouchableOpacity accessibilityRole="button" accessibilityState={{expanded:showCoachDetails}} onPress={()=>setShowCoachDetails(value=>!value)} style={{minHeight:44,justifyContent:'center'}}>
             <Text style={[styles.sectionTitle,{color:textColor}]}>{i18n.language.startsWith('es')?'Detalles':'Details'} {showCoachDetails?'−':'+'}</Text>
           </TouchableOpacity>
-          {showCoachDetails&&<><Text style={{color:textColor,lineHeight:22}}>{coachDetails.description}</Text>{savedCoachServing?.owner===coachDetailsOwner&&savedCoachServing?.itemId===itemId&&savedCoachServing.details&&<><Text style={{color:textColor,lineHeight:22,marginTop:8}}>{savedCoachServing.details.portion}{savedCoachServing.details.confirmedMass?` · ${savedCoachServing.details.confirmedMass} g`:''}</Text>{savedCoachServing.details.ingredients.length>0&&<><Text style={{color:textColor,fontWeight:'600',marginTop:8}}>{i18n.language.startsWith('es')?'Ingredientes':'Ingredients'}</Text>{savedCoachServing.details.ingredients.map((x,i)=><Text key={'i'+i} style={{color:textColor,lineHeight:22}}>{x}</Text>)}</>}{savedCoachServing.details.instructions.length>0&&<><Text style={{color:textColor,fontWeight:'600',marginTop:8}}>{i18n.language.startsWith('es')?'Preparación':'Preparation'}</Text>{savedCoachServing.details.instructions.map((x,i)=><Text key={'s'+i} style={{color:textColor,lineHeight:22}}>{i+1}. {x}</Text>)}</>}{savedCoachServing.details.assumptions.length>0&&<><Text style={{color:textColor,fontWeight:'600',marginTop:8}}>{i18n.language.startsWith('es')?'Notas':'Notes'}</Text>{savedCoachServing.details.assumptions.map((x,i)=><Text key={'a'+i} style={{color:textColor,lineHeight:22}}>{x}</Text>)}</>}{savedCoachServing.details.components.length>0&&<><Text style={{color:textColor,fontWeight:'600',marginTop:8}}>{i18n.language.startsWith('es')?'Componentes revisados':'Reviewed components'}</Text>{savedCoachServing.details.components.map((x,i)=><Text key={'c'+i} style={{color:textColor,lineHeight:22}}>{x.quantity} {x.unit} {x.name}{x.grams?` (${x.grams} g)`:''}</Text>)}</>}{savedCoachServing.details.source&&<Text style={{color:isDark?colors.textSecondaryDark:colors.textSecondary,fontSize:13,lineHeight:20}}>{savedCoachServing.details.source}</Text>}</>}<Text style={{color:isDark?colors.textSecondaryDark:colors.textSecondary,fontSize:13,lineHeight:20,marginTop:8}}>{coachDetails.note}</Text></>}
+          {showCoachDetails&&<><Text style={{color:textColor,lineHeight:22}}>{coachDetails.description}</Text>{savedCoachServing?.owner===coachDetailsOwner&&savedCoachServing?.itemId===itemId&&savedCoachServing.details&&<><Text style={{color:textColor,lineHeight:22,marginTop:8}}>{savedCoachServing.details.portion}{savedCoachServing.details.confirmedMass?` · ${savedCoachServing.details.confirmedMass} g`:''}</Text>{savedCoachServing.details.ingredients.length>0&&<><Text style={{color:textColor,fontWeight:'600',marginTop:8}}>{i18n.language.startsWith('es')?'Ingredientes':'Ingredients'}</Text>{savedCoachServing.details.ingredients.map((x,i)=><Text key={'i'+i} style={{color:textColor,lineHeight:22}}>{x}</Text>)}</>}{savedCoachServing.details.instructions.length>0&&<><Text style={{color:textColor,fontWeight:'600',marginTop:8}}>{i18n.language.startsWith('es')?'Preparación':'Preparation'}</Text>{savedCoachServing.details.instructions.map((x,i)=><Text key={'s'+i} style={{color:textColor,lineHeight:22}}>{i+1}. {x}</Text>)}</>}{savedCoachServing.details.assumptions.length>0&&<><Text style={{color:textColor,fontWeight:'600',marginTop:8}}>{i18n.language.startsWith('es')?'Notas':'Notes'}</Text>{savedCoachServing.details.assumptions.map((x,i)=><Text key={'a'+i} style={{color:textColor,lineHeight:22}}>{x}</Text>)}</>}{savedCoachServing.details.components.length>0&&<><Text style={{color:textColor,fontWeight:'600',marginTop:8}}>{i18n.language.startsWith('es')?'Componentes revisados':'Reviewed components'}</Text>{savedCoachServing.details.components.map((x,i)=><Text key={'c'+i} style={{color:textColor,lineHeight:22}}>{x.quantity} {x.unit} {x.name}{x.grams?` (${x.grams} g)`:''}</Text>)}</>}</>}<Text style={{color:isDark?colors.textSecondaryDark:colors.textSecondary,fontSize:13,lineHeight:20,marginTop:8}}>{coachDetails.note}</Text></>}
         </View>}
 
         {source === 'barcode' && !hasScanDiaryKey && !itemId && !onMealPlanSave && canUseScanDiary({...routeContext,context}) && (

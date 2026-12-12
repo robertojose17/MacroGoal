@@ -16,7 +16,6 @@ import {
   StyleSheet,
   ScrollView,
   Pressable,
-  Linking,
   ActivityIndicator,
   TextInput,
   Modal,
@@ -30,9 +29,7 @@ import {
   ChevronUp,
   Bookmark,
   BookmarkCheck,
-  Star,
   Clock,
-  ExternalLink,
   Minus,
   Plus,
   ChevronLeft,
@@ -86,24 +83,6 @@ const TAG_COLORS: Record<string, string> = {
   'high-fiber': '#6366F1',
   'meal-prep': '#EC4899',
 };
-
-// ─── Star rating ──────────────────────────────────────────────────────────────
-function StarRating({ rating, size = 14 }: { rating: number | null; size?: number }) {
-  if (rating == null) return null;
-  const stars = Math.round(rating);
-  return (
-    <View style={{ flexDirection: 'row', gap: 2 }}>
-      {[1, 2, 3, 4, 5].map((i) => (
-        <Star
-          key={i}
-          size={size}
-          color={i <= stars ? '#F59E0B' : '#D1D5DB'}
-          fill={i <= stars ? '#F59E0B' : 'transparent'}
-        />
-      ))}
-    </View>
-  );
-}
 
 // ─── Macro pill ───────────────────────────────────────────────────────────────
 function MacroPill({
@@ -366,7 +345,6 @@ export function RecipeFinderDetailContent({ planPreview, planAdd }: { planPrevie
   const [isSaved, setIsSaved] = useState(recipe?.is_saved ?? false);
   const [ingredientsExpanded, setIngredientsExpanded] = useState(true);
   const [instructionsExpanded, setInstructionsExpanded] = useState(true);
-  const [reviewsExpanded, setReviewsExpanded] = useState(true);
 
   // Log sheet state
   const [logSheetVisible, setLogSheetVisible] = useState(false);
@@ -705,7 +683,7 @@ export function RecipeFinderDetailContent({ planPreview, planAdd }: { planPrevie
           {isPlanPreview && !recipe.id && <View style={[styles.heroImage, { backgroundColor: colors.primary + '25', alignItems: 'center', justifyContent: 'center' }]}>
             <Ionicons name="restaurant-outline" size={56} color={colors.primary} />
           </View>}
-          {isCoachReview && <View style={{ padding: spacing.md, paddingTop: 90 }}><Text style={{ color: textColor }}>{es ? 'Revisión de Coach · ' : 'Coach review · '}{coachReview ? (es ? { breakfast: 'Desayuno', lunch: 'Almuerzo', dinner: 'Cena', snack: 'Snack' } : { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snack: 'Snack' })[coachReview.meal] : ''} · {coachReview?.date}</Text><Text style={{ color: subColor }}>{es ? 'Las macros corresponden a la porción seleccionada. Ingredientes e instrucciones conservan la receta original de ' : 'Macros describe the selected portion. Ingredients and instructions remain the original recipe for '}{coachReview?.option.recipe?.source_servings}{es ? ' porciones. Confirma abajo antes de añadir al diario.' : ' servings. Confirm below before adding to your diary.'}</Text>{recipe.source_url && <Pressable accessibilityRole="link" onPress={() => { void Linking.openURL(recipe.source_url!); }}><Text style={{ color: colors.primary }}>{es ? 'Abrir fuente publicada' : 'Open published source'} · {recipe.source_name}</Text></Pressable>}</View>}
+          {isCoachReview && <View style={{ padding: spacing.md, paddingTop: 90 }}><Text style={{ color: textColor }}>{es ? 'Revisión de Coach · ' : 'Coach review · '}{coachReview ? (es ? { breakfast: 'Desayuno', lunch: 'Almuerzo', dinner: 'Cena', snack: 'Snack' } : { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snack: 'Snack' })[coachReview.meal] : ''} · {coachReview?.date}</Text><Text style={{ color: subColor }}>{es ? 'Las macros corresponden a la porción seleccionada. Ingredientes e instrucciones conservan la receta original de ' : 'Macros describe the selected portion. Ingredients and instructions remain the original recipe for '}{coachReview?.option.recipe?.source_servings}{es ? ' porciones. Confirma abajo antes de añadir al diario.' : ' servings. Confirm below before adding to your diary.'}</Text></View>}
           {reviewMessage ? <Text accessibilityRole="alert" style={{ padding: spacing.md, color: textColor }}>{reviewMessage}</Text> : null}
           {/* Header section */}
           <View style={[styles.section, { paddingTop: spacing.md }]}>
@@ -714,11 +692,8 @@ export function RecipeFinderDetailContent({ planPreview, planAdd }: { planPrevie
             {planPreview && <Text style={[styles.metaText, { color: subColor }]}>
               {es ? 'Cantidades y nutrición del plan. Abrir esta ficha no registra nada en Food.' : 'Plan amounts and nutrition. Opening this dish does not log anything in Food.'}
             </Text>}
-            {planPreview && recipe.source_url && <Pressable accessibilityRole="link" onPress={() => { void Linking.openURL(recipe.source_url!); }}>
-              <Text style={[styles.metaText, { color: colors.primary }]}>{es ? 'Ver receta original' : 'View original recipe'}</Text>
-            </Pressable>}
-            {/* Source row */}
-            <View style={styles.sourceRow}>
+            {/* Prep time */}
+            <View style={styles.recipeMetaRow}>
               {prepTimeText && (
                 <View style={styles.metaItem}>
                   <Clock size={13} color={subColor} />
@@ -886,42 +861,6 @@ export function RecipeFinderDetailContent({ planPreview, planAdd }: { planPrevie
             ))}
           </View>
 
-          {/* Reviews */}
-          {(recipe.reviews ?? []).length > 0 && (
-            <View style={[styles.card, { backgroundColor: cardBg, borderColor, marginHorizontal: spacing.md, marginTop: spacing.md }]}>
-              <Pressable
-                onPress={() => {
-                  console.log('[RecipeDetail] Reviews section toggled');
-                  setReviewsExpanded((v) => !v);
-                }}
-                style={styles.sectionHeader}
-                accessibilityRole="button"
-              >
-                <Text style={[styles.sectionTitle, { color: textColor }]}>
-                  {t('localization.screens.reviews', { count: (recipe.reviews ?? []).length })}
-                </Text>
-                {reviewsExpanded
-                  ? <ChevronUp size={18} color={subColor} />
-                  : <ChevronDown size={18} color={subColor} />}
-              </Pressable>
-              {reviewsExpanded && (recipe.reviews ?? []).map((review, idx) => (
-                <View
-                  key={idx}
-                  style={[
-                    styles.reviewCard,
-                    { backgroundColor: isDark ? colors.backgroundDark : colors.background },
-                    idx < recipe.reviews.length - 1 && { marginBottom: spacing.sm },
-                  ]}
-                >
-                  <View style={styles.reviewHeader}>
-                    <Text style={[styles.reviewAuthor, { color: textColor }]}>{review.author}</Text>
-                    <StarRating rating={review.rating} />
-                  </View>
-                  <Text style={[styles.reviewText, { color: subColor }]}>"{review.text}"</Text>
-                </View>
-              ))}
-            </View>
-          )}
         </ScrollView>
 
         {/* Bottom bar */}
@@ -1104,7 +1043,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
     lineHeight: 28,
   },
-  sourceRow: {
+  recipeMetaRow: {
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',

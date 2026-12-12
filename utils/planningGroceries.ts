@@ -1,3 +1,4 @@
+import { GROCERY_CATEGORIES, classifyGroceryName, type GroceryCategoryKey } from './groceryCategories.ts';
 import { isPlanningDate, selectPlanningDayItems } from './planningCalendar.ts';
 import { manualPlanRecipeSnapshot, manualRecipeIngredients } from './manualPlanRecipe.ts';
 import { formatRecipeUnit, parseRecipeAmount } from './recipeQuantity.ts';
@@ -29,7 +30,7 @@ export type GroceryItem = {
   sourceAmount?: string;
 };
 
-export type GroceryCategory = { category: string; emoji: string; items: GroceryItem[] };
+export type GroceryCategory = { category: GroceryCategoryKey; emoji: string; items: GroceryItem[] };
 export type GroceryListResponse = {
   plan_name: string;
   categories: GroceryCategory[];
@@ -144,15 +145,6 @@ function portion(row: GrocerySourceRow): { amount: number | null; unit: string |
   return {amount: null, unit: null};
 }
 
-const CATEGORIES = [
-  ['Proteins', '🥩', ['chicken','beef','pork','fish','salmon','tuna','turkey','egg','shrimp','tofu','meat','steak','lamb']],
-  ['Vegetables', '🥦', ['broccoli','spinach','carrot','lettuce','tomato','cucumber','pepper','onion','garlic','kale','zucchini','celery','asparagus']],
-  ['Fruits', '🍎', ['apple','banana','orange','berry','strawberry','mango','grape','peach','pear','melon','blueberry','raspberry']],
-  ['Dairy', '🥛', ['milk','cheese','yogurt','butter','cream','whey','cottage']],
-  ['Grains', '🌾', ['rice','oat','bread','pasta','quinoa','wheat','flour','cereal','tortilla','bagel','wrap','noodle']],
-  ['Other','🛒',[]],
-] as const;
-
 function collect(rows: readonly GrocerySourceRow[]): GroceryCategory[] {
   const grouped = new Map<string, GroceryItem>();
   type GroceryEntry = { row: GrocerySourceRow; fromRecipe: false } | {
@@ -189,14 +181,17 @@ function collect(rows: readonly GrocerySourceRow[]): GroceryCategory[] {
       previous.amount = total;
     }
   }
-  return CATEGORIES.map(([category, emoji]) => ({
-    category, emoji,
-    items: [...grouped.values()].filter(entry => {
-      const lower = normalize(entry.name);
-      const label = CATEGORIES.find(([, , keywords]) => keywords.some(keyword => lower.includes(keyword)));
-      return (label?.[0] ?? 'Other') === category;
-    }),
-  })).filter(category => category.items.length);
+  const byCategory = new Map<GroceryCategoryKey, GroceryItem[]>();
+  for (const item of grouped.values()) {
+    const category = classifyGroceryName(item.name);
+    const items = byCategory.get(category) ?? [];
+    items.push(item);
+    byCategory.set(category, items);
+  }
+  return GROCERY_CATEGORIES.flatMap(({key, emoji}) => {
+    const items = byCategory.get(key);
+    return items ? [{category: key, emoji, items}] : [];
+  });
 }
 
 export function buildSelectedGroceryList(

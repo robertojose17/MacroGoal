@@ -3,6 +3,7 @@ import { mayOpenTabs, type EntryGate } from "@/features/onboarding/entryGate";
 import { authEntryDeadline } from "@/utils/authEntryDeadline";
 import { initializeAds } from "@/utils/mobileAds";
 import { syncProfileTimezone } from '@/utils/profileTimezoneSync';
+import { initializeFoodReminderPreference } from "@/utils/foodReminderPreferences";
 import { revalidateCommunityPrivacyOwner, useCommunityPrivacyRolloutLifecycle } from '@/features/communityPrivacyV2/communityPrivacyRollout';
 
 import '@/lib/i18n';
@@ -308,6 +309,33 @@ function NormalRootLayout() {
     void sync();
     const subscription = AppState.addEventListener('change', (nextState: AppStateStatus) => { if (nextState === 'active') void sync(); });
     return () => { active = false; subscription.remove(); };
+  }, [session?.user.id, gate]);
+
+  // Initialize the 7 PM default after authenticated native app entry, even if
+  // Settings is never opened. Neither this nor Settings requests permission
+  // automatically; the actual device opt-in and server rollout are separate.
+  useEffect(() => {
+    const owner = session?.user.id;
+    if (Platform.OS === 'web' || !owner || !mayOpenTabs(owner, gate)) return;
+    let live = true, busy = false, initialized = false;
+    const isCurrent = () => live && activeOwner.current === owner;
+    const initialize = async () => {
+      if (!isCurrent() || busy || initialized) return;
+      busy = true;
+      try {
+        const preference = await initializeFoodReminderPreference(owner, isCurrent);
+        initialized = isCurrent() && preference.timeZone !== null;
+      } catch {
+        // Retry on foreground; never block app entry on a reminder setting.
+      } finally {
+        busy = false;
+      }
+    };
+    void initialize();
+    const subscription = AppState.addEventListener('change', (state: AppStateStatus) => {
+      if (state === 'active') void initialize();
+    });
+    return () => { live = false; subscription.remove(); };
   }, [session?.user.id, gate]);
 
   // One owner-scoped entry decision, with no dashboard fallback on failures.

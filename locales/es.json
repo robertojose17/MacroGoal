@@ -1376,6 +1376,23 @@
     "addedIngredientsToLog_one": "Se añadió {{count}} ingrediente a {{meal}}.",
     "addedIngredientsToLog_other": "Se añadieron {{count}} ingredientes a {{meal}}."
   },
+  "androidSteps": {
+    "title": "Health Connect",
+    "okay": "Aceptar",
+    "connect": "Conectar Health Connect",
+    "connectHelp": "Permite que Macro Goal lea tus pasos desde Health Connect.",
+    "install": "Instalar o actualizar",
+    "installHelp": "Instala o actualiza Health Connect. Luego vuelve a Macro Goal y toca Conectar.",
+    "unavailable": "Este dispositivo no es compatible con Health Connect.",
+    "storeHelp": "Abre Google Play y busca Health Connect.",
+    "openSettings": "Abrir ajustes",
+    "settingsHelp": "En Health Connect, abre Permisos de apps → Macro Goal y permite leer los pasos.",
+    "denied": "No se concedió acceso a tus pasos. Puedes permitirlo en los ajustes de Health Connect.",
+    "noData": "No hay pasos de hoy. Verifica que tu app de actividad los haya registrado en Health Connect y vuelve a tocar Sincronizar.",
+    "readError": "No se pudieron leer tus pasos. Revisa Health Connect e inténtalo otra vez.",
+    "currentDayOnly": "Solo puedes sincronizar los pasos de hoy desde Health Connect.",
+    "saveError": "No se pudieron guardar tus pasos. Toca Sincronizar para volver a intentarlo."
+  },
   "checkInForm": {
     "title": "Registro",
     "newCheckIn": "Nuevo Registro",

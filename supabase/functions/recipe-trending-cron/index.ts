@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { exactRecipeUsdaId, parseRecipeMeasure, verifyRecipeUsdaIngredient } from "../_shared/recipeVerification.mjs";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -13,117 +14,69 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-async function lookupUSDA(name: string): Promise<{ calories: number; protein: number; carbs: number; fat: number } | null> {
+async function verifyIngredient(ing: any) {
+  if (!USDA_API_KEY || typeof ing?.name !== "string" || !ing.name.trim() ||
+      ing.name.length > 160 || !parseRecipeMeasure(ing.amount)) return null;
   try {
-    if (!USDA_API_KEY) return null;
-    const url = `https://api.nal.usda.gov/fdc/v1/foods/search?query=${encodeURIComponent(name)}&pageSize=1`;
-    const res = await fetch(url, { signal: AbortSignal.timeout(5000), redirect: "error", headers: { "X-Api-Key": USDA_API_KEY } });
-    if (!res.ok) return null;
-    const data = await res.json();
-    const food = data?.foods?.[0];
-    if (!food) return null;
-    const nutrients = food.foodNutrients ?? [];
-    const get = (keyword: string) => nutrients.find((n: any) => n.nutrientName?.toLowerCase().includes(keyword))?.value ?? 0;
-    const calories = get("energy") || get("calorie");
-    if (calories === 0) return null;
-    return { calories, protein: get("protein"), carbs: get("carbohydrate"), fat: get("total lipid") || get("fat") };
-  } catch { return null; }
-}
-
-async function lookupYummly(name: string): Promise<{ calories: number; protein: number; carbs: number; fat: number } | null> {
-  try {
-    const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    const endpoint = "https://api.nal.usda.gov/fdc/v1";
+    const options = { redirect: "error" as const, headers: { "X-Api-Key": USDA_API_KEY } };
+    const search = await fetch(endpoint + "/foods/search", {
+      ...options,
       method: "POST",
-      headers: { "Authorization": `Bearer ${OPENROUTER_API_KEY}`, "Content-Type": "application/json", "HTTP-Referer": "https://macro-goal.app", "X-Title": "Macro Goal Cron" },
+      signal: AbortSignal.timeout(5000),
+      headers: { ...options.headers, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: "google/gemini-2.5-flash:online",
-        messages: [{ role: "user", content: `Search Yummly or Nutritionix for nutritional values per 100g of: "${name}". Return ONLY JSON: {"calories":0,"protein":0,"carbs":0,"fat":0}` }],
-        temperature: 0, max_tokens: 100,
+        query: ing.name,
+        pageSize: 10,
+        dataType: ["Foundation", "SR Legacy", "Survey (FNDDS)"],
       }),
     });
-    if (!res.ok) return null;
-    const data = await res.json();
-    const content = data.choices?.[0]?.message?.content ?? "";
-    const match = content.match(/\{[^}]+\}/);
-    if (!match) return null;
-    const parsed = JSON.parse(match[0]);
-    if (!parsed.calories || parsed.calories === 0) return null;
-    return { calories: parsed.calories, protein: parsed.protein ?? 0, carbs: parsed.carbs ?? 0, fat: parsed.fat ?? 0 };
-  } catch { return null; }
-}
-
-async function findGenericEquivalent(name: string): Promise<string | null> {
-  try {
-    const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: { "Authorization": `Bearer ${OPENROUTER_API_KEY}`, "Content-Type": "application/json", "HTTP-Referer": "https://macro-goal.app", "X-Title": "Macro Goal Cron" },
-      body: JSON.stringify({
-        model: "google/gemini-2.5-flash",
-        messages: [{ role: "user", content: `What is the closest generic English ingredient equivalent for "${name}" found in USDA? Return ONLY the name or "NONE".` }],
-        temperature: 0, max_tokens: 20,
-      }),
-    });
-    if (!res.ok) return null;
-    const data = await res.json();
-    const eq = (data.choices?.[0]?.message?.content ?? "").trim();
-    if (!eq || eq === "NONE" || eq.length > 50) return null;
-    return eq;
-  } catch { return null; }
-}
-
-function parseAmountToGrams(amountStr: string): number {
-  const s = amountStr.toLowerCase().trim();
-  const num = parseFloat(s) || 1;
-  if (s.includes("cup")) return num * 240;
-  if (s.includes("tbsp") || s.includes("tablespoon")) return num * 15;
-  if (s.includes("tsp") || s.includes("teaspoon")) return num * 5;
-  if (s.includes("oz") || s.includes("ounce")) return num * 28.35;
-  if (s.includes("lb") || s.includes("pound")) return num * 453.6;
-  if (s.includes("kg")) return num * 1000;
-  if (s.includes("g") || s.includes("gram")) return num;
-  return num * 100;
-}
-
-async function verifyIngredient(ing: any): Promise<{ enriched: any; verified: boolean }> {
-  const grams = parseAmountToGrams(String(ing.amount ?? "100g"));
-  const factor = grams / 100;
-  let macros = await lookupUSDA(ing.name ?? "");
-  if (macros) {
-    return { enriched: { ...ing, calories: Math.round(macros.calories * factor), protein: Math.round(macros.protein * factor), carbs: Math.round(macros.carbs * factor), fat: Math.round(macros.fat * factor), usda_verified: true, verification_source: "usda" }, verified: true };
+    if (!search.ok) return null;
+    const found = await search.json();
+    const fdcId = exactRecipeUsdaId(ing.name, found?.foods);
+    if (fdcId === null) return null;
+    // Bind amounts and nutrients to the same exact FDC ID.
+    const detail = await fetch(endpoint + "/food/" + fdcId, { ...options, signal: AbortSignal.timeout(5000) });
+    if (!detail.ok) return null;
+    return verifyRecipeUsdaIngredient(ing, await detail.json(), fdcId);
+  } catch {
+    return null;
   }
-  const generic = await findGenericEquivalent(ing.name ?? "");
-  if (generic) {
-    macros = await lookupUSDA(generic);
-    if (macros) {
-      return { enriched: { ...ing, calories: Math.round(macros.calories * factor), protein: Math.round(macros.protein * factor), carbs: Math.round(macros.carbs * factor), fat: Math.round(macros.fat * factor), usda_verified: true, verification_source: "usda_generic", generic_name: generic }, verified: true };
-    }
-  }
-  macros = await lookupYummly(ing.name ?? "");
-  if (macros) {
-    return { enriched: { ...ing, calories: Math.round(macros.calories * factor), protein: Math.round(macros.protein * factor), carbs: Math.round(macros.carbs * factor), fat: Math.round(macros.fat * factor), usda_verified: true, verification_source: "yummly" }, verified: true };
-  }
-  return { enriched: { ...ing, usda_verified: false }, verified: false };
 }
 
 async function verifyAllIngredients(recipe: any): Promise<any | null> {
-  const ingredients = Array.isArray(recipe.ingredients) ? recipe.ingredients : [];
-  if (ingredients.length === 0) return null;
+  const ingredients = Array.isArray(recipe?.ingredients) ? recipe.ingredients : [];
+  // Validate the entire candidate before making any provider calls.
+  if (!ingredients.length || ingredients.some((ingredient: any) => !parseRecipeMeasure(ingredient?.amount))) return null;
   const enriched: any[] = [];
   for (let i = 0; i < ingredients.length; i += 3) {
     const batch = ingredients.slice(i, i + 3);
     const results = await Promise.all(batch.map(verifyIngredient));
-    for (const r of results) {
-      if (!r.verified) { console.log(`[cron] Discarding "${recipe.name}" — unverifiable: ${r.enriched.name}`); return null; }
-      enriched.push(r.enriched);
+    for (const result of results) {
+      if (!result) return null;
+      enriched.push(result);
     }
     if (i + 3 < ingredients.length) await new Promise(r => setTimeout(r, 100));
   }
   const servings = recipe.servings ?? 1;
-  const totalCalories = enriched.reduce((s, i) => s + (i.calories ?? 0), 0);
-  const totalProtein = enriched.reduce((s, i) => s + (i.protein ?? 0), 0);
-  const totalCarbs = enriched.reduce((s, i) => s + (i.carbs ?? 0), 0);
-  const totalFat = enriched.reduce((s, i) => s + (i.fat ?? 0), 0);
-  return { ...recipe, ingredients: enriched, calories_per_serving: Math.round(totalCalories / servings), protein_per_serving: Math.round(totalProtein / servings), carbs_per_serving: Math.round(totalCarbs / servings), fat_per_serving: Math.round(totalFat / servings), usda_verified: true };
+  if (typeof servings !== "number" || !Number.isFinite(servings) || servings <= 0) return null;
+  const perServing = (key: string) => Math.round(
+    enriched.reduce((sum, ingredient) => sum + ingredient[key], 0) / servings * 100
+  ) / 100;
+  const calories = perServing("calories");
+  // New trending recipes must actually meet the advertised thresholds.
+  if (calories <= 0 || calories >= 500 || perServing("protein") < 25) return null;
+  return {
+    ...recipe,
+    servings,
+    ingredients: enriched,
+    calories_per_serving: calories,
+    protein_per_serving: perServing("protein"),
+    carbs_per_serving: perServing("carbs"),
+    fat_per_serving: perServing("fat"),
+    fiber_per_serving: enriched.every((ingredient) => ingredient.fiber !== null) ? perServing("fiber") : null,
+    usda_verified: true,
+  };
 }
 
 function normalizeTitle(title: string): string {
@@ -153,7 +106,8 @@ async function saveToLibrary(recipe: any): Promise<boolean> {
       image_url: recipe.image_url ?? null,
       source_name: recipe.source_name ?? null,
       source_url: recipe.source_url ?? null,
-      url_verified: recipe.url_verified ?? false,
+      // An AI-provided URL is not independently checked here.
+      url_verified: false,
       prep_time_minutes: recipe.prep_time_minutes ?? null,
       servings: recipe.servings ?? 1,
       calories_per_serving: recipe.calories_per_serving ?? null,
@@ -163,7 +117,7 @@ async function saveToLibrary(recipe: any): Promise<boolean> {
       fiber_per_serving: recipe.fiber_per_serving ?? null,
       ingredients: recipe.ingredients ?? [],
       instructions: recipe.instructions ?? [],
-      reviews: recipe.reviews ?? [],
+      reviews: [], // Never persist reviews from model output.
       tags: recipe.tags ?? [],
       usda_verified: true,
       search_count: 0,
@@ -222,12 +176,14 @@ Deno.serve(async (req) => {
 
 Requirements:
 - Under 500 calories per serving
-- At least 25g protein per serving  
+- At least 25g protein per serving
+- Prefer explicitly weighed quantities from the recipe. Do not estimate grams from volume or count. Use standalone values with a unit, such as "125 g" or "1/2 cup".
+- Do not create, quote, or include reviews or reviewer ratings.
 - Any cuisine, any style — variety is key
 - Real recipes from: allrecipes.com, skinnytaste.com, eatingwell.com, fitfoodiefinds.com, yummly.com, tasty.co, delish.com, minimalistbaker.com, halfbakedharvest.com
 
 Return ONLY valid JSON:
-{"recipes":[{"name":"Recipe Name","description":"Brief description","image_url":"https://real.com/photo.jpg","source_name":"Site Name","source_url":"https://real-url.com/recipe","prep_time_minutes":30,"servings":4,"calories_per_serving":350,"protein_per_serving":35,"carbs_per_serving":25,"fat_per_serving":8,"fiber_per_serving":5,"ingredients":[{"name":"chicken breast","amount":"200g","calories":330,"protein":62,"carbs":0,"fat":7}],"instructions":["Step 1","Step 2","Step 3","Step 4","Step 5"],"reviews":[],"tags":["high-protein","low-calorie"]}]}`,
+{"recipes":[{"name":"Recipe Name","description":"Brief description","image_url":"https://real.com/photo.jpg","source_name":"Site Name","source_url":"https://real-url.com/recipe","prep_time_minutes":30,"servings":4,"calories_per_serving":350,"protein_per_serving":35,"carbs_per_serving":25,"fat_per_serving":8,"fiber_per_serving":5,"ingredients":[{"name":"chicken breast","amount":"200g","calories":330,"protein":62,"carbs":0,"fat":7}],"instructions":["Step 1","Step 2","Step 3","Step 4","Step 5"],"tags":["high-protein","low-calorie"]}]}`,
         }],
         temperature: 0.5,
         max_tokens: 10000,
@@ -250,6 +206,7 @@ Return ONLY valid JSON:
       if (match) { try { recipes = JSON.parse(match[0]).recipes ?? []; } catch {} }
     }
 
+    if (!Array.isArray(recipes)) recipes = [];
     console.log(`[cron] Got ${recipes.length} recipes from AI, verifying all ingredients...`);
 
     const verified: any[] = [];

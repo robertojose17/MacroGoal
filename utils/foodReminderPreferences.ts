@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase/client';
 
+export const DEFAULT_FOOD_REMINDER_ENABLED = true;
 export const DEFAULT_FOOD_REMINDER_MINUTE = 19 * 60;
 
 export type FoodReminderPreference = {
@@ -52,12 +53,44 @@ function fromRow(row: { enabled: boolean; local_minute: number; time_zone: strin
   return { enabled: row.enabled, localMinute: row.local_minute, timeZone: row.time_zone };
 }
 
-export async function readFoodReminderPreference(userId: string): Promise<FoodReminderPreference> {
+function defaultFoodReminderPreference(): FoodReminderPreference {
+  return { enabled: DEFAULT_FOOD_REMINDER_ENABLED, localMinute: DEFAULT_FOOD_REMINDER_MINUTE, timeZone: null };
+}
+
+async function readSavedFoodReminderPreference(userId: string): Promise<FoodReminderPreference | null> {
   if (!userId) throw new Error('Missing food reminder owner');
   const { data, error } = await supabase.from(TABLE).select(FIELDS).eq('user_id', userId).maybeSingle();
   if (error) throw error;
+  return data ? fromRow(data) : null;
+}
+
+export async function readFoodReminderPreference(userId: string): Promise<FoodReminderPreference> {
+  return (await readSavedFoodReminderPreference(userId)) ?? defaultFoodReminderPreference();
+}
+
+/**
+ * Initialize only an absent row, using the device's actual local time zone.
+ * An explicit setting always wins, including one written while the initial
+ * read is in flight. This never requests device notification permission.
+ */
+export async function initializeFoodReminderPreference(
+  userId: string,
+  isCurrent: () => boolean = () => true,
+): Promise<FoodReminderPreference> {
+  const saved = await readSavedFoodReminderPreference(userId);
+  if (saved) return saved;
+  const timeZone = deviceFoodReminderTimeZone();
+  if (!timeZone || !isCurrent()) return defaultFoodReminderPreference();
+  const { data, error } = await supabase.from(TABLE).upsert({
+    user_id: userId,
+    enabled: DEFAULT_FOOD_REMINDER_ENABLED,
+    local_minute: DEFAULT_FOOD_REMINDER_MINUTE,
+    time_zone: timeZone,
+  }, { onConflict: 'user_id', ignoreDuplicates: true }).select(FIELDS).maybeSingle();
+  if (error) throw error;
+  // No row returned on conflict: read the preference actually saved.
   if (data) return fromRow(data);
-  return { enabled: false, localMinute: DEFAULT_FOOD_REMINDER_MINUTE, timeZone: null };
+  return readFoodReminderPreference(userId);
 }
 
 export async function saveFoodReminderPreference(
@@ -67,7 +100,9 @@ export async function saveFoodReminderPreference(
 ): Promise<FoodReminderPreference> {
   const timeZone = preference.enabled
     ? deviceFoodReminderTimeZone()
-    : previousZone ?? deviceFoodReminderTimeZone();
+    // Opting out must work even if this device cannot identify its zone.
+    // A disabled row has no due time, so UTC here does not create a schedule.
+    : previousZone ?? deviceFoodReminderTimeZone() ?? 'UTC';
   if (!userId || !timeZone || typeof preference.enabled !== 'boolean' || !isFoodReminderMinute(preference.localMinute)) {
     throw new Error('Invalid food reminder preference');
   }

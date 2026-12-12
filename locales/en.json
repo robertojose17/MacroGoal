@@ -1376,6 +1376,23 @@
     "addedIngredientsToLog_one": "Added {{count}} ingredient to {{meal}}.",
     "addedIngredientsToLog_other": "Added {{count}} ingredients to {{meal}}."
   },
+  "androidSteps": {
+    "title": "Health Connect",
+    "okay": "OK",
+    "connect": "Connect Health Connect",
+    "connectHelp": "Allow Macro Goal to read Steps from Health Connect.",
+    "install": "Install or update",
+    "installHelp": "Install or update Health Connect, then return to Macro Goal and tap Connect.",
+    "unavailable": "Health Connect is not supported on this device.",
+    "storeHelp": "Open Google Play and search for Health Connect.",
+    "openSettings": "Open settings",
+    "settingsHelp": "In Health Connect, open App permissions → Macro Goal and allow Steps.",
+    "denied": "Steps access was not granted. You can allow it in Health Connect settings.",
+    "noData": "No steps found for today. Check that your activity app has added steps to Health Connect, then tap Sync again.",
+    "readError": "Could not read your steps. Check Health Connect and try again.",
+    "currentDayOnly": "Sync steps from Health Connect for today only.",
+    "saveError": "Could not save your steps. Tap Sync to retry."
+  },
   "checkInForm": {
     "title": "Check-In",
     "newCheckIn": "New Check-In",

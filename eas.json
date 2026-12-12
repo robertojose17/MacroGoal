@@ -35,6 +35,14 @@
       "ios": {
         "ascAppId": "6755788871"
       }
+    },
+    "android-steps-production": {
+      "android": {
+        "applicationId": "com.robertojose.macrogoal",
+        "track": "production",
+        "releaseStatus": "completed",
+        "changesNotSentForReview": false
+      }
     }
   }
 }

@@ -10,7 +10,9 @@ import { IconSymbol } from '@/components/IconSymbol';
 import { useNotifications } from '@/contexts/NotificationContext';
 import { colors } from '@/styles/commonStyles';
 import {
+  DEFAULT_FOOD_REMINDER_ENABLED,
   DEFAULT_FOOD_REMINDER_MINUTE,
+  initializeFoodReminderPreference,
   foodReminderTimeInput,
   parseFoodReminderTime,
   readFoodReminderPreference,
@@ -20,13 +22,13 @@ import {
   type FoodReminderPreference,
 } from '@/utils/foodReminderPreferences';
 
-/** Mount keyed by the active owner. Closing the panel never enables a reminder. */
+/** Mount keyed by the active owner. Device permission is always a separate action. */
 export function FoodReminderSettings({ userId, isDark }: { userId: string; isDark: boolean }) {
   const { t, i18n } = useTranslation();
   const { hasPermission, permissionDenied, loading: notificationLoading, isWeb, requestPermission } = useNotifications();
   const [open, setOpen] = useState(false);
   const [base, setBase] = useState<FoodReminderPreference | null>(null);
-  const [enabled, setEnabled] = useState(false);
+  const [enabled, setEnabled] = useState(DEFAULT_FOOD_REMINDER_ENABLED);
   const [localMinute, setLocalMinute] = useState(DEFAULT_FOOD_REMINDER_MINUTE);
   const [timeText, setTimeText] = useState(foodReminderTimeInput(DEFAULT_FOOD_REMINDER_MINUTE));
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -70,7 +72,9 @@ export function FoodReminderSettings({ userId, isDark }: { userId: string; isDar
     setReading(true);
     setError(null);
     try {
-      const preference = await readFoodReminderPreference(userId);
+      const preference = Platform.OS === 'web'
+        ? await readFoodReminderPreference(userId)
+        : await initializeFoodReminderPreference(userId, () => operation.current === current);
       if (operation.current !== current) return;
       setBase(preference);
       setEnabled(preference.enabled);

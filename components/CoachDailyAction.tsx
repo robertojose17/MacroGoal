@@ -8,7 +8,7 @@ import { clearMealReview } from '@/utils/coachMealReview';
 import CoachMealConversation from '@/components/CoachMealConversation';
 import type { MealExperienceServices } from '@/utils/coachMealServices';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -124,8 +124,6 @@ export function CoachDailyActionContent(props: Props) {
       if (option.review.kind === 'recipe' && option.recipe) {
         const key = holdRecipeReview({ owner: account, date: today, meal: draft.meal, option });
         router.push({ pathname: '/recipe-finder-detail', params: { coachReviewKey: key } });
-      } else if (option.review.kind === 'source' && option.source_url) {
-        await Linking.openURL(option.source_url);
       } else if (option.review.kind === 'saved_meal') {
         router.push({ pathname: '/my-meals-details', params: { mealId: option.review.id, meal: draft.meal, date: today, coachReview: 'true', coachOwner: account } });
       }
@@ -195,10 +193,9 @@ export function CoachDailyActionContent(props: Props) {
         {(showAlternatives ? result.options : result.options.slice(0,1)).map(option => <View key={option.id} style={s.option}>
           <Text style={s.mealName}>{option.name}</Text><Text style={s.body}>{option.portion_label}</Text>
           <Text style={s.macros}>{Math.round(option.nutrition.calories)} kcal · P {Math.round(option.nutrition.protein)} · C {Math.round(option.nutrition.carbs)} · {es ? 'G' : 'F'} {Math.round(option.nutrition.fats)} g</Text>
-          <Text style={s.muted}>{option.source_label}</Text>
-          {action(say('Source & fit', 'Fuente y ajuste'), () => setDetailId(detailId === option.id ? null : option.id))}
+          {action(say('How it fits', 'Cómo encaja'), () => setDetailId(detailId === option.id ? null : option.id))}
           {detailId === option.id && <Text style={s.muted}>{option.fit_explanation === 'recorded_budget_exhausted' ? say('Your logged intake has reached your calorie target. This is still an option to eat, not advice to skip a meal.', 'Lo registrado ya alcanza tu objetivo calórico. Sigue siendo una opción para comer, no una indicación de saltarte una comida.') : option.fit_explanation === 'near_planning_share' ? say('Close to the approximate share of your remaining target for this meal.', 'Cerca de la parte aproximada de tu objetivo restante para esta comida.') : option.fit_explanation === 'different_from_planning_share' ? say('Different from your approximate meal budget. Adjust the portion to suit you.', 'Difiere de tu presupuesto aproximado. Ajusta la porción como prefieras.') : say('Your remaining budget is uncertain. These numbers describe the meal, not a personalized target.', 'Tu presupuesto restante es incierto. Estos números describen la comida, no un objetivo personalizado.')}</Text>}
-          {button(say('Review portion', 'Revisar porción'), () => { void review(option.id); }, false, busy)}
+          {option.review.kind !== 'source' && button(say('Review portion', 'Revisar porción'), () => { void review(option.id); }, false, busy)}
         </View>)}
         <View style={s.row}>{result.options.length > 1 && action(showAlternatives ? say('Show first option', 'Ver primera opción') : say('See alternatives', 'Ver alternativas'), () => setShowAlternatives(v => !v))}{action(say('Something else', 'Otra cosa'), () => { setStep('mode'); setResult(null); })}</View>
       </> : result?.kind === 'ready' && ['exclude_ingredients','clarify_ingredient_exclusions'].includes(result.reason ?? '') ? <>

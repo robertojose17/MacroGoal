@@ -17,6 +17,7 @@ import {
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSteps } from '@/hooks/useSteps';
+import { verifiedDeviceStepTotal } from '@/utils/dashboardCheckIn';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, spacing, borderRadius, typography } from '@/styles/commonStyles';
 import { useColorScheme } from '@/hooks/useColorScheme';
@@ -201,8 +202,18 @@ export default function CheckInFormScreen() {
 
   // When entering steps check-in, automatically request permission once.
   const hasRequestedRef = useRef(false);
+  const androidConnectionBusy = useRef(false);
+  const connectOrRefreshAndroid = async () => {
+    if (androidConnectionBusy.current) return;
+    androidConnectionBusy.current = true;
+    try {
+      const result = stepsPermission === 'granted' ? await refreshSteps() : await requestStepsPermission();
+      if (!result || (result.available && result.permission === 'granted' && result.error))
+        Alert.alert(t('androidSteps.title'),t('androidSteps.readError'));
+    } finally { androidConnectionBusy.current = false; }
+  };
   useEffect(() => {
-    if (checkInType !== 'steps' || isEditing) return;
+    if (Platform.OS === 'android' || checkInType !== 'steps' || isEditing) return;
     if (stepsPermission !== 'not_determined') return;
     if (hasRequestedRef.current) return;
     hasRequestedRef.current = true;
@@ -232,11 +243,29 @@ export default function CheckInFormScreen() {
       if (isEditing && !prior) throw Error('checkin_source_changed');
 
       // Never relabel today's device total as a historical measurement.
-      const stepsValue = isEditing ? (steps === '' ? null : Number(steps))
+      let stepsValue = isEditing ? (steps === '' ? null : Number(steps))
         : dateString === toLocalDateString() ? liveSteps : null;
+      if (checkInType === 'steps' && Platform.OS === 'android' && !isEditing) {
+        if (dateString !== toLocalDateString()) {
+          Alert.alert(t('androidSteps.title'),t('androidSteps.currentDayOnly'));
+          return;
+        }
+        const fresh = await refreshSteps(date);
+        if (dateString !== toLocalDateString()) {
+          Alert.alert(t('androidSteps.title'),t('androidSteps.currentDayOnly'));
+          return;
+        }
+        stepsValue = verifiedDeviceStepTotal(fresh);
+        if (stepsValue === null) {
+          const reason = fresh?.available && fresh.permission !== 'granted' ? 'androidSteps.settingsHelp'
+            : fresh?.permission === 'granted' && fresh.steps === 0 ? 'androidSteps.noData' : 'androidSteps.readError';
+          Alert.alert(t('androidSteps.title'),t(reason));
+          return;
+        }
+      }
       if (checkInType==='steps' &&
           (stepsValue===null || !Number.isSafeInteger(stepsValue) || stepsValue<0 || stepsValue>50000)) {
-        Alert.alert(t('checkInForm.stepsNotAvailable'), t('checkInForm.stepsNotAvailableMsg'));
+        Alert.alert(t('checkInForm.stepsNotAvailable'),t('checkInForm.stepsNotAvailableMsg'));
         return;
       }
       const patch:CheckInUpdate={updated_at:new Date().toISOString()};
@@ -620,6 +649,10 @@ export default function CheckInFormScreen() {
                   <Text style={[styles.stepsValue, { color: isDark ? colors.textDark : colors.text }]}>
                     {t('common.loading')}
                   </Text>
+                ) : Platform.OS === 'android' && liveSteps === 0 ? (
+                  <Text style={[styles.stepsSubtitle,{color:isDark ? colors.textSecondaryDark : colors.textSecondary}]}>
+                    {t('androidSteps.noData')}
+                  </Text>
                 ) : liveSteps !== null ? (
                   <>
                     <Text style={[styles.stepsValue, { color: isDark ? colors.textDark : colors.text }]}>
@@ -635,21 +668,28 @@ export default function CheckInFormScreen() {
                       {t('checkInForm.healthAccessDenied')}
                     </Text>
                     <Text style={[styles.stepsSubtitle, { color: isDark ? colors.textSecondaryDark : colors.textSecondary }]}>
-                      {t('checkInForm.healthAccessDeniedMsg')}
+                      {t(Platform.OS === 'android' ? 'androidSteps.settingsHelp' : 'checkInForm.healthAccessDeniedMsg')}
                     </Text>
+                    {Platform.OS === 'android' && (
+                      <TouchableOpacity onPress={connectOrRefreshAndroid}
+                        style={[styles.connectHealthButton,{backgroundColor:colors.primary}]} activeOpacity={0.7}>
+                        <Text style={styles.connectHealthButtonText}>{t('androidSteps.connect')}</Text>
+                      </TouchableOpacity>
+                    )}
                   </>
                 ) : (
                   <>
                     <Text style={[styles.stepsValue, { color: isDark ? colors.textDark : colors.text }]}>
-                      {t('checkInForm.connectAppleHealth')}
+                      {t(Platform.OS === 'android' ? 'androidSteps.connect' : 'checkInForm.connectAppleHealth')}
                     </Text>
                     <Text style={[styles.stepsSubtitle, { color: isDark ? colors.textSecondaryDark : colors.textSecondary }]}>
-                      {t('checkInForm.tapBelowToShare')}
+                      {t(Platform.OS === 'android' ? 'androidSteps.connectHelp' : 'checkInForm.tapBelowToShare')}
                     </Text>
                     <TouchableOpacity
                       onPress={async () => {
                         console.log('[CheckInForm] Tapped connect health');
-                        await requestStepsPermission();
+                        if (Platform.OS === 'android') await connectOrRefreshAndroid();
+                        else await requestStepsPermission();
                       }}
                       style={[styles.connectHealthButton, { backgroundColor: colors.primary }]}
                       activeOpacity={0.85}
@@ -664,7 +704,8 @@ export default function CheckInFormScreen() {
                 style={styles.stepsRefreshButton}
                 onPress={() => {
                   console.log('[CheckInForm] Manual steps refresh tapped');
-                  refreshSteps();
+                  if (Platform.OS === 'android') void connectOrRefreshAndroid();
+                  else refreshSteps();
                 }}
                 activeOpacity={0.7}
               >

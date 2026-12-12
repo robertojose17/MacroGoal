@@ -32,6 +32,7 @@ import { listTrackers } from '@/utils/trackersApi';
 import { promptForProgressPhoto } from '@/utils/checkInPhotoUpload';
 import { supabase } from '@/lib/supabase/client';
 import { useSteps } from '@/hooks/useSteps';
+import { syncAndroidStepsFromAction } from '@/utils/androidStepsAction.mjs';
 import { emitJourneyWeightChanged } from '@/utils/goalChangeEvents';
 import {readDashboardCheckIn, saveDashboardCheckIn, verifiedDeviceStepTotal, type DashboardCheckIn, type DashboardCheckInChange} from '@/utils/dashboardCheckIn';
 
@@ -226,6 +227,7 @@ export default function CheckInTilesCard({ isDark, userId, goal, onXpRefresh }: 
   const owner = useRef(userId); owner.current = userId;
   const [loading, setLoading] = useState(true);
   const [stepsRefreshing, setStepsRefreshing] = useState(false);
+  const androidStepsBusy = useRef(false);
 
   // Inline weight input
   const [inlineWeightVisible, setInlineWeightVisible] = useState(false);
@@ -322,17 +324,30 @@ export default function CheckInTilesCard({ isDark, userId, goal, onXpRefresh }: 
 
   // ── Steps refresh ──────────────────────────────────────────────────────────
   const handleStepsRefresh = async () => {
-    if (stepsRefreshing) return;
+    if (stepsRefreshing || (Platform.OS === 'android' && androidStepsBusy.current)) return;
+    if (Platform.OS === 'android') androidStepsBusy.current = true;
     console.log('[CheckInTilesCard] steps refresh triggered');
     setStepsRefreshing(true);
     try {
+      if (Platform.OS === 'android') {
+        const status = await syncAndroidStepsFromAction({
+          read: stepsHook.refresh, ask: stepsHook.requestPermission, dayKey: toLocalDateString,
+          isCurrent: () => owner.current === userId,
+          save: (total, day) => saveCanonical({ kind:'steps', total },day),
+        });
+        if (owner.current === userId && (status === 'noData' || status === 'unreadable'))
+          Alert.alert(t('androidSteps.title'), t(status === 'noData' ? 'androidSteps.noData' : 'androidSteps.readError'));
+        return;
+      }
       const date=new Date();
       const today=toLocalDateString(date);
       const currentSteps=verifiedDeviceStepTotal(await stepsHook.refresh(date));
       if (currentSteps!==null && owner.current===userId) await saveCanonical({kind:'steps',total:currentSteps},today);
     } catch (err) {
       console.warn('[CheckInTilesCard] steps refresh failed:', err);
+      if (Platform.OS === 'android' && owner.current === userId) Alert.alert(t('androidSteps.title'),t('androidSteps.saveError'));
     } finally {
+      androidStepsBusy.current = false;
       setStepsRefreshing(false);
     }
   };
@@ -425,7 +440,7 @@ export default function CheckInTilesCard({ isDark, userId, goal, onXpRefresh }: 
 
   const stepsQuickAction = (
     <QuickBtn
-      label={stepsRefreshing ? '…' : t('checkIns.quickSync')}
+      label={stepsRefreshing ? '…' : Platform.OS === 'android' && stepsHook.permission !== 'granted' ? t('common.connect') : t('checkIns.quickSync')}
       onPress={(e) => {
         e.stopPropagation();
         console.log('[CheckInTilesCard] steps quick-sync button pressed');
