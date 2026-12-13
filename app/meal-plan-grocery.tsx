@@ -1,3 +1,5 @@
+import {usePremium} from '@/hooks/usePremium';
+import {planningUpgrade} from '@/utils/weeklyPremiumAccess';
 
 import React, { useState, useCallback, useRef } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Share } from 'react-native';
@@ -14,14 +16,18 @@ import { getGroceryList, getMultiPlanGroceryList, type GroceryListResponse } fro
 
 export default function MealPlanGroceryScreen() {
   const router = useRouter();
+  const {ownerId,isPremium,loading:accessLoading,error:accessError,refreshPremiumStatus}=usePremium();
+  const canLoad=!!ownerId&&isPremium&&!accessLoading&&!accessError;
+  useFocusEffect(useCallback(()=>{void refreshPremiumStatus();},[refreshPremiumStatus]));
   const { t } = useTranslation();
   const locale = getAppLocale();
   const es = locale.toLowerCase().startsWith('es');
   const missingAmount = es ? 'Cantidad sin confirmar' : 'Amount not confirmed';
-  const { planId, selections, rangeLabel } = useLocalSearchParams<{
+  const { planId, selections, rangeLabel,preparedPortions } = useLocalSearchParams<{
     planId?: string;
     selections?: string;
     rangeLabel?: string;
+    preparedPortions?:string;
   }>();
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
@@ -40,6 +46,8 @@ export default function MealPlanGroceryScreen() {
 
   const loadGroceryList = useCallback(async () => {
     const version = ++loadVersion.current;
+    setGroceryData(null);
+    if(!canLoad)return;
     setLoading(true);
     setError(null);
     try {
@@ -61,7 +69,7 @@ export default function MealPlanGroceryScreen() {
     } finally {
       if (version === loadVersion.current) setLoading(false);
     }
-  }, [planId, selections, rangeLabel, t, es]);
+  }, [planId, selections, rangeLabel, t, es, canLoad, ownerId]);
 
   useFocusEffect(
     useCallback(() => {
@@ -86,6 +94,7 @@ export default function MealPlanGroceryScreen() {
   const rangeSubtitle = isDated && typeof rangeLabel === 'string' ? safeGroceryText(rangeLabel) : '';
   const headerSubtitle = rangeSubtitle || safeGroceryText(groceryData?.plan_name ?? '');
   const datesText = groceryData?.selected_dates.join(', ') ?? '';
+  const preparedNote=preparedPortions==='true'?(es?'Los pesos corresponden a las porciones preparadas del menú.':'Weights are for prepared portions as listed on the menu.'):'';
   const scopeText = isDated
     ? (es ? 'Fechas incluidas: ' : 'Selected dates: ') + datesText
     : groceryData?.scope === 'full_plan'
@@ -98,7 +107,7 @@ export default function MealPlanGroceryScreen() {
   const handleShare = async () => {
     if (!groceryData) return;
     const titleLine = '🛒 ' + t('mealPlanGrocery.title') + (headerSubtitle ? ': ' + headerSubtitle : '');
-    let message = titleLine + '\n' + scopeText + '\n' + (missingDatesText ? missingDatesText + '\n' : '') + '\n';
+    let message = titleLine + '\n' + (preparedNote ? preparedNote + '\n' : '') + scopeText + '\n' + (missingDatesText ? missingDatesText + '\n' : '') + '\n';
     groceryData.categories.forEach(cat => {
       message += cat.emoji + ' ' + formatGroceryCategory(cat.category, locale) + '\n';
       cat.items.forEach(item => {
@@ -114,6 +123,23 @@ export default function MealPlanGroceryScreen() {
       // The native share sheet can be dismissed without making any changes.
     }
   };
+
+  if(!canLoad){
+    return <SafeAreaView style={[styles.container,{backgroundColor:bgColor,padding:20}]}>
+      <TouchableOpacity accessibilityRole="button" onPress={()=>router.back()} style={{paddingVertical:12}}><Text style={{color:textColor}}>‹ {es?'Atrás':'Back'}</Text></TouchableOpacity>
+      <Text accessibilityRole="header" style={{fontSize:26,fontWeight:'800',color:textColor}}>{es?'Lista de compras':'Grocery List'}</Text>
+      {accessLoading?<ActivityIndicator style={{marginTop:24}} color={colors.primary}/>:accessError||!ownerId?
+        <TouchableOpacity accessibilityRole="button" onPress={()=>void refreshPremiumStatus()}><Text style={{color:textColor,paddingVertical:12}}>{es?'No pudimos verificar tu acceso. Reintentar.':'Could not verify your access. Try again.'}</Text></TouchableOpacity>:
+        <View style={{marginTop:14,backgroundColor:cardBg,borderColor,borderWidth:1,borderRadius:14,padding:16,gap:10}}>
+          <Text style={{color:colors.primary,fontWeight:'800'}}>PREMIUM</Text>
+          <Text style={{color:textColor,fontWeight:'700'}}>{es?'Convierte tu semana en una sola lista.':'Turn your scheduled meals into one shopping list.'}</Text>
+          <Text style={{color:secondaryColor}}>{es?'Ejemplo de lista':'Example list'}</Text>
+          <Text style={{color:textColor}}>{es?'• Arroz integral\n• Pechuga de pollo\n• Brócoli':'• Brown rice\n• Chicken breast\n• Broccoli'}</Text>
+          <TouchableOpacity accessibilityRole="button" onPress={()=>router.push(planningUpgrade('grocery'))} style={{backgroundColor:'#07665A',padding:12,borderRadius:10}}><Text style={{color:'#fff',fontWeight:'700'}}>{es?'Desbloquear lista de compras':'Unlock Grocery List'}</Text></TouchableOpacity>
+        </View>
+      }
+    </SafeAreaView>;
+  }
 
   if (loading) {
     return (
@@ -181,7 +207,7 @@ export default function MealPlanGroceryScreen() {
 
       <View style={[styles.multiPlanBadge, { backgroundColor: isDark ? '#1A2A2A' : '#E6FAF8' }]}>
         <IconSymbol ios_icon_name="calendar" android_material_icon_name="calendar-today" size={14} color={colors.primary} />
-        <Text style={[styles.multiPlanBadgeText, { color: colors.primary, flex: 1 }]}>{scopeText}</Text>
+        <Text style={[styles.multiPlanBadgeText, { color: colors.primary, flex: 1 }]}>{[scopeText,preparedNote].filter(Boolean).join("\n")}</Text>
       </View>
       {!!missingDatesText && (
         <Text style={[styles.emptyText, { color: secondaryColor, marginHorizontal: spacing.lg, marginBottom: spacing.md }]}>

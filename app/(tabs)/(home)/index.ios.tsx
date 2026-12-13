@@ -1,3 +1,6 @@
+import {WeeklyPlanningCard} from '@/components/WeeklyPlanningCard';
+import {planningAccessFor,planningUpgrade} from '@/utils/weeklyPremiumAccess';
+import {addingAnotherDate, isPlanningLimit, WEEKLY_DAY_LIMIT, WEEKLY_PLAN_LIMIT} from '@/utils/weeklyPremiumPolicy';
 import { confirmScheduledFood, scheduledFoodConfirmation, type ScheduledFoodConfirmation } from '@/utils/confirmScheduledFood';
 import { completeRecipeMacros, knownRecipeNumber } from '@/utils/recipeDiaryLog';
 import { useNativePlanningWeek } from '@/hooks/useNativePlanningWeek';
@@ -35,7 +38,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { clearCoachPrivateMealDetails } from '@/utils/coachPrivateMealDetails';
 import {
   listMealPlans,
-  createMealPlan,
+  createManualMealPlan,
   type MealPlan,
 } from '@/utils/mealPlansApi';
 import { listTemplatePlans, type TemplatePlan } from '@/utils/templatePlansApi';
@@ -110,7 +113,11 @@ export default function HomeScreen() {
   const router = useRouter();
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
-  const { isPremium } = usePremium();
+  const premiumAccess=usePremium();
+  const {isPremium,ownerId:premiumOwner,refreshPremiumStatus}=premiumAccess;
+  const [weekNudgeOwner,setWeekNudgeOwner]=useState<string|null>(null);
+  const claimingWeekNudge=useRef(false);
+  useFocusEffect(useCallback(()=>{void refreshPremiumStatus();},[refreshPremiumStatus]));
   const { syncWidget } = useWidget();
   const { t } = useTranslation();
 
@@ -693,36 +700,59 @@ export default function HomeScreen() {
   // Planning keeps the exact local date chosen in the shown week.
   const avgMacros = planning.selected.length ? planning.macros : null;
   const planningEs = getAppLocale().startsWith('es');
+  const showPlanningUpgrade = (kind: 'week'|'create') => {
+    router.push(planningUpgrade(kind));
+  };
+  const openWeekPreview = () => {
+    router.push('/weekly-plan-preview');
+  };
+  const openCreatePlan = () => {
+    try {
+      if(!planningAccessFor(premiumAccess,planning.owner)&&plans.length){showPlanningUpgrade('create');return;}
+      setNewPlanName('');
+      setNewPlanModalVisible(true);
+    }catch{Alert.alert(t('common.error'),planningEs?'Espera a que se confirme tu acceso.':'Wait for your access to finish loading.');}
+  };
   const changePlanningDay = async (owner: string, date: string, previous: string | null, planId: string | null) => {
     try {
-      await planning.choose(owner,date,planId,previous);
+      await planning.choose(owner,date,planId,previous,planId===null?true:planningAccessFor(premiumAccess,owner));
       await Promise.all([refreshPlanningWeek(),loadData()]);
     } catch (e) {
-      Alert.alert(t('common.error'),describePlanningFailure(e,planningEs));
+      if(isPlanningLimit(e,WEEKLY_DAY_LIMIT))showPlanningUpgrade('week');
+      else Alert.alert(t('common.error'),describePlanningFailure(e,planningEs));
       await refreshPlanningWeek();
     }
   };
 
   const handleCreateNewPlan = async () => {
-    if (!newPlanName.trim()) return;
+    if (!newPlanName.trim() || newPlanSaving) return;
     console.log('[Home iOS] Creating new meal plan:', newPlanName.trim());
     setNewPlanSaving(true);
     try {
       const start = new Date();
       const end = new Date(start); end.setDate(end.getDate() + 6);
-      const newPlan = await createMealPlan({ name: newPlanName.trim(), start_date: toLocalDateString(start), end_date: toLocalDateString(end) });
+      const owner=planning.owner;
+      const premium=planningAccessFor(premiumAccess,owner);
+      if(!owner)throw Error('planning_owner_changed');
+      const newPlan = await createManualMealPlan({ name: newPlanName.trim(), start_date: toLocalDateString(start), end_date: toLocalDateString(end) },{ownerId:owner,premium});
       setPlans(prev => [...prev, newPlan]);
       setNewPlanModalVisible(false);
       setNewPlanName('');
       router.push({ pathname: '/meal-plan-detail', params: { planId: newPlan.id } });
-    } catch {
-      Alert.alert(t('common.error'), t('errors.failedToSave'));
+    } catch (e) {
+      if(isPlanningLimit(e,WEEKLY_PLAN_LIMIT)){setNewPlanModalVisible(false);showPlanningUpgrade('create');}
+      else Alert.alert(t('common.error'), t('errors.failedToSave'));
     } finally {
       setNewPlanSaving(false);
     }
   };
 
   const handleDayPlanPress = (day: DayKey, date: string) => {
+    try {
+      const paid=planningAccessFor(premiumAccess,planning.owner);
+      if(!paid&&addingAnotherDate(date,Object.keys(planning.assignments))) {showPlanningUpgrade('week');return;}
+    } catch {return;}
+
     const owner=planning.owner;
     if(!owner||planning.busy)return;
     const currentPlanId=planning.assignments[date]??null;
@@ -752,6 +782,19 @@ export default function HomeScreen() {
         ? await confirmScheduledFood(item.pendingConfirmation)
         : false;
       await loadData();
+      if(confirmed && isToday() && premiumOwner && !premiumAccess.loading && !premiumAccess.error && !isPremium && !claimingWeekNudge.current){
+        claimingWeekNudge.current=true;
+        try{
+          const auth=await supabase.auth.getUser();
+          if(!auth.error&&auth.data.user?.id===premiumOwner){
+            const key='@macrogoal:weekly-offer-after-check:'+premiumOwner;
+            if(!await AsyncStorage.getItem(key)){
+              await AsyncStorage.setItem(key,'1');
+              setWeekNudgeOwner(premiumOwner);
+            }
+          }
+        }catch{}finally{claimingWeekNudge.current=false;}
+      }
       if (!confirmed) {
         const es=getAppLocale().startsWith('es');
         Alert.alert(es?'La comida cambió':'Meal changed',
@@ -766,7 +809,7 @@ export default function HomeScreen() {
   // The already-confirmed dates are reused even across local midnight and retries.
   const handleSchedulePlan = async (owner: string, confirmed: readonly PlanningSelection[]) => {
     try {
-      const result=await planning.schedule(owner,confirmed);
+      const result=await planning.schedule(owner,confirmed,planningAccessFor(premiumAccess,owner));
       await Promise.all([refreshPlanningWeek(),loadData()]);
       const dateLabel=(date:string)=>planningDateDisplay(date).toLocaleDateString(getAppLocale(),{weekday:'short',month:'short',day:'numeric'});
       const completed=result.completed.map(({selection})=>dateLabel(selection.date)).join(', ');
@@ -786,7 +829,8 @@ export default function HomeScreen() {
             onPress:()=>{void handleSchedulePlan(owner,result.failed.map(failure=>failure.selection));}}],
       );
     }catch(e){
-      Alert.alert(t('common.error'),describePlanningFailure(e,planningEs));
+      if(isPlanningLimit(e,WEEKLY_DAY_LIMIT))showPlanningUpgrade('week');
+      else Alert.alert(t('common.error'),describePlanningFailure(e,planningEs));
     }
   };
 
@@ -933,9 +977,11 @@ export default function HomeScreen() {
     const textPrimary = isDark ? colors.textDark : colors.text;
     const textSec = isDark ? colors.textSecondaryDark : colors.textSecondary;
     const dividerColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)';
-    const itemCount = allFoodItems.length;
+    const plannedSessions=groupIntoSessions(allFoodItems.filter(item=>item.is_scheduled===true));
+    const loggedItems=allFoodItems.filter(item=>item.is_scheduled!==true);
+    const itemCount = loggedItems.length;
     const itemCountLabel = itemCount === 1 ? t('home.item') : t('home.items');
-    const sessions = groupIntoSessions(allFoodItems);
+    const sessions = groupIntoSessions(loggedItems);
 
     const lastUpdate = goal?.last_adaptive_update;
     const showAdaptiveBanner = (() => {
@@ -994,6 +1040,33 @@ export default function HomeScreen() {
             </View>
           </View>
         </DailyNutritionDisclosure>
+        {plannedSessions.length>0&&(
+          <View style={[styles.mealCard,{backgroundColor:cardBg}]}>
+            <Text accessibilityRole="header" style={[styles.mealTitle,{color:textPrimary,marginBottom:8}]}>
+              {planningEs?(isToday()?'Programado para hoy':'Comidas programadas'):(isToday()?'Scheduled for Today':'Scheduled Meals')}
+            </Text>
+            {plannedSessions.map((session,index)=><View key={index}>
+              <Text style={[styles.sessionTime,{color:colors.primary,marginVertical:6}]}>{formatSessionTime(session.sessionTime)}</Text>
+              {session.items.map(item=>{
+                const name=item.name??item.food_name??item.food_items?.name??(planningEs?'Comida':'Food');
+                return <View key={item.id} style={{flexDirection:'row',alignItems:'center',gap:12,minHeight:48}}>
+                  <TouchableOpacity accessibilityRole="button" onPress={()=>handleEditFood(item,false)} style={{flex:1,paddingVertical:6}}>
+                    <Text style={[styles.foodName,{color:textPrimary}]}>{name}</Text>
+                    <Text style={[styles.foodDetails,{color:textSec}]}>{getServingDisplayText(item)} · {Math.round(item.calories)} kcal</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={(planningEs?'Marcar como comido: ':'Mark as eaten: ')+name}
+                    onPress={()=>void handleMarkEaten(item)} style={{minWidth:44,minHeight:44,alignItems:'center',justifyContent:'center'}}>
+                    <Text style={{fontSize:23,color:colors.primary}}>✓</Text>
+                  </TouchableOpacity>
+                </View>;
+              })}
+            </View>)}
+          </View>
+        )}
+        {isToday()&&!isPremium&&premiumOwner&&weekNudgeOwner===premiumOwner&&(
+          <WeeklyPlanningCard es={planningEs} dark={isDark} afterCheck onPress={()=>{setWeekNudgeOwner(null);openWeekPreview();}} onDismiss={()=>setWeekNudgeOwner(null)}/>
+        )}
+
 
         {/* ── Adaptive TDEE Banner ── */}
         {showAdaptiveBanner && adaptiveCalories !== null && (
@@ -1112,74 +1185,6 @@ export default function HomeScreen() {
                       const calsRounded = Math.round(item.calories);
                       const foodName = item.name ?? item.food_name ?? item.food_items?.name ?? (item as any).foods?.name ?? 'Unknown Food';
                       const foodBrand = item.brand ?? item.food_brand ?? item.food_items?.brand ?? undefined;
-                      const isScheduledItem = item.is_scheduled === true;
-                      const contentOpacity = isScheduledItem ? 0.5 : 1;
-
-                      if (isScheduledItem) {
-                        // Scheduled (not-yet-eaten) item — checkmark on left, muted/italic style
-                        return (
-                          <View key={item.id}>
-                            <View style={[styles.foodItem, { flexDirection: 'row', alignItems: 'center' }]}>
-                              <TouchableOpacity
-                                onPress={() => {
-                                  console.log('[Home iOS] Mark as eaten tapped for item:', item.id, foodName);
-                                  handleMarkEaten(item);
-                                }}
-                                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                                style={{ marginRight: 10 }}
-                              >
-                                <Text style={{ fontSize: 22, color: '#14B8A6', lineHeight: 26 }}>{'○'}</Text>
-                              </TouchableOpacity>
-                              <View style={[styles.foodInfo, { opacity: contentOpacity, flex: 1 }]}>
-                                <Text style={[styles.foodName, { color: textPrimary, fontStyle: 'italic' }]}>
-                                  {foodName}
-                                </Text>
-                                {foodBrand && (
-                                  <Text style={[styles.foodBrand, { color: textSec, fontStyle: 'italic' }]}>
-                                    {foodBrand}
-                                  </Text>
-                                )}
-                                <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' }}>
-                                  <Text style={[styles.foodDetails, { color: textSec }]}>
-                                    {servingText}
-                                  </Text>
-                                  <Text style={[styles.foodDetails, { color: textSec }]}>
-                                    {'  ·  '}
-                                  </Text>
-                                  <Text style={[styles.foodDetails, { color: colors.protein }]}>
-                                    {proteinRounded}
-                                    {'P'}
-                                  </Text>
-                                  <Text style={[styles.foodDetails, { color: textSec }]}>
-                                    {'  '}
-                                  </Text>
-                                  <Text style={[styles.foodDetails, { color: colors.carbs }]}>
-                                    {carbsRounded}
-                                    {'C'}
-                                  </Text>
-                                  <Text style={[styles.foodDetails, { color: textSec }]}>
-                                    {'  '}
-                                  </Text>
-                                  <Text style={[styles.foodDetails, { color: colors.fats }]}>
-                                    {fatsRounded}
-                                    {'F'}
-                                  </Text>
-                                </View>
-                              </View>
-                              <View style={[styles.foodCalories, { opacity: contentOpacity }]}>
-                                <Text style={[styles.foodCaloriesValue, { color: textSec }]}>
-                                  {calsRounded}
-                                </Text>
-                                <Text style={[styles.foodCaloriesLabel, { color: textSec }]}>
-                                  kcal
-                                </Text>
-                              </View>
-                            </View>
-                            {!isLastInSession && <View style={[styles.itemSeparator, { backgroundColor: dividerColor }]} />}
-                          </View>
-                        );
-                      }
-
                       return (
                         <View key={item.id}>
                           <SwipeToDeleteRow onDelete={() => handleDeleteFood(item.id)}>
@@ -1294,6 +1299,7 @@ export default function HomeScreen() {
 
     return (
       <View>
+        <WeeklyPlanningCard es={planningEs} dark={isDark} onPress={openWeekPreview}/>
         {/* Week selector + macro card */}
         <View style={{ backgroundColor: cardBg, borderRadius: 16, padding: 16, marginBottom: 12 }}>
           {/* Week navigation */}
@@ -1339,7 +1345,7 @@ export default function HomeScreen() {
                   disabled={isScheduling}
                   onPress={() => {
                     console.log('[Home iOS] Day cell pressed:', day);
-                    if (plans.length > 0) { handleDayPlanPress(day,date); } else { setNewPlanName(''); setNewPlanModalVisible(true); }
+                    if (plans.length > 0) { handleDayPlanPress(day,date); } else { openCreatePlan(); }
                   }}
                   activeOpacity={0.7}
                   style={{
@@ -1427,7 +1433,7 @@ export default function HomeScreen() {
               }}
             >
               <Text style={{ fontSize: 16 }}>🛒</Text>
-              <Text style={{ fontSize: 14, fontWeight: '600', color: '#fff' }}>{t('home.groceryList')}</Text>
+              <Text style={{ fontSize: 14, fontWeight: '600', color: '#fff' }}>{t('home.groceryList')}{!isPremium?' · Premium':''}</Text>
             </TouchableOpacity>
           )}
 
@@ -1436,6 +1442,9 @@ export default function HomeScreen() {
             <TouchableOpacity
               onPress={() => {
                 console.log('[Home iOS] Schedule This Plan button pressed');
+                try {
+                  if(!planningAccessFor(premiumAccess,planning.owner)&&selected.length>1){showPlanningUpgrade('week');return;}
+                } catch{return;}
                 Alert.alert(
                   t('home.schedulePlanTitle'),
                   t('home.schedulePlanMessage')+'\n'+weekDateRange,
@@ -1580,8 +1589,7 @@ export default function HomeScreen() {
           style={{ backgroundColor: '#14B8A6', borderRadius: 12, paddingVertical: 14, alignItems: 'center', flexDirection: 'row', justifyContent: 'center', gap: 8, marginTop: 0, marginBottom: 16 }}
           onPress={() => {
             console.log('[Home iOS] Create new meal plan pressed');
-            setNewPlanName('');
-            setNewPlanModalVisible(true);
+            openCreatePlan();
           }}
           activeOpacity={0.8}
         >

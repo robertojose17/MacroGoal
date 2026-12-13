@@ -1,3 +1,7 @@
+import {usePremium} from '@/hooks/usePremium';
+import {createManualMealPlan} from '@/utils/mealPlansApi';
+import {planningAccessFor,planningUpgrade} from '@/utils/weeklyPremiumAccess';
+import {isPlanningLimit,WEEKLY_PLAN_LIMIT} from '@/utils/weeklyPremiumPolicy';
 import { getAppLocale } from '@/lib/localization';
 import React, { useState, useEffect } from 'react';
 import {
@@ -21,6 +25,7 @@ const formatDateDisplay = (date: Date): string => {
 
 export default function MealPlanCreateScreen() {
   const router = useRouter();
+  const access=usePremium();
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
   const insets = useSafeAreaInsets();
@@ -76,6 +81,7 @@ export default function MealPlanCreateScreen() {
 
   const handleCreate = async () => {
     console.log('[MealPlanCreate] Create Plan button pressed, name:', planName);
+    if(saving)return;
     if (!planName.trim()) {
       Alert.alert(t('mealPlanCreate.missingName'), t('mealPlanCreate.enterPlanName'));
       return;
@@ -93,21 +99,10 @@ export default function MealPlanCreateScreen() {
         setSaving(false);
         return;
       }
-      const { data, error } = await supabase
-        .from('meal_plans')
-        .insert({
-          user_id: user.id,
-          name: planName.trim(),
-          start_date: toLocalDateString(startDate),
-          end_date: toLocalDateString(endDate),
-        })
-        .select()
-        .single();
-      if (error) {
-        Alert.alert(t('common.error'), error.message || t('mealPlanCreate.failedToCreate'));
-        setSaving(false);
-        return;
-      }
+      const premium=planningAccessFor(access,user.id);
+      const data=await createManualMealPlan({
+        name:planName.trim(), start_date:toLocalDateString(startDate), end_date:toLocalDateString(endDate),
+      },{ownerId:user.id,premium});
       // Fire-and-forget: translate the new meal plan name
       supabase.functions.invoke('translate-record', {
         body: {
@@ -119,7 +114,8 @@ export default function MealPlanCreateScreen() {
       }).catch(() => {});
       router.replace({ pathname: '/meal-plan-detail', params: { planId: data.id } });
     } catch (err: any) {
-      Alert.alert(t('common.error'), err?.message || t('common.unexpectedError'));
+      if(isPlanningLimit(err,WEEKLY_PLAN_LIMIT))router.push(planningUpgrade('create'));
+      else Alert.alert(t('common.error'), t('mealPlanCreate.failedToCreate'));
       setSaving(false);
     }
   };

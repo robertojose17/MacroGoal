@@ -1,3 +1,5 @@
+import {assertFreeAssignment,rememberFreeScheduledDate} from '@/utils/weeklyPremiumAccess';
+import {exceedsScheduleLimit,WEEKLY_DAY_LIMIT} from '@/utils/weeklyPremiumPolicy';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useFocusEffect} from 'expo-router';
 import {supabase} from '@/lib/supabase/client';
@@ -105,11 +107,26 @@ export function useNativePlanningWeek(){
       return await work();
     }finally{writer.current=false;if(lifetime.current)setBusy(false);}
   }
-  async function choose(owner:string,date:string,newPlan:string|null,priorPlan:string|null){
-    return transact(owner,()=>commitPlanningDay(owner,date,newPlan,priorPlan,newPlan===null?'remove':'assign',rpc));
+  async function choose(owner:string,date:string,newPlan:string|null,priorPlan:string|null,premium:boolean){
+    return transact(owner,async()=>{
+      if(newPlan!==null&&!premium)await assertFreeAssignment(owner,date);
+      return commitPlanningDay(owner,date,newPlan,priorPlan,newPlan===null?'remove':'assign',rpc);
+    });
   }
-  async function schedule(owner:string,confirmed:readonly PlanningSelection[]){
-    return transact(owner,()=>schedulePlanningDates(owner,confirmed,rpc));
+  async function schedule(owner:string,confirmed:readonly PlanningSelection[],premium:boolean){
+    return transact(owner,async()=>{
+      if(!premium){
+        if(exceedsScheduleLimit(confirmed.map(row=>row.date)))throw Error(WEEKLY_DAY_LIMIT);
+        for(const row of confirmed)await assertFreeAssignment(owner,row.date);
+      }
+      const result=await schedulePlanningDates(owner,confirmed,rpc);
+      if(!premium)for(const {selection} of result.completed){
+        // Backend receipt is authoritative. A storage failure must not turn a
+        // confirmed schedule into a false failure or prompt a duplicate retry.
+        await rememberFreeScheduledDate(owner,selection.date).catch(()=>{});
+      }
+      return result;
+    });
   }
   async function deletePlan(owner:string,id:string){
     return transact(owner,()=>deletePlanningPlan(owner,id,rpc));

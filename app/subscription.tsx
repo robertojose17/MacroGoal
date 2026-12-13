@@ -1,3 +1,4 @@
+import {isPlanningOffer} from '@/utils/weeklyPremiumPolicy';
 
 import React, { useState, useEffect } from 'react';
 import {
@@ -131,7 +132,8 @@ export default function SubscriptionScreen() {
   const [activePlan, setActivePlan] = useState<'monthly' | 'yearly'>('yearly');
   const [selectedFeature, setSelectedFeature] = useState<FeatureKey | null>(null);
   const [showAllFeatures, setShowAllFeatures] = useState(false);
-  const { autoStart, source, flowId, originScreen } = useLocalSearchParams<{ autoStart?: string; source?: string; flowId?: string; originScreen?: string }>();
+  const { autoStart, source, flowId, originScreen, planningOffer } = useLocalSearchParams<{ autoStart?: string; source?: string; flowId?: string; originScreen?: string;planningOffer?:string }>();
+  const returnToPlanning=isPlanningOffer(planningOffer)&&(source==='template_plan'||source==='feature_gate');
   const [checkpointFlow] = useState(() => capturePremiumFlow(source, flowId, originScreen));
   const purchaseBusyRef = React.useRef(false);
   const restoreBusyRef = React.useRef(false);
@@ -308,6 +310,7 @@ export default function SubscriptionScreen() {
         console.log('[Subscription] ✅ Premium access granted');
         console.log('[Subscription] Triggering premium membership sync after purchase');
         syncPremiumMembership().catch(console.warn);
+        if(returnToPlanning&&router.canGoBack()){router.back();return;}
         setShowSuccessModal(true);
       } else {
         console.warn('[Subscription] ⚠️ Purchase completed but premium not active');
@@ -415,6 +418,7 @@ export default function SubscriptionScreen() {
       if (hasActiveEntitlement) {
         console.log('[Subscription] Triggering premium membership sync after restore');
         syncPremiumMembership().catch(console.warn);
+        if(returnToPlanning&&router.canGoBack()){router.back();return;}
         Alert.alert(
           t('common.success'),
           t('subscription.restoreSuccess')
@@ -595,6 +599,13 @@ export default function SubscriptionScreen() {
     { ios: 'checkmark.shield.fill', android: 'verified-user', label: t('localization.shared.hero8'), desc: t('localization.shared.hero9') },
   ];
 
+  if (isPremium && returnToPlanning && router.canGoBack()) {
+    return <SafeAreaView style={{flex:1,justifyContent:'center',alignItems:'center',backgroundColor:'#050505'}}>
+      <TouchableOpacity accessibilityRole="button" onPress={()=>router.back()} style={{backgroundColor:'#07665A',padding:14,borderRadius:10}}>
+        <Text style={{color:'#fff',fontWeight:'700'}}>{/^es/i.test(i18n.language)?'Volver a Planning':'Back to Planning'}</Text>
+      </TouchableOpacity>
+    </SafeAreaView>;
+  }
   if (isPremium) {
     return (
       <View style={styles.premiumRoot}>
@@ -783,7 +794,21 @@ export default function SubscriptionScreen() {
     'localization.shared.allFeature9',
   ];
 
-  const contextualTop = getPaywallTop(source, i18n.resolvedLanguage ?? i18n.language);
+  const esPlanning=/^es/i.test(i18n.resolvedLanguage??i18n.language);
+  const contextualTop = returnToPlanning ? {
+    line1:esPlanning?'Tu semana':'Your week,',
+    line2:esPlanning?'resuelta':'sorted.',
+    subtitle:esPlanning?'Escoge qué comer una vez. Cuando comas, solo toca ✓.':'Pick what to eat once. When you eat, just tap ✓.',
+    benefits:esPlanning?[
+      {title:'Programa la semana completa',desc:'Asigna tus comidas a varios días en un solo paso.'},
+      {title:'Una lista para toda la semana',desc:'Compra con una lista basada en lo que programaste.'},
+      {title:'Guarda varios menús',desc:'Alterna tus planes sin comenzar de cero.'},
+    ]:[
+      {title:'Schedule the whole week',desc:'Put meals on multiple days in one step.'},
+      {title:'One list for the whole week',desc:'Shop from the meals you scheduled.'},
+      {title:'Save more than one menu',desc:'Switch things up without starting from scratch.'},
+    ],
+  } : getPaywallTop(source, i18n.resolvedLanguage ?? i18n.language);
 
   const NEW_FEATURES = [
     {

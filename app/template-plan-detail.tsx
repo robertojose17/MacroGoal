@@ -1,7 +1,8 @@
+import {getAppLocale} from '@/lib/localization';
+import {planningUpgrade,planningAccessFor} from '@/utils/weeklyPremiumAccess';
 import { saveCompleteMealPlan, type CompletePlanInput, type CompletePlanItem } from '@/utils/saveCompleteMealPlan';
 import { knownNonnegative } from '@/utils/savedMealDraftContract';
 import { TEMPLATE_PLAN_CATALOG_SELECT, templatePlanNutrition } from '@/utils/templatePlanNutrition';
-import { premiumEntry } from '@/utils/premiumCheckpoints';
 
 import React, { useState, useCallback, useRef } from 'react';
 import {
@@ -112,7 +113,9 @@ export default function TemplatePlanDetailScreen() {
   const { templateId } = useLocalSearchParams<{ templateId: string }>();
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
-  const { isPremium, loading: premiumLoading } = usePremium();
+  const planAccess=usePremium();
+  const {isPremium,loading:premiumLoading,refreshPremiumStatus}=planAccess;
+  useFocusEffect(useCallback(()=>{void refreshPremiumStatus();},[refreshPremiumStatus]));
 
   const [plan, setPlan] = useState<TemplatePlanDetail | null>(null);
   const loaded = useRef<{ plan: TemplatePlanDetail; owner: string } | null>(null);
@@ -171,15 +174,6 @@ export default function TemplatePlanDetailScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      if (!premiumLoading && !isPremium) {
-        console.log('[TemplatePlanDetail] Non-premium user, redirecting to subscription');
-        router.replace(premiumEntry('template_plan'));
-      }
-    }, [isPremium, premiumLoading, router])
-  );
-
-  useFocusEffect(
-    useCallback(() => {
       console.log('[TemplatePlanDetail] Screen focused');
       setLoading(true);
       loadPlan({ breakfast: ['Eggs'], lunch: ['Chicken'], dinner: ['Salmon'], snack: ['Halo Top Ice Cream'] });
@@ -214,6 +208,10 @@ export default function TemplatePlanDetailScreen() {
   const handleAddToMyPlans = async () => {
     const preview = loaded.current;
     if (!plan || !preview || preview.plan !== plan || proteinLoadingMeal !== null || saveClaim.current || saved.current) return;
+    try{
+      if(!planningAccessFor(planAccess,preview.owner)){router.push(planningUpgrade('week'));return;}
+    }catch{Alert.alert(t('common.error'),t('templatePlanDetail.failedToLoad'));return;}
+
     saveClaim.current = true;
     setSaving(true);
     try {
@@ -580,7 +578,7 @@ export default function TemplatePlanDetailScreen() {
           {saving ? (
             <ActivityIndicator size="small" color="#fff" />
           ) : (
-            <Text style={styles.addButtonText}>{t('templatePlanDetail.addToMyPlans')}</Text>
+            <Text style={styles.addButtonText}>{isPremium?t('templatePlanDetail.addToMyPlans'):(/^es/i.test(getAppLocale())?'Añadir con Premium':'Add with Premium')}</Text>
           )}
         </TouchableOpacity>
       </View>

@@ -1,3 +1,4 @@
+import {WEEKLY_PLAN_LIMIT} from './weeklyPremiumPolicy';
 import type { Database, Json } from '@/lib/supabase/types';
 import { makeManualPlanRecipe, manualRecipeTarget } from './manualPlanRecipe';
 import type { RecipeResult } from '@/hooks/useRecipeFinder';
@@ -141,6 +142,24 @@ export async function createMealPlan(body: { name: string; start_date: string; e
     throw new Error(error.message);
   }
   return data;
+}
+
+// TestFlight entitlement boundary for manual creation; no legacy plans are removed.
+let manualCreationInFlight = false;
+export async function createManualMealPlan(body: Parameters<typeof createMealPlan>[0],
+  access: {ownerId:string; premium:boolean}) {
+  if(manualCreationInFlight)throw Error('planning_busy');
+  manualCreationInFlight=true;
+  try{
+    const owner=await getCurrentUserId();
+    if(owner!==access.ownerId) throw Error('account_changed');
+    if(!access.premium){
+      const result=await supabase.from('meal_plans').select('id',{head:true,count:'exact'}).eq('user_id',owner);
+      if(result.error||result.count===null) throw Error('planning_access_unavailable');
+      if(result.count>=1)throw Error(WEEKLY_PLAN_LIMIT);
+    }
+    return await createMealPlan(body,{expectedUserId:owner,isCurrent:()=>manualCreationInFlight});
+  }finally{manualCreationInFlight=false;}
 }
 
 export async function getMealPlan(planId: string): Promise<MealPlanDetail> {
