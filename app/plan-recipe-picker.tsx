@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,27 +10,77 @@ import { colors, spacing } from '@/styles/commonStyles';
 import { manualRecipeTarget } from '@/utils/manualPlanRecipe';
 import { supabase } from '@/lib/supabase/client';
 import { RecipeImage } from '@/components/RecipeImage';
+import { premiumEntry } from '@/utils/premiumCheckpoints';
+import { planRecipeOfferParams } from '@/utils/planRecipePaywall';
 
 export default function PlanRecipePicker() {
-  const { planId, date, meal } = useLocalSearchParams();
+  const { planId, date, meal, afterUpgradeOwner } = useLocalSearchParams();
+  const router = useRouter();
   const target = manualRecipeTarget(planId, date, meal);
   const { loading, isPremium, ownerId, error, refreshPremiumStatus } = usePremium();
   const es = getAppLocale().startsWith('es');
   const title = es ? 'Añadir receta' : 'Add Recipe';
   const dark = useColorScheme() === 'dark';
   const ink = dark ? colors.textDark : colors.text;
+  const eligibleOwner = ownerId && (afterUpgradeOwner === undefined || afterUpgradeOwner === ownerId) ? ownerId : null;
+  const id = target?.planId;
+  const key = eligibleOwner && id ? eligibleOwner + ':' + id : null;
+  const [eligibility, setEligibility] = useState<{ key: string; result: 'valid' | 'missing' | 'error' } | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const offered = useRef(false);
+  const planStatus = eligibility && eligibility.key === key ? eligibility.result : null;
+  useEffect(() => {
+    if (!key || !eligibleOwner || !id) return;
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const { data, error } = await supabase.from('meal_plans').select('id')
+          .eq('user_id', eligibleOwner).eq('id', id).abortSignal(controller.signal).maybeSingle();
+        if (!controller.signal.aborted) setEligibility({ key, result: error ? 'error' : data?.id === id ? 'valid' : 'missing' });
+      } catch {
+        if (!controller.signal.aborted) setEligibility({ key, result: 'error' });
+      }
+    })();
+    return () => controller.abort();
+  }, [eligibleOwner, id, key, attempt]);
+
+  const offerPlanId = target?.planId, offerDate = target?.date, offerMeal = target?.meal;
+  const shouldOffer = afterUpgradeOwner === undefined && planStatus === 'valid' && !loading && !error && !isPremium;
+  useEffect(() => {
+    if (!shouldOffer || !eligibleOwner || !offerPlanId || !offerDate || !offerMeal || offered.current) return;
+    offered.current = true;
+    const offer = premiumEntry('feature_gate');
+    // Replace this gate, so closing the offer returns to the existing plan.
+    router.replace({ ...offer, params: { ...offer.params, ...planRecipeOfferParams({
+      planId: offerPlanId, date: offerDate, meal: offerMeal,
+    }, eligibleOwner) } });
+  }, [eligibleOwner, offerDate, offerMeal, offerPlanId, router, shouldOffer]);
+
+  const goBack = () => router.canGoBack() ? router.back() : router.replace('/(tabs)');
+  const retry = () => {
+    if (planStatus === 'error') { setEligibility(null); setAttempt(value => value + 1); }
+    void refreshPremiumStatus();
+  };
+  const missing = !target || (!loading && !eligibleOwner && !error) || planStatus === 'missing';
+  const canPick = target && eligibleOwner && planStatus === 'valid' && isPremium && !loading && !error;
+  const waiting = !missing && !error && planStatus !== 'error' && (loading || planStatus === null || shouldOffer);
 
   return <SafeAreaView style={{ flex: 1, backgroundColor: dark ? colors.backgroundDark : colors.background }} edges={['bottom']}>
-    <Stack.Screen options={{ title, headerShown: true }} />
-    {target && ownerId && isPremium ? <RecipeList key={ownerId} target={target} ownerId={ownerId} />
-      : loading ? <ActivityIndicator style={styles.state} color={colors.primary} />
+    <Stack.Screen options={{ title, headerShown: true, headerBackButtonDisplayMode: 'minimal' }} />
+    {canPick ? <RecipeList key={key!} target={target} ownerId={eligibleOwner} />
+      : waiting ? <ActivityIndicator style={styles.state} color={colors.primary} />
       : <View style={styles.state}>
-        <Text style={{ color: ink }}>{error
-          ? (es ? 'No pudimos verificar Premium.' : 'Could not verify Premium.')
-          : (es ? 'Esta opción requiere un plan válido y Premium.' : 'This option requires an active plan and Premium.')}</Text>
-        {!!error && <Pressable accessibilityRole="button" onPress={() => void refreshPremiumStatus()}>
-          <Text style={{ color: colors.primary, paddingTop: spacing.md }}>{es ? 'Volver a verificar' : 'Check again'}</Text>
+        <Text style={{ color: ink }}>{missing
+          ? (es ? 'Abre un plan para añadir una receta.' : 'Open a plan to add a recipe.')
+          : planStatus === 'error'
+            ? (es ? 'No pudimos abrir el plan.' : 'We couldn’t open this plan.')
+            : (es ? 'No pudimos confirmar tu acceso a Premium.' : 'We couldn’t confirm your Premium access.')}</Text>
+        {!missing && <Pressable accessibilityRole="button" onPress={retry}>
+          <Text style={{ color: colors.primary, paddingTop: spacing.md }}>{es ? 'Verificar de nuevo' : 'Check again'}</Text>
         </Pressable>}
+        <Pressable accessibilityRole="button" onPress={goBack}>
+          <Text style={{ color: colors.primary, paddingTop: spacing.md }}>{es ? 'Volver' : 'Go back'}</Text>
+        </Pressable>
       </View>}
   </SafeAreaView>;
 }

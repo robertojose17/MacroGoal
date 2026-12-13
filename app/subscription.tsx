@@ -23,6 +23,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTranslation } from 'react-i18next';
 import { getPaywallTop } from '@/utils/paywallTopContent';
+import { planRecipePaywallCopy, planRecipeResumeRoute } from '@/utils/planRecipePaywall';
 import { colors, spacing, borderRadius, typography } from '@/styles/commonStyles';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { IconSymbol } from '@/components/IconSymbol';
@@ -126,13 +127,17 @@ export default function SubscriptionScreen() {
   const [offerings, setOfferings] = useState<PurchasesOffering | null>(null);
   const [packages, setPackages] = useState<PurchasesPackage[]>([]);
   const [selectedPackage, setSelectedPackage] = useState<string | null>(null);
-  const { isPremium, customerInfo, loading: premiumLoading, refreshPremiumStatus } = usePremium();
+  const { isPremium, ownerId: premiumOwner, customerInfo, loading: premiumLoading, refreshPremiumStatus } = usePremium();
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [activePlan, setActivePlan] = useState<'monthly' | 'yearly'>('yearly');
   const [selectedFeature, setSelectedFeature] = useState<FeatureKey | null>(null);
   const [showAllFeatures, setShowAllFeatures] = useState(false);
-  const { autoStart, source, flowId, originScreen, planningOffer } = useLocalSearchParams<{ autoStart?: string; source?: string; flowId?: string; originScreen?: string;planningOffer?:string }>();
+  const params = useLocalSearchParams<{ autoStart?: string; source?: string; flowId?: string; originScreen?: string; planningOffer?: string;
+    recipePlanId?: string; recipePlanDate?: string; recipePlanMeal?: string; recipePlanOwner?: string }>();
+  const { autoStart, source, flowId, originScreen, planningOffer } = params;
+  const recipeResume = planRecipeResumeRoute(params, premiumOwner);
+  const fromPlanRecipe = source === 'feature_gate' && planningOffer === 'recipe';
   const returnToPlanning=isPlanningOffer(planningOffer)&&(source==='template_plan'||source==='feature_gate');
   const [checkpointFlow] = useState(() => capturePremiumFlow(source, flowId, originScreen));
   const purchaseBusyRef = React.useRef(false);
@@ -310,6 +315,8 @@ export default function SubscriptionScreen() {
         console.log('[Subscription] ✅ Premium access granted');
         console.log('[Subscription] Triggering premium membership sync after purchase');
         syncPremiumMembership().catch(console.warn);
+        const nextRecipe = planRecipeResumeRoute(params, (operationLease as RevenueCatLease | null)?.userId);
+        if (nextRecipe) { router.replace(nextRecipe); return; }
         if(returnToPlanning&&router.canGoBack()){router.back();return;}
         setShowSuccessModal(true);
       } else {
@@ -418,6 +425,8 @@ export default function SubscriptionScreen() {
       if (hasActiveEntitlement) {
         console.log('[Subscription] Triggering premium membership sync after restore');
         syncPremiumMembership().catch(console.warn);
+        const nextRecipe = planRecipeResumeRoute(params, (operationLease as RevenueCatLease | null)?.userId);
+        if (nextRecipe) { router.replace(nextRecipe); return; }
         if(returnToPlanning&&router.canGoBack()){router.back();return;}
         Alert.alert(
           t('common.success'),
@@ -599,6 +608,17 @@ export default function SubscriptionScreen() {
     { ios: 'checkmark.shield.fill', android: 'verified-user', label: t('localization.shared.hero8'), desc: t('localization.shared.hero9') },
   ];
 
+  if (isPremium && recipeResume) {
+    return <SafeAreaView style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#050505' }}>
+      <TouchableOpacity accessibilityRole="button" onPress={() => router.replace(recipeResume)}
+        style={{ backgroundColor: '#07665A', padding: 14, borderRadius: 10 }}>
+        <Text style={{ color: '#fff', fontWeight: '700' }}>{/^es/i.test(i18n.language) ? 'Escoger receta' : 'Choose a recipe'}</Text>
+      </TouchableOpacity>
+      {router.canGoBack() && <TouchableOpacity accessibilityRole="button" onPress={() => router.back()}>
+        <Text style={{ color: '#fff', padding: 12 }}>{t('subscription.goBack')}</Text>
+      </TouchableOpacity>}
+    </SafeAreaView>;
+  }
   if (isPremium && returnToPlanning && router.canGoBack()) {
     return <SafeAreaView style={{flex:1,justifyContent:'center',alignItems:'center',backgroundColor:'#050505'}}>
       <TouchableOpacity accessibilityRole="button" onPress={()=>router.back()} style={{backgroundColor:'#07665A',padding:14,borderRadius:10}}>
@@ -795,7 +815,7 @@ export default function SubscriptionScreen() {
   ];
 
   const esPlanning=/^es/i.test(i18n.resolvedLanguage??i18n.language);
-  const contextualTop = returnToPlanning ? {
+  const contextualTop = fromPlanRecipe ? planRecipePaywallCopy(esPlanning) : returnToPlanning ? {
     line1:esPlanning?'Tu semana':'Your week,',
     line2:esPlanning?'resuelta':'sorted.',
     subtitle:esPlanning?'Escoge qué comer una vez. Cuando comas, solo toca ✓.':'Pick what to eat once. When you eat, just tap ✓.',

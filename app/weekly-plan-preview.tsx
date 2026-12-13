@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import React,{useCallback,useMemo,useRef,useState} from 'react';
 import {ActivityIndicator,Alert,ScrollView,Text,TouchableOpacity,View} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
-import {useFocusEffect,useRouter} from 'expo-router';
+import {useFocusEffect,useLocalSearchParams,useRouter} from 'expo-router';
 import {useColorScheme} from '@/hooks/useColorScheme';
 import {usePremium} from '@/hooks/usePremium';
 import {supabase} from '@/lib/supabase/client';
@@ -11,6 +11,7 @@ import {planningAccessFor,planningUpgrade} from '@/utils/weeklyPremiumAccess';
 import {buildStarterWeek,starterWeekConflicts} from '@/utils/weeklyMenu';
 import {commitPlanningDay,planningDateDisplay,planningLocalDate,planningWeekDates,type PlanningRpc} from '@/utils/planningCalendar';
 import {saveCompleteMealPlan} from '@/utils/saveCompleteMealPlan';
+import {weeklyPlanningDemo,type WeeklyPlanningDisplayDay} from '@/utils/weeklyPlanningDemo';
 
 const rpc=supabase.rpc.bind(supabase) as unknown as PlanningRpc;
 const slots=['breakfast','lunch','dinner','snack'] as const;
@@ -20,8 +21,36 @@ const names={en:['Breakfast','Lunch','Dinner','Snack'],es:['Desayuno','Almuerzo'
 type Progress={owner:string; start:string;planId:string;scheduled:string[]};
 export default function WeeklyPlanPreview() {
   const router=useRouter();
+  const {mode}=useLocalSearchParams();
   const locale=getAppLocale(),es=/^es/i.test(locale),dark=useColorScheme()==='dark';
   const access=usePremium();
+  useFocusEffect(useCallback(()=>{void access.refreshPremiumStatus();},[access.refreshPremiumStatus]));
+  const paid=!!access.ownerId&&access.isPremium&&!access.error;
+  if(mode==='live' && paid) return <LiveStarterWeek access={access}/>;
+  return <SampleWeek paid={paid} loading={access.loading} onContinue={()=>{
+    if(paid)router.push({pathname:'/weekly-plan-preview',params:{mode:'live'}});
+    else router.push(planningUpgrade('week'));
+  }} locale={locale} es={es} dark={dark}/>;
+}
+
+function SampleWeek({paid,loading,onContinue,locale,es,dark}:{
+  paid:boolean;loading:boolean;onContinue:()=>void;locale:string;es:boolean;dark:boolean;
+}) {
+  const router=useRouter();
+  const [selected,setSelected]=useState(0);
+  const dates=useMemo(()=>planningWeekDates(0,new Date(2026,0,5)),[]);
+  const days=useMemo(()=>weeklyPlanningDemo(es),[es]);
+  return <WeeklyPlanningView demo locale={locale} es={es} dark={dark} dates={dates} selected={selected}
+    onSelect={setSelected} day={days[selected]} onBack={()=>router.back()} busy={false} loading={loading}
+    title={es?'Semana de ejemplo':'Sample Week'}
+    label={es?'Lunes a domingo':'Monday to Sunday'}
+    actionLabel={paid ? (es?'Abrir mi plan semanal':'Open My Weekly Plan') : (es?'Ver beneficios Premium':'See Premium Benefits')}
+    onAction={onContinue}/>;
+}
+
+function LiveStarterWeek({access}:{access:ReturnType<typeof usePremium>}) {
+  const router=useRouter();
+  const locale=getAppLocale(),es=/^es/i.test(locale),dark=useColorScheme()==='dark';
   const accessRef=useRef(access);accessRef.current=access;
   const [offset,setOffset]=useState(0);
   const [anchor]=useState(()=>new Date());
@@ -34,12 +63,10 @@ export default function WeeklyPlanPreview() {
   const dates=useMemo(()=>planningWeekDates(baseOffset+offset,anchor),[anchor,baseOffset,offset]);
   const days=useMemo(()=>buildStarterWeek(dates,es),[dates,es]);
   const day=days[selected];
-  const fg=dark?'#F4F6F5':'#132720', dim=dark?'#A9C1B9':'#4E625B', card=dark?'#172A24':'#EEF8F3';
   useFocusEffect(useCallback(()=>{
     focused.current=true;
-    void access.refreshPremiumStatus();
     return ()=>{focused.current=false;};
-  },[access.refreshPremiumStatus]));
+  },[]));
   const dateLabel=(d:string)=>planningDateDisplay(d).toLocaleDateString(locale,{month:'short',day:'numeric'});
   const ownerProgress=progress&&access.ownerId===progress.owner&&progress.start===dates[0]?progress:null;
   const title=es?'Semana alta en proteína':'High-Protein Week';
@@ -119,40 +146,56 @@ export default function WeeklyPlanPreview() {
     router.push({pathname:'/meal-plan-grocery',params:{selections:JSON.stringify(dates.map(date=>({date,planId:ownerProgress.planId}))),
       rangeLabel:dateLabel(dates[0])+' – '+dateLabel(dates[6]),preparedPortions:'true'}});
   };
+  return <WeeklyPlanningView demo={false} locale={locale} es={es} dark={dark} dates={dates} selected={selected}
+    onSelect={setSelected} day={day} onBack={()=>router.back()} busy={busy} loading={access.loading} title={title}
+    label={dateLabel(dates[0])+' – '+dateLabel(dates[6])}
+    onPrevious={offset>0?()=>setOffset(o=>o-1):undefined} onNext={offset<4?()=>setOffset(o=>o+1):undefined}
+    progress={ownerProgress?.scheduled.length}
+    actionLabel={ownerProgress?.scheduled.length===7?(es?'Ver lista de compras':'View Grocery List'):
+      ownerProgress?.scheduled.length?(es?'Programar días pendientes':'Finish Scheduling'):
+      es?'Programar mi semana':'Schedule My Week'}
+    onAction={ownerProgress?.scheduled.length===7?openGrocery:()=>void requestWeek()}/>;
+}
+
+function WeeklyPlanningView({demo,locale,es,dark,dates,selected,onSelect,day,title,label,onBack,busy,loading,
+  onPrevious,onNext,progress,actionLabel,onAction}:{
+  demo:boolean;locale:string;es:boolean;dark:boolean;dates:readonly string[];selected:number;onSelect:(i:number)=>void;
+  day:WeeklyPlanningDisplayDay;title:string;label:string;onBack:()=>void;busy:boolean;loading:boolean;
+  onPrevious?:()=>void;onNext?:()=>void;progress?:number;actionLabel:string;onAction:()=>void;
+}) {
+  const fg=dark?'#F4F6F5':'#132720', dim=dark?'#A9C1B9':'#4E625B', card=dark?'#172A24':'#EEF8F3';
   return <SafeAreaView style={{flex:1,backgroundColor:dark?'#0D1713':'#FFFFFF'}}>
     <ScrollView contentContainerStyle={{padding:18,gap:12}}>
-      <TouchableOpacity accessibilityRole="button" onPress={()=>router.back()} disabled={busy}><Text style={{color:fg,paddingVertical:8}}>‹ {es?'Atrás':'Back'}</Text></TouchableOpacity>
-      <Text style={{color:dark?'#80EBDB':'#096B5B',fontWeight:'800'}}>PREMIUM · {es?'VISTA PREVIA':'PREVIEW'}</Text>
+      <TouchableOpacity accessibilityRole="button" onPress={onBack} disabled={busy}><Text style={{color:fg,paddingVertical:8}}>‹ {es?'Atrás':'Back'}</Text></TouchableOpacity>
+      <Text style={{color:dark?'#80EBDB':'#096B5B',fontWeight:'800'}}>{demo?'DEMO':'PREMIUM'}</Text>
       <Text accessibilityRole="header" style={{color:fg,fontSize:29,fontWeight:'800'}}>{title}</Text>
-      <Text style={{color:dim}}>{es?'Cocina por tandas. Las comidas quedan en Food listas para marcar.':'Prep in batches. Your meals show up in Food, ready to check off.'}</Text>
-      <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
-        <TouchableOpacity accessibilityLabel={es?'Semana anterior':'Previous week'} accessibilityRole="button" disabled={busy||offset===0} onPress={()=>setOffset(o=>o-1)}><Text style={{color:fg,opacity:offset===0?0.25:1,fontSize:24,paddingHorizontal:8}}>‹</Text></TouchableOpacity>
-        <Text style={{color:fg,fontWeight:'700'}}>{dateLabel(dates[0])} – {dateLabel(dates[6])}</Text>
-        <TouchableOpacity accessibilityLabel={es?'Próxima semana':'Next week'} accessibilityRole="button" disabled={busy||offset===4} onPress={()=>setOffset(o=>o+1)}><Text style={{color:fg,opacity:offset===4?0.25:1,fontSize:24,paddingHorizontal:8}}>›</Text></TouchableOpacity>
+      <Text style={{color:dim}}>{demo
+        ? (es?'Los nombres, las porciones y los valores nutricionales son ficticios. No se guardan ni se programan.':'Meal names, portions, and nutrition values are fictional. Nothing here is saved or scheduled.')
+        : (es?'Cuando programes tus comidas, aparecerán en Food listas para marcar.':'After you schedule your meals, they appear in Food, ready to check off.')}</Text>
+      <View style={{flexDirection:'row',alignItems:'center',justifyContent:demo?'center':'space-between'}}>
+        {!demo&&<TouchableOpacity accessibilityLabel={es?'Semana anterior':'Previous week'} accessibilityRole="button" disabled={busy||!onPrevious} onPress={onPrevious}><Text style={{color:fg,opacity:onPrevious?1:0.25,fontSize:24,paddingHorizontal:8}}>‹</Text></TouchableOpacity>}
+        <Text style={{color:fg,fontWeight:'700'}}>{label}</Text>
+        {!demo&&<TouchableOpacity accessibilityLabel={es?'Próxima semana':'Next week'} accessibilityRole="button" disabled={busy||!onNext} onPress={onNext}><Text style={{color:fg,opacity:onNext?1:0.25,fontSize:24,paddingHorizontal:8}}>›</Text></TouchableOpacity>}
       </View>
       <View style={{flexDirection:'row',gap:4}}>
-        {dates.map((date,i)=><TouchableOpacity key={date} accessibilityRole="button" accessibilityState={{selected:i===selected}} onPress={()=>setSelected(i)}
+        {dates.map((date,i)=><TouchableOpacity key={date} accessibilityRole="button" accessibilityState={{selected:i===selected}} onPress={()=>onSelect(i)}
           style={{flex:1,minHeight:44,borderRadius:8,backgroundColor:i===selected?'#07665A':card,alignItems:'center',justifyContent:'center'}}>
           <Text style={{color:i===selected?'#fff':fg,fontSize:11,fontWeight:'600'}}>{planningDateDisplay(date).toLocaleDateString(locale,{weekday:'short'})}</Text>
         </TouchableOpacity>)}
       </View>
       <Text style={{color:fg,fontWeight:'700'}}>{Math.round(day.totals.kcal)} kcal · {Math.round(day.totals.protein)}g P · {Math.round(day.totals.carbs)}g C · {Math.round(day.totals.fats)}g {es?'G':'F'}</Text>
-      <Text style={{color:dim,fontSize:12}}>{es?'Menú de ejemplo con porciones fijas. No ajustado a tus metas.':'Sample menu with fixed portions. Not tailored to your targets.'}</Text>
+      <Text style={{color:dim,fontSize:12}}>{demo?(es?'Totales ficticios de la demo.':'Fictional demo totals.'):(es?'Menú con porciones fijas. No ajustado a tus metas.':'Menu with fixed portions. Not tailored to your targets.')}</Text>
       {slots.map((slot,i)=><View key={slot} style={{backgroundColor:card,borderRadius:12,padding:13,gap:4}}>
         <Text style={{color:fg,fontSize:16,fontWeight:'800'}}>{names[es?'es':'en'][i]}</Text>
         {day.items.filter(item=>item.meal_type===slot).map((item,index)=><Text key={index} style={{color:dim}}>{item.food_name} · {item.grams} g</Text>)}
       </View>)}
     </ScrollView>
     <View style={{paddingHorizontal:18,paddingTop:10,gap:6}}>
-      {!!ownerProgress&&<Text style={{color:dim}}>{ownerProgress.scheduled.length}/7 {es?'días programados':'days scheduled'}</Text>}
-      <TouchableOpacity accessibilityRole="button" disabled={access.loading||busy}
-        onPress={ownerProgress?.scheduled.length===7?openGrocery:()=>void requestWeek()}
-        style={{backgroundColor:'#07665A',borderRadius:12,minHeight:50,alignItems:'center',justifyContent:'center',opacity:(access.loading||busy)?0.6:1}}>
-        {access.loading||busy?<ActivityIndicator color="#fff"/>:<Text style={{color:'#fff',fontWeight:'800'}}>
-          {ownerProgress?.scheduled.length===7?(es?'Ver lista de compras':'View Grocery List'):
-            ownerProgress?.scheduled.length?(es?'Programar días pendientes':'Finish Scheduling'):
-            es?'Programar mi semana':'Schedule My Week'}
-        </Text>}
+      {!demo&&progress!==undefined&&<Text style={{color:dim}}>{progress}/7 {es?'días programados':'days scheduled'}</Text>}
+      <TouchableOpacity accessibilityRole="button" disabled={loading||busy}
+        onPress={onAction}
+        style={{backgroundColor:'#07665A',borderRadius:12,minHeight:50,alignItems:'center',justifyContent:'center',opacity:(loading||busy)?0.6:1}}>
+        {loading||busy?<ActivityIndicator color="#fff"/>:<Text style={{color:'#fff',fontWeight:'800'}}>{actionLabel}</Text>}
       </TouchableOpacity>
     </View>
   </SafeAreaView>;
