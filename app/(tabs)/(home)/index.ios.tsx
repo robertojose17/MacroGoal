@@ -4,7 +4,7 @@ import {addingAnotherDate, isPlanningLimit, WEEKLY_DAY_LIMIT, WEEKLY_PLAN_LIMIT}
 import { confirmScheduledFood, scheduledFoodConfirmation, type ScheduledFoodConfirmation } from '@/utils/confirmScheduledFood';
 import { completeRecipeMacros, knownRecipeNumber } from '@/utils/recipeDiaryLog';
 import { useNativePlanningWeek } from '@/hooks/useNativePlanningWeek';
-import { describePlanningFailure, planningDateDisplay, planningWeekDates, type PlanningSelection } from '@/utils/planningCalendar';
+import { describePlanningFailure, planningDateDisplay, planningWeekDates } from '@/utils/planningCalendar';
 import DailyNutritionDisclosure from '@/components/DailyNutritionDisclosure';
 import {useDiaryReviewDate} from '@/utils/diaryReviewDate';
 import DiaryDayReviewCard from '@/components/DiaryDayReviewCard';
@@ -758,12 +758,12 @@ export default function HomeScreen() {
     const currentPlanId=planning.assignments[date]??null;
     const planOptions=plans.map(p=>p.name);
     const hasAssigned=currentPlanId!==null;
-    const options=[...planOptions,hasAssigned?'Remove plan':null,'Cancel'].filter(Boolean) as string[];
+    const options=[...planOptions,hasAssigned?t('home.removeAssignment'):null,t('common.cancel')].filter(Boolean) as string[];
     const cancelIndex=options.length-1;
     const destructiveIndex=hasAssigned?options.length-2:undefined;
     ActionSheetIOS.showActionSheetWithOptions({
       options,cancelButtonIndex:cancelIndex,destructiveButtonIndex:destructiveIndex,title:day,
-      message:hasAssigned?'Current: '+(plans.find(p=>p.id===currentPlanId)?.name||''):'Assign a plan to this day',
+      message:hasAssigned?t('home.currentPlan',{name:plans.find(p=>p.id===currentPlanId)?.name||''})+'\n'+t('home.assignSchedulesDay'):t('home.assignSchedulesDay'),
     },buttonIndex=>{
       if(buttonIndex===cancelIndex)return;
       if(buttonIndex===destructiveIndex){void changePlanningDay(owner,date,currentPlanId,null);return;}
@@ -804,34 +804,6 @@ export default function HomeScreen() {
     } catch {
       Alert.alert(t('common.error'), t('localization.screens.markEatenFailed'));
     } finally { inFlight.delete(item.id); }
-  };
-
-  // The already-confirmed dates are reused even across local midnight and retries.
-  const handleSchedulePlan = async (owner: string, confirmed: readonly PlanningSelection[]) => {
-    try {
-      const result=await planning.schedule(owner,confirmed,planningAccessFor(premiumAccess,owner));
-      await Promise.all([refreshPlanningWeek(),loadData()]);
-      const dateLabel=(date:string)=>planningDateDisplay(date).toLocaleDateString(getAppLocale(),{weekday:'short',month:'short',day:'numeric'});
-      const completed=result.completed.map(({selection})=>dateLabel(selection.date)).join(', ');
-      if(!result.failed.length){
-        Alert.alert(t('home.scheduleDoneTitle'),
-          (planningEs?'Confirmadas en Food: ':'Confirmed in Food: ')+completed);
-        return;
-      }
-      const failureLines=result.failed.map(({selection,error})=>dateLabel(selection.date)+': '+describePlanningFailure(error,planningEs));
-      const pieces=completed?[(planningEs?'Confirmadas: ':'Confirmed: ')+completed]:[];
-      pieces.push(...failureLines);
-      Alert.alert(
-        result.completed.length?(planningEs?'Programación parcial':'Partially scheduled'):(planningEs?'No se programaron comidas':'No meals scheduled'),
-        pieces.join('\n'),
-        [{text:t('common.cancel'),style:'cancel'},
-          {text:planningEs?'Reintentar pendientes':'Retry unsuccessful dates',
-            onPress:()=>{void handleSchedulePlan(owner,result.failed.map(failure=>failure.selection));}}],
-      );
-    }catch(e){
-      if(isPlanningLimit(e,WEEKLY_DAY_LIMIT))showPlanningUpgrade('week');
-      else Alert.alert(t('common.error'),describePlanningFailure(e,planningEs));
-    }
   };
 
   // ── Derived values ──
@@ -1437,57 +1409,13 @@ export default function HomeScreen() {
             </TouchableOpacity>
           )}
 
-          {/* Schedule This Plan button */}
-          {selected.length > 0 && (
-            <TouchableOpacity
-              onPress={() => {
-                console.log('[Home iOS] Schedule This Plan button pressed');
-                try {
-                  if(!planningAccessFor(premiumAccess,planning.owner)&&selected.length>1){showPlanningUpgrade('week');return;}
-                } catch{return;}
-                Alert.alert(
-                  t('home.schedulePlanTitle'),
-                  t('home.schedulePlanMessage')+'\n'+weekDateRange,
-                  [
-                    { text: t('common.cancel'), style: 'cancel' },
-                    { text: t('home.schedule'), onPress: () => {
-                      const owner=planning.owner;
-                      if(owner)void handleSchedulePlan(owner,selected);
-                    } },
-                  ]
-                );
-              }}
-              activeOpacity={0.8}
-              disabled={isScheduling}
-              style={{
-                marginTop: 8,
-                backgroundColor: 'transparent',
-                borderRadius: 10,
-                paddingVertical: 11,
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 6,
-                borderWidth: 1.5,
-                borderColor: '#14B8A6',
-                opacity: isScheduling ? 0.6 : 1,
-              }}
-            >
-              {isScheduling ? (
-                <ActivityIndicator size="small" color="#14B8A6" />
-              ) : (
-                <IconSymbol ios_icon_name="calendar" android_material_icon_name="calendar_today" size={16} color={colors.primary} />
-              )}
-              <Text style={{ fontSize: 14, fontWeight: '600', color: '#14B8A6' }}>{t('home.scheduleThisPlan')}</Text>
-            </TouchableOpacity>
-          )}
         </View>
 
-        {/* ── Available Plans (templates) ── */}
+        {/* ── Pro Plans (templates) ── */}
         {templatePlans.length > 0 && (
           <View>
             <View style={styles.templateSectionHeader}>
-              <Text style={styles.templateSectionTitle}>{t('home.availablePlans')}</Text>
+              <Text style={styles.templateSectionTitle}>{t('home.proPlans')}</Text>
             </View>
             {templatePlans.map((tplan) => {
               return (

@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 const {PGlite}=await import(process.env.PGLITE_MODULE?pathToFileURL(process.env.PGLITE_MODULE).href:import.meta.resolve('@electric-sql/pglite'));
 
 const ddl=readFileSync(new URL('../supabase/migrations/20261208183100_planning_date_reconciliation.sql',import.meta.url),'utf8');
+const atomicDdl=readFileSync(new URL('../supabase/migrations/20261214005435_planning_assign_and_schedule.sql',import.meta.url),'utf8');
 const uid=n=>'00000000-0000-0000-0000-'+String(n).padStart(12,'0');
 const owner=uid(1),other=uid(2),planA=uid(10),planB=uid(11),full=uid(12),empty=uid(13);
 const source1=uid(101),source2=uid(102),source3=uid(103),full1=uid(104),full2=uid(105);
@@ -50,6 +51,7 @@ test('transactional Planning carries exact dates and preserves consumed, manual 
   try{
     await db.exec(schema);
     await db.exec(ddl);
+    await db.exec(atomicDdl);
     for(const p of [planA,planB,full,empty])await db.query('insert into meal_plans values($1,$2)',[p,owner]);
     await db.query('insert into meal_plans values($1,$2)',[uid(31),other]);
     const source=(id,p,date,slot,name,calories,snapshot=null,fiber=null)=>db.query(
@@ -72,6 +74,8 @@ test('transactional Planning carries exact dates and preserves consumed, manual 
     const rows=async date=>(await db.query(`select i.*,m.meal_type from meal_items i join meals m on m.id=i.meal_id
       where m.date=$1 order by i.food_name`,[date])).rows;
     const assignments=async date=>(await db.query('select meal_plan_id,last_scheduled_at from day_plan_assignments where date=$1',[date])).rows;
+    const assignAndSchedule=async (date,p,expected,actor=owner)=>(await db.query(
+      'select planning_assign_and_schedule_v1($1,$2,$3,$4) receipt',[actor,date,p,expected])).rows[0].receipt;
     await switchOwner(owner);
 
     assert.equal((await apply(day,planA,null,'assign')).status,'assigned');
@@ -126,12 +130,37 @@ test('transactional Planning carries exact dates and preserves consumed, manual 
     assert.deepEqual(await apply(late,planA,planA,'schedule'),{status:'scheduled',inserted:1,updated:1,removed:0});
     assert.equal((await rows(late)).find(row=>row.id===old).fiber,null);
 
+    const atomic='2026-12-16', unavailable='2026-12-17';
+    assert.deepEqual(await assignAndSchedule(atomic,planA,null),{status:'scheduled',inserted:2,updated:0,removed:0});
+    assert.equal((await assignments(atomic))[0].meal_plan_id,planA);
+    assert.ok((await assignments(atomic))[0].last_scheduled_at);
+    const initial=await rows(atomic);
+    assert.equal(initial.length,2);
+    assert.ok(initial.every(row=>row.is_scheduled));
+    const eaten=initial.find(row=>row.food_name==='Rice');
+    await db.query("update meal_items set is_scheduled=false where id=$1",[eaten.id]);
+    assert.deepEqual(await assignAndSchedule(atomic,planA,planA),{status:'unchanged',inserted:0,updated:0,removed:0});
+    await assert.rejects(assignAndSchedule(atomic,planB,null),/planning_assignment_changed/);
+    assert.deepEqual(await assignAndSchedule(atomic,planB,planA),{status:'scheduled',inserted:1,updated:0,removed:1});
+    assert.deepEqual((await rows(atomic)).map(row=>[row.food_name,row.is_scheduled]),[['Beans',true],['Rice',false]]);
+    assert.equal((await rows(atomic)).find(row=>!row.is_scheduled).id,eaten.id);
+    await assert.rejects(assignAndSchedule(unavailable,empty,null),/planning_empty_plan/);
+    assert.equal((await assignments(unavailable)).length,0,'failure after assign rolls back the whole day');
+    assert.equal((await rows(unavailable)).length,0);
+    await assert.rejects(assignAndSchedule(unavailable,full,null),/planning_no_source_day/);
+    assert.equal((await assignments(unavailable)).length,0);
+    await assert.rejects(assignAndSchedule(atomic,empty,planB),/planning_empty_plan/);
+    assert.equal((await assignments(atomic))[0].meal_plan_id,planB);
+    assert.deepEqual((await rows(atomic)).map(row=>row.food_name),['Beans','Rice']);
+
     await switchOwner(other);
     await assert.rejects(apply(late,planA,planA,'schedule'),/planning_owner_changed/);
+    await assert.rejects(assignAndSchedule(atomic,planA,planB),/planning_owner_changed/);
     await assert.rejects(apply(day,planA,null,'assign',other),/planning_plan_missing/);
     assert.equal((await rows(day)).length,0);
     await db.exec('reset role; set role anon');
     await assert.rejects(apply(day,planA,null,'assign'),/permission denied/);
+    await assert.rejects(assignAndSchedule(atomic,planA,planB),/permission denied/);
     await switchOwner(owner);
 
     // Move a saved item to a new meal slot; the same pending ID is moved, not duplicated.

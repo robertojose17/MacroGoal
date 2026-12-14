@@ -1,11 +1,10 @@
 import {assertFreeAssignment,rememberFreeScheduledDate} from '@/utils/weeklyPremiumAccess';
-import {exceedsScheduleLimit,WEEKLY_DAY_LIMIT} from '@/utils/weeklyPremiumPolicy';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useFocusEffect} from 'expo-router';
 import {supabase} from '@/lib/supabase/client';
 import {averagePlanningMacros} from '@/utils/planningTotals';
-import {commitPlanningDay,deletePlanningPlan,planningDateDisplay,planningWeekDates,schedulePlanningDates,
-  selectedPlanningDates,selectPlanningDayItems,type PlanningRpc,type PlanningSelection} from '@/utils/planningCalendar';
+import {assignAndSchedulePlanningDay,commitPlanningDay,deletePlanningPlan,planningDateDisplay,planningWeekDates,
+  selectedPlanningDates,selectPlanningDayItems,type PlanningRpc} from '@/utils/planningCalendar';
 
 type MacroSource={plan_id:string;id:string;date:string;calories:number;protein:number;carbs:number;fats:number};
 type Snapshot={owner:string;start:string;assignments:Record<string,string>;rows:Record<string,MacroSource[]>|null};
@@ -109,27 +108,16 @@ export function useNativePlanningWeek(){
   }
   async function choose(owner:string,date:string,newPlan:string|null,priorPlan:string|null,premium:boolean){
     return transact(owner,async()=>{
-      if(newPlan!==null&&!premium)await assertFreeAssignment(owner,date);
-      return commitPlanningDay(owner,date,newPlan,priorPlan,newPlan===null?'remove':'assign',rpc);
-    });
-  }
-  async function schedule(owner:string,confirmed:readonly PlanningSelection[],premium:boolean){
-    return transact(owner,async()=>{
-      if(!premium){
-        if(exceedsScheduleLimit(confirmed.map(row=>row.date)))throw Error(WEEKLY_DAY_LIMIT);
-        for(const row of confirmed)await assertFreeAssignment(owner,row.date);
-      }
-      const result=await schedulePlanningDates(owner,confirmed,rpc);
-      if(!premium)for(const {selection} of result.completed){
-        // Backend receipt is authoritative. A storage failure must not turn a
-        // confirmed schedule into a false failure or prompt a duplicate retry.
-        await rememberFreeScheduledDate(owner,selection.date).catch(()=>{});
-      }
-      return result;
+      if(newPlan===null)return commitPlanningDay(owner,date,null,priorPlan,'remove',rpc);
+      if(!premium)await assertFreeAssignment(owner,date);
+      const receipt=await assignAndSchedulePlanningDay(owner,date,newPlan,priorPlan,rpc);
+      // A memo write failure cannot invalidate a confirmed server transaction.
+      if(!premium)await rememberFreeScheduledDate(owner,date).catch(()=>{});
+      return receipt;
     });
   }
   async function deletePlan(owner:string,id:string){
     return transact(owner,()=>deletePlanningPlan(owner,id,rpc));
   }
-  return {dates,assignments,selected,macros,owner:current?.owner??null,ready:!!current,weekError,busy,shiftWeek,refresh,choose,schedule,deletePlan};
+  return {dates,assignments,selected,macros,owner:current?.owner??null,ready:!!current,weekError,busy,shiftWeek,refresh,choose,deletePlan};
 }

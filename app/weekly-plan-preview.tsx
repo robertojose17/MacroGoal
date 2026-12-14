@@ -9,7 +9,7 @@ import {supabase} from '@/lib/supabase/client';
 import {getAppLocale} from '@/lib/localization';
 import {planningAccessFor,planningUpgrade} from '@/utils/weeklyPremiumAccess';
 import {buildStarterWeek,starterWeekConflicts} from '@/utils/weeklyMenu';
-import {commitPlanningDay,planningDateDisplay,planningLocalDate,planningWeekDates,type PlanningRpc} from '@/utils/planningCalendar';
+import {assignAndSchedulePlanningDay,planningDateDisplay,planningLocalDate,planningWeekDates,type PlanningRpc} from '@/utils/planningCalendar';
 import {saveCompleteMealPlan} from '@/utils/saveCompleteMealPlan';
 import {weeklyPlanningDemo,type WeeklyPlanningDisplayDay} from '@/utils/weeklyPlanningDemo';
 
@@ -128,9 +128,7 @@ function LiveStarterWeek({access}:{access:ReturnType<typeof usePremium>}) {
         if(run.scheduled.includes(date))continue;
         if(!current())throw Error('account_changed');
         const planId=run.planId;
-        if(original.get(date)!==planId)await commitPlanningDay(owner,date,planId,null,'assign',rpc);
-        if(!current())throw Error('account_changed');
-        await commitPlanningDay(owner,date,planId,planId,'schedule',rpc);
+        await assignAndSchedulePlanningDay(owner,date,planId,original.get(date)??null,rpc);
         run={...run,scheduled:[...run.scheduled,date]};
         receiptRef.current=run;
         setProgress(run);

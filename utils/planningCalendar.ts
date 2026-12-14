@@ -3,7 +3,7 @@ export type PlanningSelection = Readonly<{ date: string; planId: string }>;
 export type PlanningAction = 'assign' | 'remove' | 'schedule';
 export type PlanningReceipt = {status:'assigned'|'removed'|'scheduled'|'unchanged';inserted:number;updated:number;removed:number};
 type PlanningError = {message?:string;details?:string;code?:string};
-export type PlanningRpc = (name:'planning_apply_day_v1'|'planning_delete_plan_v1',
+export type PlanningRpc = (name:'planning_apply_day_v1'|'planning_assign_and_schedule_v1'|'planning_delete_plan_v1',
   params:Record<string,string|null>)=>PromiseLike<{data:unknown;error:PlanningError|null}>;
 
 export function planningLocalDate(date:Date):string {
@@ -43,13 +43,27 @@ export async function commitPlanningDay(owner:string,date:string,planId:string|n
     p_owner:owner,p_date:date,p_plan_id:planId,p_expected_plan_id:expectedPlanId,p_action:action,
   });
   if(error)throw error;
+  return requirePlanningReceipt(data,statusByAction[action]);
+}
+
+function requirePlanningReceipt(data:unknown, statuses:readonly string[]):PlanningReceipt {
   const row=data as Partial<PlanningReceipt>|null;
-  if(!row || !statusByAction[action].includes(row.status||'') ||
+  if(!row || !statuses.includes(row.status||'') ||
     ![row.inserted,row.updated,row.removed].every(v=>typeof v==='number'&&Number.isInteger(v)&&v>=0)) {
     throw new Error('planning_unconfirmed');
   }
   return row as PlanningReceipt;
 }
+export async function assignAndSchedulePlanningDay(owner:string,date:string,planId:string,expectedPlanId:string|null,
+  rpc:PlanningRpc):Promise<PlanningReceipt>{
+  if(!owner||!isPlanningDate(date)||!planId)throw Error('planning_bad_request');
+  const {data,error}=await rpc('planning_assign_and_schedule_v1',{
+    p_owner:owner,p_date:date,p_plan_id:planId,p_expected_plan_id:expectedPlanId,
+  });
+  if(error)throw error;
+  return requirePlanningReceipt(data,statusByAction.schedule);
+}
+
 export async function deletePlanningPlan(owner:string,planId:string,rpc:PlanningRpc):Promise<void>{
   if(!owner||!planId)throw new Error('planning_bad_request');
   const {error}=await rpc('planning_delete_plan_v1',{p_owner:owner,p_plan_id:planId});

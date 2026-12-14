@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {stripTypeScriptTypes} from 'node:module';
 import {test} from 'node:test';
-import {describePlanningFailure,planningDateDisplay,planningWeekDates,schedulePlanningDates,selectPlanningDayItems,selectedPlanningDates} from '../utils/planningCalendar.ts';
+import {assignAndSchedulePlanningDay,describePlanningFailure,planningWeekDates,selectPlanningDayItems,selectedPlanningDates} from '../utils/planningCalendar.ts';
 import {scheduledDiaryRows} from '../utils/scheduledNutrition.ts';
 import {sumDailyNutrition} from '../utils/dailyNutrition.ts';
 import {selectPlanRecipeLines} from '../utils/planRecipePreview.ts';
@@ -31,46 +31,49 @@ test('Monday–Sunday dates remain local; only one-source-day menus can repeat',
 });
 
 for(const platform of ['ios','android']){
-  test(platform+' executes confirmed dates, retries failed dates only, and checks off without changing nutrients',async()=>{
+  test(platform+' schedules the selected date in one operation and checks off without changing nutrients',async()=>{
     const file=readFileSync(new URL('../app/(tabs)/(home)/index.'+platform+'.tsx',import.meta.url),'utf8');
-    const first=file.indexOf('  const handleMarkEaten =');
-    const end=file.indexOf('  // ── Derived values',first);
-    assert.ok(first>=0&&end>first);
-    const code=stripTypeScriptTypes(file.slice(first,end));
+    const first=file.indexOf('  const changePlanningDay =');
+    const end=file.indexOf('  const ',first+22);
+    const markStart=file.indexOf('  const handleMarkEaten =');
+    const markEnd=file.indexOf('  // ── Derived values',markStart);
+    assert.ok(first>=0&&end>first&&markStart>=0&&markEnd>markStart);
+    const code=stripTypeScriptTypes(file.slice(first,end)+file.slice(markStart,markEnd));
+    assert.doesNotMatch(file,/home\.scheduleThisPlan|handleSchedulePlan/);
+    assert.ok(file.indexOf('home.groceryList')<file.indexOf('home.proPlans'));
+    assert.ok(file.indexOf('home.proPlans')<file.indexOf('home.myPlans'));
     const alerts=[],calls=[],added=[];
-    let reads=0,failedOnce=false;
-    let finishedRetry;
-    const retry=new Promise(resolve=>{finishedRetry=resolve;});
+    let reads=0;
     const rpc=async(name,args)=>{
-      assert.equal(name,'planning_apply_day_v1');
+      assert.equal(name,'planning_assign_and_schedule_v1');
       assert.equal(args.p_owner,OWNER);
-      assert.equal(args.p_action,'schedule');
-      assert.equal(args.p_expected_plan_id,args.p_plan_id);
+      assert.equal(args.p_plan_id,'menu');
+      assert.equal(args.p_expected_plan_id,null);
       calls.push(args);
-      if(args.p_date===TUE&&!failedOnce){failedOnce=true;return {data:null,error:{message:'fixture read failed'}};}
+      if(args.p_date===TUE)return {data:null,error:{message:'planning_empty_plan'}};
       const items=scheduledDiaryRows([dinner,lunch],[]);
       added.push(...items.map((row,i)=>({...row,id:args.p_date+'-'+i,meal_id:args.p_date+'-'+[dinner,lunch][i].meal_type})));
       return {data:{status:'scheduled',inserted:2,updated:0,removed:0},error:null};
     };
-    const planning={schedule:(owner,days)=>schedulePlanningDates(owner,days,rpc)};
+    const planning={choose:(owner,date,plan,expected,premium)=>{
+      assert.equal(premium,false);
+      return assignAndSchedulePlanningDay(owner,date,plan,expected,rpc);
+    }};
     const confirmScheduledFood=async ({id})=>{
       Object.assign(added.find(row=>row.id===id),{is_scheduled:false}); return true;
     };
-    const handlers=new Function('confirmScheduledFood','foodConfirmationsInFlight','planning','refreshPlanningWeek','loadData','t','Alert','console',
-      'planningDateDisplay','getAppLocale','describePlanningFailure','planningEs',code+';return {handleSchedulePlan,handleMarkEaten};')(
-      confirmScheduledFood,{current:new Set()},planning,()=>{},async()=>{++reads;},key=>key,{alert:(...args)=>{
-        alerts.push(args); if(alerts.length===2)finishedRetry();
-      }},{log(){},warn(){},error(){}},planningDateDisplay,()=> 'en-US',describePlanningFailure,false);
-    const shown=planningWeekDates(1,new Date(2026,11,13,23,59,59));
-    const frozen=selectedPlanningDates(shown,{[MON]:'menu',[TUE]:'menu'});
-    await handlers.handleSchedulePlan(OWNER,frozen);
-    assert.equal(alerts[0][0],'Partially scheduled');
-    assert.deepEqual(calls.map(v=>v.p_date),[MON,TUE]);
+    const handlers=new Function('confirmScheduledFood','foodConfirmationsInFlight','planning','refreshPlanningWeek','loadData','t','Alert',
+      'describePlanningFailure','planningEs','premiumAccess','planningAccessFor','isPlanningLimit','WEEKLY_DAY_LIMIT','isToday',
+      code+';return {changePlanningDay,handleMarkEaten};')(
+      confirmScheduledFood,{current:new Set()},planning,()=>{},async()=>{++reads;},key=>key,{alert:(...args)=>alerts.push(args)},
+      describePlanningFailure,false,{},()=>false,()=>false,'limit',()=>false);
+    await handlers.changePlanningDay(OWNER,MON,null,'menu');
+    assert.deepEqual(calls.map(v=>v.p_date),[MON]);
     assert.equal(added.length,2);
-    alerts[0][2][1].onPress();
-    await retry;
-    assert.deepEqual(calls.map(v=>v.p_date),[MON,TUE,TUE]);
-    assert.equal(alerts[1][0],'home.scheduleDoneTitle');
+    assert.equal(alerts.length,0);
+    await handlers.changePlanningDay(OWNER,TUE,null,'menu');
+    assert.equal(alerts[0][1],'The menu is empty.');
+    assert.equal(added.length,2);
     const row=added.find(item=>item.meal_id===MON+'-dinner');
     assert.equal(row.is_scheduled,true);
     assert.equal(row.quantity,1.5);
@@ -86,6 +89,6 @@ for(const platform of ['ios','android']){
       ['sugars',0],['sodium',300],['vitamin-c',30],
     ]);
     assert.equal(row.meal_id,MON+'-dinner');
-    assert.equal(reads,3);
+    assert.equal(reads,2);
   });
 }

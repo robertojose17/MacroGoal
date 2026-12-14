@@ -1,5 +1,8 @@
+import { usePremium } from '@/hooks/usePremium';
+import { assertFreeAssignment, planningAccessFor, planningUpgrade, rememberFreeScheduledDate } from '@/utils/weeklyPremiumAccess';
+import { isPlanningLimit, WEEKLY_DAY_LIMIT } from '@/utils/weeklyPremiumPolicy';
 import { averagePlanningMacros } from '@/utils/planningTotals';
-import { commitPlanningDay, deletePlanningPlan, describePlanningFailure, selectPlanningDayItems, type PlanningRpc } from '@/utils/planningCalendar';
+import { assignAndSchedulePlanningDay, commitPlanningDay, deletePlanningPlan, describePlanningFailure, selectPlanningDayItems, type PlanningRpc } from '@/utils/planningCalendar';
 import { completeRecipeMacros, knownRecipeNumber } from '@/utils/recipeDiaryLog';
 import DailyNutritionDisclosure from '@/components/DailyNutritionDisclosure';
 import {useDiaryReviewDate} from '@/utils/diaryReviewDate';
@@ -936,6 +939,7 @@ export default function HomeScreen() {
     setDaySheetVisible(true);
   };
 
+  const planningPremiumAccess=usePremium();
   const handleAssignPlan = async (planId: string) => {
     console.log('[Home] Assigning plan', planId, 'to day', selectedDayStr);
     if(planningWriteInFlight.current)return;
@@ -947,14 +951,19 @@ export default function HomeScreen() {
       const auth=await supabase.auth.getUser();
       const owner=auth.data.user?.id;
       if(auth.error||!owner)throw Error('plans_owner_unavailable');
-      await commitPlanningDay(owner,date,planId,expected,'assign',planningRpc);
+      const premium=planningAccessFor(planningPremiumAccess,owner);
+      if(!premium)await assertFreeAssignment(owner,date);
+      await assignAndSchedulePlanningDay(owner,date,planId,expected,planningRpc);
+      if(!premium)await rememberFreeScheduledDate(owner,date).catch(()=>{});
       console.log('[Home] Plan assigned successfully');
       setDaySheetVisible(false);
       await loadMonthAssignments(calYear, calMonth);
-      await loadRangeData(rangeStart, rangeEnd);
+      await Promise.all([loadRangeData(rangeStart, rangeEnd),loadData()]);
     } catch (err: any) {
-      console.error('[Home] Error assigning plan:', err);
-      Alert.alert(t('common.error'), describePlanningFailure(err,getAppLocale().startsWith('es')));
+      if(isPlanningLimit(err,WEEKLY_DAY_LIMIT)){
+        setDaySheetVisible(false);
+        router.push(planningUpgrade('week'));
+      }else Alert.alert(t('common.error'), describePlanningFailure(err,getAppLocale().startsWith('es')));
     } finally {
       planningWriteInFlight.current=false;
       setDayAssigning(false);
@@ -977,7 +986,7 @@ export default function HomeScreen() {
       console.log('[Home] Assignment removed successfully');
       setDaySheetVisible(false);
       await loadMonthAssignments(calYear, calMonth);
-      await loadRangeData(rangeStart, rangeEnd);
+      await Promise.all([loadRangeData(rangeStart,rangeEnd),loadData()]);
     } catch (err: any) {
       console.error('[Home] Error removing assignment:', err);
       Alert.alert(t('common.error'), describePlanningFailure(err,getAppLocale().startsWith('es')));
@@ -1440,7 +1449,7 @@ export default function HomeScreen() {
           >
             <IconSymbol ios_icon_name="cart.fill" android_material_icon_name="shopping-cart" size={18} color="#fff" />
             <Text style={styles.groceryBtnText}>
-              {t('home.viewGroceryList', { count: assignedDaysCount, days: assignedDaysCount !== 1 ? t('common.days') : t('common.day') })}
+              {t('home.groceryList')}
             </Text>
           </TouchableOpacity>
         )}
@@ -1470,11 +1479,11 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        {/* ── Available Plans (templates) ── */}
+        {/* ── Pro Plans (templates) ── */}
         {templatePlans.length > 0 && (
           <View>
             <View style={styles.templateSectionHeader}>
-              <Text style={styles.templateSectionTitle}>{t('home.availablePlans')}</Text>
+              <Text style={styles.templateSectionTitle}>{t('home.proPlans')}</Text>
             </View>
             {templatePlans.map((tplan) => {
               return (
@@ -1504,7 +1513,10 @@ export default function HomeScreen() {
           </View>
         )}
 
-        {/* ── Plan list ── */}
+        {/* ── My Plans ── */}
+        <View style={styles.templateSectionHeader}>
+          <Text style={styles.templateSectionTitle}>{t('home.myPlans')}</Text>
+        </View>
         {plans.length === 0 ? (
           <View style={[styles.plansEmptyCard, { backgroundColor: isDark ? colors.cardDark : colors.card }]}>
             <IconSymbol ios_icon_name="calendar" android_material_icon_name="calendar-today" size={40} color={isDark ? colors.textSecondaryDark : colors.textSecondary} />
@@ -1919,7 +1931,7 @@ export default function HomeScreen() {
             )}
 
             <Text style={[styles.sheetSectionLabel, { color: isDark ? colors.textSecondaryDark : colors.textSecondary }]}>
-              {t('home.assignPlanToDay')}
+              {t('home.assignSchedulesDay')}
             </Text>
 
             <ScrollView style={styles.sheetPlanList} showsVerticalScrollIndicator={false}>
