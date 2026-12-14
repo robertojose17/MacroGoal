@@ -112,3 +112,34 @@ test('demo and real week use the same view; only confirmed Premium can mount the
   assert.match(real,/<WeeklyPlanningView demo=\{false\}/);
   assert.match(real,/fictional\. Nothing here is saved or scheduled/);
 });
+
+test('Planning teaches the week, shopping and food check first; its demo is secondary and there is no dismiss button',()=>{
+  const {WeeklyPlanningCard}=compile('components/WeeklyPlanningCard.tsx',{
+    'react-native':{Text:'Text',TouchableOpacity:'TouchableOpacity',View:'View'}
+  });
+  let opened=0,dismissed=0;
+  const props={onPress:()=>++opened,onDismiss:()=>++dismissed};
+  for(const es of [false,true])for(const dark of [false,true]){
+    const card=WeeklyPlanningCard({...props,es,dark});
+    const children=card.props.children;
+    assert.equal(children[0].props.accessibilityRole,'header');
+    assert.match(treeText(children[0]),/Plan once|Planea una vez/);
+    assert.match(treeText(children[1]),/Premium/);
+    assert.match(treeText(children[1]),/grocery list|una sola lista/);
+    assert.match(treeText(children[1]),/Food.*✓/);
+    assert.equal(children.filter(child=>child.type==='TouchableOpacity').length,1);
+    assert.match(treeText(children[2]),/View Demo|Ver demo/);
+    assert.match(children[2].props.accessibilityHint,/fictional|ficticios/);
+    children[2].props.onPress();
+  }
+  assert.equal(opened,4);
+  assert.equal(dismissed,0);
+  const foodNudge=WeeklyPlanningCard({...props,es:false,dark:false,afterCheck:true});
+  foodNudge.props.children[0].props.children[1].props.onPress();
+  assert.equal(dismissed,1,'the separate after-check Food nudge is unchanged');
+  for(const platform of ['ios','android']){
+    const file=read('app/(tabs)/(home)/index.'+platform+'.tsx');
+    const planner=file.indexOf('<WeeklyPlanningCard es={planningEs} dark={isDark} onPress={openWeekPreview}/>');
+    assert(planner>=0 && planner<file.indexOf('/* Week selector + macro card */',planner));
+  }
+});
