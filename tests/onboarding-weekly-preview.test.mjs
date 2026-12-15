@@ -44,6 +44,29 @@ test('apply saved restrictions before providing choices; blank preferences leave
   assert.throws(()=>approvedPantry({...prefs,dietary_restrictions:['unknown allergy']}),/preferences_unavailable/);
 });
 
+test('real onboarding preference parser excludes common Puerto Rican and bilingual ingredient names',async()=>{
+  const ts=(await import('typescript')).default;
+  const dir='supabase/functions/ai-coach/';
+  const compile=(name,replacements={})=>{
+    let source=read(dir+name);
+    for(const [relative,url] of Object.entries(replacements))source=source.replace(relative,url);
+    const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
+    return 'data:text/javascript;base64,'+Buffer.from(js).toString('base64');
+  };
+  const ingredients=compile('ingredient-constraints.ts');
+  const constraints=compile('dietary-constraints.ts',{'./ingredient-constraints.ts':ingredients});
+  const {savedFoodPreferences,savedMealConstraints}=await import(compile('saved-food-preferences.ts',{'./dietary-constraints.ts':constraints}));
+  for(const disliked_foods of ['guineo, camarón','guineos; camarones','banana, shrimp','banano, gambas']){
+    const saved=savedFoodPreferences({...prefs,disliked_foods,protein_preferences:['salmon']});
+    const allowed=approvedPantry(saved,savedMealConstraints(saved));
+    assert(!allowed.some(({id})=>id===173944||id===175180),disliked_foods);
+    assert(allowed.some(({id})=>id===175168),'do not block all seafood for a shrimp dislike');
+    assert(allowed.some(({id})=>id===171688),'do not block other fruits');
+  }
+  assert(approvedPantry(prefs).some(({id})=>id===173944));
+  assert(approvedPantry(prefs).some(({id})=>id===175180));
+});
+
 test('all seven days pass calorie and P/C/F checks, ignore model calorie claims and sum from grams',()=>{
   const input=structuredClone(menus);input[0][0].calories=99999;
   const week=createWeek({days:input},foods,target);

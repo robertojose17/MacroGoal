@@ -41,6 +41,8 @@ export const pantry=[
  row(175168,'Cooked Atlantic salmon','Salmón atlántico cocido',/salmon.*atlantic.*farmed.*cooked/,['fish','salmon'],260),
 ];
 const normalize=s=>s.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+// Regional names refer only to these exact foods, not broad food groups.
+const ingredientAliases={173944:['guineo','guineos','banano','bananos','bananas'],175180:['camarón','camarones','gamba','gambas','prawn','prawns']};
 const knownRestrictions={
  vegetarian:['meat','fish','shellfish'], vegano:['meat','fish','shellfish','egg','dairy'],
  vegan:['meat','fish','shellfish','egg','dairy'], 'gluten free':['wheat'], 'dairy free':['dairy'],
@@ -65,7 +67,7 @@ export function approvedPantry(saved, supplementalConstraints={}){
     if(values.some(v=>words(v).every(w=>avoids.includes(w))))banned.add(tag);
   }
   return pantry.filter(x=>!x.tags.some(t=>banned.has(t)) &&
-    ![x.en,x.es,...x.tags].flatMap(words).some(w=>w.length>=3&&avoids.includes(w)));
+    ![x.en,x.es,...x.tags,...(ingredientAliases[x.id]??[])].flatMap(words).some(w=>w.length>=3&&avoids.includes(w)));
 }
 const genericTypes=new Set(['SR Legacy','Foundation','Survey (FNDDS)']);
 const kcalKeys=['kcal','protein','carbs','fat'];
