@@ -1,4 +1,4 @@
-import {WeeklyPlanningCard} from '@/components/WeeklyPlanningCard';
+import {PlanningPurposeCard,WeekGroceryButton,WeeklyPlanningCard} from '@/components/WeeklyPlanningCard';
 import {planningAccessFor,planningUpgrade} from '@/utils/weeklyPremiumAccess';
 import {addingAnotherDate, isPlanningLimit, WEEKLY_DAY_LIMIT, WEEKLY_PLAN_LIMIT} from '@/utils/weeklyPremiumPolicy';
 import { confirmScheduledFood, scheduledFoodConfirmation, type ScheduledFoodConfirmation } from '@/utils/confirmScheduledFood';
@@ -1021,7 +1021,7 @@ export default function HomeScreen() {
           </View>
         )}
         {isToday()&&!isPremium&&premiumOwner&&weekNudgeOwner===premiumOwner&&(
-          <WeeklyPlanningCard es={planningEs} dark={isDark} afterCheck onPress={()=>{setWeekNudgeOwner(null);openWeekPreview();}} onDismiss={()=>setWeekNudgeOwner(null)}/>
+          <WeeklyPlanningCard es={planningEs} dark={isDark} onPress={()=>{setWeekNudgeOwner(null);openWeekPreview();}} onDismiss={()=>setWeekNudgeOwner(null)}/>
         )}
 
 
@@ -1256,7 +1256,7 @@ export default function HomeScreen() {
 
     return (
       <View>
-        <WeeklyPlanningCard es={planningEs} dark={isDark} onPress={openWeekPreview}/>
+        <PlanningPurposeCard es={planningEs} cardBg={cardBg} textPrimary={textPrimary} textSecondary={textSecondary}/>
         {/* Week selector + macro card */}
         <View style={{ backgroundColor: cardBg, borderRadius: 16, padding: 16, marginBottom: 12 }}>
           {/* Week navigation */}
@@ -1371,28 +1371,18 @@ export default function HomeScreen() {
             </View>
           </View>
 
-          {/* Grocery list button */}
-          {selected.length > 0 && (
-            <TouchableOpacity
-              onPress={() => {
-                router.push({ pathname: '/meal-plan-grocery', params: { selections: JSON.stringify(selected), rangeLabel: weekDateRange } });
-              }}
-              activeOpacity={0.8}
-              style={{
-                marginTop: 14,
-                backgroundColor: '#14B8A6',
-                borderRadius: 10,
-                paddingVertical: 11,
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 6,
-              }}
-            >
-              <Text style={{ fontSize: 16 }}>🛒</Text>
-              <Text style={{ fontSize: 14, fontWeight: '600', color: '#fff' }}>{t('home.groceryList')}{!isPremium?' · Premium':''}</Text>
-            </TouchableOpacity>
-          )}
+          {/* The list is discoverable even before the first assignment. */}
+          <WeekGroceryButton
+            es={planningEs}
+            isPremium={isPremium && !!planning.owner && premiumOwner === planning.owner && !premiumAccess.loading && !premiumAccess.error}
+            hasAssignments={selected.length > 0}
+            surfaceBg={surfaceBg}
+            textPrimary={textPrimary}
+            textSecondary={textSecondary}
+            onPress={() => {
+              router.push({ pathname: '/meal-plan-grocery', params: { selections: JSON.stringify(selected), rangeLabel: weekDateRange } });
+            }}
+          />
 
         </View>
 

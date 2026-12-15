@@ -113,33 +113,60 @@ test('demo and real week use the same view; only confirmed Premium can mount the
   assert.match(real,/fictional\. Nothing here is saved or scheduled/);
 });
 
-test('Planning teaches the week, shopping and food check first; its demo is secondary and there is no dismiss button',()=>{
-  const {WeeklyPlanningCard}=compile('components/WeeklyPlanningCard.tsx',{
-    'react-native':{Text:'Text',TouchableOpacity:'TouchableOpacity',View:'View'}
-  });
-  let opened=0,dismissed=0;
-  const props={onPress:()=>++opened,onDismiss:()=>++dismissed};
-  for(const es of [false,true])for(const dark of [false,true]){
-    const card=WeeklyPlanningCard({...props,es,dark});
+const planningCards = compile('components/WeeklyPlanningCard.tsx', {
+  'react-native': {Text:'Text',TouchableOpacity:'TouchableOpacity',View:'View'}
+});
+
+test('Planning purpose is a separate themed card and has no View Demo button',()=>{
+  for(const es of [false,true])for(const cardBg of ['#FFFFFF','#1C1C1E']){
+    const card=planningCards.PlanningPurposeCard({es,cardBg,textPrimary:'primary',textSecondary:'secondary'});
     const children=card.props.children;
+    assert.equal(card.props.style.backgroundColor,cardBg);
     assert.equal(children[0].props.accessibilityRole,'header');
+    assert.equal(children[0].props.style.color,'primary');
     assert.match(treeText(children[0]),/Plan once|Planea una vez/);
+    assert.equal(children[1].props.style.color,'secondary');
     assert.match(treeText(children[1]),/Premium/);
     assert.match(treeText(children[1]),/grocery list|una sola lista/);
     assert.match(treeText(children[1]),/Food.*✓/);
-    assert.equal(children.filter(child=>child.type==='TouchableOpacity').length,1);
-    assert.match(treeText(children[2]),/View Demo|Ver demo/);
-    assert.match(children[2].props.accessibilityHint,/fictional|ficticios/);
-    children[2].props.onPress();
+    assert.equal(children.length,2);
+    assert(children.every(child=>child.type==='Text'));
   }
-  assert.equal(opened,4);
-  assert.equal(dismissed,0);
-  const foodNudge=WeeklyPlanningCard({...props,es:false,dark:false,afterCheck:true});
+  let dismissed=0;
+  const foodNudge=planningCards.WeeklyPlanningCard({es:false,dark:false,onPress:()=>{},onDismiss:()=>++dismissed});
   foodNudge.props.children[0].props.children[1].props.onPress();
   assert.equal(dismissed,1,'the separate after-check Food nudge is unchanged');
-  for(const platform of ['ios','android']){
-    const file=read('app/(tabs)/(home)/index.'+platform+'.tsx');
-    const planner=file.indexOf('<WeeklyPlanningCard es={planningEs} dark={isDark} onPress={openWeekPreview}/>');
-    assert(planner>=0 && planner<file.indexOf('/* Week selector + macro card */',planner));
+});
+
+test('the weekly grocery entry is visible before day assignment and still requires Premium for real lists',()=>{
+  let opened=0;
+  for(const es of [false,true])for(const isPremium of [false,true])for(const hasAssignments of [false,true]){
+    const footer=planningCards.WeekGroceryButton({es,isPremium,hasAssignments,surfaceBg:'surface',textPrimary:'primary',textSecondary:'secondary',onPress:()=>++opened});
+    const [button,hint]=footer.props.children;
+    const disabled=isPremium&&!hasAssignments;
+    assert.match(treeText(button),/Week Grocery List|Lista de compras semanal/);
+    assert.equal(button.props.accessibilityState.disabled,disabled);
+    if(!isPremium)assert.match(treeText(button),/Premium/);
+    if(disabled){
+      assert.equal(button.props.onPress,undefined);
+      assert.match(treeText(hint),/Assign a plan|Asigna un plan/);
+    }else button.props.onPress();
   }
+  assert.equal(opened,6);
+  for(const platform of ['ios','android']){
+    const home=read('app/(tabs)/(home)/index.'+platform+'.tsx');
+    const start=home.indexOf('<PlanningPurposeCard es={planningEs}');
+    const week=home.indexOf('/* Week selector + macro card */',start);
+    const footer=home.indexOf('<WeekGroceryButton',week);
+    const nextSection=home.indexOf('Pro Plans (templates)',week);
+    assert(start>=0 && week>start && footer>home.indexOf('/* Wk Avg row */',week) && footer<nextSection);
+    assert.doesNotMatch(home.slice(start,nextSection),/openWeekPreview|WeeklyPlanningCard/);
+    assert.match(home.slice(footer,nextSection),/premiumOwner === planning.owner/);
+    assert.match(home.slice(footer,nextSection),/hasAssignments=\{selected.length > 0\}/);
+    assert.match(home.slice(footer,nextSection),/selections: JSON.stringify\(selected\), rangeLabel: weekDateRange/);
+  }
+  const route=read('app/meal-plan-grocery.tsx');
+  assert.match(route,/const canLoad=.*isPremium.*!accessLoading.*!accessError/);
+  assert(route.indexOf('if(!canLoad)return;')<route.indexOf('await getMultiPlanGroceryList'));
+  assert.match(route,/planningUpgrade\('grocery'\)/);
 });
