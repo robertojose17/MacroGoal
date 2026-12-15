@@ -3,6 +3,8 @@ import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
 import {approvedPantry,bindUsda,createWeek,pantry,publicPreview} from '../supabase/functions/onboarding-plan-preview/plan.mjs';
 
+import {eligibleRecipes,materializeRecipeWeek,chooseRecipeWeek} from '../supabase/functions/onboarding-plan-preview/recipes.mjs';
+
 const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8');
 const ref=JSON.parse(read('utils/weeklyMenuReferences.json'));
 const foods=pantry.filter(f=>ref[f.id]).map(f=>({...f,per100:ref[f.id].per100,snapshot:{nutriments:{}}}));
@@ -14,6 +16,49 @@ const menus=Array.from({length:7},(_,i)=>[
   {style:'bowl',items:[[170894,145],[173944,105],[170567,20]]},
 ]);
 const target={daily_calories:2000,protein_g:145,carbs_g:220,fats_g:58};
+
+const slots=['breakfast','lunch','dinner','snack'];
+const recipeRows=[];
+const choiceDays=createWeek({days:menus},foods,target).map(({meals})=>meals.map((meal,i)=>{
+  const signature=JSON.stringify([meal,i]);
+  let r=recipeRows.find(x=>x.signature===signature);
+  if(!r){
+    const short=String(recipeRows.length+1).padStart(12,'0');
+    const recipe_id='aaaa0000-0000-4000-8000-'+short;
+    r={signature,recipe_id,origin:'library',reviewed_at:'2026-12-15',image_license_reference:'fixture only',
+      source_url:'https://test.invalid/recipe/'+short,image_url:'https://test.invalid/recipe-image/'+short,
+      title_en:i===0?'Greek yogurt example recipe':'Recipe fixture '+short,steps_en:['Follow this reviewed fixture.'],
+      slots:[slots[i]],ingredients:meal.ingredients.map(({fdcId,grams})=>({fdcId,grams}))};
+    recipeRows.push(r);
+  }
+  return [r.recipe_id,1];
+}));
+test('whole recipe scales as a unit and only reviewed IDs and original photos are returned',async()=>{
+  const pool=eligibleRecipes(recipeRows,foods,prefs,false);
+  const week=materializeRecipeWeek({days:choiceDays},pool,target);
+  assert.equal(week[0].meals[0].recipeId,choiceDays[0][0][0]);
+  assert.equal(week[0].meals[0].photo,recipeRows[0].image_url);
+  const ingredient=week[0].meals[0].ingredients[0];
+  assert.equal(ingredient.grams,recipeRows[0].ingredients[0].grams);
+  assert(Math.abs(ingredient.kcal-ref[ingredient.fdcId].per100.kcal*ingredient.grams/100)<.00501);
+  const scaled=structuredClone(choiceDays);scaled[0][0][1]=.99;
+  assert.deepEqual(materializeRecipeWeek({days:scaled},pool,target)[0].meals[0].ingredients.map(x=>x.grams),
+    recipeRows[0].ingredients.map(x=>Math.round(x.grams*99)/100));
+  const changed=structuredClone(choiceDays);changed[0][0][0]='invented';
+  assert.throws(()=>materializeRecipeWeek({days:changed},pool,target),/invalid_recipe_choice/);
+  const invalid=[{...recipeRows[0],image_license_reference:''},{...recipeRows[0],image_url:'data:image/png;base64,abc'},
+    {...recipeRows[0],ingredients:[{fdcId:999999,grams:40}]},{...recipeRows[0],ingredients:[{fdcId:170894,grams:100,required_brand:'Test'}]}];
+  assert.deepEqual(eligibleRecipes(invalid,foods,prefs,false),[]);
+  const vegan=approvedPantry({...prefs,dietary_restrictions:['vegan']});
+  assert(!eligibleRecipes(recipeRows,foods.filter(f=>vegan.some(x=>x.id===f.id)),prefs,false).some(x=>x.slots.includes('breakfast')));
+  const web=pool.map(r=>r.id===choiceDays[0][0][0]?{...r,origin:'web'}:r);
+  const seen=[];
+  const result=await chooseRecipeWeek(web,target,false,async options=>{seen.push(options.map(row=>row[0]));return {days:choiceDays};});
+  assert.equal(result[0].meals[0].recipeId,choiceDays[0][0][0]);
+  assert.equal(seen.length,3);
+  assert(!seen[0].includes(choiceDays[0][0][0]));
+  assert(seen.at(-1).includes(choiceDays[0][0][0]));
+});
 
 test('every visible rounded nutrient comes from exact grams; reject wrong ID, wrong preparation and missing carbs',()=>{
   const rice=pantry.find(a=>a.id===168878);
@@ -113,6 +158,7 @@ test('onboarding can continue for free without generation or a purchase; paid re
   assert(unlock.indexOf("if(access!=='active')")<unlock.indexOf('publicPreview(row,true)'));
   assert.doesNotMatch(unlock,/generateWeek|generatePhoto/);
   assert.match(edge,/if\(!photo\)throw Error\('photo_unavailable'\)/);
+  assert.doesNotMatch(edge,/generatePhoto|flash-image/);
   assert.match(sql,/enable row level security/);
   assert.match(sql,/revoke all .* from public, anon, authenticated/);
   assert.match(sql,/references auth.users\(id\) on delete cascade/);
@@ -132,12 +178,13 @@ test('edge contract end to end: creates once, redacts meals, isolates users, unl
     fdcId:Number(foodId),description,dataType:'SR Legacy',
     foodNutrients:[[1008,'kcal','kcal'],[1003,'g','protein'],[1005,'g','carbs'],[1004,'g','fat'],[1079,'g','fiber']].map(([id,unitName,key])=>({nutrient:{id,unitName},amount:ref[Number(foodId)].per100[key]})),
   }));
-  const rows=new Map();let premium=false,model=0,photos=0,handler,modelInput;const receipts=new Map();
+  const rows=new Map();let premium=false,model=0,handler,modelInput;const receipts=new Map();
   const db={rpc:async()=>({data:null,error:null}),from(table){
     let write,insert=false; const filters=[];
     const eq=(k,v)=>{filters.push([k,v]);return q;};
-    const q={eq,is:eq,select:()=>q,update:v=>{write=v;return q;},insert:v=>{write=v;insert=true;return q;},
+    const q={eq,is:eq,select:()=>q,order:()=>q,limit:()=>q,update:v=>{write=v;return q;},insert:v=>{write=v;insert=true;return q;},
       async maybeSingle(){
+        if(table==='onboarding_recipe_catalog_v1')return {data:recipeRows,error:null};
         if(table==='meal_plans')return {data:[...receipts.values()].find(r=>filters.every(([k,v])=>r[k]===v))??null,error:null};
         if(table==='users')return {data:{...prefs,onboarding_completed:true,disliked_foods:'do not use mango',protein_preferences:['chicken']},error:null};
         if(insert){
@@ -160,13 +207,9 @@ test('edge contract end to end: creates once, redacts meals, isolates users, unl
       return Response.json(usda.filter(f=>request.fdcIds.includes(f.fdcId)));
     }
     const body=JSON.parse(init.body);
-    if(body.model.includes('image')){
-      photos++;
-      assert.match(body.messages[0].content,/Greek yogurt/);
-      return Response.json({choices:[{message:{images:[{image_url:{url:'data:image/png;base64,iVBORw0KGgo='}}]}}]});
-    }
+    assert(!body.model.includes('image'));
     model++;modelInput=body;
-    return Response.json({choices:[{message:{content:JSON.stringify({days:menus})}}]});
+    return Response.json({choices:[{message:{content:JSON.stringify({days:choiceDays})}}]});
   };
   const imports={
     'npm:@supabase/supabase-js@2.83.0':{createClient:(_url,key)=>key==='SUPABASE_ANON_KEY'?identity:db},
@@ -176,6 +219,7 @@ test('edge contract end to end: creates once, redacts meals, isolates users, unl
     '../common-premium-authority/rc-v2-adapter.mjs':{createRCV2Reader:()=>async()=>premium?
       {state:'active',providerValidUntil:Date.now()+100000}:{state:'inactive'}},
     './plan.mjs':planner,
+    './recipes.mjs':await import('../supabase/functions/onboarding-plan-preview/recipes.mjs'),
   };
   const src=ts.transpileModule(read('supabase/functions/onboarding-plan-preview/index.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
   new Function('require','exports','Deno','fetch',src)(name=>imports[name],{},{
@@ -192,7 +236,7 @@ test('edge contract end to end: creates once, redacts meals, isolates users, unl
   assert.equal(first.status,200);
   assert(!first.body.days);
   assert.match(first.body.meal.title,/Greek yogurt/);
-  assert.match(modelInput.messages[1].content,/"preferred":\["chicken"\]/);
+  assert.match(modelInput.messages[1].content,/"catalog"/);
   assert.doesNotMatch(JSON.stringify(modelInput),/mango|anna/);
   assert.equal((await send('anna',{action:'preview',language:'en'})).body.id,first.body.id);
   const body={action:'unlock',id:first.body.id};
@@ -212,7 +256,7 @@ test('edge contract end to end: creates once, redacts meals, isolates users, unl
   assert.equal(full.status,200);assert.equal(full.body.days.length,7);
   assert.deepEqual(full.body.meal,first.body.meal);
   assert.equal(full.body.photo,first.body.photo);
-  assert.equal(model,1);assert.equal(photos,1);
+  assert.equal(model,1);assert.equal(first.body.photo,recipeRows[0].image_url);
   receipts.set(first.body.id,{id:first.body.id,user_id:'anna'});
   assert.deepEqual((await send('anna',{action:'pending'})).body,{id:null});
   assert.equal((await send('anna',{action:'resume'})).body.error,'preview_saved');

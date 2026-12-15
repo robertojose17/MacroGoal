@@ -3,7 +3,8 @@ import {captureUSDA} from '../_shared/nutritionProvider.mjs';
 import {readNutritionGoalSnapshot} from '../_shared/nutrition-goal-snapshot.ts';
 import {savedFoodPreferences,savedMealConstraints} from '../ai-coach/saved-food-preferences.ts';
 import {createRCV2Reader} from '../common-premium-authority/rc-v2-adapter.mjs';
-import {approvedPantry,bindUsda,createWeek,pantry,publicPreview} from './plan.mjs';
+import {approvedPantry,bindUsda,pantry,publicPreview} from './plan.mjs';
+import {eligibleRecipes,chooseRecipeWeek} from './recipes.mjs';
 
 const options={auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}};
 const url=Deno.env.get('SUPABASE_URL')!;
@@ -57,7 +58,7 @@ async function readInputs(owner:string,language:string){
   if(/\b(allerg\w*|alerg\w*|intoler\w*|celiac\w*|celiaqu\w*)\b/i.test(saved.disliked_foods))throw Error('preferences_unavailable');
   const constraints=savedMealConstraints({...saved,dietary_restrictions:[]});
   const approved=approvedPantry(saved,constraints);
-  const context=JSON.stringify({version:1,language,goal,saved});
+  const context=JSON.stringify({version:2,language,goal,saved});
   const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(context));
   return {goal,saved,approved,hash:[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,'0')).join('')};
 }
@@ -71,35 +72,23 @@ async function askOpenRouter(body:any,timeout:number){
   if(!response.ok)throw Error('provider_unavailable');
   return (await response.json())?.choices?.[0]?.message;
 }
-const styles=['air-fryer','meal-prep','under-30-minutes','one-pan-meals','slow-cooker','instant-pot','easy-recipes','freezer-friendly'];
 async function generateWeek(foods:any[],goal:any,saved:ReturnType<typeof savedFoodPreferences>,es:boolean){
-  const preferred=saved.protein_preferences.filter(p=>foods.some(f=>f.tags.includes(p)));
-  const mode=saved.recipe_styles.filter(x=>styles.includes(x));
-  const catalog=foods.map(f=>[f.id, f.en, f.per100, f.max, f.tags.filter((t:string)=>preferred.includes(t))]);
-  for(let attempt=0;attempt<2;attempt++){
+  const {data,error}=await db.from('onboarding_recipe_catalog_v1')
+    .select('recipe_id,origin,source_url,image_url,image_license_reference,reviewed_at,title_en,title_es,steps_en,steps_es,slots,styles,ingredients')
+    .eq('available',true).order('recipe_id').limit(160);
+  if(error)throw Error('provider_unavailable');
+  const recipes=eligibleRecipes(data,foods,saved,es);
+  return chooseRecipeWeek(recipes,goal,es,async (catalog,attempt)=>{
     const m=await askOpenRouter({model:'openai/gpt-4o-mini',response_format:{type:'json_object'},
-      max_tokens:4400,temperature:(preferred.length||mode.length) ? .55 : .85,messages:[
-        {role:'system',content:'Compose a 7-day menu ONLY from this trusted prepared ingredient catalog. Return JSON {days:[[{"style":"bowl","items":[[ID,grams],[ID,grams]]}, ...], ...]}. Seven days exactly, each an array of four meals (breakfast,lunch,dinner,snack); 2–5 ingredients per meal, no repeats within a meal, at least 3 distinct daily menus. Use styles bowl, plate, salad, prep. Show a coherent dish; put its main two ingredients first, never oil as a main ingredient. Catalog fields: id,name, exact kcal/protein/carbs/fat/fiber per 100g, portion maximum grams, selected protein tags. Use whole grams and aim for every daily target across ALL four macros. Use preferred proteins where practical and honor requested prep preferences. When no preferences select varied dishes. For calorie-dense oil no more than 20g in a single meal. Use no ingredients, sauces, or toppings outside this catalog. No user data in output, no invented nutrition.'},
+      max_tokens:3400,temperature:0.35,messages:[
+        {role:'system',content:'Select existing reviewed recipes only; never create or edit dishes. Return JSON {days:[[[recipeId,portionMultiplier],...],...]}. Seven days, four distinct recipes per day, in breakfast/lunch/dinner/snack order. Each recipe must allow its slot. Portion multiplier 0.5 to 2 scales the entire recipe. Meet daily calories, protein, carbs, fats simultaneously. Favor higher preference scores where practical. Make at least three distinct days. The catalog lists ID, allowed slots, exact nutrients per base serving, preference score. Do not output nutrition or any other fields.'},
         {role:'user',content:JSON.stringify({catalog,targets:[goal.daily_calories,goal.protein_g,goal.carbs_g,goal.fats_g],
-          preferred,prep:mode,...(attempt?{retry:'Previous draft did not meet contract. Balance daily grams and all targets before returning.'}:{})})}
-      ]},22000);
-    try { return createWeek(JSON.parse(m?.content??''),foods,goal,es); }catch{/* reject, never publish model values */}
-  }
-  throw Error('verified_plan_unavailable');
+          ...(attempt?{retry:'Prior selection failed validation; calculate totals for every day and verify slots.'}:{})})},
+      ]},14000);
+    return JSON.parse(m?.content??'');
+  });
 }
 
-async function generatePhoto(meal:any){
-  const prompt='Square editorial food photo of a single finished plated meal, top-down. Include ONLY these actual components in roughly the stated proportions: '+
-    meal.ingredients.map((f:any)=>f.label+' '+f.grams+' g').join(', ')+
-    '. Simple plain dishware, no extras, no text, no hands. Use the cooked preparations described. App thumbnail.';
-  try{
-    const m=await askOpenRouter({model:'google/gemini-2.5-flash-image',modalities:['image'],
-      messages:[{role:'user',content:prompt}],image_config:{aspect_ratio:'1:1'}},18000);
-    const part=m?.images?.[0]?.image_url?.url??(Array.isArray(m?.content)?m.content.find((x:any)=>x.type==='image_url')?.image_url?.url:null);
-    if(typeof part!=='string'||part.length>2600000||!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(part))return null;
-    return part;
-  }catch{return null;}
-}
 async function entitlement(owner:string){
   const key=Deno.env.get('REVENUECAT_API_KEY_V2');
   if(!key)return 'unknown';
@@ -200,9 +189,9 @@ Deno.serve(async (req:Request)=>{
     try{
       const allowed=new Set(args.approved.map(f=>f.id));
       const foods=(await readUsda()).filter(f=>allowed.has(f.id));
-      if(foods.length<8)throw Error('preferences_unavailable');
+      if(!foods.length)throw Error('preferences_unavailable');
       const week=await generateWeek(foods,args.goal,args.saved,input.language==='es');
-      const photo=await generatePhoto(week[0].meals[0]);
+      const photo=week[0].meals[0].photo;
       if(!photo)throw Error('photo_unavailable');
       const current=await readInputs(owner,input.language);
       if(current.hash!==args.hash)throw Error('preview_changed');

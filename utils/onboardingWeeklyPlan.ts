@@ -5,7 +5,7 @@ import type {Json} from '@/lib/supabase/types';
 type Totals={kcal:number;protein:number;carbs:number;fat:number};
 type VisibleMeal={title:string;totals:Totals;grams:number;ingredients:{label:string;grams:number}[];steps:string[]};
 type Item={fdcId:number;label:string;grams:number;kcal:number;protein:number;carbs:number;fat:number;fiber:number|null;nutrition_snapshot:Json};
-type Meal={slot:'breakfast'|'lunch'|'dinner'|'snack';title:string;steps:string[];ingredients:Item[];totals:Totals};
+type Meal={recipeId?:string;photo?:string;slot:'breakfast'|'lunch'|'dinner'|'snack';title:string;steps:string[];ingredients:Item[];totals:Totals};
 type Day={day:number;meals:Meal[];totals:Totals};
 export type WeeklyPlanPreview={id:string;meal:VisibleMeal;photo:string|null;unlocked:boolean;lockedCount:number;
   days?:Day[];created?:string;goal?:Json};
@@ -23,8 +23,8 @@ export function prepareOnboardingWeekSave(preview:WeeklyPlanPreview,es:boolean){
     dates,
     items:preview.days.flatMap(({meals},index)=>meals.map(m=>{
       const r:RecipeResult={
-        id:preview.id+'-'+(index+1)+'-'+m.slot,name:m.title,description:'',
-        image_url:null,source_name:'',source_url:null,prep_time_minutes:null,servings:1,
+        id:m.recipeId??(preview.id+'-'+(index+1)+'-'+m.slot),name:m.title,description:'',
+        image_url:m.photo??null,source_name:'',source_url:null,prep_time_minutes:null,servings:1,
         calories_per_serving:m.totals.kcal,protein_per_serving:m.totals.protein,carbs_per_serving:m.totals.carbs,
         fat_per_serving:m.totals.fat,fiber_per_serving:m.ingredients.every(i=>i.fiber!==null)?
           m.ingredients.reduce((s,i)=>s+(i.fiber??0),0):null,diary_nutrition_complete:true,
