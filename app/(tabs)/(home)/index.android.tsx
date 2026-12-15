@@ -1,3 +1,4 @@
+import {ResumeOnboardingPlanCard} from '@/components/ResumeOnboardingPlanCard';
 import {PlanningPurposeCard,WeekGroceryButton,WeeklyPlanningCard} from '@/components/WeeklyPlanningCard';
 import {planningAccessFor,planningUpgrade} from '@/utils/weeklyPremiumAccess';
 import {addingAnotherDate, isPlanningLimit, WEEKLY_DAY_LIMIT, WEEKLY_PLAN_LIMIT} from '@/utils/weeklyPremiumPolicy';
@@ -1257,6 +1258,7 @@ export default function HomeScreen() {
     return (
       <View>
         <PlanningPurposeCard es={planningEs} cardBg={cardBg} textPrimary={textPrimary} textSecondary={textSecondary}/>
+        <ResumeOnboardingPlanCard owner={planning.owner} es={planningEs} cardBg={cardBg} textPrimary={textPrimary}/>
         {/* Week selector + macro card */}
         <View style={{ backgroundColor: cardBg, borderRadius: 16, padding: 16, marginBottom: 12 }}>
           {/* Week navigation */}

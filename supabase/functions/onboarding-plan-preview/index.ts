@@ -132,13 +132,32 @@ Deno.serve(async (req:Request)=>{
     if(error||proof==null)return reply(403,{error:'preview_unavailable'});
   }
   const input=await req.json().catch(()=>null);
-  if(!input||Object.keys(input).some(k=>!['action','language','id'].includes(k))||
-    (input.action!=='preview'&&input.action!=='unlock')||
-    (input.action==='unlock'?!(typeof input.id==='string'&&uuid.test(input.id)&&input.language===undefined):
-      !(input.id===undefined&&['en','es'].includes(input.language))))return reply(400,{error:'invalid_request'});
+  if(!input||Object.keys(input).some(k=>!['action','language','id'].includes(k)))return reply(400,{error:'invalid_request'});
+  const {action,id,language}=input;
+  if(!((action==='preview'&&id===undefined&&['en','es'].includes(language))||
+    (['unlock','reserve'].includes(action)&&typeof id==='string'&&uuid.test(id)&&language===undefined)||
+    (['pending','resume'].includes(action)&&id===undefined&&language===undefined)))return reply(400,{error:'invalid_request'});
   try {
-    // A non-generating read on purchase return never creates another plan.
-    if(input.action==='unlock'){
+    if(action==='reserve'){
+      const {data,error}=await db.from(table).update({checkout_started_at:new Date().toISOString()})
+        .eq('user_id',owner).eq('preview_id',input.id).eq('state','ready').select('preview_id').maybeSingle();
+      if(error)throw Error('preview_unavailable');
+      return data?reply(200,{id:data.preview_id}):reply(404,{error:'preview_missing'});
+    }
+    // Non-generating reads never create another plan.
+    if(action==='unlock'||action==='resume'||action==='pending'){
+      if(action==='pending'||action==='resume'){
+        const {data:reservation,error}=await db.from(table).select('preview_id,checkout_started_at')
+          .eq('user_id',owner).eq('state','ready').maybeSingle();
+        if(error)throw Error('preview_unavailable');
+        if(!reservation?.checkout_started_at)return action==='pending'?reply(200,{id:null}):reply(404,{error:'preview_missing'});
+        const {data:receipt,error:saveError}=await db.from('meal_plans').select('id')
+          .eq('id',reservation.preview_id).eq('user_id',owner).maybeSingle();
+        if(saveError)throw Error('preview_unavailable');
+        if(receipt)return action==='pending'?reply(200,{id:null}):reply(404,{error:'preview_saved'});
+        if(action==='pending')return reply(200,{id:reservation.preview_id});
+        input.id=reservation.preview_id;
+      }
       const {data:row,error}=await db.from(table).select('preview_id,plan,photo,started_at,goal_snapshot').eq('user_id',owner).eq('preview_id',input.id).eq('state','ready').maybeSingle();
       if(error)throw Error('preview_unavailable');
       if(!row)return reply(404,{error:'preview_missing'});
@@ -148,13 +167,22 @@ Deno.serve(async (req:Request)=>{
       return reply(200,publicPreview(row,true));
     }
     const args=await readInputs(owner,input.language);
-    const previous=await db.from(table).select('preview_id,context_hash,state,started_at,attempt_window_at,attempts').eq('user_id',owner).maybeSingle();
+    const previous=await db.from(table).select('preview_id,context_hash,state,started_at,attempt_window_at,attempts,checkout_started_at').eq('user_id',owner).maybeSingle();
     if(previous.error)throw Error('preview_unavailable');
     const old=previous.data;
     if(old?.context_hash===args.hash&&old.state==='ready'){
       const {data:row,error}=await db.from(table).select('preview_id,plan,photo,started_at,goal_snapshot').eq('user_id',owner).eq('preview_id',old.preview_id).eq('state','ready').maybeSingle();
       if(error||!row)throw Error('preview_unavailable');
       return reply(200,publicPreview(row,false));
+    }
+    // Keep a checkout-linked week until saved; another device/language cannot replace it.
+    if(old?.state==='ready'&&old.checkout_started_at){
+      const {data:saved,error}=await db.from('meal_plans').select('id').eq('id',old.preview_id).eq('user_id',owner).maybeSingle();
+      if(error)throw Error('preview_unavailable');
+      if(!saved){
+        const abandoned=Date.now()-Date.parse(old.checkout_started_at)>7*cooldown&&await entitlement(owner)==='inactive';
+        if(!abandoned)return reply(409,{error:'checkout_recovery_required'});
+      }
     }
     const now=Date.now(),startedAt=new Date(now).toISOString(), id=crypto.randomUUID();
     const stale=now-Date.parse(old?.started_at??'')>(old?.state==='ready'?cooldown:tryAgain);
@@ -163,8 +191,9 @@ Deno.serve(async (req:Request)=>{
     if(sameWindow&&old.attempts>=2)return reply(429,{error:'preview_retry_later'});
     const lease={user_id:owner,preview_id:id,context_hash:args.hash,started_at:startedAt,
       attempt_window_at:sameWindow?old.attempt_window_at:startedAt,attempts:sameWindow?old.attempts+1:1,
-      state:'building',plan:null,photo:null,goal_snapshot:null};
-    const reservation=old?await db.from(table).update(lease).eq('user_id',owner).eq('preview_id',old.preview_id).eq('state',old.state).select('preview_id').maybeSingle():
+      state:'building',plan:null,photo:null,goal_snapshot:null,checkout_started_at:null};
+    const replace=old?db.from(table).update(lease).eq('user_id',owner).eq('preview_id',old.preview_id).eq('state',old.state):null;
+    const reservation=replace?(await (old.checkout_started_at?replace.eq('checkout_started_at',old.checkout_started_at):replace.is('checkout_started_at',null)).select('preview_id').maybeSingle()):
       await db.from(table).insert(lease).select('preview_id').maybeSingle();
     if(reservation.error?.code==='23505'||(!reservation.error&&!reservation.data))return reply(409,{error:'preview_building'});
     if(reservation.error)throw Error('preview_unavailable');

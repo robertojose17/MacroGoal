@@ -322,7 +322,7 @@ export default function CompleteOnboardingScreen() {
   if(step===10&&viewWeeklyPlan&&entry.owner&&onboarding.saved&&weeklyPreviewEnabled){
     return <OnboardingWeeklyPlan key={entry.owner} owner={entry.owner} es={getAppLocale().startsWith('es')}
       onBack={()=>setViewWeeklyPlan(false)} onFree={()=>void handleSkipTrial()}
-      onUpgrade={flow=>handleStartTrial(flow,true)} onSaved={id=>void enterSavedWeeklyPlan(id)}/>;
+      onUpgrade={flow=>handleStartTrial(flow,true)} onGenericUpgrade={flow=>handleStartTrial(flow)} onSaved={id=>void enterSavedWeeklyPlan(id)}/>;
   }
 
   if (onboarding.loading || onboarding.blocked || (!onboarding.snapshot && onboarding.error)) {

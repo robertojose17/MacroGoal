@@ -10,48 +10,49 @@ import {prepareOnboardingWeekSave,type WeeklyPlanPreview} from '@/utils/onboardi
 
 const green='#4CAF50';
 type Props={owner:string;es:boolean;onBack:()=>void;onFree:()=>void;
-  onUpgrade:(flow:PremiumFlow)=>Promise<boolean>;onSaved:(planId:string)=>void};
-async function verifiedOwner(owner:string){
+  onUpgrade?:(flow:PremiumFlow)=>Promise<boolean>;onGenericUpgrade?:(flow:PremiumFlow)=>Promise<boolean>;onSaved:(planId:string)=>void;resumeOnly?:boolean};
+export async function verifiedWeeklyPreviewOwner(owner:string){
   const r=await supabase.auth.getSession();
   if(r.error||r.data.session?.user.id!==owner)throw Error('account_changed');
   return r.data.session.access_token;
 }
-function event(owner:string,name:'onboarding_plan_preview_viewed'|'onboarding_plan_unlock_clicked'|'onboarding_plan_continue_free',id?:string){
+function event(owner:string,name:'onboarding_plan_preview_viewed'|'onboarding_plan_unlock_clicked'|'onboarding_plan_continue_free',id?:string,flowId?:string){
   void (async()=>{
-    await verifiedOwner(owner);
-    await supabase.from('analytics_events').insert({user_id:owner,event_name:name,properties:{preview_id:id??null,origin:'onboarding'}});
+    await verifiedWeeklyPreviewOwner(owner);
+    await supabase.from('analytics_events').insert({user_id:owner,event_name:name,properties:{preview_id:id??null,origin:'onboarding',...(flowId?{flow_id:flowId}:{})}});
   })().catch(()=>{});
 }
-export function OnboardingWeeklyPlan({owner,es,onBack,onFree,onUpgrade,onSaved}:Props){
+export function OnboardingWeeklyPlan({owner,es,onBack,onFree,onUpgrade,onGenericUpgrade,onSaved,resumeOnly=false}:Props){
   const [preview,setPreview]=useState<WeeklyPlanPreview|null>(null);
   const [loading,setLoading]=useState(true),[problem,setProblem]=useState(false);
   const [checking,setChecking]=useState(false),[saving,setSaving]=useState(false);
   const [resume,setResume]=useState(false),[photoFailed,setPhotoFailed]=useState(false),[details,setDetails]=useState(false);
   const epoch=useRef(0),current=useRef<WeeklyPlanPreview|null>(null),afterPaywall=useRef(false),writing=useRef(false),routeBusy=useRef(false);
+  const seen=useRef<string|null>(null);
   const lang=es?'es':'en';
   const stillCurrent=(c:number)=>epoch.current===c;
   const load=useCallback(async ()=>{
     const c=++epoch.current;setLoading(true);setProblem(false);setPhotoFailed(false);
+    current.current=null;setPreview(null);setResume(false);setDetails(false);
     try{
-      const token=await verifiedOwner(owner);
-      const r=await supabase.functions.invoke<WeeklyPlanPreview>('onboarding-plan-preview',{headers:{Authorization:'Bearer '+token},body:{action:'preview',language:lang}});
-      await verifiedOwner(owner);
+      const token=await verifiedWeeklyPreviewOwner(owner);
+      const r=await supabase.functions.invoke<WeeklyPlanPreview>('onboarding-plan-preview',{headers:{Authorization:'Bearer '+token},body:resumeOnly?{action:'resume'}:{action:'preview',language:lang}});
+      await verifiedWeeklyPreviewOwner(owner);
       if(epoch.current!==c)return;
-      if(r.error||!r.data||!r.data.meal||!r.data.photo||!r.data.id||r.data.unlocked)throw Error('preview_unavailable');
+      if(r.error||!r.data||!r.data.meal||!r.data.photo||!r.data.id||(resumeOnly?!(r.data.unlocked&&r.data.days?.length===7):r.data.unlocked))throw Error('preview_unavailable');
       current.current=r.data;setPreview(r.data);
-      event(owner,'onboarding_plan_preview_viewed',r.data.id);
     }catch{if(epoch.current===c)setProblem(true);}
     finally{if(epoch.current===c)setLoading(false);}
-  },[owner,lang]);
+  },[owner,lang,resumeOnly]);
   useEffect(()=>{void load();return ()=>{epoch.current++;};},[load]);
 
   const unlock=useCallback(async (expected:string)=>{
     const c=epoch.current;
     setChecking(true);
     try{
-      const token=await verifiedOwner(owner);
+      const token=await verifiedWeeklyPreviewOwner(owner);
       const r=await supabase.functions.invoke<WeeklyPlanPreview>('onboarding-plan-preview',{headers:{Authorization:'Bearer '+token},body:{action:'unlock',id:expected}});
-      await verifiedOwner(owner);
+      await verifiedWeeklyPreviewOwner(owner);
       if(epoch.current!==c||current.current?.id!==expected)return;
       if(r.error||!r.data?.unlocked||r.data.id!==expected||r.data.days?.length!==7){setResume(true);return;}
       current.current=r.data;setPreview(r.data);setResume(false);
@@ -65,13 +66,29 @@ export function OnboardingWeeklyPlan({owner,es,onBack,onFree,onUpgrade,onSaved}:
     }
   },[unlock]));
   const upgrade=async (flow:PremiumFlow)=>{
-    if(!preview||routeBusy.current||checking)return;
+    if(!preview||!onUpgrade||photoFailed||routeBusy.current||checking)return;
     routeBusy.current=true;
+    const c=epoch.current;
     try{
-      event(owner,'onboarding_plan_unlock_clicked',preview.id);
+      const token=await verifiedWeeklyPreviewOwner(owner);
+      const r=await supabase.functions.invoke<{id:string}>('onboarding-plan-preview',{
+        headers:{Authorization:'Bearer '+token},body:{action:'reserve',id:preview.id},
+      });
+      await verifiedWeeklyPreviewOwner(owner);
+      if(r.error||r.data?.id!==preview.id||current.current?.id!==preview.id||epoch.current!==c){
+        if(epoch.current===c)setProblem(true);
+        return;
+      }
+      event(owner,'onboarding_plan_unlock_clicked',preview.id,flow.flowId);
       afterPaywall.current=true;
       if(!await onUpgrade(flow))afterPaywall.current=false;
     }catch{afterPaywall.current=false;}
+    finally{routeBusy.current=false;}
+  };
+  const genericUpgrade=async (flow:PremiumFlow)=>{
+    if(routeBusy.current||!onGenericUpgrade)return;
+    routeBusy.current=true;
+    try{await onGenericUpgrade(flow);}catch{/* The user can retry or continue free. */}
     finally{routeBusy.current=false;}
   };
   const save=async ()=>{
@@ -79,14 +96,14 @@ export function OnboardingWeeklyPlan({owner,es,onBack,onFree,onUpgrade,onSaved}:
     writing.current=true;setSaving(true);
     const c=epoch.current;
     try{
-      await verifiedOwner(owner);
+      await verifiedWeeklyPreviewOwner(owner);
       if(!stillCurrent(c))return;
       const {items,dates,name}=prepareOnboardingWeekSave(preview,es);
       const rpc=supabase.rpc.bind(supabase) as unknown as (fn:string,args:Record<string,unknown>)=>Promise<{data:unknown;error:unknown}>;
       // Same generated ID, including after a reload. The existing transaction returns the original receipt.
       const {data,error}=await rpc('save_complete_meal_plan_v1',{p_owner:owner,p_request_id:preview.id,p_name:name,p_description:null,
         p_start_date:dates[0],p_end_date:dates[6],p_items:items,p_goal:preview.goal??null});
-      await verifiedOwner(owner);
+      await verifiedWeeklyPreviewOwner(owner);
       if(!stillCurrent(c))return;
       if(error||data!==preview.id)throw Error('plan_save_unverified');
       onSaved(preview.id);
@@ -99,6 +116,12 @@ export function OnboardingWeeklyPlan({owner,es,onBack,onFree,onUpgrade,onSaved}:
   };
   const number=(n:number)=>Math.round(n);
   const meal=preview?.meal;
+  const offerGeneric=!!onGenericUpgrade&&!resumeOnly&&!preview?.unlocked&&(problem||photoFailed);
+  const markPhotoLoaded=(id:string)=>{
+    if(resumeOnly||current.current?.id!==id||seen.current===id)return;
+    seen.current=id;
+    event(owner,'onboarding_plan_preview_viewed',id);
+  };
   return <SafeAreaView style={styles.screen} edges={['top','bottom']}>
     <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
       <View style={styles.top}>
@@ -110,7 +133,7 @@ export function OnboardingWeeklyPlan({owner,es,onBack,onFree,onUpgrade,onSaved}:
       <Text accessibilityRole="header" style={styles.title}>{es?'Tu plan semanal':'Your weekly plan'}</Text>
       <Text style={styles.sub}>{es?'Creado según tus metas y preferencias.':'Built around your goals and preferences.'}</Text>
       {loading?<View style={styles.state}><ActivityIndicator color={green}/><Text style={styles.sub}>{es?'Preparando tu semana…':'Preparing your week…'}</Text></View>:null}
-      {problem?<View style={styles.state}><Text style={styles.sub}>{es?'No pudimos preparar un plan que cuadre con tus datos. Puedes seguir gratis.':'We couldn’t prepare a plan that fits your settings. You can continue for free.'}</Text>
+      {problem?<View style={styles.state}><Text style={styles.sub}>{resumeOnly?(es?'Aún no pudimos confirmar acceso a tu plan. Vuelve a intentarlo.':'We couldn’t confirm access to your plan yet. Try again.'):(es?'No pudimos preparar un plan que cuadre con tus datos. Puedes seguir gratis.':'We couldn’t prepare a plan that fits your settings. You can continue for free.')}</Text>
         <TouchableOpacity accessibilityRole="button" onPress={()=>void load()}><Text style={styles.link}>{es?'Volver a intentar':'Try again'}</Text></TouchableOpacity></View>:null}
       {meal&&preview&&!loading?<>
         <Text accessibilityRole="header" style={styles.day}>{es?'Día 1':'Day 1'}</Text>
@@ -121,7 +144,7 @@ export function OnboardingWeeklyPlan({owner,es,onBack,onFree,onUpgrade,onSaved}:
             <Text style={styles.sub}>{meal.grams} g · {number(meal.totals.kcal)} kcal</Text>
           </View>
           {preview.photo&&!photoFailed?
-            <Image onError={()=>setPhotoFailed(true)} style={styles.photo} source={{uri:preview.photo}}
+            <Image onLoad={()=>markPhotoLoaded(preview.id)} onError={()=>{if(current.current?.id===preview.id)setPhotoFailed(true);}} style={styles.photo} source={{uri:preview.photo}}
               accessibilityLabel={es?'Imagen ilustrativa del plato':'Illustration of the dish'}/>:
             <View style={styles.photoFallback}><Ionicons name="restaurant-outline" color={green} size={30}/></View>}
           </View>
@@ -151,17 +174,21 @@ export function OnboardingWeeklyPlan({owner,es,onBack,onFree,onUpgrade,onSaved}:
             <View aria-hidden style={{flex:1,gap:7}}><View style={styles.mask}/><View style={[styles.mask,{width:'65%'}]}/></View>
             <Ionicons name="lock-closed-outline" size={21} color="#b4b4b4"/>
           </View>)}
-          <Text style={styles.sub}>{es?'Desbloquea los 7 días y tu lista de compras.':'Unlock all 7 days and your grocery list.'}</Text>
+          {!photoFailed&&!problem?<><Text style={styles.sub}>{es?'Desbloquea los 7 días y tu lista de compras.':'Unlock all 7 days and your grocery list.'}</Text>
           <PremiumCheckpointInline source="onboarding_complete" enabled={!checking}>{flow=><TouchableOpacity
             accessibilityRole="button" disabled={checking} onPress={()=>void upgrade(flow)} style={styles.primary}>
             {checking?<ActivityIndicator color="#071308"/>:<Text style={styles.primaryText}>{es?'Desbloquear mi plan semanal':'Unlock My Weekly Plan'}</Text>}
           </TouchableOpacity>}</PremiumCheckpointInline>
           {resume&&!checking?<TouchableOpacity accessibilityRole="button" onPress={()=>void unlock(preview.id)}>
             <Text style={styles.link}>{es?'¿Ya tienes Premium? Verificar acceso':'Already Premium? Check access'}</Text>
-          </TouchableOpacity>:null}
+          </TouchableOpacity>:null}</>:null}
         </>}
       </>:null}
-      {!preview?.unlocked?<View style={{alignItems:'center',gap:4}}>
+      {offerGeneric?<PremiumCheckpointInline source="onboarding_complete" enabled={true}>{flow=><TouchableOpacity
+        accessibilityRole="button" onPress={()=>void genericUpgrade(flow)} style={styles.primary}>
+        <Text style={styles.primaryText}>{es?'Ver opciones Premium':'See Premium options'}</Text>
+      </TouchableOpacity>}</PremiumCheckpointInline>:null}
+      {!resumeOnly&&!preview?.unlocked?<View style={{alignItems:'center',gap:4}}>
         <TouchableOpacity accessibilityRole="button" onPress={free} style={styles.free}>
           <Text style={styles.freeText}>{es?'Continuar gratis':'Continue Free'}</Text>
         </TouchableOpacity>

@@ -10,6 +10,7 @@ create table public.onboarding_plan_previews_v1(
   plan jsonb,
   goal_snapshot jsonb,
   photo text,
+  checkout_started_at timestamptz,
   check (case when state='ready' then plan is not null and jsonb_typeof(plan)='array' and jsonb_array_length(plan)=7
     and photo is not null and goal_snapshot is not null and jsonb_typeof(goal_snapshot)='object'
     else plan is null and photo is null and goal_snapshot is null end),

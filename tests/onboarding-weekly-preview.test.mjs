@@ -85,7 +85,7 @@ test('onboarding can continue for free without generation or a purchase; paid re
   assert.match(screen,/p_request_id:preview.id/);
   assert.match(subs,/source==='onboarding_complete'&&params.fromWeeklyPlan==='1'/);
   assert.equal((subs.match(/returnToWeeklyPlan&&router.canGoBack\(\)/g)??[]).length,2);
-  const unlock=edge.slice(edge.indexOf("if(input.action==='unlock')"),edge.indexOf('const args=await readInputs'));
+  const unlock=edge.slice(edge.indexOf("if(action==='unlock'||"),edge.indexOf('const args=await readInputs'));
   assert.match(unlock,/eq\('user_id',owner\).eq\('preview_id',input.id\)/);
   assert(unlock.indexOf("if(access!=='active')")<unlock.indexOf('publicPreview(row,true)'));
   assert.doesNotMatch(unlock,/generateWeek|generatePhoto/);
@@ -109,11 +109,13 @@ test('edge contract end to end: creates once, redacts meals, isolates users, unl
     fdcId:Number(foodId),description,dataType:'SR Legacy',
     foodNutrients:[[1008,'kcal','kcal'],[1003,'g','protein'],[1005,'g','carbs'],[1004,'g','fat'],[1079,'g','fiber']].map(([id,unitName,key])=>({nutrient:{id,unitName},amount:ref[Number(foodId)].per100[key]})),
   }));
-  const rows=new Map();let premium=false,model=0,photos=0,handler,modelInput;
+  const rows=new Map();let premium=false,model=0,photos=0,handler,modelInput;const receipts=new Map();
   const db={rpc:async()=>({data:null,error:null}),from(table){
     let write,insert=false; const filters=[];
-    const q={eq:(k,v)=>{filters.push([k,v]);return q;},select:()=>q,update:v=>{write=v;return q;},insert:v=>{write=v;insert=true;return q;},
+    const eq=(k,v)=>{filters.push([k,v]);return q;};
+    const q={eq,is:eq,select:()=>q,update:v=>{write=v;return q;},insert:v=>{write=v;insert=true;return q;},
       async maybeSingle(){
+        if(table==='meal_plans')return {data:[...receipts.values()].find(r=>filters.every(([k,v])=>r[k]===v))??null,error:null};
         if(table==='users')return {data:{...prefs,onboarding_completed:true,disliked_foods:'do not use mango',protein_preferences:['chicken']},error:null};
         if(insert){
           if(rows.has(write.user_id))return {data:null,error:{code:'23505'}};
@@ -173,10 +175,48 @@ test('edge contract end to end: creates once, redacts meals, isolates users, unl
   const body={action:'unlock',id:first.body.id};
   assert.equal((await send('mike',body)).status,404);
   assert.equal((await send('anna',body)).status,403);
+  assert.deepEqual((await send('anna',{action:'pending'})).body,{id:null});
+  assert.equal((await send('mike',{action:'reserve',id:first.body.id})).status,404);
+  assert.equal((await send('anna',{action:'reserve',id:first.body.id})).body.id,first.body.id);
+  assert.equal((await send('anna',{action:'pending'})).body.id,first.body.id);
+  assert.deepEqual((await send('mike',{action:'pending'})).body,{id:null});
+  assert.equal((await send('anna',{action:'resume'})).status,403);
+  assert.equal((await send('anna',{action:'preview',language:'es'})).status,409);
   premium=true;
+  assert.equal((await send('anna',{action:'resume'})).body.id,first.body.id);
+  assert.equal((await send('mike',{action:'resume'})).status,404);
   const full=await send('anna',body);
   assert.equal(full.status,200);assert.equal(full.body.days.length,7);
   assert.deepEqual(full.body.meal,first.body.meal);
   assert.equal(full.body.photo,first.body.photo);
   assert.equal(model,1);assert.equal(photos,1);
+  receipts.set(first.body.id,{id:first.body.id,user_id:'anna'});
+  assert.deepEqual((await send('anna',{action:'pending'})).body,{id:null});
+  assert.equal((await send('anna',{action:'resume'})).body.error,'preview_saved');
+});
+
+
+test('unavailable preview keeps Free and uses ordinary Premium checkout, never an unseen plan unlock',()=>{
+  const app=read('app/onboarding/complete.tsx'), screen=read('components/OnboardingWeeklyPlan.tsx');
+  assert.match(app,/onGenericUpgrade=\{flow=>handleStartTrial\(flow\)\}/);
+  assert.match(app,/onUpgrade=\{flow=>handleStartTrial\(flow,true\)\}/);
+  assert.match(screen,/offerGeneric=.*!preview\?\.unlocked&&\(problem\|\|photoFailed\)/);
+  assert.match(screen,/if\(!preview\|\|!onUpgrade\|\|photoFailed/);
+  assert.match(screen,/onLoad=\{\(\)=>markPhotoLoaded\(preview.id\)\}/);
+  assert.match(screen,/onboarding_plan_unlock_clicked',preview.id,flow.flowId/);
+});
+
+
+test('both Planning tabs can recover after a cold start without offering another purchase',()=>{
+  const entry=read('components/ResumeOnboardingPlanCard.tsx');
+  const preview=read('components/OnboardingWeeklyPlan.tsx');
+  for(const os of ['ios','android']){
+    const tab=read('app/(tabs)/(home)/index.'+os+'.tsx');
+    assert.match(tab,/ResumeOnboardingPlanCard owner=\{planning.owner\}/);
+  }
+  assert.match(entry,/body:\{action:'pending'\}/);
+  assert.match(entry,/onFree=\{close\} resumeOnly/);
+  assert.doesNotMatch(entry,/onUpgrade|onGenericUpgrade/);
+  assert(preview.indexOf("action:'reserve'")<preview.indexOf('await onUpgrade(flow)'));
+  assert.match(preview,/resumeOnly\?\{action:'resume'\}/);
 });
