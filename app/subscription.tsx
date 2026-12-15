@@ -133,11 +133,12 @@ export default function SubscriptionScreen() {
   const [activePlan, setActivePlan] = useState<'monthly' | 'yearly'>('yearly');
   const [selectedFeature, setSelectedFeature] = useState<FeatureKey | null>(null);
   const [showAllFeatures, setShowAllFeatures] = useState(false);
-  const params = useLocalSearchParams<{ autoStart?: string; source?: string; flowId?: string; originScreen?: string; planningOffer?: string;
+  const params = useLocalSearchParams<{ autoStart?: string; source?: string; flowId?: string; originScreen?: string; planningOffer?: string; fromWeeklyPlan?: string;
     recipePlanId?: string; recipePlanDate?: string; recipePlanMeal?: string; recipePlanOwner?: string }>();
   const { autoStart, source, flowId, originScreen, planningOffer } = params;
   const recipeResume = planRecipeResumeRoute(params, premiumOwner);
   const fromPlanRecipe = source === 'feature_gate' && planningOffer === 'recipe';
+  const returnToWeeklyPlan=source==='onboarding_complete'&&params.fromWeeklyPlan==='1';
   const returnToPlanning=isPlanningOffer(planningOffer)&&(source==='template_plan'||source==='feature_gate');
   const [checkpointFlow] = useState(() => capturePremiumFlow(source, flowId, originScreen));
   const purchaseBusyRef = React.useRef(false);
@@ -317,6 +318,7 @@ export default function SubscriptionScreen() {
         syncPremiumMembership().catch(console.warn);
         const nextRecipe = planRecipeResumeRoute(params, (operationLease as RevenueCatLease | null)?.userId);
         if (nextRecipe) { router.replace(nextRecipe); return; }
+        if(returnToWeeklyPlan&&router.canGoBack()){router.back();return;}
         if(returnToPlanning&&router.canGoBack()){router.back();return;}
         setShowSuccessModal(true);
       } else {
@@ -427,6 +429,7 @@ export default function SubscriptionScreen() {
         syncPremiumMembership().catch(console.warn);
         const nextRecipe = planRecipeResumeRoute(params, (operationLease as RevenueCatLease | null)?.userId);
         if (nextRecipe) { router.replace(nextRecipe); return; }
+        if(returnToWeeklyPlan&&router.canGoBack()){router.back();return;}
         if(returnToPlanning&&router.canGoBack()){router.back();return;}
         Alert.alert(
           t('common.success'),
@@ -619,10 +622,10 @@ export default function SubscriptionScreen() {
       </TouchableOpacity>}
     </SafeAreaView>;
   }
-  if (isPremium && returnToPlanning && router.canGoBack()) {
+  if (isPremium && (returnToPlanning||returnToWeeklyPlan) && router.canGoBack()) {
     return <SafeAreaView style={{flex:1,justifyContent:'center',alignItems:'center',backgroundColor:'#050505'}}>
       <TouchableOpacity accessibilityRole="button" onPress={()=>router.back()} style={{backgroundColor:'#07665A',padding:14,borderRadius:10}}>
-        <Text style={{color:'#fff',fontWeight:'700'}}>{/^es/i.test(i18n.language)?'Volver a Planning':'Back to Planning'}</Text>
+        <Text style={{color:'#fff',fontWeight:'700'}}>{/^es/i.test(i18n.language)?(returnToWeeklyPlan?'Volver a mi plan':'Volver a Planning'):(returnToWeeklyPlan?'Back to My Plan':'Back to Planning')}</Text>
       </TouchableOpacity>
     </SafeAreaView>;
   }
@@ -815,7 +818,7 @@ export default function SubscriptionScreen() {
   ];
 
   const esPlanning=/^es/i.test(i18n.resolvedLanguage??i18n.language);
-  const contextualTop = fromPlanRecipe ? planRecipePaywallCopy(esPlanning) : returnToPlanning ? {
+  const contextualTop = fromPlanRecipe ? planRecipePaywallCopy(esPlanning) : (returnToPlanning||returnToWeeklyPlan) ? {
     line1:esPlanning?'Tu semana':'Your week,',
     line2:esPlanning?'resuelta':'sorted.',
     subtitle:esPlanning?'Escoge qué comer una vez. Cuando comas, solo toca ✓.':'Pick what to eat once. When you eat, just tap ✓.',

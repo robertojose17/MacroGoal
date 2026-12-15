@@ -1,0 +1,182 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {readFileSync} from 'node:fs';
+import {approvedPantry,bindUsda,createWeek,pantry,publicPreview} from '../supabase/functions/onboarding-plan-preview/plan.mjs';
+
+const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8');
+const ref=JSON.parse(read('utils/weeklyMenuReferences.json'));
+const foods=pantry.filter(f=>ref[f.id]).map(f=>({...f,per100:ref[f.id].per100,snapshot:{nutriments:{}}}));
+const prefs={dietary_restrictions:[],protein_preferences:[],recipe_styles:[],disliked_foods:''};
+const menus=Array.from({length:7},(_,i)=>[
+  {style:'bowl',items:[[170894,260],[172689,65],[i%2?167762:171711,125],[170567,20]]},
+  {style:'plate',items:[[171534,180],[i%3?168878:169704,220],[169967,120],[171705,70]]},
+  {style:'prep',items:[[175168,150],[168483,240],[170394,150]]},
+  {style:'bowl',items:[[170894,145],[173944,105],[170567,20]]},
+]);
+const target={daily_calories:2000,protein_g:145,carbs_g:220,fats_g:58};
+
+test('every visible rounded nutrient comes from exact grams; reject wrong ID, wrong preparation and missing carbs',()=>{
+  const rice=pantry.find(a=>a.id===168878);
+  const nutrient=(id,unitName,amount)=>({nutrient:{id,unitName},amount});
+  const detail={fdcId:rice.id,description:'Rice, white, long-grain, regular, cooked',
+    dataType:'SR Legacy',foodNutrients:[nutrient(1008,'kcal',130),nutrient(1003,'g',2.69),nutrient(1004,'g',.28),
+      nutrient(1005,'g',28.17),nutrient(1087,'mg',10)]};
+  const result=bindUsda(rice,detail,{canonical_candidates:{calcium_mg:{basis:'per_100g',unit:'mg',amount:10}}});
+  assert.equal(result.per100.carbs,28.17);
+  assert.equal(result.per100.fiber,null);
+  assert.equal(result.snapshot.nutriments.calcium_100g,.01);
+  for(const input of [{...detail,fdcId:141},{...detail,dataType:'Branded'},
+    {...detail,description:'Rice, white, long-grain, raw'},
+    {...detail,foodNutrients:detail.foodNutrients.filter(r=>r.nutrient.id!==1005)}]){
+    assert.equal(bindUsda(rice,input,null),null);
+  }
+});
+
+test('apply saved restrictions before providing choices; blank preferences leave a varied pantry',()=>{
+  const base=approvedPantry(prefs);
+  assert(base.length>20);
+  const options=approvedPantry({...prefs,dietary_restrictions:['vegetarian','dairy-free','nut-free','gluten-free']},
+    {exclusions:['I do not like bananas','arroz']});
+  for(const f of options)assert(!f.tags.some(t=>['meat','fish','shellfish','tree nuts','dairy','wheat'].includes(t)));
+  for(const id of [173944,168878,169704,171534,170894])assert(!options.some(o=>o.id===id));
+  assert(approvedPantry({...prefs,dietary_restrictions:['vegan']}).some(o=>o.tags.includes('tofu')));
+  assert(!approvedPantry({...prefs,dietary_restrictions:['halal']}).some(o=>o.tags.includes('meat')));
+  assert.throws(()=>approvedPantry({...prefs,dietary_restrictions:['unknown allergy']}),/preferences_unavailable/);
+});
+
+test('all seven days pass calorie and P/C/F checks, ignore model calorie claims and sum from grams',()=>{
+  const input=structuredClone(menus);input[0][0].calories=99999;
+  const week=createWeek({days:input},foods,target);
+  assert.equal(week.length,7);
+  for(const day of week){
+    assert(Math.abs(day.totals.kcal-2000)<150.1);
+    assert(Math.abs(day.totals.protein-145)<17.5);
+    assert(Math.abs(day.totals.carbs-220)<26.5);
+    assert(Math.abs(day.totals.fat-58)<9.1);
+    for(const meal of day.meals)for(const ingredient of meal.ingredients){
+      const found=ref[ingredient.fdcId].per100;
+      for(const k of ['kcal','protein','carbs','fat'])
+        assert(Math.abs(ingredient[k]-found[k]*ingredient.grams/100)<=.00501);
+    }
+  }
+  assert.throws(()=>createWeek({days:menus},foods,{...target,carbs_g:50}),/targets_not_matched/);
+  const bad=structuredClone(menus);bad[0][0].items[0][0]=999999;
+  assert.throws(()=>createWeek({days:bad},foods,target),/invalid_item/);
+  assert.throws(()=>createWeek({days:menus.slice(0,6)},foods,target),/incomplete_week/);
+});
+
+test('locked week is never included in the free response; paid uses the same stored first meal and image',()=>{
+  const row={preview_id:'id',plan:createWeek({days:menus},foods,target),photo:'photo-from-first-dish',
+    started_at:'2026-12-15T00:00:00Z',goal_snapshot:target};
+  const preview=publicPreview(row,false),paid=publicPreview(row,true);
+  assert.deepEqual(Object.keys(preview).sort(),['id','lockedCount','meal','photo','unlocked']);
+  assert.equal(preview.lockedCount,3);
+  assert.deepEqual(preview.meal,paid.meal);
+  assert.equal(preview.photo,paid.photo);
+  assert.equal(paid.days.length,7);
+});
+
+test('onboarding can continue for free without generation or a purchase; paid resumes the same preview',()=>{
+  const app=read('app/onboarding/complete.tsx'), screen=read('components/OnboardingWeeklyPlan.tsx'), edge=read('supabase/functions/onboarding-plan-preview/index.ts');
+  const subs=read('app/subscription.tsx'),sql=read('supabase/migrations/20261215050416_onboarding_plan_previews.sql');
+  assert.match(app,/step===10&&viewWeeklyPlan&&entry.owner&&onboarding.saved&&weeklyPreviewEnabled/);
+  assert.match(app,/onFree=\{\(\)=>void handleSkipTrial\(\)\}/);
+  assert.match(screen,/await unlock|void unlock\(current.current.id\)/);
+  assert.match(screen,/p_request_id:preview.id/);
+  assert.match(subs,/source==='onboarding_complete'&&params.fromWeeklyPlan==='1'/);
+  assert.equal((subs.match(/returnToWeeklyPlan&&router.canGoBack\(\)/g)??[]).length,2);
+  const unlock=edge.slice(edge.indexOf("if(input.action==='unlock')"),edge.indexOf('const args=await readInputs'));
+  assert.match(unlock,/eq\('user_id',owner\).eq\('preview_id',input.id\)/);
+  assert(unlock.indexOf("if(access!=='active')")<unlock.indexOf('publicPreview(row,true)'));
+  assert.doesNotMatch(unlock,/generateWeek|generatePhoto/);
+  assert.match(edge,/if\(!photo\)throw Error\('photo_unavailable'\)/);
+  assert.match(sql,/enable row level security/);
+  assert.match(sql,/revoke all .* from public, anon, authenticated/);
+  assert.match(sql,/references auth.users\(id\) on delete cascade/);
+});
+
+test('edge contract end to end: creates once, redacts meals, isolates users, unlocks same week after verified purchase',async()=>{
+  const ts=(await import('typescript')).default;
+  const planner=await import('../supabase/functions/onboarding-plan-preview/plan.mjs');
+  const descriptions={
+    167762:'Strawberries, raw',168483:'Sweet potato, cooked, baked',168878:'Rice, white, cooked',
+    169704:'Rice, brown, cooked',169967:'Broccoli, cooked, boiled',170394:'Carrots, cooked, boiled',
+    170567:'Nuts, almonds',170894:'Yogurt, Greek, plain, nonfat',171534:'Chicken, breast, grilled',
+    171705:'Avocados, raw',171711:'Blueberries, raw',172689:'Bread, whole-wheat, toasted',
+    173944:'Bananas, raw',175168:'Fish, salmon, Atlantic, farmed, cooked',
+  };
+  const usda=Object.entries(descriptions).map(([foodId,description])=>({
+    fdcId:Number(foodId),description,dataType:'SR Legacy',
+    foodNutrients:[[1008,'kcal','kcal'],[1003,'g','protein'],[1005,'g','carbs'],[1004,'g','fat'],[1079,'g','fiber']].map(([id,unitName,key])=>({nutrient:{id,unitName},amount:ref[Number(foodId)].per100[key]})),
+  }));
+  const rows=new Map();let premium=false,model=0,photos=0,handler,modelInput;
+  const db={rpc:async()=>({data:null,error:null}),from(table){
+    let write,insert=false; const filters=[];
+    const q={eq:(k,v)=>{filters.push([k,v]);return q;},select:()=>q,update:v=>{write=v;return q;},insert:v=>{write=v;insert=true;return q;},
+      async maybeSingle(){
+        if(table==='users')return {data:{...prefs,onboarding_completed:true,disliked_foods:'do not use mango',protein_preferences:['chicken']},error:null};
+        if(insert){
+          if(rows.has(write.user_id))return {data:null,error:{code:'23505'}};
+          rows.set(write.user_id,{...write});return {data:{...write},error:null};
+        }
+        const hit=[...rows.values()].find(r=>filters.every(([k,v])=>r[k]===v));
+        if(hit&&write)Object.assign(hit,write);
+        return {data:hit?{...hit}:null,error:null};
+      },
+      then(resolve,reject){return q.maybeSingle().then(resolve,reject);},
+    };
+    return q;
+  }};
+  const identity={auth:{getUser:async token=>({data:{user:token==='bad'?null:{id:token}}})}};
+  const providers=async (url,init)=>{
+    if(url.startsWith('https://api.nal.usda.gov')){
+      const request=JSON.parse(init.body);
+      assert(request.fdcIds.length<=15);
+      return Response.json(usda.filter(f=>request.fdcIds.includes(f.fdcId)));
+    }
+    const body=JSON.parse(init.body);
+    if(body.model.includes('image')){
+      photos++;
+      assert.match(body.messages[0].content,/Greek yogurt/);
+      return Response.json({choices:[{message:{images:[{image_url:{url:'data:image/png;base64,iVBORw0KGgo='}}]}}]});
+    }
+    model++;modelInput=body;
+    return Response.json({choices:[{message:{content:JSON.stringify({days:menus})}}]});
+  };
+  const imports={
+    'npm:@supabase/supabase-js@2.83.0':{createClient:(_url,key)=>key==='SUPABASE_ANON_KEY'?identity:db},
+    '../_shared/nutritionProvider.mjs':await import('../supabase/functions/_shared/nutritionProvider.mjs'),
+    '../_shared/nutrition-goal-snapshot.ts':{readNutritionGoalSnapshot:async()=>target},
+    '../ai-coach/saved-food-preferences.ts':{savedFoodPreferences:x=>x,savedMealConstraints:()=>({})},
+    '../common-premium-authority/rc-v2-adapter.mjs':{createRCV2Reader:()=>async()=>premium?
+      {state:'active',providerValidUntil:Date.now()+100000}:{state:'inactive'}},
+    './plan.mjs':planner,
+  };
+  const src=ts.transpileModule(read('supabase/functions/onboarding-plan-preview/index.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+  new Function('require','exports','Deno','fetch',src)(name=>imports[name],{},{
+    env:{get:x=>x==='ONBOARDING_PLAN_PREVIEW_ENABLED'?'1':x},serve:fn=>{handler=fn;},
+  },providers);
+  const send=async (actor,body)=>{
+    const r=await handler(new Request('https://example.test/onboarding-plan-preview',{
+      method:'POST',headers:{authorization:'Bearer '+actor},body:JSON.stringify(body)}));
+    return {status:r.status,body:await r.json()};
+  };
+  assert.equal((await send('bad',{action:'preview',language:'en'})).status,401);
+  assert.equal((await send('anna',{action:'preview',language:'en',owner:'mike'})).status,400);
+  const first=await send('anna',{action:'preview',language:'en'});
+  assert.equal(first.status,200);
+  assert(!first.body.days);
+  assert.match(first.body.meal.title,/Greek yogurt/);
+  assert.match(modelInput.messages[1].content,/"preferred":\["chicken"\]/);
+  assert.doesNotMatch(JSON.stringify(modelInput),/mango|anna/);
+  assert.equal((await send('anna',{action:'preview',language:'en'})).body.id,first.body.id);
+  const body={action:'unlock',id:first.body.id};
+  assert.equal((await send('mike',body)).status,404);
+  assert.equal((await send('anna',body)).status,403);
+  premium=true;
+  const full=await send('anna',body);
+  assert.equal(full.status,200);assert.equal(full.body.days.length,7);
+  assert.deepEqual(full.body.meal,first.body.meal);
+  assert.equal(full.body.photo,first.body.photo);
+  assert.equal(model,1);assert.equal(photos,1);
+});

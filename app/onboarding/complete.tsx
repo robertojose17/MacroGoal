@@ -1,3 +1,4 @@
+import { OnboardingWeeklyPlan } from '@/components/OnboardingWeeklyPlan';
 import OnboardingBirthCalendar from '@/components/OnboardingBirthCalendar';
 import { calendarAge, profileCalendarToday } from '@/utils/birthDate';
 import { OnboardingEntry } from '@/features/onboarding/entryContext';
@@ -127,6 +128,8 @@ export default function CompleteOnboardingScreen() {
   const [dislikedFoods, setDislikedFoods] = useState('');
 
   const onboarding = useInitialOnboarding();
+  const [viewWeeklyPlan,setViewWeeklyPlan] = useState(false);
+  const weeklyPreviewEnabled = process.env.EXPO_PUBLIC_ONBOARDING_WEEKLY_PREVIEW === '1';
   const entry = React.useContext(OnboardingEntry);
   const birthToday = () => {
     try { return profileCalendarToday(onboarding.snapshot?.profile.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone); }
@@ -140,6 +143,13 @@ export default function CompleteOnboardingScreen() {
     if (offerFirstMeal) firstMealOffer.stage(entry.owner);
     router.replace('/(tabs)/coach');
     return true;
+  };
+  const enterSavedWeeklyPlan = async (planId:string) => {
+    if(!entry.owner||!await entry.confirmOnboarding(entry.owner)){
+      Alert.alert(t('common.error'),t('onboarding.entryNotVerified',{defaultValue:'We could not verify your setup. Please try again.'}));
+      return;
+    }
+    router.replace({pathname:'/meal-plan-detail',params:{planId}});
   };
   // Preview is read-only. The user must explicitly accept these targets before
   // the atomic production RPC can write profile + goal together.
@@ -258,14 +268,16 @@ export default function CompleteOnboardingScreen() {
 
   // ─── Purchase / finish ─────────────────────────────────────────────────────
 
-  const handleStartTrial = async (premiumFlow: PremiumFlow) => {
+  const handleStartTrial = async (premiumFlow: PremiumFlow, fromWeeklyPlan = false) => {
     console.log('[Onboarding] Start Free Trial pressed');
     await trackPaywallActionOnce('trial', sessionIdRef.current ?? undefined);
     if (!onboarding.saved || !entry.owner || !await entry.confirmOnboarding(entry.owner)) {
       Alert.alert(t('common.error'),t('onboarding.entryNotVerified',{defaultValue:'We could not verify your setup. Please try again.'}));
-      return;
+      return false;
     }
-    router.push(premiumEntry('onboarding_complete', false, premiumFlow));
+    const target=premiumEntry('onboarding_complete', false, premiumFlow);
+    router.push(fromWeeklyPlan ? {...target,params:{...target.params,fromWeeklyPlan:'1'}} : target);
+    return true;
   };
 
   const handleSkipTrial = async () => {
@@ -307,6 +319,11 @@ export default function CompleteOnboardingScreen() {
   const progress = step / 10;
 
   // ─── Render ────────────────────────────────────────────────────────────────
+  if(step===10&&viewWeeklyPlan&&entry.owner&&onboarding.saved&&weeklyPreviewEnabled){
+    return <OnboardingWeeklyPlan key={entry.owner} owner={entry.owner} es={getAppLocale().startsWith('es')}
+      onBack={()=>setViewWeeklyPlan(false)} onFree={()=>void handleSkipTrial()}
+      onUpgrade={flow=>handleStartTrial(flow,true)} onSaved={id=>void enterSavedWeeklyPlan(id)}/>;
+  }
 
   if (onboarding.loading || onboarding.blocked || (!onboarding.snapshot && onboarding.error)) {
     return <View style={[styles.fullScreen, { backgroundColor: DARK_BG, justifyContent: 'center', padding: 24 }]}>
@@ -438,6 +455,7 @@ export default function CompleteOnboardingScreen() {
         {step === 10 && (
           <Step10
             onStartTrial={handleStartTrial}
+            onViewPlan={weeklyPreviewEnabled&&onboarding.saved&&entry.owner?()=>setViewWeeklyPlan(true):undefined}
             onSkip={handleSkipTrial}
             totalWeeks={calcWeeks}
             goalWeight={recoveredPresentation.value?.goalWeight ?? goalWeight}
@@ -1426,6 +1444,7 @@ function computeMilestoneWeeks(totalWeeks: number): number[] {
 
 function Step10({
   onStartTrial,
+  onViewPlan,
   onSkip,
   totalWeeks,
   goalWeight,
@@ -1435,6 +1454,7 @@ function Step10({
   units,
   goalType,
 }: {
+  onViewPlan?: ()=>void;
   onStartTrial: (premiumFlow: PremiumFlow) => void;
   onSkip: () => void;
   totalWeeks: number;
@@ -1614,7 +1634,9 @@ function Step10({
             )}
 
             {/* CTA */}
-            <PremiumCheckpointInline source="onboarding_complete" enabled={true}>{premiumFlow => (<TouchableOpacity
+            {onViewPlan?<TouchableOpacity accessibilityRole="button" style={styles.purchaseBtn} onPress={onViewPlan}>
+              <Text style={styles.purchaseBtnText}>{t('onboarding.viewMyPlan',{defaultValue:'View My Plan'})}</Text>
+            </TouchableOpacity>:<PremiumCheckpointInline source="onboarding_complete" enabled={true}>{premiumFlow => (<TouchableOpacity
               style={styles.purchaseBtn}
               onPress={() => {
                 console.log('[Onboarding] Step 10: Start My Personalized Plan pressed');
@@ -1622,7 +1644,7 @@ function Step10({
               }}
             >
               <Text style={styles.purchaseBtnText}>{t('onboarding.startPersonalizedPlan')}</Text>
-            </TouchableOpacity>)}</PremiumCheckpointInline>
+            </TouchableOpacity>)}</PremiumCheckpointInline>}
 
             {/* Skip */}
             <TouchableOpacity
