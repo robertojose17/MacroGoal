@@ -46,6 +46,17 @@ function jsonResp(body: any, status = 200) {
 }
 
 Deno.serve(async (req) => {
+  // Preserve the deployed planner path. Keep preview initialization off the ordinary path.
+  const path = new URL(req.url).pathname;
+  if (path === "/generate-meal-plan/onboarding-preview" ||
+      path === "/functions/v1/generate-meal-plan/onboarding-preview") {
+    try {
+      const { handleOnboardingPreview } = await import("./onboarding-preview/index.ts");
+      return await handleOnboardingPreview(req);
+    } catch {
+      return jsonResp({ error: "preview_unavailable" }, 503);
+    }
+  }
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
 
   try {

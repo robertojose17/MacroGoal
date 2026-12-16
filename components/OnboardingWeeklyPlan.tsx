@@ -36,7 +36,7 @@ export function OnboardingWeeklyPlan({owner,es,onBack,onFree,onUpgrade,onGeneric
     current.current=null;setPreview(null);setResume(false);setDetails(false);
     try{
       const token=await verifiedWeeklyPreviewOwner(owner);
-      const r=await supabase.functions.invoke<WeeklyPlanPreview>('onboarding-plan-preview',{headers:{Authorization:'Bearer '+token},body:resumeOnly?{action:'resume'}:{action:'preview',language:lang}});
+      const r=await supabase.functions.invoke<WeeklyPlanPreview>('generate-meal-plan/onboarding-preview',{headers:{Authorization:'Bearer '+token},body:resumeOnly?{action:'resume'}:{action:'preview',language:lang}});
       await verifiedWeeklyPreviewOwner(owner);
       if(epoch.current!==c)return;
       if(r.error||!r.data||!r.data.meal||!r.data.photo||!r.data.id||(resumeOnly?!(r.data.unlocked&&r.data.days?.length===7):r.data.unlocked))throw Error('preview_unavailable');
@@ -51,7 +51,7 @@ export function OnboardingWeeklyPlan({owner,es,onBack,onFree,onUpgrade,onGeneric
     setChecking(true);
     try{
       const token=await verifiedWeeklyPreviewOwner(owner);
-      const r=await supabase.functions.invoke<WeeklyPlanPreview>('onboarding-plan-preview',{headers:{Authorization:'Bearer '+token},body:{action:'unlock',id:expected}});
+      const r=await supabase.functions.invoke<WeeklyPlanPreview>('generate-meal-plan/onboarding-preview',{headers:{Authorization:'Bearer '+token},body:{action:'unlock',id:expected}});
       await verifiedWeeklyPreviewOwner(owner);
       if(epoch.current!==c||current.current?.id!==expected)return;
       if(r.error||!r.data?.unlocked||r.data.id!==expected||r.data.days?.length!==7){setResume(true);return;}
@@ -71,7 +71,7 @@ export function OnboardingWeeklyPlan({owner,es,onBack,onFree,onUpgrade,onGeneric
     const c=epoch.current;
     try{
       const token=await verifiedWeeklyPreviewOwner(owner);
-      const r=await supabase.functions.invoke<{id:string}>('onboarding-plan-preview',{
+      const r=await supabase.functions.invoke<{id:string}>('generate-meal-plan/onboarding-preview',{
         headers:{Authorization:'Bearer '+token},body:{action:'reserve',id:preview.id},
       });
       await verifiedWeeklyPreviewOwner(owner);

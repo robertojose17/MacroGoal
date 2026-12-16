@@ -11,6 +11,6 @@ entrypoint = "./functions/observed-snapshot-release/functions/progress-intellige
 [functions.dispatch-food-reminders]
 verify_jwt = false
 
-# The handler verifies the authenticated owner with Auth before any privileged work.
-[functions.onboarding-plan-preview]
-verify_jwt = false
+# Preserve the live planner's gateway JWT verification for both routes.
+[functions.generate-meal-plan]
+verify_jwt = true

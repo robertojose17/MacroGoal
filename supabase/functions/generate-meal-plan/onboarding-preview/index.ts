@@ -1,9 +1,9 @@
-import {readOwnerFoodPreferences} from '../_shared/profile-food-preferences.mjs';
+import {readOwnerFoodPreferences} from '../../_shared/profile-food-preferences.mjs';
 import {createClient} from 'npm:@supabase/supabase-js@2.83.0';
-import {captureUSDA} from '../_shared/nutritionProvider.mjs';
-import {readNutritionGoalSnapshot} from '../_shared/nutrition-goal-snapshot.ts';
-import {savedFoodPreferences,savedMealConstraints} from '../ai-coach/saved-food-preferences.ts';
-import {createRCV2Reader} from '../common-premium-authority/rc-v2-adapter.mjs';
+import {captureUSDA} from '../../_shared/nutritionProvider.mjs';
+import {readNutritionGoalSnapshot} from '../../_shared/nutrition-goal-snapshot.ts';
+import {savedFoodPreferences,savedMealConstraints} from '../../ai-coach/saved-food-preferences.ts';
+import {createRCV2Reader} from '../../common-premium-authority/rc-v2-adapter.mjs';
 import {approvedPantry,bindUsda,pantry,publicPreview} from './plan.mjs';
 import {eligibleRecipes,chooseRecipeWeek} from './recipes.mjs';
 
@@ -109,7 +109,7 @@ async function entitlement(owner:string){
   return result.state==='inactive'?'inactive':'unknown';
 }
 
-Deno.serve(async (req:Request)=>{
+export async function handleOnboardingPreview(req: Request) {
   if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
   if(req.method!=='POST')return reply(405,{error:'method_not_allowed'});
   const token=/^Bearer (\S+)$/i.exec(req.headers.get('authorization')??'')?.[1];
@@ -209,5 +209,4 @@ Deno.serve(async (req:Request)=>{
   }catch(e){
     return reply(503,{error:e instanceof Error&&['preferences_unavailable','onboarding_incomplete'].includes(e.message)?e.message:'preview_unavailable'});
   }
-});
-
+}

@@ -37,7 +37,7 @@ test('actual Planning AI endpoint ignores stale preferences sent in request and 
  const ts=(await import('typescript')).default;
  const s=read('supabase/functions/generate-meal-plan/index.ts');
  assert.match(s,/const latest = savedFoodPreferences\(await readOwnerFoodPreferences\(goalDb, user.user.id\)\)/);
- const preview=read('supabase/functions/onboarding-plan-preview/index.ts');
+ const preview=read('supabase/functions/generate-meal-plan/onboarding-preview/index.ts');
  assert.match(preview,/readOwnerFoodPreferences\(db,owner\)/);
  assert.match(preview,/changedReady=old\?\.state==='ready'&&old.context_hash!==args.hash&&!old.checkout_started_at/);
  let handler, actor='owner', prompt, row={dietary_restrictions:['Halal'],protein_preferences:['Tofu'],disliked_foods:'papaya'};
@@ -47,7 +47,12 @@ test('actual Planning AI endpoint ignores stale preferences sent in request and 
  }})})};
  const compiled=ts.transpileModule(s,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
  const goal={daily_calories:2000,protein_g:145,carbs_g:220,fats_g:60,fiber_g:24};
- const imports={"../_shared/menuNutritionVerified.mjs":{ingredientChoicesFor:()=>"",mealReplacementSlot:()=>null,verifyGeneratedMenu:()=>null},
+ let previewCalls=0, previewFails=false;
+ const imports={"./onboarding-preview/index.ts":{handleOnboardingPreview:async request=>{
+  previewCalls++;
+  if(previewFails)throw Error('synthetic load failure');
+  return Response.json({preview:await request.json()});
+ }},"../_shared/menuNutritionVerified.mjs":{ingredientChoicesFor:()=>"",mealReplacementSlot:()=>null,verifyGeneratedMenu:()=>null},
   "../_shared/nutrition-goal-snapshot.ts":{NutritionGoalContextError:class extends Error{},readNutritionGoalSnapshot:async()=>goal,
      requireMatchingGoalSnapshot:()=>{},recheckNutritionGoalSnapshot:async()=>{}},
   'npm:@supabase/supabase-js@2':{createClient:()=>client},
@@ -75,6 +80,23 @@ test('actual Planning AI endpoint ignores stale preferences sent in request and 
  const conflict=await send();assert.equal(conflict.status,409);assert.equal((await conflict.json()).error,'food_preferences_changed');
  row=null;assert.equal((await send()).status,503);
  assert.equal(providerCalls,3);
+ assert.equal(previewCalls,0);
+ const sendPreview=path=>handler(new Request('https://example.invalid'+path,{method:'POST',
+  headers:{authorization:'Bearer test'},body:JSON.stringify({action:'pending'})}));
+ for(const path of ['/generate-meal-plan/onboarding-preview','/functions/v1/generate-meal-plan/onboarding-preview']){
+  const response=await sendPreview(path);
+  assert.deepEqual(await response.json(),{preview:{action:'pending'}});
+ }
+ previewFails=true;
+ const unavailable=await sendPreview('/functions/v1/generate-meal-plan/onboarding-preview');
+ assert.equal(unavailable.status,503);
+ assert.deepEqual(await unavailable.json(),{error:'preview_unavailable'});
+ assert.equal(previewCalls,3);
+ assert.equal(providerCalls,3,'preview cannot fall through to the public planner');
+ const similarlyNamed=await sendPreview('/generate-meal-plan/onboarding-preview-extra');
+ assert.equal(similarlyNamed.status,503);
+ assert.equal(previewCalls,3);
+
  assert.match(s,/const ready=!!checked && \(replacement!==null \|\| checked.validation===true\)/);
 });
 

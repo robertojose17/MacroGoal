@@ -16,7 +16,7 @@ export function ResumeOnboardingPlanCard({owner,es,cardBg,textPrimary}:Props){
     let active=true;
     void (async()=>{
       const token=await verifiedWeeklyPreviewOwner(owner);
-      const r=await supabase.functions.invoke<{id:string|null}>('onboarding-plan-preview',{
+      const r=await supabase.functions.invoke<{id:string|null}>('generate-meal-plan/onboarding-preview',{
         headers:{Authorization:'Bearer '+token},body:{action:'pending'},
       });
       await verifiedWeeklyPreviewOwner(owner);

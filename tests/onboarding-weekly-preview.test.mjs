@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
-import {approvedPantry,bindUsda,createWeek,pantry,publicPreview} from '../supabase/functions/onboarding-plan-preview/plan.mjs';
+import {approvedPantry,bindUsda,createWeek,pantry,publicPreview} from '../supabase/functions/generate-meal-plan/onboarding-preview/plan.mjs';
 
-import {eligibleRecipes,materializeRecipeWeek,chooseRecipeWeek} from '../supabase/functions/onboarding-plan-preview/recipes.mjs';
+import {eligibleRecipes,materializeRecipeWeek,chooseRecipeWeek} from '../supabase/functions/generate-meal-plan/onboarding-preview/recipes.mjs';
 
-import {canonicalRecipeUrl} from '../supabase/functions/onboarding-plan-preview/recipe-evidence.mjs';
+import {canonicalRecipeUrl} from '../supabase/functions/generate-meal-plan/onboarding-preview/recipe-evidence.mjs';
 const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8');
 const ref=JSON.parse(read('utils/weeklyMenuReferences.json'));
 const foods=pantry.filter(f=>ref[f.id]).map(f=>({...f,per100:ref[f.id].per100,snapshot:{nutriments:{}}}));
@@ -150,7 +150,7 @@ test('locked week is never included in the free response; paid uses the same sto
 });
 
 test('onboarding can continue for free without generation or a purchase; paid resumes the same preview',()=>{
-  const app=read('app/onboarding/complete.tsx'), screen=read('components/OnboardingWeeklyPlan.tsx'), edge=read('supabase/functions/onboarding-plan-preview/index.ts');
+  const app=read('app/onboarding/complete.tsx'), screen=read('components/OnboardingWeeklyPlan.tsx'), edge=read('supabase/functions/generate-meal-plan/onboarding-preview/index.ts');
   const subs=read('app/subscription.tsx'),sql=read('supabase/migrations/20261215050416_onboarding_plan_previews.sql');
   assert.match(app,/step===10&&viewWeeklyPlan&&entry.owner&&onboarding.saved&&weeklyPreviewEnabled/);
   assert.match(app,/onFree=\{\(\)=>void handleSkipTrial\(\)\}/);
@@ -171,7 +171,7 @@ test('onboarding can continue for free without generation or a purchase; paid re
 
 test('edge contract end to end: creates once, redacts meals, isolates users, unlocks same week after verified purchase',async()=>{
   const ts=(await import('typescript')).default;
-  const planner=await import('../supabase/functions/onboarding-plan-preview/plan.mjs');
+  const planner=await import('../supabase/functions/generate-meal-plan/onboarding-preview/plan.mjs');
   const descriptions={
     167762:'Strawberries, raw',168483:'Sweet potato, cooked, baked',168878:'Rice, white, cooked',
     169704:'Rice, brown, cooked',169967:'Broccoli, cooked, boiled',170394:'Carrots, cooked, boiled',
@@ -218,21 +218,23 @@ test('edge contract end to end: creates once, redacts meals, isolates users, unl
   };
   const imports={
     'npm:@supabase/supabase-js@2.83.0':{createClient:(_url,key)=>key==='SUPABASE_ANON_KEY'?identity:db},
-    '../_shared/nutritionProvider.mjs':await import('../supabase/functions/_shared/nutritionProvider.mjs'),
-    '../_shared/nutrition-goal-snapshot.ts':{readNutritionGoalSnapshot:async()=>target},
-    '../ai-coach/saved-food-preferences.ts':{savedFoodPreferences:x=>x,savedMealConstraints:()=>({})},
-    '../common-premium-authority/rc-v2-adapter.mjs':{createRCV2Reader:()=>async()=>premium?
+    '../../_shared/nutritionProvider.mjs':await import('../supabase/functions/_shared/nutritionProvider.mjs'),
+    '../../_shared/nutrition-goal-snapshot.ts':{readNutritionGoalSnapshot:async()=>target},
+    '../../ai-coach/saved-food-preferences.ts':{savedFoodPreferences:x=>x,savedMealConstraints:()=>({})},
+    '../../common-premium-authority/rc-v2-adapter.mjs':{createRCV2Reader:()=>async()=>premium?
       {state:'active',providerValidUntil:Date.now()+100000}:{state:'inactive'}},
     './plan.mjs':planner,
-    '../_shared/profile-food-preferences.mjs':await import('../supabase/functions/_shared/profile-food-preferences.mjs'),
-    './recipes.mjs':await import('../supabase/functions/onboarding-plan-preview/recipes.mjs'),
+    '../../_shared/profile-food-preferences.mjs':await import('../supabase/functions/_shared/profile-food-preferences.mjs'),
+    './recipes.mjs':await import('../supabase/functions/generate-meal-plan/onboarding-preview/recipes.mjs'),
   };
-  const src=ts.transpileModule(read('supabase/functions/onboarding-plan-preview/index.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
-  new Function('require','exports','Deno','fetch',src)(name=>imports[name],{},{
-    env:{get:x=>x==='ONBOARDING_PLAN_PREVIEW_ENABLED'?'1':x},serve:fn=>{handler=fn;},
+  const src=ts.transpileModule(read('supabase/functions/generate-meal-plan/onboarding-preview/index.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+  const previewModule={};
+  new Function('require','exports','Deno','fetch',src)(name=>imports[name],previewModule,{
+    env:{get:x=>x==='ONBOARDING_PLAN_PREVIEW_ENABLED'?'1':x},
   },providers);
+  handler=previewModule.handleOnboardingPreview;
   const send=async (actor,body)=>{
-    const r=await handler(new Request('https://example.test/onboarding-plan-preview',{
+    const r=await handler(new Request('https://example.test/functions/v1/generate-meal-plan/onboarding-preview',{
       method:'POST',headers:{authorization:'Bearer '+actor},body:JSON.stringify(body)}));
     return {status:r.status,body:await r.json()};
   };
