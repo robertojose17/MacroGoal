@@ -1,4 +1,4 @@
-import {DIETARY_OPTIONS,PROTEIN_OPTIONS,RECIPE_STYLE_OPTIONS,normalizeFoodPreferences} from '@/supabase/functions/_shared/profile-food-preferences.mjs';
+import {DIETARY_OPTIONS,PROTEIN_OPTIONS,RECIPE_STYLE_OPTIONS,availableProteinOptions,normalizeFoodPreferences} from '@/supabase/functions/_shared/profile-food-preferences.mjs';
 import OnboardingBirthCalendar from '@/components/OnboardingBirthCalendar';
 import { calendarAge, profileCalendarToday } from '@/utils/birthDate';
 import { journeyWeightInput, parseJourneyWeight, resolveGoalWeight, validJourneyWeight } from '@/utils/profileJourneyWeights';
@@ -307,10 +307,7 @@ export default function SettingsScreen() {
     setSavingFoodPrefs(true);
     try {
       const updateData = {
-        dietary_restrictions: foodPrefs.dietary_restrictions,
-        protein_preferences: foodPrefs.protein_preferences,
-        recipe_styles: foodPrefs.recipe_styles,
-        disliked_foods: foodPrefs.disliked_foods.trim(),
+        ...normalizeFoodPreferences(foodPrefs),
         updated_at: new Date().toISOString(),
       };
       const { error } = await supabase.from('users').update(updateData).eq('id', user.id).select('id').single();
@@ -341,12 +338,15 @@ export default function SettingsScreen() {
 
   const toggleProteinPreference = (item: string) => {
     console.log('[Profile] Protein preference toggled:', item);
-    setFoodPrefs((prev) => ({
-      ...prev,
-      protein_preferences: prev.protein_preferences.includes(item)
-        ? prev.protein_preferences.filter((i) => i !== item)
-        : [...prev.protein_preferences, item],
-    }));
+    setFoodPrefs((prev) => {
+      if (!availableProteinOptions(prev.dietary_restrictions, prev.disliked_foods).some(o => o.value === item)) return prev;
+      return {
+        ...prev,
+        protein_preferences: prev.protein_preferences.includes(item)
+          ? prev.protein_preferences.filter((i) => i !== item)
+          : [...prev.protein_preferences, item],
+      };
+    });
   };
 
   const toggleRecipeStyle = (item: string) => {
@@ -1891,32 +1891,6 @@ export default function SettingsScreen() {
                 })}
               </View>
 
-              {/* Protein Preferences */}
-              <Text style={[styles.foodPrefsSectionLabel, { color: isDark ? colors.textDark : colors.text }]}>
-                {t('profile.proteinPreferences')}
-              </Text>
-              <View style={styles.chipsRow}>
-                {PROTEIN_OPTIONS.map(({value:item,label}) => {
-                  const isSelected = foodPrefs.protein_preferences.includes(item);
-                  return (
-                    <TouchableOpacity
-                      key={item}
-                      style={[
-                        styles.chip,
-                        isSelected
-                          ? { backgroundColor: colors.primary, borderColor: colors.primary }
-                          : { backgroundColor: 'transparent', borderColor: isDark ? colors.textSecondaryDark : colors.border },
-                      ]}
-                      onPress={() => toggleProteinPreference(item)}
-                    >
-                      <Text style={[styles.chipText, { color: isSelected ? '#FFFFFF' : (isDark ? colors.textDark : colors.text) }]}>
-                        {translatePreference(label)}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-
               {/* Disliked Foods */}
               <Text style={[styles.foodPrefsSectionLabel, { color: isDark ? colors.textDark : colors.text }]}>
                 {t('profile.dislikedFoods')}
@@ -1939,6 +1913,37 @@ export default function SettingsScreen() {
                 placeholderTextColor={isDark ? colors.textSecondaryDark : colors.textSecondary}
                 multiline
               />
+
+              {/* Protein Preferences */}
+              <Text style={[styles.foodPrefsSectionLabel, { color: isDark ? colors.textDark : colors.text }]}>
+                {t('profile.proteinPreferences')}
+              </Text>
+              {availableProteinOptions(foodPrefs.dietary_restrictions, foodPrefs.disliked_foods).length < PROTEIN_OPTIONS.length && (
+                <Text style={[styles.chipText, { color: isDark ? colors.textSecondaryDark : colors.textSecondary }]}>
+                  {t('onboarding.proteinsFiltered')}
+                </Text>
+              )}
+              <View style={styles.chipsRow}>
+                {availableProteinOptions(foodPrefs.dietary_restrictions, foodPrefs.disliked_foods).map(({value:item,label}) => {
+                  const isSelected = foodPrefs.protein_preferences.includes(item);
+                  return (
+                    <TouchableOpacity
+                      key={item}
+                      style={[
+                        styles.chip,
+                        isSelected
+                          ? { backgroundColor: colors.primary, borderColor: colors.primary }
+                          : { backgroundColor: 'transparent', borderColor: isDark ? colors.textSecondaryDark : colors.border },
+                      ]}
+                      onPress={() => toggleProteinPreference(item)}
+                    >
+                      <Text style={[styles.chipText, { color: isSelected ? '#FFFFFF' : (isDark ? colors.textDark : colors.text) }]}>
+                        {translatePreference(label)}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
 
               {/* Recipe Style */}
               <Text style={[styles.foodPrefsSectionLabel, { color: isDark ? colors.textDark : colors.text }]}>

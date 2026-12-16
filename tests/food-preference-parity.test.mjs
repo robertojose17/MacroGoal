@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {
- DIETARY_OPTIONS,PROTEIN_OPTIONS,RECIPE_STYLE_OPTIONS,normalizeFoodPreferences,readOwnerFoodPreferences,FOOD_PREFERENCE_FIELDS
+ DIETARY_OPTIONS,PROTEIN_OPTIONS,RECIPE_STYLE_OPTIONS,availableProteinOptions,normalizeFoodPreferences,readOwnerFoodPreferences,FOOD_PREFERENCE_FIELDS
 } from '../supabase/functions/_shared/profile-food-preferences.mjs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('onboarding and Settings share all option keys; existing capitalized Settings values do not vanish',()=>{
@@ -112,4 +112,46 @@ test('preserves the production USDA verification and rejects an incompatible rep
  assert.equal(checked.totals.kcal,chicken.per100.kcal);
  assert.equal(checked.validation,null);
  assert.equal(verifyGeneratedMenu(response,{}, {}),null,'never accept an incomplete full day');
+});
+
+
+test('diet and explicit exclusions hide conflicts without removing unrelated proteins',()=>{
+ const ids=(diet,disliked='')=>availableProteinOptions(diet,disliked).map(s=>s.value);
+ assert.deepEqual(ids(['vegan']),['tofu','tempeh','edamame','lentils','chickpeas','black-beans']);
+ assert.ok(ids(['vegetarian']).includes('eggs'));
+ assert.ok(!ids(['vegetarian']).includes('salmon'));
+ assert.ok(!ids(['dairy-free']).includes('whey-protein'));
+ assert.ok(ids(['halal']).includes('chicken'));
+ assert.ok(!ids(['halal']).includes('pork'));
+ assert.ok(ids([], 'pollo frito').includes('chicken'));
+ assert.ok(!ids([], 'no me gusta el pollo; CAmarón').includes('chicken'));
+ assert.ok(!ids([], 'no me gusta el pollo; CAmarón').includes('shrimp'));
+ assert.ok(!ids(['vegan'], 'sin soya').includes('tofu'));
+ assert.ok(!ids([], 'sin carne').includes('beef'));
+ assert.ok(ids([], 'sin carne').includes('salmon'));
+ assert.ok(ids(['vegan'], 'sin soya').includes('lentils'));
+ assert.equal(ids([], '').length,19);
+});
+
+test('legacy and newly saved contradictions are pruned without rewriting the hard choices',()=>{
+ const draft={dietary_restrictions:['Vegan','Nut-Free','Other saved restriction'],
+   disliked_foods:'lentejas',protein_preferences:['Chicken','Eggs','Lentils','Tofu','Chickpeas']};
+ assert.deepEqual(normalizeFoodPreferences(draft),{
+   dietary_restrictions:['vegan','nut-free','Other saved restriction'],protein_preferences:['tofu','chickpeas'],
+   recipe_styles:[],disliked_foods:'lentejas',
+ });
+ assert.equal(draft.protein_preferences.length,5);
+});
+
+test('both flows ask hard restrictions and dislikes before rendering compatible proteins',()=>{
+ const onboard=read('app/onboarding/complete.tsx').split('function Step7(')[1].split('function Step8(')[0];
+ assert.ok(onboard.indexOf('dietaryOptions.map')<onboard.indexOf('neverWantInPlan'));
+ assert.ok(onboard.indexOf('neverWantInPlan')<onboard.indexOf('proteinOptions.filter'));
+ for(const p of ['app/settings.tsx','app/settings.ios.tsx','app/settings.android.tsx']){
+   const s=read(p);
+   assert.ok(s.indexOf('{/* Dietary Restrictions */}')<s.indexOf('{/* Disliked Foods */}'));
+   assert.ok(s.indexOf('{/* Disliked Foods */}')<s.indexOf('{/* Protein Preferences */}'));
+   assert.match(s,/availableProteinOptions\(foodPrefs.dietary_restrictions, foodPrefs.disliked_foods\).map/);
+   assert.match(s,/\.\.\.normalizeFoodPreferences\(foodPrefs\)/);
+ }
 });

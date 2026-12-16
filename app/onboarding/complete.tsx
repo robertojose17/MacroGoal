@@ -1,4 +1,4 @@
-import {DIETARY_OPTIONS,PROTEIN_OPTIONS,RECIPE_STYLE_OPTIONS} from '@/supabase/functions/_shared/profile-food-preferences.mjs';
+import {DIETARY_OPTIONS,PROTEIN_OPTIONS,RECIPE_STYLE_OPTIONS,availableProteinOptions,normalizeFoodPreferences} from '@/supabase/functions/_shared/profile-food-preferences.mjs';
 import { OnboardingWeeklyPlan } from '@/components/OnboardingWeeklyPlan';
 import OnboardingBirthCalendar from '@/components/OnboardingBirthCalendar';
 import { calendarAge, profileCalendarToday } from '@/utils/birthDate';
@@ -117,7 +117,9 @@ export default function CompleteOnboardingScreen() {
     try {
       return { prepared: prepareOnboardingNutrition({ dateOfBirth, sex, units, heightFeet, heightInches, heightCm,
         weight, goalWeight, goalType, lossRateLbsPerWeek, activityLevel, dietaryRestrictions,
-        proteinPreferences, recipeStyles, dislikedFoods }, onboarding.snapshot, new Date()), error: null };
+        proteinPreferences: normalizeFoodPreferences({ dietary_restrictions: dietaryRestrictions,
+          protein_preferences: proteinPreferences, disliked_foods: dislikedFoods }).protein_preferences,
+        recipeStyles, dislikedFoods }, onboarding.snapshot, new Date()), error: null };
     } catch (failure) {
       return { prepared: null, error: failure instanceof Error ? failure.message : 'Please review your information.' };
     }
@@ -381,8 +383,14 @@ export default function CompleteOnboardingScreen() {
           <Step7
             dietaryRestrictions={dietaryRestrictions}
             proteinPreferences={proteinPreferences}
+            dislikedFoods={dislikedFoods}
+            setDislikedFoods={setDislikedFoods}
             toggleDietary={(item) => toggleItem(item, dietaryRestrictions, setDietaryRestrictions)}
-            toggleProtein={(item) => toggleItem(item, proteinPreferences, setProteinPreferences)}
+            toggleProtein={(item) => {
+              if (availableProteinOptions(dietaryRestrictions, dislikedFoods).some(o => o.value === item)) {
+                setProteinPreferences(current => current.includes(item) ? current.filter(p => p !== item) : [...current, item]);
+              }
+            }}
             onNext={goNext}
           />
         )}
@@ -390,8 +398,6 @@ export default function CompleteOnboardingScreen() {
           <Step8
             recipeStyles={recipeStyles}
             toggleRecipeStyle={(item) => toggleItem(item, recipeStyles, setRecipeStyles)}
-            dislikedFoods={dislikedFoods}
-            setDislikedFoods={setDislikedFoods}
             onNext={goNext}
           />
         )}
@@ -1099,12 +1105,16 @@ function Step6({
 function Step7({
   dietaryRestrictions,
   proteinPreferences,
+  dislikedFoods,
+  setDislikedFoods,
   toggleDietary,
   toggleProtein,
   onNext,
 }: {
   dietaryRestrictions: string[];
   proteinPreferences: string[];
+  dislikedFoods: string;
+  setDislikedFoods: (v: string) => void;
   toggleDietary: (item: string) => void;
   toggleProtein: (item: string) => void;
   onNext: () => void;
@@ -1139,6 +1149,7 @@ function Step7({
     { label: t('onboarding.chickpeas'), value: 'chickpeas' },
     { label: t('onboarding.blackBeans'), value: 'black-beans' },
   ];
+  const visibleProteins = availableProteinOptions(dietaryRestrictions, dislikedFoods);
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.flex1}>
       <PremiumCheckpointScrollView
@@ -1168,10 +1179,23 @@ function Step7({
           })}
         </View>
 
+        <Text style={styles.fieldLabel}>{t('onboarding.neverWantInPlan')}</Text>
+        <TextInput
+          style={styles.multilineInput}
+          placeholder={t('onboarding.dislikedFoodsPlaceholder')}
+          placeholderTextColor="rgba(255,255,255,0.3)"
+          multiline
+          value={dislikedFoods}
+          onChangeText={setDislikedFoods}
+        />
+
         <Text style={styles.sectionTitle}>{t('onboarding.chooseProteins')}</Text>
+        {visibleProteins.length < PROTEIN_OPTIONS.length && (
+          <Text style={styles.stepSubtitle}>{t('onboarding.proteinsFiltered')}</Text>
+        )}
 
         <View style={styles.chipWrap}>
-          {proteinOptions.map((opt) => {
+          {proteinOptions.filter(opt => visibleProteins.some(o => o.value === opt.value)).map((opt) => {
             const selected = proteinPreferences.includes(opt.value);
             return (
               <TouchableOpacity
@@ -1207,14 +1231,10 @@ function Step7({
 function Step8({
   recipeStyles,
   toggleRecipeStyle,
-  dislikedFoods,
-  setDislikedFoods,
   onNext,
 }: {
   recipeStyles: string[];
   toggleRecipeStyle: (item: string) => void;
-  dislikedFoods: string;
-  setDislikedFoods: (v: string) => void;
   onNext: () => void;
 }) {
   const { t } = useTranslation();
@@ -1255,16 +1275,6 @@ function Step8({
             );
           })}
         </View>
-
-        <Text style={styles.fieldLabel}>{t('onboarding.neverWantInPlan')}</Text>
-        <TextInput
-          style={styles.multilineInput}
-          placeholder={t('onboarding.dislikedFoodsPlaceholder')}
-          placeholderTextColor="rgba(255,255,255,0.3)"
-          multiline
-          value={dislikedFoods}
-          onChangeText={setDislikedFoods}
-        />
 
         <TouchableOpacity
           style={styles.primaryBtn}
