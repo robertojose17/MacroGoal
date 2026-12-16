@@ -36,7 +36,7 @@ test('authenticated user sees current edits and clear preferences, never another
 test('actual Planning AI endpoint ignores stale preferences sent in request and re-reads the latest owner choices',async()=>{
  const ts=(await import('typescript')).default;
  const s=read('supabase/functions/generate-meal-plan/index.ts');
- assert.match(s,/const latest = savedFoodPreferences\(await readOwnerFoodPreferences\(supabase,user.user.id\)\)/);
+ assert.match(s,/const latest = savedFoodPreferences\(await readOwnerFoodPreferences\(goalDb, user.user.id\)\)/);
  const preview=read('supabase/functions/onboarding-plan-preview/index.ts');
  assert.match(preview,/readOwnerFoodPreferences\(db,owner\)/);
  assert.match(preview,/changedReady=old\?\.state==='ready'&&old.context_hash!==args.hash&&!old.checkout_started_at/);
@@ -46,12 +46,21 @@ test('actual Planning AI endpoint ignores stale preferences sent in request and 
   return {maybeSingle:async()=>({data:row})};
  }})})};
  const compiled=ts.transpileModule(s,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
- const imports={'npm:@supabase/supabase-js@2':{createClient:()=>client},
+ const goal={daily_calories:2000,protein_g:145,carbs_g:220,fats_g:60,fiber_g:24};
+ const imports={"../_shared/menuNutritionVerified.mjs":{ingredientChoicesFor:()=>"",mealReplacementSlot:()=>null,verifyGeneratedMenu:()=>null},
+  "../_shared/nutrition-goal-snapshot.ts":{NutritionGoalContextError:class extends Error{},readNutritionGoalSnapshot:async()=>goal,
+     requireMatchingGoalSnapshot:()=>{},recheckNutritionGoalSnapshot:async()=>{}},
+  'npm:@supabase/supabase-js@2':{createClient:()=>client},
   '../_shared/profile-food-preferences.mjs':{readOwnerFoodPreferences},
   '../ai-coach/saved-food-preferences.ts':{savedFoodPreferences:x=>x},
   'jsr:@supabase/functions-js/edge-runtime.d.ts':{},
  };
- const provider=async(_url,init)=>{prompt=JSON.parse(init.body).messages[0].content;return new Response('',{status:502});};
+ let providerCalls=0,changeInFlight=false;
+ const provider=async(_url,init)=>{
+  providerCalls++;prompt=JSON.parse(init.body).messages[0].content;
+  if(changeInFlight)row={dietary_restrictions:['Dairy-Free']};
+  return Response.json({choices:[{message:{content:'{}'}}]});
+ };
  new Function('require','exports','Deno','fetch',compiled)(k=>imports[k],{},{
   env:{get:k=>k},serve:f=>{handler=f;},
  },provider);
@@ -62,6 +71,23 @@ test('actual Planning AI endpoint ignores stale preferences sent in request and 
  row={dietary_restrictions:['Vegan'],recipe_styles:['Air Fryer'],disliked_foods:'camarón'};
  await send();
  assert.match(prompt,/vegan/);assert.match(prompt,/air-fryer/);assert.match(prompt,/camarón/);assert.doesNotMatch(prompt,/halal|papaya/);
- row=null;
- assert.equal((await send()).status,503);
+ changeInFlight=true;
+ const conflict=await send();assert.equal(conflict.status,409);assert.equal((await conflict.json()).error,'food_preferences_changed');
+ row=null;assert.equal((await send()).status,503);
+ assert.equal(providerCalls,3);
+ assert.match(s,/const ready=!!checked && \(replacement!==null \|\| checked.validation===true\)/);
+});
+
+
+test('preserves the production USDA verification and rejects an incompatible replacement',async()=>{
+ const {verifyGeneratedMenu}=await import('../supabase/functions/_shared/menuNutritionVerified.mjs');
+ const {referenceRows}=await import('../supabase/functions/_shared/menuUsdaReference.mjs');
+ const chicken=referenceRows.find(f=>f.id==='171534');
+ const response={lunch:{items:[{name:chicken.en,usda_fdc_id:chicken.id,serving_size:100,serving_unit:'g',calories:9999}]}};
+ assert.equal(verifyGeneratedMenu(response,{}, {replace:'lunch',restrictions:['vegan']}),null);
+ const checked=verifyGeneratedMenu(response,{}, {replace:'lunch'});
+ assert(checked);
+ assert.equal(checked.totals.kcal,chicken.per100.kcal);
+ assert.equal(checked.validation,null);
+ assert.equal(verifyGeneratedMenu(response,{}, {}),null,'never accept an incomplete full day');
 });
