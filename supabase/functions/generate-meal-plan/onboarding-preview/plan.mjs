@@ -29,9 +29,13 @@ export const pantry=[
  row(172689,'Whole-wheat toast','Pan integral tostado',/bread.*whole.wheat.*toast/,['wheat','dairy','soy'],140),
  row(172851,'Cooked lean ground turkey','Pavo molido magro cocido',/turkey.*ground.*(cooked|pan.broiled)/,['meat','turkey'],260),
  row(173424,'Hard-boiled egg','Huevo duro',/egg.*hard.boiled/,['egg','eggs'],200),
+ row(173468,'Table salt','Sal de mesa',/^salt, table$/,[],6),
+ row(173647,'Drinking water','Agua potable',/^beverages, water, tap, drinking$/,[],500),
  row(173735,'Cooked black beans','Frijoles negros cocidos',/beans.*black.*cooked/,['black-beans']),
  row(173757,'Cooked chickpeas','Garbanzos cocidos',/(chickpeas|garbanzo).*cooked/,['chickpeas']),
+ row(173904,'Dry rolled oats','Avena en hojuelas seca',/^cereals, oats, regular and quick, not fortified, dry$/,['oats'],200,'dry'),
  row(173944,'Banana','Banana',/bananas.*raw/),
+ row(173950,'Frozen unsweetened blueberries','Arándanos congelados sin azúcar',/^blueberries, frozen, unsweetened(?: \(includes foods for usda.s food distribution program\))?$/,[],350,'frozen'),
  row(174028,'Cooked lean ground beef','Carne molida magra cocida',/beef.*ground.*cooked/,['meat','beef'],260),
  row(168250,'Roasted pork tenderloin','Lomo de cerdo asado',/pork.*tenderloin.*lean only.*cooked.*roasted/,['meat','pork'],250),
  row(171986,'Light tuna in water, drained','Atún claro en agua, escurrido',/tuna.*light.*water.*drained/,['fish','tuna'],200),
@@ -49,7 +53,7 @@ const normalize=s=>s.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase(
 const ingredientAliases={172470:['cacahuate','cacahuetes','cacahuates','maní','peanuts'],173944:['guineo','guineos','banano','bananos','bananas'],175180:['camarón','camarones','gamba','gambas','prawn','prawns']};
 const knownRestrictions={
  vegetarian:['meat','fish','shellfish'], vegano:['meat','fish','shellfish','egg','dairy'],
- vegan:['meat','fish','shellfish','egg','dairy'], 'gluten free':['wheat'], 'dairy free':['dairy'],
+ vegan:['meat','fish','shellfish','egg','dairy'], 'gluten free':['wheat','oats'], 'dairy free':['dairy'],
  'nut free':['peanut','tree nuts'], halal:['meat','fish','shellfish'],
 };
 export function approvedPantry(saved, supplementalConstraints={}){
@@ -75,6 +79,8 @@ export function approvedPantry(saved, supplementalConstraints={}){
 }
 const genericTypes=new Set(['SR Legacy','Foundation','Survey (FNDDS)']);
 const kcalKeys=['kcal','protein','carbs','fat'];
+// Only exact, reviewed identities can use real zero; never conflate missing energy with zero.
+const zeroEnergyIds=new Set([173468,173647]);
 function macro(food,id,unit,limit){
   const a=food.foodNutrients.filter(r=>r?.nutrient?.id===id && r.nutrient.unitName?.toLowerCase()===unit);
   if(!a.length||!a.every(r=>Number.isFinite(r.amount)&&r.amount>=0&&r.amount<=limit&&r.amount===a[0].amount))return null;
@@ -86,7 +92,10 @@ export function bindUsda(item, food, capture){
   const m=(id,u='g',limit=100)=>macro(food,id,u,limit);
   const per100={kcal:m(1008,'kcal',900)??m(2048,'kcal',900)??m(2047,'kcal',900),
     protein:m(1003),carbs:m(1005),fat:m(1004),fiber:m(1079)};
-  if(kcalKeys.some(k=>per100[k]===null)||per100.kcal<=0||per100.protein+per100.carbs+per100.fat>101)return null;
+  if(kcalKeys.some(k=>per100[k]===null)||per100.protein+per100.carbs+per100.fat>101)return null;
+  if(per100.kcal===0){
+    if(!zeroEnergyIds.has(item.id)||kcalKeys.some(k=>per100[k]!==0)||m(1093,'mg',100000)===null)return null;
+  }else if(zeroEnergyIds.has(item.id))return null;
   const snapshot={nutriments:{'energy-kcal_100g':per100.kcal,'proteins_100g':per100.protein,
     'carbohydrates_100g':per100.carbs,'fat_100g':per100.fat}};
   if(per100.fiber!==null)snapshot.nutriments.fiber_100g=per100.fiber;
@@ -104,6 +113,7 @@ export function bindUsda(item, food, capture){
     const n=m(id,unit,unit==='g'?100:2000);
     if(n!==null)snapshot.nutriments[key+'_100g']=n/(unit==='g'?1:1000);
   }
+  if(zeroEnergyIds.has(item.id))snapshot.nutriments.sodium_100g=m(1093,'mg',100000)/1000;
   return {...item,per100,snapshot};
 }
 const slots=['breakfast','lunch','dinner','snack'];

@@ -418,3 +418,25 @@ test('measured roasted breast is distinct from grilled and requires cooked grams
  assert.equal(roasted.pattern.test('chicken, broilers or fryers, breast, meat only, cooked, grilled'),false);
  assert.equal(approvedPantry({dietary_restrictions:['Vegetarian']}).some(x=>x.id===171477),false);
 });
+
+
+test('porridge ingredients only bind their measured form; table salt and water keep real zero and sodium',()=>{
+ const asDetail=(fdcId,description,list)=>({fdcId,description,dataType:'SR Legacy',
+   foodNutrients:list.map(([id,unitName,amount])=>({nutrient:{id,unitName},amount}))});
+ const item=id=>pantry.find(x=>x.id===id);
+ const dry=asDetail(173904,'Cereals, oats, regular and quick, not fortified, dry',[[1008,'kcal',379],[1003,'g',13.15],[1004,'g',6.52],[1005,'g',67.7],[1079,'g',10.1]]);
+ const berries=asDetail(173950,'Blueberries, frozen, unsweetened (Includes foods for USDA’s Food Distribution Program)',
+   [[1008,'kcal',51],[1003,'g',.42],[1004,'g',.64],[1005,'g',12.17],[1079,'g',2.7]]);
+ assert.equal(bindUsda(item(173904),dry).requiredAmountBasis,'dry');
+ assert.equal(bindUsda(item(173950),berries).requiredAmountBasis,'frozen');
+ assert.equal(bindUsda(item(173950),{...berries,description:'Blueberries, frozen, sweetened'}),null);
+ assert.equal(approvedPantry({...prefs,dietary_restrictions:['gluten-free']}).some(x=>x.id===173904),false);
+ const zero=[[1008,'kcal',0],[1003,'g',0],[1004,'g',0],[1005,'g',0],[1079,'g',0]];
+ const salt=asDetail(173468,'Salt, table',[...zero,[1093,'mg',38758]]);
+ const water=asDetail(173647,'Beverages, water, tap, drinking',[...zero,[1093,'mg',4]]);
+ assert.equal(bindUsda(item(173468),salt).snapshot.nutriments.sodium_100g,38.758);
+ assert.equal(bindUsda(item(173647),water).snapshot.nutriments.sodium_100g,.004);
+ assert.equal(bindUsda(item(173468),{...salt,foodNutrients:salt.foodNutrients.slice(1)}),null);
+ assert.equal(bindUsda(item(173468),{...salt,foodNutrients:salt.foodNutrients.slice(0,-1)}),null);
+ assert.equal(bindUsda(item(173904),{...dry,foodNutrients:salt.foodNutrients}),null);
+});
