@@ -343,3 +343,10 @@ test('a measured peanut butter recipe qualifies before applying Nut-Free or a sa
     assert.equal(candidates(prefs,{exclusions:[name]}).length,0);
   }
 });
+
+test('canonical sources dedupe link noise but keep different cookbook recipe pages',()=>{
+  assert.equal(canonicalRecipeUrl('https://example.com/recipes.pdf?utm_source=copy#PAGE=065&zoom=80'),'https://example.com/recipes.pdf#page=65');
+  assert.notEqual(canonicalRecipeUrl('https://example.com/recipes.pdf#page=65'),canonicalRecipeUrl('https://example.com/recipes.pdf#page=66'));
+  assert.equal(canonicalRecipeUrl('https://example.com/recipes.pdf#zoom=80'),'https://example.com/recipes.pdf');
+  assert.equal(canonicalRecipeUrl('https://example.com/recipe#page=65'),'https://example.com/recipe');
+});

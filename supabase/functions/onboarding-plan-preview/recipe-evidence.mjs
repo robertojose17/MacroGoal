@@ -4,7 +4,9 @@ export function canonicalRecipeUrl(value) {
   try {
     const url=new URL(value);
     if(url.protocol!=='https:'||url.username||url.password)return null;
-    url.hash='';
+    // A cookbook PDF can contain multiple independently reviewed recipes.
+    const page=/\.pdf$/i.test(url.pathname)?/^#page=0*([1-9]\d{0,5})(?:&.*)?$/i.exec(url.hash)?.[1]:null;
+    url.hash=page?'page='+page:'';
     url.pathname=url.pathname.replace(/\/+$/,'')||'/';
     for(const key of [...url.searchParams.keys()]){
       if(/^(utm_.*|fbclid|gclid|mc_cid|mc_eid)$/i.test(key))url.searchParams.delete(key);
