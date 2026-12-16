@@ -136,3 +136,15 @@ test('screen and native Share use the same heading translation', () => {
   assert.equal(formatGroceryCategory('Dairy', 'es-PR'), 'Lácteos');
   assert.equal(formatGroceryCategory('Fruits', 'es'), 'Frutas');
 });
+
+test('one or two batches preserve dry quinoa grams and never combine cooked quinoa',()=>{
+  const dry=line({id:'dry',food_name:'Dry quinoa',grams:80});
+  const cooked=line({id:'cooked',food_name:'Cooked quinoa',grams:210});
+  const one=all(buildSelectedGroceryList('Week',[dry,cooked],[selected('2026-12-07')]));
+  const two=all(buildSelectedGroceryList('Week',[dry,cooked],[selected('2026-12-07'),selected('2026-12-08')]));
+  assert.equal(one.length,2);
+  assert.equal(one.find(x=>x.name===dry.food_name).amount,80);
+  assert.equal(two.length,2);
+  assert.equal(two.find(x=>x.name===dry.food_name).amount,160);
+  assert.equal(two.find(x=>x.name===cooked.food_name).amount,420);
+});

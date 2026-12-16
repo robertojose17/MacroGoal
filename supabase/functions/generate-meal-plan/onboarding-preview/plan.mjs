@@ -1,12 +1,13 @@
 // The model supplies a composition, not nutrition or ingredient names.
 // IDs and preparation patterns are reviewed together. Unknown records are dropped.
-const row=(id,en,es,pattern,tags=[],max=350)=>({id,en,es,pattern,tags,max});
+const row=(id,en,es,pattern,tags=[],max=350,requiredAmountBasis)=>({id,en,es,pattern,tags,max,requiredAmountBasis});
 export const pantry=[
  row(167762,'Strawberries','Fresas',/strawberr.*raw/),
  row(168483,'Baked sweet potato','Batata asada',/sweet potato.*cook.*bak/),
+ row(168874,'Dry quinoa','Quinoa seca',/^quinoa, uncooked$/,[],200,'dry'),
  row(168878,'Cooked white rice','Arroz blanco cocido',/rice.*white.*cooked/),
  row(168910,'Cooked whole-wheat pasta','Pasta integral cocida',/pasta.*whole.wheat.*cooked/,['wheat']),
- row(168917,'Cooked quinoa','Quinoa cocida',/quinoa.*cooked/),
+ row(168917,'Cooked quinoa','Quinoa cocida',/^quinoa, cooked$/,[],350,'cooked'),
  row(169247,'Romaine lettuce','Lechuga romana',/lettuce.*(romaine|cos).*raw/),
  row(169704,'Cooked brown rice','Arroz integral cocido',/rice.*brown.*cooked/),
  row(169967,'Boiled broccoli','Brócoli hervido',/broccoli.*(boil|cooked)/),

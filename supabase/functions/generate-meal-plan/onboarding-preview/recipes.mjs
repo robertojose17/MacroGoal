@@ -24,7 +24,7 @@ export function eligibleRecipes(rows,foods,preferences,es){
   const ingredients=r.ingredients.map(i=>{
     if(!i||i.required_brand||!Number.isInteger(i.fdcId)||!Number.isFinite(i.grams)||i.grams<=0)return null;
     const food=allowed.get(i.fdcId);
-    if(!food||i.grams>food.max)return null;
+    if(!food||i.grams>food.max||(food.requiredAmountBasis&&i.amountBasis!==food.requiredAmountBasis))return null;
     return {food,grams:i.grams};
   });
   if(ingredients.some(i=>!i))return [];

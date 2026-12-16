@@ -373,3 +373,25 @@ test('canonical sources dedupe link noise but keep different cookbook recipe pag
   assert.equal(canonicalRecipeUrl('https://example.com/recipes.pdf#zoom=80'),'https://example.com/recipes.pdf');
   assert.equal(canonicalRecipeUrl('https://example.com/recipe#page=65'),'https://example.com/recipe');
 });
+
+test('the dry quinoa amount uses dry USDA data and refuses cooked or unlabelled bindings',()=>{
+  const mockUsda=(id,description,values)=>bindUsda(pantry.find(x=>x.id===id),{
+    fdcId:id,description,dataType:'SR Legacy',foodNutrients:values.map((amount,i)=>({
+      nutrient:{id:[1008,1003,1005,1004][i],unitName:i?'g':'kcal'},amount,
+    })),
+  },null);
+  const dry=mockUsda(168874,'Quinoa, uncooked',[368,14.1,64.2,6.07]);
+  const cooked=mockUsda(168917,'Quinoa, cooked',[120,4.4,21.3,1.92]);
+  assert(dry && cooked);
+  assert.equal(mockUsda(168917,'Quinoa, uncooked',[368,14.1,64.2,6.07]),null);
+  const row=structuredClone(recipeRows[0]);
+  row.evidence.includedComponentKeys=['quinoa'];
+  const candidate=(fdcId,amountBasis)=>eligibleRecipes([{
+    ...row,ingredients:[{fdcId,grams:80,componentKey:'quinoa',amountBasis}],
+  }],[dry,cooked],prefs,false);
+  assert.equal(candidate(168874,'dry')[0].perServing.kcal,294.4);
+  assert.equal(candidate(168917,'cooked')[0].perServing.kcal,96);
+  assert.equal(candidate(168917,'dry').length,0);
+  assert.equal(candidate(168874,'cooked').length,0);
+  assert.equal(candidate(168874,undefined).length,0);
+});
