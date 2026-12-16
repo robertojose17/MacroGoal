@@ -14,12 +14,14 @@ export const pantry=[
  row(170394,'Boiled carrots','Zanahorias hervidas',/carrots.*boiled/),
  row(170567,'Almonds','Almendras',/nuts.*almonds/,['tree nuts'],40),
  row(170894,'Plain nonfat Greek yogurt','Yogur griego natural sin grasa',/yogurt.*greek.*plain.*nonfat/,['dairy','greek-yogurt']),
+ row(171320,'Ground cinnamon','Canela molida',/^spices, cinnamon, ground$/,[],8),
  row(171413,'Olive oil','Aceite de oliva',/oil.*olive/,[],30),
  row(171534,'Grilled chicken breast','Pechuga de pollo a la parrilla',/chicken.*breast.*grilled/,['meat','chicken'],260),
  row(171688,'Apple','Manzana',/apples.*raw.*skin/),
  row(171705,'Avocado','Aguacate',/avocado.*raw/,[],150),
  row(171711,'Blueberries','Arándanos',/blueberr.*raw/),
  row(172421,'Cooked lentils','Lentejas cocidas',/lentils.*cooked.*boiled/,['lentils']),
+ row(172470,'Smooth unsalted peanut butter','Mantequilla de maní sin sal',/^peanut butter, smooth style, without salt$/,['peanut'],60),
  row(172475,'Firm tofu','Tofu firme',/tofu.*(raw.*firm|firm.*calcium sulfate)/,['soy','tofu'],280),
  row(172187,'Scrambled egg','Huevo revuelto',/egg.*scrambled/,['egg','dairy','eggs'],200),
  row(172689,'Whole-wheat toast','Pan integral tostado',/bread.*whole.wheat.*toast/,['wheat','dairy','soy'],140),
@@ -42,7 +44,7 @@ export const pantry=[
 ];
 const normalize=s=>s.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 // Regional names refer only to these exact foods, not broad food groups.
-const ingredientAliases={173944:['guineo','guineos','banano','bananos','bananas'],175180:['camarón','camarones','gamba','gambas','prawn','prawns']};
+const ingredientAliases={172470:['cacahuate','cacahuetes','cacahuates','maní','peanuts'],173944:['guineo','guineos','banano','bananos','bananas'],175180:['camarón','camarones','gamba','gambas','prawn','prawns']};
 const knownRestrictions={
  vegetarian:['meat','fish','shellfish'], vegano:['meat','fish','shellfish','egg','dairy'],
  vegan:['meat','fish','shellfish','egg','dairy'], 'gluten free':['wheat'], 'dairy free':['dairy'],

@@ -309,3 +309,37 @@ test('reject patty-only measurements and deduplicate web variants without rewrit
  assert.equal(canonicalRecipeUrl('https://test.invalid/recipes?id=42&fbclid=xyz'),'https://test.invalid/recipes?id=42');
 });
 
+
+test('a measured peanut butter recipe qualifies before applying Nut-Free or a saved Spanish exclusion',()=>{
+  const cinnamon=pantry.find(x=>x.id===171320);
+  const peanut=pantry.find(x=>x.id===172470);
+  const nc=(nutrient,unitName,amount)=>({nutrient:{id:nutrient,unitName},amount});
+  const verified=(entry,description,[k,p,c,f])=>bindUsda(entry,{
+    fdcId:entry.id,dataType:'SR Legacy',description,
+    foodNutrients:[nc(1008,'kcal',k),nc(1003,'g',p),nc(1005,'g',c),nc(1004,'g',f)]
+  },null);
+  const photoTest=structuredClone(recipeRows[0]);
+  photoTest.ingredients=[
+    {fdcId:172182,grams:113,componentKey:'cheese'},
+    {fdcId:171688,grams:91,componentKey:'apple'},
+    {fdcId:172470,grams:16,componentKey:'peanut-butter'},
+    {fdcId:171320,grams:0.325,componentKey:'cinnamon'}
+  ];
+  photoTest.evidence.includedComponentKeys=photoTest.ingredients.map(i=>i.componentKey);
+  const butter=verified(peanut,'Peanut butter, smooth style, without salt',[598,22.2,22.3,51.4]);
+  const spice=verified(cinnamon,'Spices, cinnamon, ground',[247,3.99,80.6,1.24]);
+  assert(butter && spice);
+  assert.equal(verified(peanut,'Peanut butter, smooth style, with salt',[598,22.2,22.3,51.4]),null);
+  const cottage=verified(pantry.find(x=>x.id===172182),'Cheese, cottage, lowfat, 2% milkfat',[81,10.45,4.76,2.27]);
+  assert(cottage);
+  const detail=[...foods,cottage,butter,spice];
+  const candidates=(saved,constraints={})=>{
+    const ids=new Set(approvedPantry(saved,constraints).map(food=>food.id));
+    return eligibleRecipes([photoTest],detail.filter(x=>ids.has(x.id)),saved,false);
+  };
+  assert.equal(candidates(prefs).length,1);
+  assert.equal(candidates({...prefs,dietary_restrictions:['nut-free']}).length,0);
+  for(const name of ['cacahuate','maní','peanuts']){
+    assert.equal(candidates(prefs,{exclusions:[name]}).length,0);
+  }
+});
