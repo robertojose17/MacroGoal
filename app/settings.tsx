@@ -1,3 +1,4 @@
+import {DIETARY_OPTIONS,PROTEIN_OPTIONS,RECIPE_STYLE_OPTIONS,normalizeFoodPreferences} from '@/supabase/functions/_shared/profile-food-preferences.mjs';
 import OnboardingBirthCalendar from '@/components/OnboardingBirthCalendar';
 import { calendarAge, profileCalendarToday } from '@/utils/birthDate';
 import { journeyWeightInput, parseJourneyWeight, resolveGoalWeight, validJourneyWeight } from '@/utils/profileJourneyWeights';
@@ -39,18 +40,7 @@ function resolveImageSource(source: string | number | ImageSourcePropType | unde
   return source as ImageSourcePropType;
 }
 
-const PROTEIN_OPTIONS = ['Chicken', 'Turkey', 'Beef', 'Pork', 'Salmon', 'Tuna', 'Shrimp', 'Cod', 'Tilapia', 'Eggs', 'Greek Yogurt', 'Cottage Cheese', 'Whey Protein', 'Tofu', 'Tempeh', 'Edamame', 'Lentils', 'Chickpeas', 'Black Beans'];
 
-const RECIPE_STYLE_OPTIONS = [
-  { label: 'Air Fryer', value: 'air-fryer' },
-  { label: 'Meal Prep', value: 'meal-prep' },
-  { label: 'Under 30 Minutes', value: 'under-30-minutes' },
-  { label: 'One Pan Meals', value: 'one-pan-meals' },
-  { label: 'Slow Cooker', value: 'slow-cooker' },
-  { label: 'Instant Pot', value: 'instant-pot' },
-  { label: 'Easy Recipes', value: 'easy-recipes' },
-  { label: 'Freezer Friendly', value: 'freezer-friendly' },
-];
 
 type EditField = 'name' | 'height' | 'weight' | 'goalWeight' | 'sex' | 'activity' | 'lossRate' | 'startDate' | null;
 type AccordionSection = 'profile' | 'goal' | null;
@@ -297,12 +287,7 @@ export default function SettingsScreen() {
   // Sync food preferences from user data whenever user changes
   useEffect(() => {
     if (user) {
-      setFoodPrefs({
-        dietary_restrictions: Array.isArray(user.dietary_restrictions) ? user.dietary_restrictions : [],
-        protein_preferences: Array.isArray(user.protein_preferences) ? user.protein_preferences : [],
-        recipe_styles: Array.isArray(user.recipe_styles) ? user.recipe_styles : [],
-        disliked_foods: typeof user.disliked_foods === 'string' ? user.disliked_foods : '',
-      });
+      setFoodPrefs(normalizeFoodPreferences(user));
     }
   }, [user]);
 
@@ -319,7 +304,6 @@ export default function SettingsScreen() {
 
   const saveFoodPrefs = async () => {
     if (!user) return;
-    console.log('[Profile] Save Food Preferences button pressed', foodPrefs);
     setSavingFoodPrefs(true);
     try {
       const updateData = {
@@ -329,8 +313,7 @@ export default function SettingsScreen() {
         disliked_foods: foodPrefs.disliked_foods.trim(),
         updated_at: new Date().toISOString(),
       };
-      console.log('[Profile] Saving food preferences to Supabase:', updateData);
-      const { error } = await supabase.from('users').update(updateData).eq('id', user.id);
+      const { error } = await supabase.from('users').update(updateData).eq('id', user.id).select('id').single();
       if (error) throw error;
       console.log('[Profile] Food preferences saved successfully');
       setShowFoodPrefsModal(false);
@@ -687,7 +670,6 @@ export default function SettingsScreen() {
   const subscriptionStatusText = isPremium ? t('profile.premium') : t('profile.free');
   console.log('[Profile] Displaying subscription status:', subscriptionStatusText, '(isPremium:', isPremium, ')');
 
-  const DIETARY_OPTIONS = ['Vegetarian', 'Vegan', 'Gluten-Free', 'Dairy-Free'];
 
   const proteinCount = foodPrefs.protein_preferences.length;
   const recipeStyleCount = foodPrefs.recipe_styles.length;
@@ -1888,7 +1870,7 @@ export default function SettingsScreen() {
                 {t('profile.dietaryRestrictions')}
               </Text>
               <View style={styles.chipsRow}>
-                {DIETARY_OPTIONS.map((item) => {
+                {DIETARY_OPTIONS.map(({value:item,label}) => {
                   const isSelected = foodPrefs.dietary_restrictions.includes(item);
                   return (
                     <TouchableOpacity
@@ -1902,7 +1884,7 @@ export default function SettingsScreen() {
                       onPress={() => toggleDietaryRestriction(item)}
                     >
                       <Text style={[styles.chipText, { color: isSelected ? '#FFFFFF' : (isDark ? colors.textDark : colors.text) }]}>
-                        {translatePreference(item)}
+                        {translatePreference(label)}
                       </Text>
                     </TouchableOpacity>
                   );
@@ -1914,7 +1896,7 @@ export default function SettingsScreen() {
                 {t('profile.proteinPreferences')}
               </Text>
               <View style={styles.chipsRow}>
-                {PROTEIN_OPTIONS.map((item) => {
+                {PROTEIN_OPTIONS.map(({value:item,label}) => {
                   const isSelected = foodPrefs.protein_preferences.includes(item);
                   return (
                     <TouchableOpacity
@@ -1928,7 +1910,7 @@ export default function SettingsScreen() {
                       onPress={() => toggleProteinPreference(item)}
                     >
                       <Text style={[styles.chipText, { color: isSelected ? '#FFFFFF' : (isDark ? colors.textDark : colors.text) }]}>
-                        {translatePreference(item)}
+                        {translatePreference(label)}
                       </Text>
                     </TouchableOpacity>
                   );

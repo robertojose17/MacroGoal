@@ -224,6 +224,7 @@ test('edge contract end to end: creates once, redacts meals, isolates users, unl
     '../common-premium-authority/rc-v2-adapter.mjs':{createRCV2Reader:()=>async()=>premium?
       {state:'active',providerValidUntil:Date.now()+100000}:{state:'inactive'}},
     './plan.mjs':planner,
+    '../_shared/profile-food-preferences.mjs':await import('../supabase/functions/_shared/profile-food-preferences.mjs'),
     './recipes.mjs':await import('../supabase/functions/onboarding-plan-preview/recipes.mjs'),
   };
   const src=ts.transpileModule(read('supabase/functions/onboarding-plan-preview/index.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
@@ -307,3 +308,4 @@ test('reject patty-only measurements and deduplicate web variants without rewrit
  assert.deepEqual(eligibleRecipes([dup,r],foods,prefs,false).map(a=>a.id),[r.recipe_id]);
  assert.equal(canonicalRecipeUrl('https://test.invalid/recipes?id=42&fbclid=xyz'),'https://test.invalid/recipes?id=42');
 });
+

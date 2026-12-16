@@ -1,3 +1,4 @@
+import {readOwnerFoodPreferences} from '../_shared/profile-food-preferences.mjs';
 import {createClient} from 'npm:@supabase/supabase-js@2.83.0';
 import {captureUSDA} from '../_shared/nutritionProvider.mjs';
 import {readNutritionGoalSnapshot} from '../_shared/nutrition-goal-snapshot.ts';
@@ -47,12 +48,13 @@ async function readUsda(){
   return foods;
 }
 async function readInputs(owner:string,language:string){
-  const [goal,profile]=await Promise.all([
+  const [goal,profile,preferences]=await Promise.all([
     readNutritionGoalSnapshot(db,owner),
-    db.from('users').select('onboarding_completed,dietary_restrictions,protein_preferences,recipe_styles,disliked_foods').eq('id',owner).maybeSingle(),
+    db.from('users').select('onboarding_completed').eq('id',owner).maybeSingle(),
+    readOwnerFoodPreferences(db,owner),
   ]);
   if(profile.error||profile.data?.onboarding_completed!==true)throw Error('onboarding_incomplete');
-  const saved=savedFoodPreferences(profile.data);
+  const saved=savedFoodPreferences(preferences);
   // Keep freeform text out of third-party prompts. It is screened locally.
   // Unsupported allergy-like language is not silently interpreted as a preference.
   if(/\b(allerg\w*|alerg\w*|intoler\w*|celiac\w*|celiaqu\w*)\b/i.test(saved.disliked_foods))throw Error('preferences_unavailable');
@@ -174,7 +176,8 @@ Deno.serve(async (req:Request)=>{
       }
     }
     const now=Date.now(),startedAt=new Date(now).toISOString(), id=crypto.randomUUID();
-    const stale=now-Date.parse(old?.started_at??'')>(old?.state==='ready'?cooldown:tryAgain);
+    const changedReady=old?.state==='ready'&&old.context_hash!==args.hash&&!old.checkout_started_at;
+    const stale=changedReady||now-Date.parse(old?.started_at??'')>(old?.state==='ready'?cooldown:tryAgain);
     if(old&&!stale)return reply(409,{error:old.state==='building'?'preview_building':old.state==='ready'?'preview_changed':'preview_retry_later'});
     const sameWindow=old&&now-Date.parse(old.attempt_window_at)<cooldown;
     if(sameWindow&&old.attempts>=2)return reply(429,{error:'preview_retry_later'});
@@ -207,3 +210,4 @@ Deno.serve(async (req:Request)=>{
     return reply(503,{error:e instanceof Error&&['preferences_unavailable','onboarding_incomplete'].includes(e.message)?e.message:'preview_unavailable'});
   }
 });
+

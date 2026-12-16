@@ -1,3 +1,4 @@
+import {DIETARY_OPTIONS,PROTEIN_OPTIONS,RECIPE_STYLE_OPTIONS} from '@/supabase/functions/_shared/profile-food-preferences.mjs';
 import { OnboardingWeeklyPlan } from '@/components/OnboardingWeeklyPlan';
 import OnboardingBirthCalendar from '@/components/OnboardingBirthCalendar';
 import { calendarAge, profileCalendarToday } from '@/utils/birthDate';
@@ -45,48 +46,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 const BG_IMAGE = require('../../assets/images/3ce4e800-3062-4acc-9a7a-16575bc5185c.jpeg');
 const PRIMARY = '#4CAF50';
 const DARK_BG = '#0A0A0A';
-
-const DIETARY_OPTIONS = [
-  { label: 'Vegetarian', value: 'vegetarian' },
-  { label: 'Vegan', value: 'vegan' },
-  { label: 'Gluten-Free', value: 'gluten-free' },
-  { label: 'Dairy-Free', value: 'dairy-free' },
-  { label: 'Halal', value: 'halal' },
-  { label: 'Nut-Free', value: 'nut-free' },
-];
-
-const PROTEIN_OPTIONS = [
-  { label: 'Chicken', value: 'chicken' },
-  { label: 'Turkey', value: 'turkey' },
-  { label: 'Beef', value: 'beef' },
-  { label: 'Pork', value: 'pork' },
-  { label: 'Salmon', value: 'salmon' },
-  { label: 'Tuna', value: 'tuna' },
-  { label: 'Shrimp', value: 'shrimp' },
-  { label: 'Cod', value: 'cod' },
-  { label: 'Tilapia', value: 'tilapia' },
-  { label: 'Eggs', value: 'eggs' },
-  { label: 'Greek Yogurt', value: 'greek-yogurt' },
-  { label: 'Cottage Cheese', value: 'cottage-cheese' },
-  { label: 'Whey Protein', value: 'whey-protein' },
-  { label: 'Tofu', value: 'tofu' },
-  { label: 'Tempeh', value: 'tempeh' },
-  { label: 'Edamame', value: 'edamame' },
-  { label: 'Lentils', value: 'lentils' },
-  { label: 'Chickpeas', value: 'chickpeas' },
-  { label: 'Black Beans', value: 'black-beans' },
-];
-
-const RECIPE_STYLE_OPTIONS = [
-  { label: 'Air Fryer', value: 'air-fryer' },
-  { label: 'Meal Prep', value: 'meal-prep' },
-  { label: 'Under 30 Minutes', value: 'under-30-minutes' },
-  { label: 'One Pan Meals', value: 'one-pan-meals' },
-  { label: 'Slow Cooker', value: 'slow-cooker' },
-  { label: 'Instant Pot', value: 'instant-pot' },
-  { label: 'Easy Recipes', value: 'easy-recipes' },
-  { label: 'Freezer Friendly', value: 'freezer-friendly' },
-];
 
 export default function CompleteOnboardingScreen() {
   const router = useRouter();

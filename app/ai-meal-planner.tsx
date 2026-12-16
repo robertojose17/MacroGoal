@@ -23,7 +23,8 @@ import {
   Keyboard,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
+import {readOwnerFoodPreferences} from '@/supabase/functions/_shared/profile-food-preferences.mjs';
 import { colors, spacing, typography } from '@/styles/commonStyles';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { IconSymbol } from '@/components/IconSymbol';
@@ -583,15 +584,15 @@ export default function AIMealPlannerScreen() {
       goalOwner.current = user.id;
       const [goal, prefs] = await Promise.all([
         readActiveGoal(user.id),
-        supabase.from('users').select('dietary_restrictions, protein_preferences, recipe_styles, disliked_foods').eq('id',user.id).single(),
+        readOwnerFoodPreferences(supabase,user.id),
       ]);
       const session = await supabase.auth.getSession();
       if (!isMounted.current || epoch !== generationEpoch.current) return;
-      if (session.error || session.data.session?.user.id !== user.id || prefs.error || !prefs.data) throw Error('goal_source_unavailable');
+      if (session.error || session.data.session?.user.id !== user.id) throw Error('goal_source_unavailable');
       const snapshot = acceptedGoalSnapshot(goal);
       goalContext.current = {owner:user.id,snapshot};
       setUserGoals({daily_calories:goal.daily_calories,daily_protein:goal.protein_g,daily_carbs:goal.carbs_g,daily_fats:goal.fats_g});
-      setUserPreferences({dietary_restrictions:prefs.data.dietary_restrictions,protein_preferences:prefs.data.protein_preferences,recipe_styles:prefs.data.recipe_styles,disliked_foods:prefs.data.disliked_foods});
+      setUserPreferences(prefs);
     } catch {
       if (isMounted.current && epoch === generationEpoch.current) { goalContext.current=null; setUserGoals(null); setUserPreferences(null); }
     }
@@ -600,7 +601,6 @@ export default function AIMealPlannerScreen() {
   useEffect(() => {
     isMounted.current = true;
     const invalidate = () => { generationEpoch.current++; goalContext.current=null; setUserGoals(null); setUserPreferences(null); setGeneratedPlan(null); setStep('preferences'); setReplacing(false); };
-    void loadUserGoals();
     const unsubscribe=subscribeGoalChanged(owner=>{
       if (owner && owner!==goalOwner.current) return;
       invalidate(); void loadUserGoals();
@@ -612,6 +612,7 @@ export default function AIMealPlannerScreen() {
     });
     return()=>{isMounted.current=false;invalidate();unsubscribe();subscription.unsubscribe();};
   }, [loadUserGoals]);
+  useFocusEffect(useCallback(()=>{ void loadUserGoals(); },[loadUserGoals]));
 
   // ── Generate plan ───────────────────────────────────────────────────────────
 
@@ -625,7 +626,6 @@ export default function AIMealPlannerScreen() {
     const context = goalContext.current;
     const epoch = generationEpoch.current;
     const current = () => isMounted.current && epoch === generationEpoch.current;
-    console.log('[AIMealPlanner] Generate My Plan pressed, foodPrefs:', foodPrefs, 'userPreferences:', userPreferences);
     setStep('generating');
 
     const parts: string[] = ['GENERATE_PLAN: Please create a complete meal plan for me.'];
@@ -633,9 +633,8 @@ export default function AIMealPlannerScreen() {
     const prompt = parts.join(' ');
 
     try {
-      console.log('[AIMealPlanner] invoking generate-meal-plan, prompt:', prompt, 'userPreferences:', userPreferences, 'language:', i18n.language);
       const data = await invokeAcceptedGoalGeneration('generate-meal-plan', context.owner, context.snapshot,
-        {messages:[{role:'user',content:prompt}], userGoals, userPreferences, language:i18n.language}, current);
+        {messages:[{role:'user',content:prompt}], userGoals, language:i18n.language}, current);
       if (!current()) return;
 
       console.log('[AIMealPlanner] generate-meal-plan response, readyToSave:', data?.readyToSave);
@@ -987,9 +986,8 @@ export default function AIMealPlannerScreen() {
 
     const prompt = `REPLACE_MEAL: Replace the ${mealType} meal with something different. User preference: ${replaceText.trim()}. Return the COMPLETE updated plan in the same JSON format, keeping all other meals exactly the same, only replacing the ${mealType} items and dish_description.`;
     try {
-      console.log('[AIMealPlanner] invoking generate-meal-plan for replace, prompt:', prompt, 'language:', i18n.language);
       const data = await invokeAcceptedGoalGeneration('generate-meal-plan',context.owner,context.snapshot,
-        {messages:[{role:'user',content:prompt}],userGoals,userPreferences,language:i18n.language},current);
+        {messages:[{role:'user',content:prompt}],userGoals,language:i18n.language},current);
       if (!current()) return;
 
       console.log('[AIMealPlanner] replace response, readyToSave:', data?.readyToSave);

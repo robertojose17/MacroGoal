@@ -1,0 +1,67 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {
+ DIETARY_OPTIONS,PROTEIN_OPTIONS,RECIPE_STYLE_OPTIONS,normalizeFoodPreferences,readOwnerFoodPreferences,FOOD_PREFERENCE_FIELDS
+} from '../supabase/functions/_shared/profile-food-preferences.mjs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+test('onboarding and Settings share all option keys; existing capitalized Settings values do not vanish',()=>{
+ assert.deepEqual(DIETARY_OPTIONS.map(x=>x.value),['vegetarian','vegan','gluten-free','dairy-free','halal','nut-free']);
+ assert.equal(PROTEIN_OPTIONS.length,19);
+ assert.equal(RECIPE_STYLE_OPTIONS.length,8);
+ assert.deepEqual(normalizeFoodPreferences({dietary_restrictions:['Nut-Free','halal','Nut-Free','unrecognized restriction'],
+   protein_preferences:['Greek Yogurt','greek-yogurt','Tofu'],recipe_styles:['Air Fryer'],disliked_foods:'  guineo  '}),{
+     dietary_restrictions:['nut-free','halal','unrecognized restriction'],protein_preferences:['greek-yogurt','tofu'],
+     recipe_styles:['air-fryer'],disliked_foods:'guineo',
+ });
+ for(const p of ['app/onboarding/complete.tsx','app/settings.tsx','app/settings.ios.tsx','app/settings.android.tsx']){
+   const s=read(p); assert.match(s,/DIETARY_OPTIONS,PROTEIN_OPTIONS,RECIPE_STYLE_OPTIONS/);
+   if(p.includes('settings'))assert.match(s,/setFoodPrefs\(normalizeFoodPreferences\(user\)\)/);
+ }
+ assert.match(read('app/ai-meal-planner.tsx'),/useFocusEffect\(useCallback\(\(\)=>\{ void loadUserGoals/);
+});
+
+test('authenticated user sees current edits and clear preferences, never another owner nor missing row',async()=>{
+ const rows={one:{dietary_restrictions:['Vegan'],disliked_foods:'camarón'},two:{dietary_restrictions:['Dairy-Free']}};
+ const client={from(table){assert.equal(table,'users');return {select(cols){assert.equal(cols,FOOD_PREFERENCE_FIELDS);return {
+  eq(key,actor){assert.equal(key,'id');return {async maybeSingle(){return {data:rows[actor]??null,error:null};}}}
+ };}};}};
+ assert.deepEqual((await readOwnerFoodPreferences(client,'one')).dietary_restrictions,['vegan']);
+ rows.one={dietary_restrictions:['Nut-Free'],recipe_styles:['Air Fryer'],disliked_foods:''};
+ assert.deepEqual(await readOwnerFoodPreferences(client,'one'),{dietary_restrictions:['nut-free'],protein_preferences:[],recipe_styles:['air-fryer'],disliked_foods:''});
+ assert.deepEqual((await readOwnerFoodPreferences(client,'two')).dietary_restrictions,['dairy-free']);
+ await assert.rejects(readOwnerFoodPreferences(client,'unknown'),/food_preferences_unavailable/);
+});
+
+test('actual Planning AI endpoint ignores stale preferences sent in request and re-reads the latest owner choices',async()=>{
+ const ts=(await import('typescript')).default;
+ const s=read('supabase/functions/generate-meal-plan/index.ts');
+ assert.match(s,/const latest = savedFoodPreferences\(await readOwnerFoodPreferences\(supabase,user.user.id\)\)/);
+ const preview=read('supabase/functions/onboarding-plan-preview/index.ts');
+ assert.match(preview,/readOwnerFoodPreferences\(db,owner\)/);
+ assert.match(preview,/changedReady=old\?\.state==='ready'&&old.context_hash!==args.hash&&!old.checkout_started_at/);
+ let handler, actor='owner', prompt, row={dietary_restrictions:['Halal'],protein_preferences:['Tofu'],disliked_foods:'papaya'};
+ const client={auth:{getUser:async()=>({data:{user:{id:actor}}})},from:()=>({select:()=>({eq:(key,id)=>{
+  assert.equal(key,'id');assert.equal(id,actor);
+  return {maybeSingle:async()=>({data:row})};
+ }})})};
+ const compiled=ts.transpileModule(s,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+ const imports={'npm:@supabase/supabase-js@2':{createClient:()=>client},
+  '../_shared/profile-food-preferences.mjs':{readOwnerFoodPreferences},
+  '../ai-coach/saved-food-preferences.ts':{savedFoodPreferences:x=>x},
+  'jsr:@supabase/functions-js/edge-runtime.d.ts':{},
+ };
+ const provider=async(_url,init)=>{prompt=JSON.parse(init.body).messages[0].content;return new Response('',{status:502});};
+ new Function('require','exports','Deno','fetch',compiled)(k=>imports[k],{},{
+  env:{get:k=>k},serve:f=>{handler=f;},
+ },provider);
+ const send=()=>handler(new Request('https://example.invalid/generate-meal-plan',{method:'POST',headers:{authorization:'Bearer test'},
+ body:JSON.stringify({messages:[{role:'user',content:'Create a plan'}],userPreferences:{dietary_restrictions:['stale-restriction'],disliked_foods:'stale-avoid'}})}));
+ await send();
+ assert.match(prompt,/halal/);assert.match(prompt,/tofu/);assert.match(prompt,/papaya/);assert.doesNotMatch(prompt,/stale-restriction|stale-avoid/);
+ row={dietary_restrictions:['Vegan'],recipe_styles:['Air Fryer'],disliked_foods:'camarón'};
+ await send();
+ assert.match(prompt,/vegan/);assert.match(prompt,/air-fryer/);assert.match(prompt,/camarón/);assert.doesNotMatch(prompt,/halal|papaya/);
+ row=null;
+ assert.equal((await send()).status,503);
+});
