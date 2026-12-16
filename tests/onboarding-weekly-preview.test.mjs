@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
 import {approvedPantry,bindUsda,createWeek,pantry,publicPreview} from '../supabase/functions/generate-meal-plan/onboarding-preview/plan.mjs';
 
-import {eligibleRecipes,materializeRecipeWeek,chooseRecipeWeek} from '../supabase/functions/generate-meal-plan/onboarding-preview/recipes.mjs';
+import {eligibleRecipes,materializeRecipeWeek,chooseRecipeWeek,hasMinimumRecipeWeek} from '../supabase/functions/generate-meal-plan/onboarding-preview/recipes.mjs';
 
 import {canonicalRecipeUrl} from '../supabase/functions/generate-meal-plan/onboarding-preview/recipe-evidence.mjs';
 const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8');
@@ -394,4 +394,27 @@ test('the dry quinoa amount uses dry USDA data and refuses cooked or unlabelled 
   assert.equal(candidate(168917,'dry').length,0);
   assert.equal(candidate(168874,'cooked').length,0);
   assert.equal(candidate(168874,undefined).length,0);
+});
+
+
+test('a structurally impossible week cannot make a model request',async()=>{
+ const withSlots=(id,...slots)=>({id,slots,origin:'library'});
+ const shared=[
+  withSlots('breakfast','breakfast'),withSlots('one-main','lunch','dinner'),withSlots('snack','snack'),
+ ];
+ assert.equal(hasMinimumRecipeWeek(shared),false);
+ let calls=0;
+ await assert.rejects(chooseRecipeWeek(shared,{},false,async()=>{calls++;}),/verified_plan_unavailable/);
+ assert.equal(calls,0);
+ const unique=[...shared,withSlots('dinner','dinner')];
+ assert.equal(hasMinimumRecipeWeek(unique),false);
+ assert.equal(hasMinimumRecipeWeek([...unique,withSlots('b2','breakfast'),withSlots('b3','breakfast')]),true);
+});
+
+test('measured roasted breast is distinct from grilled and requires cooked grams',()=>{
+ const roasted=pantry.find(x=>x.id===171477);
+ assert.equal(roasted.requiredAmountBasis,'cooked');
+ assert.ok(roasted.pattern.test('chicken, broilers or fryers, breast, meat only, cooked, roasted'));
+ assert.equal(roasted.pattern.test('chicken, broilers or fryers, breast, meat only, cooked, grilled'),false);
+ assert.equal(approvedPantry({dietary_restrictions:['Vegetarian']}).some(x=>x.id===171477),false);
 });

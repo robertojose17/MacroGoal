@@ -73,12 +73,33 @@ export function materializeRecipeWeek(raw,catalog,goal,es=false){
  return week;
 }
 
+// Count only structurally distinct menus. Stop at the variety requirement;
+// this is not a nutrition pass and cannot approve a recipe or portions.
+export function hasMinimumRecipeWeek(catalog){
+ const candidates=slots.map(slot=>[...new Set(catalog.filter(r=>
+   r.slots.includes(slot)).map(r=>r.id))]).sort((a,b)=>a.length-b.length);
+ const used=new Set();
+ let menus=0;
+ function visit(index){
+   if(index===candidates.length){menus++;return menus>=3;}
+   for(const id of candidates[index]){
+     if(used.has(id))continue;
+     used.add(id);
+     const enough=visit(index+1);
+     used.delete(id);
+     if(enough)return true;
+   }
+   return false;
+ }
+ return visit(0);
+}
+
 // Do not let a model fetch the web, rewrite recipes, or output ingredients/photos.
 // A reviewed published web recipe is returned only if the library pool cannot produce a valid week.
 export async function chooseRecipeWeek(catalog,goal,es,propose){
  const library=catalog.filter(r=>r.origin==='library');
  for(const pool of [library,...(catalog.length>library.length?[catalog]:[])]){
-  if(!slots.every(s=>pool.some(r=>r.slots.includes(s))))continue;
+  if(!hasMinimumRecipeWeek(pool))continue;
   const selections=pool.map(r=>[r.id,r.slots,r.perServing,r.score]);
   for(let attempt=0;attempt<2;attempt++){
    try{

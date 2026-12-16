@@ -17,6 +17,7 @@ export const pantry=[
  row(170894,'Plain nonfat Greek yogurt','Yogur griego natural sin grasa',/yogurt.*greek.*plain.*nonfat/,['dairy','greek-yogurt']),
  row(171320,'Ground cinnamon','Canela molida',/^spices, cinnamon, ground$/,[],8),
  row(171413,'Olive oil','Aceite de oliva',/oil.*olive/,[],30),
+ row(171477,'Roasted chicken breast','Pechuga de pollo asada',/^chicken, broilers or fryers, breast, meat only, cooked, roasted$/,['meat','chicken'],260,'cooked'),
  row(171534,'Grilled chicken breast','Pechuga de pollo a la parrilla',/chicken.*breast.*grilled/,['meat','chicken'],260),
  row(171688,'Apple','Manzana',/apples.*raw.*skin/),
  row(171705,'Avocado','Aguacate',/avocado.*raw/,[],150),
