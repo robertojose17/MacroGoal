@@ -1,3 +1,4 @@
+import {reviewedRecipeEvidence} from './recipe-evidence.mjs';
 const slots=['breakfast','lunch','dinner','snack'];
 const keys=['kcal','protein','carbs','fat'];
 const round=n=>Math.round(n*100)/100;
@@ -16,6 +17,8 @@ export function eligibleRecipes(rows,foods,preferences,es){
     !r.reviewed_at||!https(r.source_url)||!https(r.image_url)||!text(r.image_license_reference,2000)||
     !Array.isArray(r.slots)||!r.slots.length||r.slots.some(s=>!slots.includes(s))||
     !Array.isArray(r.ingredients)||!r.ingredients.length||r.ingredients.length>30)return [];
+  const canonical=reviewedRecipeEvidence(r);
+  if(!canonical)return [];
   const title=(es&&r.title_es)||r.title_en, steps=(es&&r.steps_es?.length&&r.steps_es)||r.steps_en;
   if(!text(title,180)||!Array.isArray(steps)||!steps.length||steps.length>25||steps.some(s=>!text(s,1200)))return [];
   const ingredients=r.ingredients.map(i=>{
@@ -29,11 +32,11 @@ export function eligibleRecipes(rows,foods,preferences,es){
   const score=(preferences.protein_preferences??[]).filter(p=>tags.has(p)).length*2+
     (preferences.recipe_styles??[]).filter(p=>r.styles?.includes(p)).length;
   const perServing=sum(ingredients.map(({food,grams})=>Object.fromEntries(keys.map(k=>[k,food.per100[k]*grams/100]))));
-  return [{id:r.recipe_id,origin:r.origin,photo:r.image_url,title,steps,slots:r.slots,ingredients,perServing,score}];
+  return [{id:r.recipe_id,canonical,origin:r.origin,photo:r.image_url,title,steps,slots:r.slots,ingredients,perServing,score}];
  });
- const sorted=available.sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id));
- const chosen=new Set();
- return sorted.filter(r=>{if(chosen.has(r.id))return false;chosen.add(r.id);return true;});
+ const sorted=available.sort((a,b)=>Number(b.origin==='library')-Number(a.origin==='library')||b.score-a.score||a.id.localeCompare(b.id));
+ const chosen=new Set(),sources=new Set();
+ return sorted.filter(r=>{if(chosen.has(r.id)||sources.has(r.canonical))return false;chosen.add(r.id);sources.add(r.canonical);return true;});
 }
 
 export function materializeRecipeWeek(raw,catalog,goal,es=false){

@@ -4,6 +4,8 @@ begin;
 create table public.onboarding_recipe_catalog_v1 (
   recipe_id uuid primary key references public.recipes(id) on delete cascade,
   origin text not null check (origin in ('library','web')),
+  canonical_source_url text not null unique check (canonical_source_url like 'https://%'),
+  evidence jsonb not null check (jsonb_typeof(evidence)='object'),
   source_url text not null check (source_url like 'https://%'),
   image_url text not null check (image_url like 'https://%'),
   image_license_reference text not null check (length(trim(image_license_reference)) > 0),

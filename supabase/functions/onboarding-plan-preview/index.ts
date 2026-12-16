@@ -74,7 +74,7 @@ async function askOpenRouter(body:any,timeout:number){
 }
 async function generateWeek(foods:any[],goal:any,saved:ReturnType<typeof savedFoodPreferences>,es:boolean){
   const {data,error}=await db.from('onboarding_recipe_catalog_v1')
-    .select('recipe_id,origin,source_url,image_url,image_license_reference,reviewed_at,title_en,title_es,steps_en,steps_es,slots,styles,ingredients')
+    .select('recipe_id,origin,source_url,canonical_source_url,evidence,image_url,image_license_reference,reviewed_at,title_en,title_es,steps_en,steps_es,slots,styles,ingredients')
     .eq('available',true).order('recipe_id').limit(160);
   if(error)throw Error('provider_unavailable');
   const recipes=eligibleRecipes(data,foods,saved,es);

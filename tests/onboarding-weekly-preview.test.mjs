@@ -5,6 +5,7 @@ import {approvedPantry,bindUsda,createWeek,pantry,publicPreview} from '../supaba
 
 import {eligibleRecipes,materializeRecipeWeek,chooseRecipeWeek} from '../supabase/functions/onboarding-plan-preview/recipes.mjs';
 
+import {canonicalRecipeUrl} from '../supabase/functions/onboarding-plan-preview/recipe-evidence.mjs';
 const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8');
 const ref=JSON.parse(read('utils/weeklyMenuReferences.json'));
 const foods=pantry.filter(f=>ref[f.id]).map(f=>({...f,per100:ref[f.id].per100,snapshot:{nutriments:{}}}));
@@ -27,8 +28,12 @@ const choiceDays=createWeek({days:menus},foods,target).map(({meals})=>meals.map(
     const recipe_id='aaaa0000-0000-4000-8000-'+short;
     r={signature,recipe_id,origin:'library',reviewed_at:'2026-12-15',image_license_reference:'fixture only',
       source_url:'https://test.invalid/recipe/'+short,image_url:'https://test.invalid/recipe-image/'+short,
+      canonical_source_url:'https://test.invalid/recipe/'+short,
+      evidence:{version:1,recipeRights:'commercial-reuse-reviewed',photoRights:'commercial-reuse-reviewed',
+        servingMatch:'same-measured-dish',photoUrl:'https://test.invalid/recipe-image/'+short,
+        yieldEvidence:'fixture only',includedComponentKeys:meal.ingredients.map((_,j)=>'part-'+j),photoOnlyOrUnmeasuredComponentKeys:[]},
       title_en:i===0?'Greek yogurt example recipe':'Recipe fixture '+short,steps_en:['Follow this reviewed fixture.'],
-      slots:[slots[i]],ingredients:meal.ingredients.map(({fdcId,grams})=>({fdcId,grams}))};
+      slots:[slots[i]],ingredients:meal.ingredients.map(({fdcId,grams},j)=>({fdcId,grams,componentKey:'part-'+j}))};
     recipeRows.push(r);
   }
   return [r.recipe_id,1];
@@ -286,4 +291,19 @@ test('both Planning tabs can recover after a cold start without offering another
   assert.doesNotMatch(entry,/onUpgrade|onGenericUpgrade/);
   assert(preview.indexOf("action:'reserve'")<preview.indexOf('await onUpgrade(flow)'));
   assert.match(preview,/resumeOnly\?\{action:'resume'\}/);
+});
+
+
+test('reject patty-only measurements and deduplicate web variants without rewriting a recipe',()=>{
+ const r=recipeRows[0];
+ const mismatched={...r,evidence:{...r.evidence,photoOnlyOrUnmeasuredComponentKeys:['bun','pepper-spread']}};
+ assert.deepEqual(eligibleRecipes([mismatched],foods,prefs,false),[]);
+ const inconsistent={...r,evidence:{...r.evidence,includedComponentKeys:[...r.evidence.includedComponentKeys,'bun']}};
+ assert.deepEqual(eligibleRecipes([inconsistent],foods,prefs,false),[]);
+ const wrongImage={...r,image_url:'https://test.invalid/other.jpg'};
+ assert.deepEqual(eligibleRecipes([wrongImage],foods,prefs,false),[]);
+ const dup={...r,recipe_id:'aaaa0000-0000-4000-8000-999999999999',origin:'web',source_url:r.source_url+'/?utm_source=noise#notes'};
+ assert.equal(canonicalRecipeUrl(dup.source_url),r.canonical_source_url);
+ assert.deepEqual(eligibleRecipes([dup,r],foods,prefs,false).map(a=>a.id),[r.recipe_id]);
+ assert.equal(canonicalRecipeUrl('https://test.invalid/recipes?id=42&fbclid=xyz'),'https://test.invalid/recipes?id=42');
 });
