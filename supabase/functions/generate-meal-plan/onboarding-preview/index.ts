@@ -91,18 +91,30 @@ async function generateWeek(foods:any[],goal:any,saved:ReturnType<typeof savedFo
   });
 }
 
-async function entitlement(owner:string){
+async function hasSandboxScope(owner:string){
+  const {data,error}=await db.rpc('common_premium_qa_scope_v1',{p_actor:owner});
+  return !error && data?.kind==='server_verified_test_account_registry' &&
+    data?.policyContext==='test_account' && data?.environment==='SANDBOX' &&
+    data?.actor===owner && Number.isFinite(data?.expiresAt) && data.expiresAt>Date.now();
+}
+
+async function entitlement(owner:string,sandboxOnly:boolean){
   const key=Deno.env.get('REVENUECAT_API_KEY_V2');
   if(!key)return 'unknown';
   const read=createRCV2Reader({projectId:'proj0d801cfa',getJSON:async (u:string,opts:RequestInit)=>{
     const r=await fetch(u,{...opts,headers:{Authorization:'Bearer '+key},signal:AbortSignal.timeout(4000)});
     return {status:r.status,body:r.ok?await r.json():null};
   },maxPages:4,maxRequests:14});
+  if(sandboxOnly){
+    if(!await hasSandboxScope(owner))return 'inactive';
+    const result=await read({actor:owner,environment:'SANDBOX'});
+    return result.state==='active'&&'providerValidUntil' in result&&typeof result.providerValidUntil==='number'&&result.providerValidUntil>Date.now()?'active':
+      result.state==='inactive'?'inactive':'unknown';
+  }
   const result=await read({actor:owner,environment:'PRODUCTION'});
   if(result.state==='active'&&'providerValidUntil' in result&&typeof result.providerValidUntil==='number'&&result.providerValidUntil>Date.now())return 'active';
   // Sandbox may be used ONLY by the existing server-maintained QA allowlist.
-  const proof=await db.rpc('common_premium_qa_scope_v1',{p_actor:owner});
-  if(!proof.error&&proof.data!=null){
+  if(await hasSandboxScope(owner)){
     const sandbox=await read({actor:owner,environment:'SANDBOX'});
     if(sandbox.state==='active'&&'providerValidUntil' in sandbox&&typeof sandbox.providerValidUntil==='number'&&sandbox.providerValidUntil>Date.now())return 'active';
   }
@@ -118,10 +130,9 @@ export async function handleOnboardingPreview(req: Request) {
   if(error||!data.user||data.user.is_anonymous)return reply(401,{error:'authentication_required'});
   const owner=data.user.id;
   if(Deno.env.get('ONBOARDING_PLAN_PREVIEW_ENABLED')!=='1')return reply(503,{error:'preview_unavailable'});
-  if(Deno.env.get('ONBOARDING_PLAN_PREVIEW_QA_ONLY')==='1'){
-    const {data:proof,error}=await db.rpc('common_premium_qa_scope_v1',{p_actor:owner});
-    if(error||proof==null)return reply(403,{error:'preview_unavailable'});
-  }
+  // Default to the existing production sandbox allowlist. Public availability is explicit.
+  const sandboxOnly=Deno.env.get('ONBOARDING_PLAN_PREVIEW_QA_ONLY')!=='0';
+  if(sandboxOnly&&!await hasSandboxScope(owner))return reply(403,{error:'preview_unavailable'});
   const input=await req.json().catch(()=>null);
   if(!input||Object.keys(input).some(k=>!['action','language','id'].includes(k)))return reply(400,{error:'invalid_request'});
   const {action,id,language}=input;
@@ -152,7 +163,7 @@ export async function handleOnboardingPreview(req: Request) {
       const {data:row,error}=await db.from(table).select('preview_id,plan,photo,started_at,goal_snapshot').eq('user_id',owner).eq('preview_id',input.id).eq('state','ready').maybeSingle();
       if(error)throw Error('preview_unavailable');
       if(!row)return reply(404,{error:'preview_missing'});
-      const access=await entitlement(owner);
+      const access=await entitlement(owner,sandboxOnly);
       if(access==='unknown')return reply(503,{error:'access_unavailable'});
       if(access!=='active')return reply(403,{error:'premium_required'});
       return reply(200,publicPreview(row,true));
@@ -171,7 +182,7 @@ export async function handleOnboardingPreview(req: Request) {
       const {data:saved,error}=await db.from('meal_plans').select('id').eq('id',old.preview_id).eq('user_id',owner).maybeSingle();
       if(error)throw Error('preview_unavailable');
       if(!saved){
-        const abandoned=Date.now()-Date.parse(old.checkout_started_at)>7*cooldown&&await entitlement(owner)==='inactive';
+        const abandoned=Date.now()-Date.parse(old.checkout_started_at)>7*cooldown&&await entitlement(owner,sandboxOnly)==='inactive';
         if(!abandoned)return reply(409,{error:'checkout_recovery_required'});
       }
     }

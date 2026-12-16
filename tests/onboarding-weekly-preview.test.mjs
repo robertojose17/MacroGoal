@@ -184,7 +184,9 @@ test('edge contract end to end: creates once, redacts meals, isolates users, unl
     foodNutrients:[[1008,'kcal','kcal'],[1003,'g','protein'],[1005,'g','carbs'],[1004,'g','fat'],[1079,'g','fiber']].map(([id,unitName,key])=>({nutrient:{id,unitName},amount:ref[Number(foodId)].per100[key]})),
   }));
   const rows=new Map();let premium=false,model=0,handler,modelInput;const receipts=new Map();
-  const db={rpc:async()=>({data:null,error:null}),from(table){
+  let qaOnly='0', qaRecord=null, sandboxPaid=false;
+  const entitlementCalls=[];
+  const db={rpc:async()=>({data:qaRecord,error:null}),from(table){
     let write,insert=false; const filters=[];
     const eq=(k,v)=>{filters.push([k,v]);return q;};
     const q={eq,is:eq,select:()=>q,order:()=>q,limit:()=>q,update:v=>{write=v;return q;},insert:v=>{write=v;insert=true;return q;},
@@ -221,8 +223,11 @@ test('edge contract end to end: creates once, redacts meals, isolates users, unl
     '../../_shared/nutritionProvider.mjs':await import('../supabase/functions/_shared/nutritionProvider.mjs'),
     '../../_shared/nutrition-goal-snapshot.ts':{readNutritionGoalSnapshot:async()=>target},
     '../../ai-coach/saved-food-preferences.ts':{savedFoodPreferences:x=>x,savedMealConstraints:()=>({})},
-    '../../common-premium-authority/rc-v2-adapter.mjs':{createRCV2Reader:()=>async()=>premium?
-      {state:'active',providerValidUntil:Date.now()+100000}:{state:'inactive'}},
+    '../../common-premium-authority/rc-v2-adapter.mjs':{createRCV2Reader:()=>async({environment})=>{
+      entitlementCalls.push(environment);
+      return (environment==='SANDBOX'?sandboxPaid:premium)?
+        {state:'active',providerValidUntil:Date.now()+100000}:{state:'inactive'};
+    }},
     './plan.mjs':planner,
     '../../_shared/profile-food-preferences.mjs':await import('../supabase/functions/_shared/profile-food-preferences.mjs'),
     './recipes.mjs':await import('../supabase/functions/generate-meal-plan/onboarding-preview/recipes.mjs'),
@@ -230,7 +235,7 @@ test('edge contract end to end: creates once, redacts meals, isolates users, unl
   const src=ts.transpileModule(read('supabase/functions/generate-meal-plan/onboarding-preview/index.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
   const previewModule={};
   new Function('require','exports','Deno','fetch',src)(name=>imports[name],previewModule,{
-    env:{get:x=>x==='ONBOARDING_PLAN_PREVIEW_ENABLED'?'1':x},
+    env:{get:x=>x==='ONBOARDING_PLAN_PREVIEW_ENABLED'?'1':x==='ONBOARDING_PLAN_PREVIEW_QA_ONLY'?qaOnly:x},
   },providers);
   handler=previewModule.handleOnboardingPreview;
   const send=async (actor,body)=>{
@@ -246,6 +251,22 @@ test('edge contract end to end: creates once, redacts meals, isolates users, unl
   assert.match(first.body.meal.title,/Greek yogurt/);
   assert.match(modelInput.messages[1].content,/"catalog"/);
   assert.doesNotMatch(JSON.stringify(modelInput),/mango|anna/);
+  // Missing production release configuration is sandbox-only, not public.
+  qaOnly=undefined;
+  assert.equal((await send('anna',{action:'unlock',id:first.body.id})).status,403);
+  const qa={kind:'server_verified_test_account_registry',policyContext:'test_account',environment:'SANDBOX',actor:'anna',expiresAt:Date.now()+60_000};
+  qaRecord={...qa,actor:'other'};
+  assert.equal((await send('anna',{action:'unlock',id:first.body.id})).status,403);
+  qaRecord=qa;
+  premium=true;
+  assert.equal((await send('anna',{action:'unlock',id:first.body.id})).status,403,'a production purchase is not a sandbox success');
+  assert.deepEqual(entitlementCalls,['SANDBOX']);
+  sandboxPaid=true;
+  const permitted=await send('anna',{action:'unlock',id:first.body.id});
+  assert.equal(permitted.status,200);
+  assert.equal(permitted.body.id,first.body.id);
+  qaOnly='0';qaRecord=null;premium=false;sandboxPaid=false;
+
   assert.equal((await send('anna',{action:'preview',language:'en'})).body.id,first.body.id);
   const body={action:'unlock',id:first.body.id};
   assert.equal((await send('mike',body)).status,404);
