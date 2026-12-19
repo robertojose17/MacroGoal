@@ -20,7 +20,8 @@
       "distribution": "store",
       "autoIncrement": true,
       "ios": {
-        "resourceClass": "medium"
+        "resourceClass": "medium",
+        "image": "macos-sequoia-15.6-xcode-26.0"
       },
       "android": {
         "resourceClass": "medium"
