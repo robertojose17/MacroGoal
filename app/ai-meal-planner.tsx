@@ -1,3 +1,5 @@
+import { reviewedPlanPreferenceHint } from '@/utils/reviewedPlanPreferenceProblem';
+import { readCreatedReviewedPlan, reviewedPlanningRoute } from '@/utils/reviewedPlanCalendar';
 import { scaleOptionalFiber } from '@/utils/optionalFiber';
 import { holdDraftPlanRecipe } from '@/utils/planRecipePreview';
 import { acceptedGoalSnapshot, readActiveGoal, assertActiveGoal, type AcceptedGoalSnapshot } from '@/utils/activeGoal';
@@ -615,6 +617,7 @@ export default function AIMealPlannerScreen() {
 
   // ── Generate plan ───────────────────────────────────────────────────────────
 
+  const reviewedCreate = process.env.EXPO_PUBLIC_REVIEWED_PLANNING_CREATE === 'true';
   const handleGenerate = useCallback(async () => {
     if (!userGoals || !goalContext.current || !userPreferences) {
       Alert.alert(t('aiMealPlanner.noGoalSet'), t('aiMealPlanner.setGoalFirst'));
@@ -633,6 +636,17 @@ export default function AIMealPlannerScreen() {
     const prompt = parts.join(' ');
 
     try {
+      if(reviewedCreate){
+        const data = await invokeAcceptedGoalGeneration('generate-meal-plan',context.owner,context.snapshot,{
+          reviewed_daily_contract:1,entrypoint:'planning_create',language:i18n.language,
+        },current);
+        if(!current())return;
+        const id=readCreatedReviewedPlan(data);
+        if(!id)throw Error(t('aiMealPlanner.failedToGenerate'));
+        setStep('preferences');
+        router.replace(reviewedPlanningRoute(id,'planning'));
+        return;
+      }
       console.log('[AIMealPlanner] invoking generate-meal-plan, prompt:', prompt, 'userPreferences:', userPreferences, 'language:', i18n.language);
       const data = await invokeAcceptedGoalGeneration('generate-meal-plan', context.owner, context.snapshot,
         {messages:[{role:'user',content:prompt}], userGoals, userPreferences, language:i18n.language}, current);
@@ -656,10 +670,10 @@ export default function AIMealPlannerScreen() {
       if (!current()) return;
       if (/goal_changed|goal_source_unavailable|active_goal_unavailable|account_changed/.test(String(e?.message))) { goalContext.current=null; setUserGoals(null); setUserPreferences(null); setGeneratedPlan(null); }
       setStep('preferences');
-      Alert.alert(t('common.error'), e?.message || t('aiMealPlanner.failedToGenerate'));
+      Alert.alert(t('common.error'), e?.message==='unsupported_saved_restriction' ? reviewedPlanPreferenceHint(/^es/i.test(i18n.language)) : e?.message || t('aiMealPlanner.failedToGenerate'));
     }
     finally { generationBusy.current = false; }
-  }, [userGoals, foodPrefs, userPreferences, t]);
+  }, [userGoals, foodPrefs, userPreferences, t, reviewedCreate, router]);
 
   const handleRegenerate = useCallback(() => {
     console.log('[AIMealPlanner] Regenerate button pressed');
@@ -1239,8 +1253,8 @@ export default function AIMealPlannerScreen() {
             }}
           />
 
-          {/* Inputs */}
-          <View style={styles.inputsSection}>
+          {/* Free-form prompts cannot override reviewed profile constraints. */}
+          {!reviewedCreate && <View style={styles.inputsSection}>
             <Text style={[styles.inputLabel, { color: secondaryColor }]}>{t('aiMealPlanner.anythingSpecial')}</Text>
             <TextInput
               style={[styles.prefInput, { backgroundColor: inputBg, color: textColor, borderColor }]}
@@ -1253,7 +1267,7 @@ export default function AIMealPlannerScreen() {
               textAlignVertical="top"
               maxLength={300}
             />
-          </View>
+          </View>}
 
           {/* Generate button — inside scroll view */}
           <TouchableOpacity

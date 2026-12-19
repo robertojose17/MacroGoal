@@ -7,7 +7,7 @@ import { supabase } from '@/lib/supabase/client';
 import { toLocalDateString } from '@/utils/dateUtils';
 import { planningWeekDates } from './planningCalendar';
 import {
-  buildReferenceGroceryList, buildSelectedGroceryList, normalizeGrocerySelections,
+  buildReferenceGroceryList, buildSelectedGroceryList, normalizeGrocerySelections, readDateGroceryProjection,
   type GroceryListResponse, type GrocerySelection,
 } from './planningGroceries';
 export type { GroceryListResponse, GrocerySelection } from './planningGroceries';
@@ -320,6 +320,18 @@ export async function deleteMealPlanItem(planId: string, itemId: string): Promis
 const GROCERY_SOURCE_COLUMNS = 'id, plan_id, date, food_name, brand, quantity, grams, serving_unit, serving_description, food_item_id, food_id, nutrition_snapshot' as const;
 
 /** Read ingredients only for plans owned by the signed-in account. */
+async function getDatedGroceryProjection(owner:string, selection:readonly GrocerySelection[]){
+  if(process.env.EXPO_PUBLIC_REVIEWED_GROCERY !== 'true')return undefined;
+  if(selection.length>14)throw new Error('too_many_grocery_dates');
+  const {data,error}=await supabase.functions.invoke('generate-meal-plan',{body:{
+    entrypoint:'reviewed_grocery_sources',reviewed_grocery_contract:1,
+    selections:selection.map(x=>({date:x.date,plan_id:x.planId})),
+  }});
+  if(await getCurrentUserId()!==owner)throw new Error('account_changed');
+  // Do not show public finished-dish placeholder rows on a projection outage.
+  if(error)throw new Error('reviewed_grocery_unavailable');
+  return readDateGroceryProjection(data,selection);
+}
 async function getOwnedGrocerySource(owner: string, planIds: string[]) {
   if (!planIds.length) throw new Error('invalid_grocery_plans');
   const { data: plans, error: planError } = await supabase
@@ -344,7 +356,7 @@ export async function getGroceryList(
   if (selections !== undefined) {
     const selection = normalizeGrocerySelections(selections);
     if (selection.some(entry => entry.planId !== planId)) throw new Error('invalid_grocery_plans');
-    return buildSelectedGroceryList(plans[0].name, rows, selection);
+    return buildSelectedGroceryList(plans[0].name, rows, selection,await getDatedGroceryProjection(owner,selection));
   }
 
   const week = planningWeekDates(0);
@@ -354,7 +366,8 @@ export async function getGroceryList(
   if (error) throw new Error(error.message);
   if (await getCurrentUserId() !== owner) throw new Error('account_changed');
   if (actual?.length) {
-    return buildSelectedGroceryList(plans[0].name, rows, actual.map(row => ({date: row.date, planId})));
+    const selections=actual.map(row => ({date: row.date, planId}));
+    return buildSelectedGroceryList(plans[0].name, rows, selections,await getDatedGroceryProjection(owner,selections));
   }
   return buildReferenceGroceryList(plans[0].name, rows);
 }
@@ -455,5 +468,6 @@ export async function getMultiPlanGroceryList(
   const selection = normalizeGrocerySelections(selections);
   const owner = await getCurrentUserId();
   const { rows } = await getOwnedGrocerySource(owner, [...new Set(selection.map(entry => entry.planId))]);
-  return buildSelectedGroceryList(rangeLabel, rows, selection);
+  return buildSelectedGroceryList(rangeLabel, rows, selection,await getDatedGroceryProjection(owner,selection));
 }
+

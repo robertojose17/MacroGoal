@@ -1,21 +1,29 @@
 import { supabase } from '@/lib/supabase/client';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { reconcileProfileTimezone } from '@/utils/profileTimezoneReconcile';
 
-/** Device timezone sync is owner-scoped and caches only a verified server value. */
-export async function syncProfileTimezone(owner: string, isCurrent: () => boolean) {
-  if (!owner || !isCurrent()) return;
-  const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  if (!timezone) throw new Error('timezone_unavailable');
-  new Intl.DateTimeFormat('en-US', { timeZone: timezone }).format(new Date());
-  const key = `user_timezone_synced:${owner}`;
-  const cached = await AsyncStorage.getItem(key);
-  if (!isCurrent()) return;
-  const auth = await supabase.auth.getUser();
-  if (auth.error || auth.data.user?.id !== owner || !isCurrent()) return;
-  if (cached === timezone) return;
-  const { data, error } = await supabase.from('users').update({ timezone }).eq('id', owner).select('id,timezone').maybeSingle();
-  if (error || data?.id !== owner || data.timezone !== timezone) throw new Error('timezone_sync_unverified');
-  const latest = await supabase.auth.getUser();
-  if (latest.error || latest.data.user?.id !== owner || !isCurrent()) return;
-  await AsyncStorage.setItem(key, timezone);
+/** Only the verified owner can reconcile the device zone; no local cache proves server state. */
+export async function syncProfileTimezone(owner: string, isCurrent: () => boolean):Promise<string|null> {
+  if(!owner||!isCurrent())return null;
+  const timezone=Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const isOwnerCurrent=async()=>{
+    if(!isCurrent())return false;
+    const result=await supabase.auth.getUser();
+    return isCurrent()&&!result.error&&result.data.user?.id===owner;
+  };
+  return reconcileProfileTimezone(owner,timezone,{
+    isOwnerCurrent,
+    read:async()=>{
+      const {data,error}=await supabase.from('users').select('id,timezone').eq('id',owner).maybeSingle();
+      if(error)throw Error('timezone_sync_unverified');
+      return data;
+    },
+    compareAndSet:async(previous,replacement)=>{
+      if(!isCurrent())return null;
+      const scoped=supabase.from('users').update({timezone:replacement}).eq('id',owner);
+      const query=previous===null?scoped.is('timezone',null):scoped.eq('timezone',previous);
+      const {data,error}=await query.select('id,timezone').maybeSingle();
+      if(error)throw Error('timezone_sync_unverified');
+      return data;
+    }
+  });
 }

@@ -26,8 +26,15 @@
         "resourceClass": "medium"
       },
       "env": {
-        "EXPO_PUBLIC_TDEE_MODE": "observation-v1"
-      }
+        "EXPO_PUBLIC_TDEE_MODE": "observation-v1",
+        "EXPO_PUBLIC_REVIEWED_ONBOARDING_PLAN": "true",
+        "EXPO_PUBLIC_REVIEWED_PLAN_SETUP_READ": "true",
+        "EXPO_PUBLIC_REVIEWED_PLAN_CALENDAR": "true",
+        "EXPO_PUBLIC_REVIEWED_GROCERY": "true",
+        "EXPO_PUBLIC_REVIEWED_PLANNING_CREATE": "true",
+        "EXPO_PUBLIC_REVIEWED_PRO_TEMPLATES": "true"
+      },
+      "environment": "production"
     }
   },
   "submit": {

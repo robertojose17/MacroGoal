@@ -498,6 +498,8 @@ export default function FoodDetailsLayout({
   const hasScanDiaryKey = routeContext.scanDiaryKey!==undefined;
   const scanDiaryKey = routeContext.scanDiaryKey;
   const scanDiarySaveLock = useRef(false);
+  const diarySaveLock = useRef(false);
+  const [diarySaving, setDiarySaving] = useState(false);
   const usdaHydrationActive = useRef(true);
   const viewGeneration = useRef(createLoadGeneration());
   const viewLoadComplete = useRef(false);
@@ -1850,7 +1852,14 @@ export default function FoodDetailsLayout({
       return;
     }
 
+    const ordinaryDiary = !hasScanDiaryKey && mode === 'view' && !itemId && !onMealPlanSave &&
+      context !== 'my_meals_builder' && context !== 'my-meals';
+    // Synchronous ownership before the first await. React's disabled state
+    // alone cannot stop two callbacks dispatched before the next render.
+    if (ordinaryDiary && diarySaveLock.current) return;
+    if (ordinaryDiary) { diarySaveLock.current = true; setDiarySaving(true); }
     if(hasScanDiaryKey)scanDiarySaveLock.current=true;
+    let diarySaved=false;
     let previewSaved=false;
     try {
       const { data: { user } } = await supabase.auth.getUser();
@@ -2214,6 +2223,7 @@ export default function FoodDetailsLayout({
             return;
           }
 
+          diarySaved=true;
           if(hasScanDiaryKey)previewSaved=true;
           setBannerQueue((prev) => [...prev, { id: Date.now(), message: t('foodDetails.foodAddedToMeal'), timestamp: Date.now() }]);
 
@@ -2234,6 +2244,7 @@ export default function FoodDetailsLayout({
       Alert.alert(t('common.error'), t('common.unexpectedError'));
     } finally {
       if(hasScanDiaryKey&&!previewSaved)scanDiarySaveLock.current=false;
+      if(ordinaryDiary && !diarySaved) { diarySaveLock.current=false; setDiarySaving(false); }
     }
   };
 
@@ -2258,8 +2269,8 @@ export default function FoodDetailsLayout({
   }
 
   const macros = calculateMacros(true);
-  const saveDisabled=measured ? (!measuredValues||!measuredCanSave||isMeasuredSaving)
-    : positiveServingQuantity(numberOfServings) === null || !Number.isFinite(getTotalGrams()) || getTotalGrams() <= 0;
+  const saveDisabled=diarySaving || (measured ? (!measuredValues||!measuredCanSave||isMeasuredSaving)
+    : positiveServingQuantity(numberOfServings) === null || !Number.isFinite(getTotalGrams()) || getTotalGrams() <= 0);
   const formatMeasured=(value:number|null|undefined,unit:string)=>value==null?'—':String(Math.round(value*100)/100)+unit;
   const providerOnly = sourceRouteReadonly(offData) || sourceReadonly(product);
 

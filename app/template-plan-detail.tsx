@@ -1,3 +1,5 @@
+import { exactProIllustration, proGoalFit } from '@/utils/proTemplatePresentation';
+import { reviewedPlanningRoute } from '@/utils/reviewedPlanCalendar';
 import {getAppLocale} from '@/lib/localization';
 import {planningUpgrade,planningAccessFor} from '@/utils/weeklyPremiumAccess';
 import { saveCompleteMealPlan, type CompletePlanInput, type CompletePlanItem } from '@/utils/saveCompleteMealPlan';
@@ -7,6 +9,7 @@ import { TEMPLATE_PLAN_CATALOG_SELECT, templatePlanNutrition } from '@/utils/tem
 import React, { useState, useCallback, useRef } from 'react';
 import {
   View,
+  Image,
   Text,
   StyleSheet,
   ScrollView,
@@ -42,6 +45,7 @@ const MEAL_DEFS: { key: MealKey; label: string; emoji: string }[] = [
   { key: 'snack', label: 'Snack', emoji: '🍎' },
 ];
 
+const REVIEWED_PRO_TEMPLATES = process.env.EXPO_PUBLIC_REVIEWED_PRO_TEMPLATES === 'true';
 const DEFAULT_PROTEINS: SelectedProteins = {
   breakfast: ['Eggs'],
   lunch: ['Chicken'],
@@ -79,20 +83,20 @@ async function prepareMealPlanFromTemplate(plan: TemplatePlanDetail): Promise<Co
   for (const mealDef of MEAL_DEFS) {
     const items: TemplateItem[] = meals[mealDef.key] ?? [];
     for (const item of items) {
-      if (![item.grams, item.calories, item.protein_g, item.carbs_g, item.fats_g].every(knownNonnegative)) {
+      if (!knownNonnegative(item.grams) || ![item.calories, item.protein_g, item.carbs_g, item.fats_g].every(knownNonnegative)) {
         throw new Error('Template calories, macros or portion are incomplete. Nothing was saved.');
       }
       const { grams, calories, protein_g: protein, carbs_g: carbs, fats_g: fats } = item;
-      const nutrition = templatePlanNutrition(item, catalogById.get(item.food_item_id ?? ''));
+      const nutrition = templatePlanNutrition({...item, grams}, catalogById.get(item.food_item_id ?? ''));
 
       preparedItems.push({
         date: startDate,
         meal_type: mealDef.key,
         food_name: item.food_name,
         quantity: 1,
-        grams: grams > 0 ? grams : null,
-        serving_unit: grams > 0 ? 'g' : null,
-        serving_description: grams > 0 ? grams + 'g' : null,
+        grams: grams !== null && grams > 0 ? grams : null,
+        serving_unit: grams !== null && grams > 0 ? 'g' : null,
+        serving_description: grams !== null && grams > 0 ? grams + 'g' : null,
         calories,
         protein,
         carbs,
@@ -126,7 +130,7 @@ export default function TemplatePlanDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [selectedProteins, setSelectedProteins] = useState<Record<string, string[]>>(DEFAULT_PROTEINS);
+  const [selectedProteins, setSelectedProteins] = useState<Record<string, string[]>>(REVIEWED_PRO_TEMPLATES ? {} : DEFAULT_PROTEINS);
   const [proteinLoadingMeal, setProteinLoadingMeal] = useState<string | null>(null);
 
   const bgColor = isDark ? colors.backgroundDark : colors.background;
@@ -145,7 +149,7 @@ export default function TemplatePlanDetailScreen() {
       const { data: { session } } = await supabase.auth.getSession();
       const userId = session?.user?.id;
       if (!userId) throw new Error('Not authenticated');
-      const result = await getTemplatePlanDetail(templateId, userId, undefined, proteinsToUse);
+      const result = await getTemplatePlanDetail(templateId, userId, undefined, proteinsToUse, REVIEWED_PRO_TEMPLATES);
       if (!result) throw new Error('No data returned');
       const current = await supabase.auth.getUser();
       if (revision !== loadRevision.current) return;
@@ -153,7 +157,9 @@ export default function TemplatePlanDetailScreen() {
       loaded.current = {plan: result,owner: userId};
       console.log('[TemplatePlanDetail] Plan loaded:', result?.name, 'selected_proteins:', result?.selected_proteins);
       setPlan(result);
-      if (result.selected_proteins && Object.keys(result.selected_proteins).length > 0) {
+      if (REVIEWED_PRO_TEMPLATES) {
+        setSelectedProteins(result.selected_protein_option_ids ?? {});
+      } else if (result.selected_proteins && Object.keys(result.selected_proteins).length > 0) {
         setSelectedProteins(result.selected_proteins as Record<string, string[]>);
       }
       setError(null);
@@ -176,7 +182,7 @@ export default function TemplatePlanDetailScreen() {
     useCallback(() => {
       console.log('[TemplatePlanDetail] Screen focused');
       setLoading(true);
-      loadPlan({ breakfast: ['Eggs'], lunch: ['Chicken'], dinner: ['Salmon'], snack: ['Halo Top Ice Cream'] });
+      loadPlan(REVIEWED_PRO_TEMPLATES ? {} : DEFAULT_PROTEINS);
     }, [loadPlan])
   );
 
@@ -192,7 +198,7 @@ export default function TemplatePlanDetailScreen() {
     let updated: string[];
     if (current.includes(proteinName)) {
       // deselect — but keep at least 1
-      if (current.length <= 1) return;
+      if (!REVIEWED_PRO_TEMPLATES && current.length <= 1) return;
       updated = current.filter(p => p !== proteinName);
     } else {
       // select — max 2, replace oldest if already at 2
@@ -217,6 +223,22 @@ export default function TemplatePlanDetailScreen() {
     try {
       const auth = await supabase.auth.getUser();
       if (auth.error || auth.data.user?.id !== preview.owner) throw Error('account_changed');
+      if (REVIEWED_PRO_TEMPLATES) {
+        if(plan.reviewed_template_contract!==1||plan.ready_to_save!==true||!plan.preview_id||
+          loaded.current!==preview)throw Error('reviewed_snapshot_not_save_ready');
+        const expectedPreview=plan.preview_id;
+        const {data,error}=await supabase.functions.invoke('generate-meal-plan',{body:{
+          entrypoint:'reviewed_daily_save_for_calendar',reviewed_daily_contract:1,preview_id:expectedPreview,confirmed:true,
+        }});
+        const nowOwner=await supabase.auth.getUser();
+        if(nowOwner.error||nowOwner.data.user?.id!==preview.owner||loaded.current!==preview)return;
+        if(error||data?.reviewed_daily_contract!==1||data.preview_id!==expectedPreview||data.scheduled!==false||
+          typeof data.plan_id!=='string'||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(data.plan_id))
+          throw Error('reviewed_save_unverified');
+        saved.current=true;
+        router.replace(reviewedPlanningRoute(expectedPreview,'planning'));
+        return;
+      }
       if (prepared.current?.plan !== plan) {
         prepared.current = {plan,input:await prepareMealPlanFromTemplate(plan)};
       }
@@ -305,6 +327,12 @@ export default function TemplatePlanDetailScreen() {
   const allItems = dayMeals
     ? [...(dayMeals.breakfast ?? []), ...(dayMeals.lunch ?? []), ...(dayMeals.dinner ?? []), ...(dayMeals.snack ?? [])]
     : [];
+  const goalValues = { calories:caloriesGoal,protein_g:proteinGoal,carbs_g:carbsGoal,fats_g:fatsGoal };
+  const actualTotals = allItems.reduce((sum,item) => ({
+    calories:sum.calories+(item.calories ?? NaN),protein_g:sum.protein_g+(item.protein_g ?? NaN),
+    carbs_g:sum.carbs_g+(item.carbs_g ?? NaN),fats_g:sum.fats_g+(item.fats_g ?? NaN),
+  }),{calories:0,protein_g:0,carbs_g:0,fats_g:0});
+  const goalFit = allItems.length ? proGoalFit(actualTotals,goalValues) : 'unknown';
   const planAvgCalories = Math.round(allItems.reduce((s, i) => s + (Number(i.calories) || 0), 0));
   const planAvgProtein = Math.round(allItems.reduce((s, i) => s + (Number(i.protein_g) || 0), 0));
   const planAvgCarbs = Math.round(allItems.reduce((s, i) => s + (Number(i.carbs_g) || 0), 0));
@@ -332,7 +360,11 @@ export default function TemplatePlanDetailScreen() {
       >
         {/* Summary card */}
         <View style={[styles.summaryCard, { backgroundColor: cardBg, borderColor: cardBorderColor }]}>
-          <Text style={[styles.summaryCardTitle, { color: textColor }]}>{t('templatePlanDetail.adjustedToGoals')}</Text>
+          <Text style={[styles.summaryCardTitle, { color: textColor }]}>{t(goalFit==='near'?'templatePlanDetail.adjustedToGoals':'templatePlanDetail.proPlanTotals')}</Text>
+
+          {goalFit==='different' && <Text style={[styles.foodItemMeta, { color: secondaryColor, marginTop: 6 }]}>
+            {t('templatePlanDetail.proPlanDiffersFromGoals')}
+          </Text>}
 
           {/* Divider */}
           <View style={[styles.summaryDivider, { backgroundColor: isDark ? colors.borderDark : colors.border }]} />
@@ -388,6 +420,7 @@ export default function TemplatePlanDetailScreen() {
         {MEAL_DEFS.map((mealDef, mealIdx) => {
           const items: TemplateItem[] = dayMeals?.[mealDef.key] ?? [];
           const isLast = mealIdx === MEAL_DEFS.length - 1;
+          const illustration=exactProIllustration(plan.id,mealDef.key,items.map(i=>i.food_item_id));
 
           const mealCalories = Math.round(items.reduce((s, i) => s + (Number(i.calories) || 0), 0));
           const mealProtein = Math.round(items.reduce((s, i) => s + (Number(i.protein_g) || 0), 0));
@@ -428,6 +461,17 @@ export default function TemplatePlanDetailScreen() {
                 )}
               </View>
 
+              {illustration && (
+                <View style={{ marginHorizontal: 12, marginVertical: 8 }}>
+                  <Image accessibilityLabel={/^es/i.test(getAppLocale())?illustration.es:illustration.en}
+                    source={{uri:illustration.uri}}
+                    style={{ width:'100%', height:170, borderRadius:10 }} resizeMode="cover" />
+                  <Text style={[styles.foodItemMeta, { color:secondaryColor, marginTop:4 }]}>
+                    {t('templatePlanDetail.illustrativeImage')}
+                  </Text>
+                </View>
+              )}
+
               {/* Per-meal protein selector */}
               {mealProteinOptions.length > 0 && (
                 <View style={styles.mealProteinRow}>
@@ -437,17 +481,17 @@ export default function TemplatePlanDetailScreen() {
                     contentContainerStyle={styles.mealProteinChipsContent}
                   >
                     {mealProteinOptions.map((option) => {
-                      const isSelected = (selectedProteins[mealDef.key] ?? []).includes(option.protein_name);
+                      const isSelected = (selectedProteins[mealDef.key] ?? []).includes(REVIEWED_PRO_TEMPLATES ? option.id : option.protein_name);
                       return (
                         <TouchableOpacity
-                          key={option.protein_name}
+                          key={REVIEWED_PRO_TEMPLATES ? option.id : option.protein_name}
                           style={[
                             styles.mealProteinChip,
                             isSelected
                               ? { backgroundColor: colors.primary, borderColor: colors.primary }
                               : { backgroundColor: cardBg, borderColor: isDark ? colors.borderDark : colors.border },
                           ]}
-                          onPress={() => handleProteinSelect(mealDef.key, option.protein_name)}
+                          onPress={() => handleProteinSelect(mealDef.key, REVIEWED_PRO_TEMPLATES ? option.id : option.protein_name)}
                           activeOpacity={0.7}
                           disabled={proteinLoadingMeal !== null}
                         >
@@ -496,7 +540,9 @@ export default function TemplatePlanDetailScreen() {
                   const itemCarbs = Math.round(Number(item.carbs_g) || 0);
                   const itemFats = Math.round(Number(item.fats_g) || 0);
                   const itemGrams = Math.round(Number(item.grams) || 0);
-                  const gramsText = itemGrams > 0 ? itemGrams + 'g' : '';
+                  const portionText = plan.reviewed_template_contract===1 && typeof item.multiplier==='number'
+                    ? item.multiplier.toLocaleString() + ' ×' : '';
+                  const gramsText = itemGrams > 0 ? itemGrams + 'g' : portionText;
                   const proteinText = itemProtein + 'g';
                   const carbsText = itemCarbs + 'g';
                   const fatsText = itemFats + 'g';
@@ -511,12 +557,17 @@ export default function TemplatePlanDetailScreen() {
                         !isLastItem && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: borderColor },
                       ]}
                     >
+                      {plan.reviewed_template_contract===1 && item.image_url && <Image
+                        accessibilityLabel={item.food_name} source={{uri:item.image_url}}
+                        style={{width:52,height:52,borderRadius:8,marginRight:8}} />}
                       <View style={styles.foodItemInfo}>
                         <View style={styles.foodItemNameRow}>
                           <Text style={[styles.foodItemName, { color: textColor }]} numberOfLines={2}>
                             {item.food_name}
                           </Text>
                         </View>
+                        {plan.reviewed_template_contract===1 && item.image_url && item.image_illustrative===true &&
+                          <Text style={[styles.foodItemMeta, {color:secondaryColor}]}>{t('templatePlanDetail.illustrativeImage')}</Text>}
                         <View style={styles.foodItemMetaRow}>
                           {gramsText !== '' && (
                             <Text style={[styles.foodItemMeta, { color: secondaryColor }]}>

@@ -11,11 +11,11 @@ import { colors } from '@/styles/commonStyles';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { AdBannerFooter } from '@/components/AdBannerFooter';
 import OnboardingFirstMealPrompt from '@/components/OnboardingFirstMealPrompt';
-import { firstMealAddFoodRoute, firstMealOffer } from '@/features/onboarding/firstMealOffer';
+import { firstMealAddFoodRoute, firstMealAutoOpen, firstMealOffer } from '@/features/onboarding/firstMealOffer';
 
 export default function TabLayout() {
   const {owner,gate} = useContext(OnboardingEntry);
-  useEffect(() => { firstMealOffer.clearForDifferentOwner(owner); }, [owner]);
+  useEffect(() => { firstMealOffer.clearForDifferentOwner(owner); firstMealAutoOpen.clearForDifferentOwner(owner); }, [owner]);
   if (!mayOpenTabs(owner,gate)) {
     if (!owner && gate.state==='unauthenticated') return <Redirect href="/auth/signup" />;
     if (owner && gate.owner === owner && gate.state !== 'checking') return <Redirect href="/onboarding/complete" />;

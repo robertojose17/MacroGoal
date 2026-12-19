@@ -24,7 +24,10 @@ export type SelectedProteins = Record<string, string[]>;
 export interface TemplateMealItem {
   id: string;
   food_name: string;
-  grams: number;
+  grams: number | null;
+  image_url?: string;
+  image_illustrative?: boolean;
+  multiplier?: number;
   calories: number;
   protein_g: number;
   carbs_g: number;
@@ -38,6 +41,10 @@ export interface TemplateMealItem {
 export type TemplateItem = TemplateMealItem;
 
 export interface TemplatePlanDetail {
+  reviewed_template_contract?: 1;
+  preview_id?: string;
+  ready_to_save?: boolean;
+  selected_protein_option_ids?: SelectedProteins;
   id: string;
   name: string;
   description: string;
@@ -82,7 +89,8 @@ export async function getTemplatePlanDetail(
   templateId: string,
   userId: string,
   preferredProtein?: string,
-  preferredProteins?: Record<string, string | string[]>
+  preferredProteins?: Record<string, string | string[]>,
+  reviewed = false,
 ): Promise<TemplatePlanDetail | null> {
   try {
     const { data: { session } } = await supabase.auth.getSession();
@@ -92,9 +100,8 @@ export async function getTemplatePlanDetail(
     const { data, error } = await supabase.functions.invoke('get-template-plan', {
       body: {
         template_id: templateId,
-        user_id: userId,
-        preferred_protein: preferredProtein,
-        preferred_proteins: preferredProteins,
+        ...(reviewed ? {reviewed_template_contract:1, protein_option_ids:preferredProteins??{}} :
+          {user_id:userId,preferred_protein:preferredProtein,preferred_proteins:preferredProteins}),
       },
       headers: token ? { Authorization: `Bearer ${token}` } : undefined,
     });
@@ -106,6 +113,7 @@ export async function getTemplatePlanDetail(
 
     console.log('[templatePlansApi] raw response:', JSON.stringify(data).slice(0, 200));
     console.log('[templatePlansApi] Template plan detail loaded:', data?.name, 'selected_proteins:', data?.selected_proteins);
+    if(reviewed&&(data?.reviewed_template_contract!==1||data?.id!==templateId||!data?.selected_protein_option_ids))return null;
     return data as TemplatePlanDetail;
   } catch (e) {
     console.error('[templatePlansApi] getTemplatePlanDetail exception:', e);

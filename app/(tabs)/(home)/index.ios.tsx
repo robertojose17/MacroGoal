@@ -1,3 +1,4 @@
+import { foodFiberCompleteness } from '@/utils/foodFiberCompleteness';
 import {WeeklyPlanningCard} from '@/components/WeeklyPlanningCard';
 import {planningAccessFor,planningUpgrade} from '@/utils/weeklyPremiumAccess';
 import {addingAnotherDate, isPlanningLimit, WEEKLY_DAY_LIMIT, WEEKLY_PLAN_LIMIT} from '@/utils/weeklyPremiumPolicy';
@@ -66,7 +67,7 @@ interface FoodItem {
   protein: number;
   carbs: number;
   fats: number;
-  fiber: number;
+  fiber: number | null;
   serving_description: string | null;
   grams: number | null;
   logged_at?: string | null;
@@ -161,7 +162,7 @@ export default function HomeScreen() {
   ]);
   const [allFoodItems, setAllFoodItems] = useState<(FoodItem & { meal_type: string })[]>([]);
   const [totalCalories, setTotalCalories] = useState(0);
-  const [totalMacros, setTotalMacros] = useState({ protein: 0, carbs: 0, fats: 0, fiber: 0 });
+  const [totalMacros, setTotalMacros] = useState({ protein: 0, carbs: 0, fats: 0 });
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [selectedDate, setSelectedDate] = useState(new Date());
@@ -285,6 +286,7 @@ export default function HomeScreen() {
             is_scheduled,
             serving_unit,
             planning_revision:off_data->_macrogoal_planning_v2->>revision,
+            reviewed_calendar_marker:off_data->>_macrogoal_reviewed_calendar_v1,
             food_items!meal_items_food_item_id_fkey (
               id,
               name,
@@ -314,25 +316,28 @@ export default function HomeScreen() {
           breakfast: [], lunch: [], dinner: [], snack: [],
         };
 
-        let totalCals = 0, totalP = 0, totalC = 0, totalF = 0, totalFib = 0;
+        let totalCals = 0, totalP = 0, totalC = 0, totalF = 0;
 
         if (mealsData && mealsData.length > 0) {
           mealsData.forEach((meal: any) => {
             if (meal.meal_items) {
               meal.meal_items.forEach((item: any) => {
-                const hasStoredMacros = item.calories != null && item.calories > 0;
+                const hasStoredMacros = item.reviewed_calendar_marker==='true' ||
+                  (item.calories != null && item.calories > 0);
+                const savedFiber=typeof item.fiber==='number' && Number.isFinite(item.fiber) && item.fiber>=0
+                  ? item.fiber : null;
                 const fi = item.food_items;
                 const grams = item.grams ?? 0;
                 const macros = hasStoredMacros
-                  ? { calories: item.calories ?? 0, protein: item.protein ?? 0, carbs: item.carbs ?? 0, fats: item.fats ?? 0, fiber: item.fiber ?? 0 }
+                  ? { calories: item.calories ?? 0, protein: item.protein ?? 0, carbs: item.carbs ?? 0, fats: item.fats ?? 0, fiber: savedFiber }
                   : fi
-                    ? (() => { const r = calcMacros(fi, grams); return { calories: r.calories, protein: r.protein, carbs: r.carbs, fats: r.fat, fiber: r.fiber }; })()
-                    : { calories: 0, protein: 0, carbs: 0, fats: 0, fiber: 0 };
+                    ? (() => { const r = calcMacros(fi, grams); return { calories: r.calories, protein: r.protein, carbs: r.carbs, fats: r.fat, fiber: fi.fiber==null?null:r.fiber }; })()
+                    : { calories: 0, protein: 0, carbs: 0, fats: 0, fiber: savedFiber };
                 console.log('[Home iOS] macros for item', item.id, '(stored:', hasStoredMacros, '):', macros);
                 const enriched = {
                   ...item,
                   ...macros,
-                  pendingConfirmation: scheduledFoodConfirmation({...item,meal_id:meal.id},user.id),
+                  pendingConfirmation: scheduledFoodConfirmation({...item,meal_id:meal.id},user.id,meal.date),
                   name: item.food_name ?? item.food_items?.name ?? 'Unknown Food',
                   brand: item.food_brand ?? item.food_items?.brand ?? undefined,
                   meal_type: meal.meal_type,
@@ -346,7 +351,6 @@ export default function HomeScreen() {
                   totalP    += macros.protein;
                   totalC    += macros.carbs;
                   totalF    += macros.fats;
-                  totalFib  += macros.fiber;
                 }
               });
             }
@@ -371,7 +375,7 @@ export default function HomeScreen() {
           buildMeal('snack', 'Snack'),
         ]);
         setTotalCalories(totalCals);
-        setTotalMacros({ protein: totalP, carbs: totalC, fats: totalF, fiber: totalFib });
+        setTotalMacros({ protein: totalP, carbs: totalC, fats: totalF });
 
         // Sync to iOS widget after meals are loaded
         console.log('[Home iOS] Triggering widget sync after meal load');
@@ -534,7 +538,6 @@ export default function HomeScreen() {
           protein: prev.protein - ((deletedItem as FoodItem).protein || 0),
           carbs: prev.carbs - ((deletedItem as FoodItem).carbs || 0),
           fats: prev.fats - ((deletedItem as FoodItem).fats || 0),
-          fiber: prev.fiber - ((deletedItem as FoodItem).fiber || 0),
         }));
       }
 
@@ -951,6 +954,7 @@ export default function HomeScreen() {
     const dividerColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)';
     const plannedSessions=groupIntoSessions(allFoodItems.filter(item=>item.is_scheduled===true));
     const loggedItems=allFoodItems.filter(item=>item.is_scheduled!==true);
+    const fiberSummary=foodFiberCompleteness(loggedItems);
     const itemCount = loggedItems.length;
     const itemCountLabel = itemCount === 1 ? t('home.item') : t('home.items');
     const sessions = groupIntoSessions(loggedItems);
@@ -1008,7 +1012,7 @@ export default function HomeScreen() {
               <MacroSummaryRowCompact label={t('common.protein')} eaten={Math.round(totalMacros.protein)} goal={goal?.protein_g ?? null} color={colors.protein} isDark={isDark} />
               <MacroSummaryRowCompact label={t('common.carbs')} eaten={Math.round(totalMacros.carbs)} goal={goal?.carbs_g ?? null} color={colors.carbs} isDark={isDark} />
               <MacroSummaryRowCompact label={t('common.fats')} eaten={Math.round(totalMacros.fats)} goal={goal?.fats_g ?? null} color={colors.fats} isDark={isDark} />
-              <MacroSummaryRowCompact label={t('common.fiber')} eaten={Math.round(totalMacros.fiber)} goal={goal?.fiber_g ?? null} color={colors.fiber} isDark={isDark} />
+              <MacroSummaryRowCompact label={t('common.fiber')} eaten={fiberSummary.known===null?null:fiberSummary.status==='partial'?Math.floor(fiberSummary.known):Math.round(fiberSummary.known)} partial={fiberSummary.status==='partial'} goal={goal?.fiber_g ?? null} color={colors.fiber} isDark={isDark} />
             </View>
           </View>
         </DailyNutritionDisclosure>
@@ -2085,8 +2089,8 @@ const recipeTabStyles = StyleSheet.create({
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
-function MacroSummaryRowCompact({ label, eaten, goal, color, isDark }: any) {
-  const percentage = typeof goal === 'number' && goal > 0 ? Math.min((eaten / goal) * 100, 100) : 0;
+function MacroSummaryRowCompact({ label, eaten, goal, color, isDark, partial }: any) {
+  const percentage = typeof eaten === 'number' && typeof goal === 'number' && goal > 0 ? Math.min((eaten / goal) * 100, 100) : 0;
   return (
     <View style={styles.macroSummaryRowCompact}>
       <Text style={[styles.macroSummaryLabelCompact, { color: isDark ? colors.textSecondaryDark : colors.textSecondary }]}>
@@ -2097,7 +2101,7 @@ function MacroSummaryRowCompact({ label, eaten, goal, color, isDark }: any) {
           <View style={[styles.macroSummaryBarFill, { width: `${percentage}%`, backgroundColor: color }]} />
         </View>
         <Text style={[styles.macroSummaryProgressCompact, { color: isDark ? colors.textDark : colors.text }]}>
-          {eaten} / {goal ?? '—'}g
+          {partial && eaten!==null?'≥':''}{eaten ?? '—'} / {goal ?? '—'}g
         </Text>
       </View>
     </View>

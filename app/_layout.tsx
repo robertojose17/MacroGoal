@@ -377,10 +377,12 @@ function NormalRootLayout() {
         const firstLaunchDone = await authEntryDeadline(AsyncStorage.getItem(`first_launch_done_${entryOwner}`), 1000).catch(() => undefined);
         if (!current()) return;
         hasNavigatedRef.current = true;
+        // Missing local state can also mean reinstall. Only confirmed onboarding
+        // can open the first-meal action; a verified returning owner opens Food.
         if (firstLaunchDone === null) {
           void AsyncStorage.setItem(`first_launch_done_${entryOwner}`,'true').catch(() => {});
-          router.replace('/(tabs)/coach');
-        } else router.replace('/(tabs)/(home)/');
+        }
+        router.replace('/(tabs)/(home)/');
         setEntryNavigationEpoch(x => x+1);
       } catch {
         if (!current()) return;

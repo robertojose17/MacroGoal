@@ -25,6 +25,7 @@ export function createFirstMealOffer() {
 }
 
 export const firstMealOffer = createFirstMealOffer();
+export const firstMealAutoOpen = createFirstMealOffer();
 
 /** Match regular Add Food for the same local moment; no scheduled meal is created. */
 export function firstMealAddFoodRoute(now = new Date()) {

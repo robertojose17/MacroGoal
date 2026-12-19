@@ -2184,6 +2184,10 @@
   },
   "templatePlanDetail": {
     "title": "Plan Details",
+    "proPlanTotals": "Daily plan totals",
+    "proPlanDiffersFromGoals": "These portions don’t match all of your current goals.",
+    "roastedTurkeyWrap": "Roasted turkey wrap with romaine",
+    "illustrativeImage": "Illustrative image",
     "adjustedToGoals": "Adjusted to your goals",
     "goal": "Goal",
     "planAvg": "Plan Avg",

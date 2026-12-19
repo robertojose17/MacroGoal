@@ -145,7 +145,31 @@ function portion(row: GrocerySourceRow): { amount: number | null; unit: string |
   return {amount: null, unit: null};
 }
 
-function collect(rows: readonly GrocerySourceRow[]): GroceryCategory[] {
+type ExactGrocery = {productKey:string;name:string;brand:string|null;unit:string;amount:number|null};
+type DateProjection = {state:'reviewed';ingredients:ExactGrocery[]}|{state:'legacy'|'unavailable'};
+const productKey=(s:unknown):s is string=>typeof s==='string'&&/^(catalog:[a-z0-9-]{1,96}|gtin:[0-9]{8,14})$/.test(s);
+const exactUnits=new Set(['g','mL','piece','slice','clove','packet','can']);
+export function readDateGroceryProjection(data:unknown,selections:readonly GrocerySelection[]){
+  const result=new Map<string,DateProjection>();
+  const raw=data as {reviewed_grocery_contract?:unknown;entries?:any[]}|null;
+  if(raw?.reviewed_grocery_contract!==1||!Array.isArray(raw.entries)||raw.entries.length!==selections.length)throw new Error('invalid_grocery_projection');
+  const expected=new Map(selections.map(x=>[x.date,x.planId]));
+  for(const entry of raw.entries){
+    if(!entry||expected.get(entry.date)!==entry.plan_id||!expected.has(entry.date))throw new Error('invalid_grocery_projection');
+    expected.delete(entry.date);
+    if(entry.state==='reviewed'){
+      if(!Array.isArray(entry.ingredients)||!entry.ingredients.length||entry.ingredients.length>320||
+        entry.ingredients.some((i:any)=>!productKey(i?.productKey)||typeof i.name!=='string'||!safeGroceryText(i.name)||
+          !(i.brand===null||(typeof i.brand==='string'&&safeGroceryText(i.brand)))||!exactUnits.has(i.unit)||
+          !(i.amount===null||positive(i.amount))))throw new Error('invalid_grocery_projection');
+      result.set(entry.date,{state:'reviewed',ingredients:entry.ingredients.map((i:ExactGrocery)=>({
+        productKey:i.productKey,name:safeGroceryText(i.name),brand:i.brand?safeGroceryText(i.brand):null,unit:i.unit,amount:i.amount}))});
+    } else if(entry.state==='legacy'||entry.state==='unavailable') result.set(entry.date,{state:entry.state});
+    else throw new Error('invalid_grocery_projection');
+  }
+  return result;
+}
+function collect(rows: readonly GrocerySourceRow[], exact:ExactGrocery[]=[]): GroceryCategory[] {
   const grouped = new Map<string, GroceryItem>();
   type GroceryEntry = { row: GrocerySourceRow; fromRecipe: false } | {
     row: GrocerySourceRow; fromRecipe: true; ingredient: ReturnType<typeof manualRecipeIngredients>[number];
@@ -181,6 +205,17 @@ function collect(rows: readonly GrocerySourceRow[]): GroceryCategory[] {
       previous.amount = total;
     }
   }
+  for(const i of exact){
+    // Different product identities or dimensions remain distinct. Unknown remains a separate line.
+    const key=JSON.stringify(['reviewed',i.productKey,i.unit,i.amount===null]);
+    const prev=grouped.get(key);
+    if(!prev)grouped.set(key,{key,name:i.name,brand:i.brand??undefined,amount:i.amount,unit:i.unit});
+    else if(prev.amount!==null&&i.amount!==null){
+      const total=prev.amount+i.amount;
+      if(!positive(total))throw new Error('invalid_grocery_amount');
+      prev.amount=total;
+    }
+  }
   const byCategory = new Map<GroceryCategoryKey, GroceryItem[]>();
   for (const item of grouped.values()) {
     const category = classifyGroceryName(item.name);
@@ -195,7 +230,7 @@ function collect(rows: readonly GrocerySourceRow[]): GroceryCategory[] {
 }
 
 export function buildSelectedGroceryList(
-  planName: string, rows: readonly GrocerySourceRow[], selections: readonly GrocerySelection[],
+  planName: string, rows: readonly GrocerySourceRow[], selections: readonly GrocerySelection[], projection?:ReadonlyMap<string,DateProjection>,
 ): GroceryListResponse {
   const dates = normalizeGrocerySelections(selections);
   const byPlan = new Map<string, GrocerySourceRow[]>();
@@ -206,12 +241,16 @@ export function buildSelectedGroceryList(
   }
   const selectedRows: GrocerySourceRow[] = [];
   const unresolved_dates: string[] = [];
+  const exact:ExactGrocery[]=[];
   for (const {date, planId} of dates) {
+    const projected=projection?.get(date);
+    if(projected?.state==='reviewed'){exact.push(...projected.ingredients);continue;}
+    if(projection&&projected?.state!=='legacy'){unresolved_dates.push(date);continue;}
     const selected = selectPlanningDayItems(byPlan.get(planId) ?? [], date);
     if (selected.length) selectedRows.push(...selected);
     else unresolved_dates.push(date);
   }
-  return {plan_name: planName, categories: collect(selectedRows), scope:'selected_dates',
+  return {plan_name: planName, categories: collect(selectedRows,exact), scope:'selected_dates',
     selected_dates: dates.map(value => value.date), unresolved_dates};
 }
 
@@ -239,3 +278,4 @@ export function formatGroceryAmount(item: GroceryItem, locale: string, missing: 
   const offset = locale.toLowerCase().startsWith('es') ? 2 : 0;
   return amount + ' ' + (words ? words[offset + (item.amount === 1 ? 0 : 1)] : item.unit);
 }
+

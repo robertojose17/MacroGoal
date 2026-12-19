@@ -17,9 +17,10 @@ export async function readV2Active(owner: string, key: string, request = fetch, 
     });
     const observation = await read({ actor: owner, environment: 'PRODUCTION' });
     const check = evaluateV2Evidence(observation, owner, 'PRODUCTION', now());
+    const validUntil = 'providerValidUntil' in observation ? observation.providerValidUntil : null;
     return !controller.signal.aborted && check.state === 'active' &&
-      observation.scopeComplete === true && Number.isFinite(observation.providerValidUntil) &&
-      observation.providerValidUntil > now();
+      observation.scopeComplete === true && typeof validUntil === 'number' && Number.isFinite(validUntil) &&
+      validUntil > now();
   } catch {
     return false;
   } finally { clearTimeout(timer); }

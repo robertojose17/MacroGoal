@@ -1,3 +1,4 @@
+import { isReviewedPreviewId, reviewedPlanningRoute } from '@/utils/reviewedPlanCalendar';
 import {isPlanningOffer} from '@/utils/weeklyPremiumPolicy';
 
 import React, { useState, useEffect } from 'react';
@@ -43,7 +44,7 @@ import { usePremiumCheckpointVisibility } from '@/hooks/usePremiumCheckpointVisi
 import type { PremiumMeasurable } from '@/components/PremiumCheckpointViewport';
 import { OnboardingEntry } from '@/features/onboarding/entryContext';
 import { mayOpenTabs } from '@/features/onboarding/entryGate';
-import { firstMealOffer } from '@/features/onboarding/firstMealOffer';
+import { firstMealAutoOpen } from '@/features/onboarding/firstMealOffer';
 
 function loadPurchases(): { Purchases: any; LOG_LEVEL: any } {
   if (!isPurchasesAvailable) return { Purchases: null, LOG_LEVEL: null };
@@ -134,12 +135,44 @@ export default function SubscriptionScreen() {
   const [selectedFeature, setSelectedFeature] = useState<FeatureKey | null>(null);
   const [showAllFeatures, setShowAllFeatures] = useState(false);
   const params = useLocalSearchParams<{ autoStart?: string; source?: string; flowId?: string; originScreen?: string; planningOffer?: string;
-    recipePlanId?: string; recipePlanDate?: string; recipePlanMeal?: string; recipePlanOwner?: string }>();
+    recipePlanId?: string; recipePlanDate?: string; recipePlanMeal?: string; recipePlanOwner?: string; reviewedPreview?: string; reviewedOwner?: string }>();
   const { autoStart, source, flowId, originScreen, planningOffer } = params;
   const recipeResume = planRecipeResumeRoute(params, premiumOwner);
   const fromPlanRecipe = source === 'feature_gate' && planningOffer === 'recipe';
   const returnToPlanning=isPlanningOffer(planningOffer)&&(source==='template_plan'||source==='feature_gate');
   const [checkpointFlow] = useState(() => capturePremiumFlow(source, flowId, originScreen));
+  const reviewedId = checkpointFlow.source === 'onboarding_complete' &&
+    params.reviewedOwner === entry.owner && isReviewedPreviewId(params.reviewedPreview)
+    ? params.reviewedPreview : null;
+  const chooseReviewedDays = async () => {
+    const { data, error } = await supabase.auth.getUser();
+    const owner = data.user?.id;
+    if (!reviewedId || error || !owner || params.reviewedOwner !== owner ||
+        owner !== entry.owner || !mayOpenTabs(owner, entry.gate)) return;
+    router.replace(reviewedPlanningRoute(reviewedId));
+  };
+  const chooseDaysLabel = /^es/i.test(i18n.language) ? 'Elegir mis días' : 'Choose my days';
+
+  // Purchasing or restoring Premium is not consent to follow or schedule a plan.
+  const finishOnboardingWithoutPlan = async () => {
+    const { data, error } = await supabase.auth.getUser();
+    const owner = data.user?.id;
+    if (error || !owner || owner !== entry.owner || !mayOpenTabs(owner, entry.gate)) {
+      Alert.alert(t('common.error'), t('onboarding.entryNotVerified', { defaultValue: 'We could not verify your setup. Please try again.' }));
+      return;
+    }
+    void AsyncStorage.setItem(`first_launch_done_${owner}`, 'true').catch(() => {});
+    setShowSuccessModal(false);
+    firstMealAutoOpen.stage(owner);
+    router.replace('/(tabs)/(home)');
+  };
+  const handlePaywallBack = () => {
+    if (checkpointFlow.source === 'onboarding_complete') {
+      void finishOnboardingWithoutPlan();
+      return;
+    }
+    router.back();
+  };
   const purchaseBusyRef = React.useRef(false);
   const restoreBusyRef = React.useRef(false);
   const configuredActorRef = React.useRef<string | null>(null);
@@ -470,7 +503,7 @@ export default function SubscriptionScreen() {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: isDark ? colors.backgroundDark : colors.background }]} edges={['top']}>
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+          <TouchableOpacity onPress={handlePaywallBack} style={styles.backButton}>
             <IconSymbol
               ios_icon_name="chevron.left"
               android_material_icon_name="arrow-back"
@@ -521,7 +554,7 @@ export default function SubscriptionScreen() {
 
           <TouchableOpacity
             style={[styles.button, { backgroundColor: colors.primary }]}
-            onPress={() => router.back()}
+            onPress={handlePaywallBack}
           >
             <Text style={styles.buttonText}>{t('subscription.goBack')}</Text>
           </TouchableOpacity>
@@ -548,7 +581,7 @@ export default function SubscriptionScreen() {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: DARK_BG }]} edges={['top']}>
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+          <TouchableOpacity onPress={handlePaywallBack} style={styles.backButton}>
             <IconSymbol
               ios_icon_name="chevron.left"
               android_material_icon_name="arrow-back"
@@ -589,7 +622,7 @@ export default function SubscriptionScreen() {
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.button, { backgroundColor: DARK_CARD, marginTop: spacing.md }]}
-            onPress={() => router.back()}
+            onPress={handlePaywallBack}
           >
             <Text style={[styles.buttonText, { color: '#fff' }]}>
               {t('subscription.goBack')}
@@ -614,7 +647,7 @@ export default function SubscriptionScreen() {
         style={{ backgroundColor: '#07665A', padding: 14, borderRadius: 10 }}>
         <Text style={{ color: '#fff', fontWeight: '700' }}>{/^es/i.test(i18n.language) ? 'Escoger receta' : 'Choose a recipe'}</Text>
       </TouchableOpacity>
-      {router.canGoBack() && <TouchableOpacity accessibilityRole="button" onPress={() => router.back()}>
+      {router.canGoBack() && <TouchableOpacity accessibilityRole="button" onPress={handlePaywallBack}>
         <Text style={{ color: '#fff', padding: 12 }}>{t('subscription.goBack')}</Text>
       </TouchableOpacity>}
     </SafeAreaView>;
@@ -708,11 +741,12 @@ export default function SubscriptionScreen() {
               style={styles.premiumCtaButton}
               onPress={() => {
                 console.log('[Subscription] Premium Continue button pressed');
-                router.back();
+                if (reviewedId) void chooseReviewedDays();
+                else handlePaywallBack();
               }}
               activeOpacity={0.85}
             >
-              <Text style={styles.premiumCtaText}>{t('subscription.continueButton')}</Text>
+              <Text style={styles.premiumCtaText}>{reviewedId ? chooseDaysLabel : t('subscription.continueButton')}</Text>
               <IconSymbol
                 ios_icon_name="chevron.right"
                 android_material_icon_name="chevron-right"
@@ -1004,7 +1038,7 @@ export default function SubscriptionScreen() {
               </TouchableOpacity>
             </View>
             {router.canGoBack() && (
-              <TouchableOpacity accessibilityRole="button" onPress={() => router.back()} style={styles.nativeFooterLink}>
+              <TouchableOpacity accessibilityRole="button" onPress={handlePaywallBack} style={styles.nativeFooterLink}>
                 <Text style={styles.nativeLegalText}>{t('subscription.goBack')}</Text>
               </TouchableOpacity>
             )}
@@ -1026,7 +1060,7 @@ export default function SubscriptionScreen() {
         animationType="fade"
         onRequestClose={() => {
           setShowSuccessModal(false);
-          router.back();
+          handlePaywallBack();
         }}
       >
         <View style={styles.modalOverlay}>
@@ -1048,17 +1082,18 @@ export default function SubscriptionScreen() {
             <TouchableOpacity
               style={[styles.modalButton, { backgroundColor: colors.primary }]}
               onPress={async () => {
-                console.log('[Subscription] Get Started pressed → navigating to coach tab');
+                if (checkpointFlow.source === 'onboarding_complete') {
+                  if (reviewedId) await chooseReviewedDays();
+                  else await finishOnboardingWithoutPlan();
+                  return;
+                }
                 setShowSuccessModal(false);
                 const { data: { user } } = await supabase.auth.getUser();
                 if (user) await AsyncStorage.setItem(`first_launch_done_${user.id}`, 'true');
-                if (checkpointFlow.source === 'onboarding_complete' && user && user.id === entry.owner && mayOpenTabs(user.id, entry.gate)) {
-                  firstMealOffer.stage(user.id);
-                }
                 router.replace('/(tabs)/coach');
               }}
             >
-              <Text style={styles.modalButtonText}>{t('subscription.getStarted')}</Text>
+              <Text style={styles.modalButtonText}>{reviewedId ? chooseDaysLabel : t('subscription.getStarted')}</Text>
             </TouchableOpacity>
           </View>
         </View>

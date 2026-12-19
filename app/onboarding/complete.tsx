@@ -1,7 +1,10 @@
+import { OnboardingReviewedPreview, onboardingReviewedEnabled, useOnboardingReviewedPreview } from '@/components/OnboardingReviewedPreview';
+import { reviewedPlanningRoute } from '@/utils/reviewedPlanCalendar';
+import { usePremium } from '@/hooks/usePremium';
 import OnboardingBirthCalendar from '@/components/OnboardingBirthCalendar';
 import { calendarAge, profileCalendarToday } from '@/utils/birthDate';
 import { OnboardingEntry } from '@/features/onboarding/entryContext';
-import { firstMealOffer } from '@/features/onboarding/firstMealOffer';
+import { firstMealAutoOpen } from '@/features/onboarding/firstMealOffer';
 import { metricLossRateLabel } from '@/utils/weightUnits';
 import { PremiumCheckpointInline } from '@/components/PremiumCheckpointInline';
 import type { PremiumFlow } from '@/utils/premiumCheckpointContract';
@@ -128,6 +131,11 @@ export default function CompleteOnboardingScreen() {
 
   const onboarding = useInitialOnboarding();
   const entry = React.useContext(OnboardingEntry);
+  const premium = usePremium();
+  const spanish = getAppLocale().toLowerCase().startsWith('es');
+  const reviewed = useOnboardingReviewedPreview(onboarding.saved && step === 10 ? entry.owner : null, spanish);
+  const canChooseDays = premium.isPremium && !premium.loading && !premium.error && premium.ownerId===entry.owner;
+
   const birthToday = () => {
     try { return profileCalendarToday(onboarding.snapshot?.profile.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone); }
     catch { return profileCalendarToday('UTC'); }
@@ -137,8 +145,8 @@ export default function CompleteOnboardingScreen() {
       Alert.alert(t('common.error'),t('onboarding.entryNotVerified',{defaultValue:'We could not verify your setup. Please try again.'}));
       return false;
     }
-    if (offerFirstMeal) firstMealOffer.stage(entry.owner);
-    router.replace('/(tabs)/coach');
+    if (offerFirstMeal) firstMealAutoOpen.stage(entry.owner);
+    router.replace('/(tabs)/(home)');
     return true;
   };
   // Preview is read-only. The user must explicitly accept these targets before
@@ -265,13 +273,19 @@ export default function CompleteOnboardingScreen() {
       Alert.alert(t('common.error'),t('onboarding.entryNotVerified',{defaultValue:'We could not verify your setup. Please try again.'}));
       return;
     }
-    router.push(premiumEntry('onboarding_complete', false, premiumFlow));
+    const route = premiumEntry('onboarding_complete', false, premiumFlow);
+    if (reviewed.preview?.owner === entry.owner) {
+      if (canChooseDays) router.replace(reviewedPlanningRoute(reviewed.preview.id));
+      else router.push({...route,params:{...route.params,reviewedPreview:reviewed.preview.id,reviewedOwner:entry.owner}});
+      return;
+    }
+    router.push(route);
   };
 
   const handleSkipTrial = async () => {
     console.log('[Onboarding] Skip trial pressed');
     await trackPaywallActionOnce('skip', sessionIdRef.current ?? undefined);
-    console.log('[Onboarding] Skip trial → navigating to coach tab for first launch');
+    console.log('[Onboarding] Skip trial → open first-meal registration');
     const { data: { user } } = await supabase.auth.getUser();
     if (!onboarding.saved || user?.id !== entry.owner || !await enterSavedAccount(true)) return;
     void AsyncStorage.setItem(`first_launch_done_${user.id}`, 'true').catch(() => {});
@@ -438,6 +452,10 @@ export default function CompleteOnboardingScreen() {
         {step === 10 && (
           <Step10
             onStartTrial={handleStartTrial}
+            planCta={reviewed.preview ? (canChooseDays ? (spanish?'Elegir mis días':'Choose my days')
+              : (spanish?'Ver el plan completo':'See the full plan')) : undefined}
+            planPreview={<OnboardingReviewedPreview {...reviewed} es={spanish} />}
+            canOfferPlan={!onboardingReviewedEnabled || !!reviewed.preview}
             onSkip={handleSkipTrial}
             totalWeeks={calcWeeks}
             goalWeight={recoveredPresentation.value?.goalWeight ?? goalWeight}
@@ -1425,6 +1443,9 @@ function computeMilestoneWeeks(totalWeeks: number): number[] {
 }
 
 function Step10({
+  canOfferPlan,
+  planPreview,
+  planCta,
   onStartTrial,
   onSkip,
   totalWeeks,
@@ -1435,6 +1456,9 @@ function Step10({
   units,
   goalType,
 }: {
+  canOfferPlan: boolean;
+  planPreview?: React.ReactNode;
+  planCta?: string;
   onStartTrial: (premiumFlow: PremiumFlow) => void;
   onSkip: () => void;
   totalWeeks: number;
@@ -1613,16 +1637,17 @@ function Step10({
               </View>
             )}
 
+            {planPreview}
             {/* CTA */}
-            <PremiumCheckpointInline source="onboarding_complete" enabled={true}>{premiumFlow => (<TouchableOpacity
+            {canOfferPlan && <PremiumCheckpointInline source="onboarding_complete" enabled={true}>{premiumFlow => (<TouchableOpacity
               style={styles.purchaseBtn}
               onPress={() => {
                 console.log('[Onboarding] Step 10: Start My Personalized Plan pressed');
                 onStartTrial(premiumFlow);
               }}
             >
-              <Text style={styles.purchaseBtnText}>{t('onboarding.startPersonalizedPlan')}</Text>
-            </TouchableOpacity>)}</PremiumCheckpointInline>
+              <Text style={styles.purchaseBtnText}>{planCta ?? t('onboarding.startPersonalizedPlan')}</Text>
+            </TouchableOpacity>)}</PremiumCheckpointInline>}
 
             {/* Skip */}
             <TouchableOpacity

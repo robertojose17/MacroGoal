@@ -2184,6 +2184,10 @@
   },
   "templatePlanDetail": {
     "title": "Detalles del Plan",
+    "proPlanTotals": "Totales del plan diario",
+    "proPlanDiffersFromGoals": "Estas porciones no se ajustan a todas tus metas actuales.",
+    "roastedTurkeyWrap": "Wrap de pavo asado con lechuga romana",
+    "illustrativeImage": "Imagen ilustrativa",
     "adjustedToGoals": "Ajustado a tus objetivos",
     "goal": "Objetivo",
     "planAvg": "Prom. Plan",
