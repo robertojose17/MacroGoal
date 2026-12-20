@@ -1,0 +1,181 @@
+{
+  "schema": "macrogoal.recipe-intake.v1",
+  "publicationStatus": "hold-image-serving-and-role-review",
+  "id": "big-mountain-pesto-fava-tofu-bake-label-v1",
+  "title": {
+    "en": "Pesto-baked fava tofu",
+    "es": "Tofu de habas al horno con pesto"
+  },
+  "source": {
+    "url": "https://bigmountainfoods.com/blogs/recipes/pesto-tofu-bake-pesto-chicken-alternative",
+    "edition": "Big Mountain Foods recipe page; original plain 340g block, not flavored",
+    "variant": "Publisher calls it a pesto chicken alternative to use in pasta, salads, or sandwiches, not a complete main. Pinned plain fava + exact US Barilla pesto and Morton shaker constitute an editorial label-locked version. No added bread/pasta/greens."
+  },
+  "yield": {
+    "units": "one half of the finished batch (editorial analysis unit only)",
+    "totalServingsSource": null,
+    "finishedAvgGPublishedOriginal": null,
+    "editorialEdibleIngredientSumG": 200.13125,
+    "measuredServingG": null,
+    "massNote": "No source count or final baked mass; input ingredient sum not a cooked gram basis. Divide actual finished batch into two portions by fraction; no claim of fixed cooked weight."
+  },
+  "proposedSlots": [],
+  "proposedStyles": [],
+  "components": [
+    "fava-bean",
+    "legume",
+    "cashew",
+    "tree-nut",
+    "basil",
+    "sunflower-oil",
+    "corn",
+    "olive-oil",
+    "garlic",
+    "black-pepper",
+    "salt"
+  ],
+  "dietNotes": "Vegan ingredient model; no soy ingredient declared in these labels, not a cross-contact guarantee. Big Mountain fava tofu is a legume product, not soy tofu; avoid blanket label inference. Contains cashew. Fava exclusion must still block. Do not substitute Filippo Berio vegan pesto because it contains soy tofu. App policy keys require normalization against accepted production vocabulary before intake.",
+  "ingredients": [
+    {
+      "name": "Big Mountain original fava tofu",
+      "refType": "label",
+      "ref": "777744000107",
+      "grams": 170,
+      "basisG": 85,
+      "source": "https://bigmountainfoods.com/products/soy-free-tofu",
+      "nutrition": [
+        70,
+        16,
+        0,
+        0,
+        0,
+        50
+      ],
+      "gtin14": "00777744000107",
+      "labelPanel": "https://www.directionsforme.org/product/210939",
+      "componentKeys": [
+        "fava-bean",
+        "legume"
+      ]
+    },
+    {
+      "name": "Barilla US Vegan Basil Pesto 180g",
+      "refType": "label",
+      "ref": "076808012477",
+      "grams": 22.5,
+      "basisG": 60,
+      "source": "https://www.connect.syncpdi.com/sync_pdi/servlet/ItemDynSpec?GTIN=00076808012477&ID=barillaretail&InstanceID=9c6e678cdec83538c880e1b567dd3ac9",
+      "nutrition": [
+        260,
+        2,
+        8,
+        25,
+        1,
+        720
+      ],
+      "gtin14": "00076808012477",
+      "componentKeys": [
+        "cashew",
+        "tree-nut",
+        "basil",
+        "sunflower-oil",
+        "corn",
+        "olive-oil"
+      ]
+    },
+    {
+      "name": "Olive oil",
+      "refType": "usda",
+      "ref": "171413",
+      "grams": 6.75,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/171413/nutrients",
+      "nutrition": [
+        884,
+        0,
+        0,
+        100,
+        0,
+        2
+      ]
+    },
+    {
+      "name": "Garlic powder",
+      "refType": "usda",
+      "ref": "171325",
+      "grams": 0.3875,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/171325/nutrients",
+      "nutrition": [
+        331,
+        16.6,
+        72.7,
+        0.73,
+        9,
+        60
+      ]
+    },
+    {
+      "name": "Ground black pepper",
+      "refType": "usda",
+      "ref": "170931",
+      "grams": 0.14375,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170931/nutrients",
+      "nutrition": [
+        251,
+        10.4,
+        64,
+        3.26,
+        25.3,
+        20
+      ]
+    },
+    {
+      "name": "Morton Fine Sea Salt 17.6oz shaker",
+      "refType": "label",
+      "ref": "024600010931",
+      "grams": 0.35,
+      "basisG": 1.4,
+      "source": "https://www.mortonsalt.com/shop/sea-salt/morton-fine-sea-salt/",
+      "nutrition": [
+        0,
+        0,
+        0,
+        0,
+        null,
+        550
+      ],
+      "componentKeys": [
+        "salt"
+      ],
+      "note": "4 oz pouch or coarse format can have a different basis. Fiber not printed; whole draft total null."
+    }
+  ],
+  "nutritionKeys": [
+    "calories_kcal",
+    "protein_g",
+    "carbs_g",
+    "fat_g",
+    "fiber_g",
+    "sodium_mg"
+  ],
+  "computedPerServing": [
+    298.8134375,
+    32.829274999999996,
+    3.3737125000000003,
+    16.132514999999998,
+    null,
+    507.89625
+  ],
+  "directions": {
+    "en": "Crumble the plain fava block. Toss with the olive oil and seasonings, then fold in the pesto. Spread the mixture on a parchment-lined baking sheet and bake at 350°F for 40 minutes; stir halfway through. Divide the finished batch in two for this editorial serving.",
+    "es": "Desmenuza el tofu de habas natural. Mezcla con el aceite y los condimentos, luego incorpora el pesto. Distribuye en una bandeja con papel para hornear y hornea a 350 °F durante 40 minutos, removiendo a la mitad. Divide la tanda terminada en dos para esta porción editorial."
+  },
+  "image": {
+    "url": null,
+    "license": null,
+    "notes": "Publisher photo not cleared for commercial reuse. Do not use a soy tofu image; a first-party plate illustration must match crumbled baked fava plus pesto only."
+  },
+  "readyToPublish": false
+}

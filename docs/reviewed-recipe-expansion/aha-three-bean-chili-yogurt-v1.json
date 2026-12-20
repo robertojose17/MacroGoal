@@ -1,0 +1,170 @@
+{
+  "schema": "macrogoal.recipe-intake.v1",
+  "publicationStatus": "hold-brand-drained-mass-and-image-review",
+  "id": "aha-three-bean-chili-yogurt-v1",
+  "title": {
+    "en": "Three-bean chili with plain yogurt",
+    "es": "Chili de tres frijoles con yogur natural"
+  },
+  "source": {
+    "url": "https://recipes.heart.org/en/recipes/three-bean-chili---delicious-decisions",
+    "edition": "American Heart Association Quick & Easy Cookbook, 2nd ed.; official publication, 4 servings",
+    "variant": "Direct standalone chili serving. Use the published nonalcoholic beer option only once exact nutrition and ingredients are pinned; yogurt is not optional."
+  },
+  "yield": {
+    "units": "1 3/4 cups chili including directed yogurt topping",
+    "totalServingsSource": 4,
+    "finishedAvgGPublishedOriginal": null,
+    "editorialEdibleIngredientSumG": null,
+    "measuredServingG": null,
+    "massNote": "Can net weights pre-drain do not give edible bean weights, beer fluid ounces aren't grams, finished mass not published; maintain source volume reference only."
+  },
+  "proposedSlots": [
+    "lunch",
+    "dinner"
+  ],
+  "proposedStyles": [],
+  "components": [
+    "kidney-bean",
+    "pinto-bean",
+    "chickpea",
+    "legume",
+    "tomato",
+    "beer",
+    "dairy",
+    "milk",
+    "yogurt",
+    "chili-powder",
+    "cumin",
+    "salt"
+  ],
+  "dietNotes": "Publisher lists vegetarian, not vegan. Soy exclusion remains unapproved until exact labels for beans/beer/yogurt/seasonings. Wheat/barley/gluten, alcohol (nonalcoholic may not mean zero), and other restrictions are unresolved in this candidate; never infer from source website.",
+  "ingredients": [
+    {
+      "name": "No-salt-added canned diced tomatoes, undrained",
+      "refType": null,
+      "ref": null,
+      "grams": 198.446661875,
+      "basisG": null,
+      "source": "https://recipes.heart.org/en/recipes/three-bean-chili---delicious-decisions",
+      "nutrition": null,
+      "sourceQuantity": "28 oz by weight (whole can for 4)",
+      "notes": "Exact product label needed; calculated edible input is whole 28-oz can/4."
+    },
+    {
+      "name": "No-salt-added canned red kidney beans, drained and rinsed",
+      "refType": null,
+      "ref": null,
+      "grams": null,
+      "basisG": null,
+      "source": "https://recipes.heart.org/en/recipes/three-bean-chili---delicious-decisions",
+      "nutrition": null,
+      "sourceQuantity": "15.5 oz net can; drained mass unknown",
+      "notes": "No dry or cooked-from-dry data substitution."
+    },
+    {
+      "name": "No-salt-added canned pinto beans, drained and rinsed",
+      "refType": null,
+      "ref": null,
+      "grams": null,
+      "basisG": null,
+      "source": "https://recipes.heart.org/en/recipes/three-bean-chili---delicious-decisions",
+      "nutrition": null,
+      "sourceQuantity": "15.5 oz net can; drained mass unknown",
+      "notes": "Do not use dry-weight net fill as recipe grams."
+    },
+    {
+      "name": "No-salt-added canned chickpeas, drained and rinsed",
+      "refType": null,
+      "ref": null,
+      "grams": null,
+      "basisG": null,
+      "source": "https://recipes.heart.org/en/recipes/three-bean-chili---delicious-decisions",
+      "nutrition": null,
+      "sourceQuantity": "15.5 oz net can; drained mass unknown",
+      "notes": "Do not use dry-weight net fill as recipe grams."
+    },
+    {
+      "name": "Nonalcoholic light beer",
+      "refType": null,
+      "ref": null,
+      "grams": null,
+      "basisG": null,
+      "source": "https://recipes.heart.org/en/recipes/three-bean-chili---delicious-decisions",
+      "nutrition": null,
+      "sourceQuantity": "12 oz by volume for recipe batch",
+      "notes": "Pin exact beverage SKU and grams known from package or reproducible density."
+    },
+    {
+      "name": "Chili powder",
+      "refType": null,
+      "ref": null,
+      "grams": null,
+      "basisG": null,
+      "source": "https://recipes.heart.org/en/recipes/three-bean-chili---delicious-decisions",
+      "nutrition": null,
+      "sourceQuantity": "2 Tbsp for batch",
+      "notes": "Pin blend and gram reference; don't assume no soy ingredient."
+    },
+    {
+      "name": "Ground cumin",
+      "refType": null,
+      "ref": null,
+      "grams": null,
+      "basisG": null,
+      "source": "https://recipes.heart.org/en/recipes/three-bean-chili---delicious-decisions",
+      "nutrition": null,
+      "sourceQuantity": "2 tsp for batch",
+      "notes": "Ground conversion must be justified; seed volume is not interchangeable."
+    },
+    {
+      "name": "Salt",
+      "refType": null,
+      "ref": null,
+      "grams": null,
+      "basisG": null,
+      "source": "https://recipes.heart.org/en/recipes/three-bean-chili---delicious-decisions",
+      "nutrition": null,
+      "sourceQuantity": "1/4 tsp for batch",
+      "notes": "Determine exact type and gram conversion."
+    },
+    {
+      "name": "Fat-free plain yogurt",
+      "refType": null,
+      "ref": null,
+      "grams": null,
+      "basisG": null,
+      "source": "https://recipes.heart.org/en/recipes/three-bean-chili---delicious-decisions",
+      "nutrition": null,
+      "sourceQuantity": "1/2 cup for batch; 2 Tbsp topping per portion",
+      "notes": "Pin exact label and volume-to-mass basis."
+    }
+  ],
+  "nutritionKeys": [
+    "calories_kcal",
+    "protein_g",
+    "carbs_g",
+    "fat_g",
+    "fiber_g",
+    "sodium_mg"
+  ],
+  "computedPerServing": null,
+  "publisherReferencePerServing": [
+    411,
+    23,
+    71,
+    2,
+    16,
+    264
+  ],
+  "directions": {
+    "en": "Combine tomatoes with their liquid, rinsed and drained beans, the chosen nonalcoholic beer and seasonings. Bring to a boil and simmer until the chili thickens. Divide into four portions and add yogurt to each.",
+    "es": "Cocina los tomates con su líquido, los frijoles enjuagados y escurridos, la cerveza sin alcohol elegida y los condimentos. Cocina a fuego lento hasta que espese. Divide en cuatro porciones y añade yogur a cada una."
+  },
+  "image": {
+    "url": null,
+    "license": null,
+    "notes": "AHA rights are not cleared. Author original illustration matching bean trio and yogurt after final labels and plating."
+  },
+  "readyToPublish": false
+}
