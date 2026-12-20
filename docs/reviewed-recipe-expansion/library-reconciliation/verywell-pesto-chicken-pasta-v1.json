@@ -1,0 +1,726 @@
+{
+  "id": "fd9641f4-fcb3-48de-aa2e-49d34647c84d",
+  "existingTitle": "Baked Chicken Breast with Pesto Pasta and Asparagus",
+  "nameEn": "Baked Chicken with Pesto Pasta and Asparagus",
+  "nameEs": "Pollo al pesto con pasta integral y espárragos",
+  "publisher": "Rebecca Jaspan, RD, Verywell Fit",
+  "legacySource": "https://www.verywellfit.com/1-week-2000-calorie-meal-plan-ideas-recipes-and-prep-6362068",
+  "legacyCalories": 497,
+  "legacyServings": 1,
+  "servings": 1,
+  "source": "https://www.verywellfit.com/1-week-2000-calorie-meal-plan-ideas-recipes-and-prep-6362068#mntl-sc-block_73-0",
+  "revision": "macrogoal-verywell-day2-pesto-chicken-v1-20261220",
+  "edition": "Day 2 dinner: baked chicken with one tablespoon of pesto, one cooked cup of whole-wheat pasta with one additional tablespoon of pesto, and six grilled asparagus spears with a tablespoon of olive oil, salt and pepper. The specified serving chooses 113.398 g cooked skinless breast (the legacy 4 oz descriptor), 107 g drained whole-wheat rotini, six medium raw asparagus spears before grilling, and one USDA dash each of salt and black pepper. Use all measured pesto and oil, and return any sauce left in the pan to the plate.",
+  "boundKind": "cooking",
+  "boundEvidence": "Portion composition starts with already-cooked chicken and drained pasta. Six measured raw asparagus spears can lose moisture while grilling; all oil, pesto, salt and pepper are weighed inputs and counted. No other liquids, starch water or sides are retained.",
+  "slots": [
+    "dinner"
+  ],
+  "mainSlot": "dinner",
+  "proposedDiets": [],
+  "proposedStyles": [],
+  "components": [
+    "chicken",
+    "wheat",
+    "whole-wheat-pasta",
+    "asparagus",
+    "milk",
+    "cheese",
+    "parmesan",
+    "tree-nut",
+    "pine-nuts",
+    "basil",
+    "garlic",
+    "olive-oil",
+    "table-salt",
+    "black-pepper",
+    "pesto"
+  ],
+  "proteins": [
+    "chicken"
+  ],
+  "prepMinutes": null,
+  "totalMinutes": null,
+  "stepsEn": [
+    "Coat 4 oz of cooked skinless baked chicken breast with half of the measured basil pesto. Toss the cooked whole-wheat rotini with the rest of the pesto.",
+    "Grill six medium asparagus spears with the measured olive oil, salt and black pepper. Add the remaining measured cooking oil to the plate and serve with the chicken and pasta."
+  ],
+  "stepsEs": [
+    "Cubre 4 oz de pechuga de pollo ya cocida al horno, sin piel, con la mitad del pesto de albahaca. Mezcla la pasta integral cocida con el resto del pesto.",
+    "Asa seis espárragos medianos con el aceite, la sal y la pimienta ya medidos. Sirve con el pollo y la pasta, incluyendo el aceite medido que quede en el recipiente."
+  ],
+  "status": "draft-only",
+  "inputs": [
+    {
+      "name": "Baked skinless chicken breast, cooked meat only",
+      "identity": "171477",
+      "source": "https://fdc.nal.usda.gov/food-details/171477/nutrients",
+      "g": 113.398,
+      "basisG": 100,
+      "values": {
+        "calories": 165.0,
+        "protein": 31.0,
+        "carbs": 0.0,
+        "fat": 3.57,
+        "fiber": 0.0
+      },
+      "es": "Pechuga de pollo al horno sin piel",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 74.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 15.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 1.04,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 256.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.1,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 85.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 1.01,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 6.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 228.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 29.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.27,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "4 oz cooked edible weight, converted using the standard avoirdupois ounce."
+    },
+    {
+      "name": "Cooked whole-wheat rotini",
+      "identity": "168910",
+      "source": "https://fdc.nal.usda.gov/food-details/168910/nutrients",
+      "g": 107.0,
+      "basisG": 100,
+      "values": {
+        "calories": 149.0,
+        "protein": 5.99,
+        "carbs": 30.1,
+        "fat": 1.71,
+        "fiber": 3.9
+      },
+      "es": "Pasta integral rotini cocida",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 4.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 13.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 1.72,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 96.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.243,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.75,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 127.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 54.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.34,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.23,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One cup cooked rotini, 107 g in the exact USDA whole-wheat pasta portion entry."
+    },
+    {
+      "name": "Prepared basil pesto",
+      "identity": "2710175",
+      "source": "https://fdc.nal.usda.gov/food-details/2710175/nutrients",
+      "g": 32.0,
+      "basisG": 100,
+      "values": {
+        "calories": 580.0,
+        "protein": 8.61,
+        "carbs": 5.67,
+        "fat": 59.2,
+        "fiber": 1.0
+      },
+      "es": "Pesto de albahaca preparado",
+      "kind": "usda",
+      "revision": "fndds-2021-2023-2024-10",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 988.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 207.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 1.87,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 199.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.1,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 16.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 10.3,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.7,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 3.6,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 91.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 230.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 61.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 2.08,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 10.6,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Two tablespoons, 16 g each in FNDDS. USDA discloses pine nuts, Parmesan, olive oil, basil, garlic and salt."
+    },
+    {
+      "name": "Six medium raw asparagus spears",
+      "identity": "168389",
+      "source": "https://fdc.nal.usda.gov/food-details/168389/nutrients",
+      "g": 96.0,
+      "basisG": 100,
+      "values": {
+        "calories": 20.0,
+        "protein": 2.2,
+        "carbs": 3.88,
+        "fat": 0.12,
+        "fiber": 2.1
+      },
+      "es": "Seis espárragos medianos crudos",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 2.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 24.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 2.14,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 202.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.04,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 1.88,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 5.6,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 38.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 52.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 14.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.54,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 1.13,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Six medium 16 g USDA spears before grilling; woody ends excluded."
+    },
+    {
+      "name": "Olive oil",
+      "identity": "171413",
+      "source": "https://fdc.nal.usda.gov/food-details/171413/nutrients",
+      "g": 13.5,
+      "basisG": 100,
+      "values": {
+        "calories": 884.0,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 100.0,
+        "fiber": 0.0
+      },
+      "es": "Aceite de oliva",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 2.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.56,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 13.8,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 14.4,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One level USDA tablespoon, 13.5 g, fully counted."
+    },
+    {
+      "name": "Table salt",
+      "identity": "173468",
+      "source": "https://fdc.nal.usda.gov/food-details/173468/nutrients",
+      "g": 0.4,
+      "basisG": 100,
+      "values": {
+        "calories": 0.0,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 0.0,
+        "fiber": 0.0
+      },
+      "es": "Sal de mesa",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 38800.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 24.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.33,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 8.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.1,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One USDA 0.4 g dash chosen for the author’s unmeasured seasoning."
+    },
+    {
+      "name": "Ground black pepper",
+      "identity": "170931",
+      "source": "https://fdc.nal.usda.gov/food-details/170931/nutrients",
+      "g": 0.1,
+      "basisG": 100,
+      "values": {
+        "calories": 251.0,
+        "protein": 10.4,
+        "carbs": 64.0,
+        "fat": 3.26,
+        "fiber": 25.3
+      },
+      "es": "Pimienta negra molida",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 20.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 443.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 9.71,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 1330.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 1.39,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.64,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 27.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 158.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 171.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.19,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 1.04,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One USDA 0.1 g dash chosen for this defined preparation."
+    }
+  ],
+  "nutritionPerServing": {
+    "calories": 670.9277,
+    "protein": 46.44028,
+    "carbs": 37.8102,
+    "fat": 38.4404686,
+    "fiber": 6.5343,
+    "sodium": 561.76452
+  },
+  "illustration": {
+    "kind": "illustration",
+    "author": "Macro Goal",
+    "sha256": "4e94eeca3b26fa33b47317c16252cffb554c21a7d2fab053abea93fdccb1dc92",
+    "notes": "Reused first-party illustration of the complete chicken, whole-wheat spiral pasta, pesto and grilled asparagus. The pine nuts and basil visible are components of the specified pesto; no extra portion of garnish is counted."
+  }
+}
