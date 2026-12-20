@@ -1,0 +1,474 @@
+{
+  "id": "78315270-0537-4361-9a3e-e253677948ff",
+  "existingTitle": "Ninja Creami Vanilla Ice Cream Recipe (High-Protein)",
+  "nameEn": "Vanilla Bean Protein Ice Cream",
+  "nameEs": "Helado proteico de vainilla",
+  "publisher": "Skinnytaste, Gina Homolka",
+  "source": "https://www.skinnytaste.com/ninja-creami-vanilla-ice-cream-recipe/",
+  "legacySource": "https://www.skinnytaste.com/ninja-creami-vanilla-ice-cream-recipe/",
+  "legacyCalories": 205.5,
+  "legacyServings": 2,
+  "servings": 1,
+  "sourceServings": 2,
+  "replacementAsset": "plain-vanilla-creami.webp",
+  "revision": "macrogoal-skinnytaste-creami-vanilla-protein-v1-20261220",
+  "status": "draft-only",
+  "edition": "One of two equal servings of the source recipe. Use full-fat plain Greek yogurt, Fairlife Fat-Free Ultra-Filtered Milk, the source-selected Levels Unflavored whey and Lakanto Classic monk-fruit sweetener with allulose, plus weighed agave and McCormick vanilla bean paste. Allulose is included as carbohydrate on its US label but has a rounded zero calorie label value; do not multiply this primary label carbohydrate reading by four to replace the declared recipe calories. Plain scoops only, no drizzle, drinking milk or toppings; process again without adding unmeasured milk if more churning is necessary.",
+  "boundKind": "assembly",
+  "boundEvidence": "Weigh all six ingredients before blending. Freeze the covered pint and churn according to the machine instructions; divide all edible frozen mixture into two equal portions with no added ingredients or discarded liquid. The finished scoop weight was not measured.",
+  "slots": [
+    "snack"
+  ],
+  "mainSlot": "snack",
+  "proposedDiets": [],
+  "proposedStyles": [
+    "freezer-friendly",
+    "meal-prep"
+  ],
+  "components": [
+    "milk",
+    "greek-yogurt",
+    "yogurt",
+    "whey",
+    "whey-protein",
+    "protein-powder",
+    "agave",
+    "allulose",
+    "monk-fruit",
+    "vanilla",
+    "vanilla-paste",
+    "sugar",
+    "ethyl-alcohol",
+    "sunflower-lecithin"
+  ],
+  "proteins": [
+    "whey"
+  ],
+  "prepMinutes": 15,
+  "totalMinutes": 1455,
+  "stepsEn": [
+    "Multiply the listed amounts by two for the full pint. Blend the yogurt, milk, whey, sweetener, agave and vanilla bean paste until smooth. Freeze the mixture on a level surface for at least 24 hours in the container designed for the machine.",
+    "Process using the ice cream setting. If it needs another pass, respin without adding an unmeasured splash of milk. Split the finished batch into two equal servings and serve plain."
+  ],
+  "stepsEs": [
+    "Multiplica las cantidades por dos para llenar el recipiente. Licúa el yogur, la leche, la proteína de suero, el endulzante, el agave y la pasta de vainilla hasta integrar. Congela en una superficie nivelada al menos 24 horas, en el recipiente indicado para la máquina.",
+    "Procesa con el programa de helado. Si hace falta otra vuelta, vuelve a procesar sin añadir leche sin medir. Divide el resultado en dos porciones iguales y sírvelo sin coberturas."
+  ],
+  "inputs": [
+    {
+      "name": "Plain whole-milk Greek yogurt",
+      "es": "Yogur griego natural de leche entera",
+      "kind": "usda",
+      "identity": "171304",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/171304/nutrients",
+      "g": 75.125,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 97.0,
+        "protein": 9.0,
+        "carbs": 3.98,
+        "fat": 5.0,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 35.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 100.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 141.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 13.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 2.4,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 4.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 2.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 135.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 11.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.52,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.01,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Half of the published 5.3-ounce 150.25 g container of plain whole-milk Greek yogurt."
+    },
+    {
+      "name": "Pure agave syrup",
+      "es": "Jarabe puro de agave",
+      "kind": "usda",
+      "identity": "170277",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/170277/nutrients",
+      "g": 10.35,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 310.0,
+        "protein": 0.09,
+        "carbs": 76.4,
+        "fat": 0.45,
+        "fiber": 0.2
+      },
+      "extended": {
+        "sodium": {
+          "value": 4.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.09,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 4.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 68.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 17.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 8.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.01,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.98,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One half of three USDA 6.9 g teaspoons; source one tablespoon in the full pint."
+    },
+    {
+      "name": "Levels Unflavored Grass Fed Whey Protein Concentrate",
+      "es": "Proteína de suero natural sin sabor Levels",
+      "kind": "label",
+      "identity": "00857965007014",
+      "brand": "Levels",
+      "source": "https://levelsprotein.com/products/grass-fed-whey-protein?variant=39438823227462",
+      "g": 16.0,
+      "basisG": 32.0,
+      "revision": "levels-wpcuf2-official-label-20261220",
+      "values": {
+        "calories": 130,
+        "protein": 25,
+        "carbs": 2,
+        "fat": 2.5,
+        "fiber": 0
+      },
+      "extended": {
+        "sodium": {
+          "value": 70,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "saturated-fat": {
+          "value": 1.5,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "trans-fat": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "cholesterol": {
+          "value": 75,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "total-sugars": {
+          "value": 2,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "added-sugar": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "vitamin-d": {
+          "value": 0,
+          "unit": "µg",
+          "status": "label_rounded"
+        },
+        "calcium": {
+          "value": 130,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "iron": {
+          "value": 0.2,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "potassium": {
+          "value": 160,
+          "unit": "mg",
+          "status": "label_rounded"
+        }
+      },
+      "amountEvidence": "Half the official 32 g scoop for one of two servings. Exact 2 lb unflavored concentrate formula, not a flavoured product or isolate."
+    },
+    {
+      "name": "Lakanto Classic Monk Fruit Sweetener with Allulose",
+      "es": "Endulzante clásico Lakanto con alulosa y fruto del monje",
+      "kind": "label",
+      "identity": "00843076003830",
+      "brand": "Lakanto",
+      "source": "https://www.lakanto.com/products/classic-allulose-sweetener-white-sugar-replacement",
+      "g": 18.0,
+      "basisG": 8.0,
+      "revision": "lakanto-classic-allulose-8oz-official-20261220",
+      "values": {
+        "calories": 0,
+        "protein": 0,
+        "carbs": 8,
+        "fat": 0,
+        "fiber": null
+      },
+      "extended": {
+        "sodium": {
+          "value": 0,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "total-sugars": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "added-sugar": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        }
+      },
+      "amountEvidence": "Manufacturer 8 g per two teaspoons. Nine teaspoons make 36 g batch, split into two. Eight grams total carbohydrate per 8 g label, from allulose sweetener; declare label calories rather than 4 kcal per carbohydrate gram."
+    },
+    {
+      "name": "Fairlife Fat-Free Ultra-Filtered Milk",
+      "es": "Leche ultrafiltrada sin grasa Fairlife",
+      "kind": "label",
+      "identity": "00856312002757",
+      "brand": "Fairlife",
+      "source": "https://fairlife.com/ultra-filtered-milk/fat-free-skim-milk/",
+      "g": 90.0,
+      "basisG": 240.0,
+      "revision": "fairlife-fatfree-us-fdc2756934-mfr-current-20261220",
+      "values": {
+        "calories": 80,
+        "protein": 13,
+        "carbs": 6,
+        "fat": 0,
+        "fiber": 0
+      },
+      "extended": {
+        "sodium": {
+          "value": 120,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "saturated-fat": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "trans-fat": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "total-sugars": {
+          "value": 6,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "added-sugar": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "vitamin-d": {
+          "value": 5,
+          "unit": "µg",
+          "status": "label_rounded"
+        },
+        "vitamin-a": {
+          "value": 120,
+          "unit": "µg",
+          "status": "label_rounded"
+        },
+        "vitamin-b12": {
+          "value": 1.1,
+          "unit": "µg",
+          "status": "label_rounded"
+        },
+        "calcium": {
+          "value": 380,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "potassium": {
+          "value": 400,
+          "unit": "mg",
+          "status": "label_rounded"
+        }
+      },
+      "amountEvidence": "The USDA branded gram serving is 240 g and the manufacturer labels one 240 mL cup. Source three-quarters of that exact serving is 180 g per pint; one-half of the pint uses 90 g."
+    },
+    {
+      "name": "McCormick Pure Vanilla Bean Paste",
+      "es": "Pasta de vainilla McCormick",
+      "kind": "label",
+      "identity": "00052100050362",
+      "brand": "McCormick",
+      "source": "https://fdc.nal.usda.gov/food-details/2577764/nutrients",
+      "g": 5.0,
+      "basisG": 5.0,
+      "revision": "usda-branded-oct2026-fdc2577764",
+      "values": {
+        "calories": 15,
+        "protein": 0,
+        "carbs": 2,
+        "fat": 0,
+        "fiber": null
+      },
+      "extended": {
+        "sodium": {
+          "value": 0,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "total-sugars": {
+          "value": 2,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "added-sugar": {
+          "value": 2,
+          "unit": "g",
+          "status": "label_rounded"
+        }
+      },
+      "amountEvidence": "One 5 g teaspoon per portion, two per pint. This is a paste with vanilla bean specks and the selected archived USDA manufacturer formulation."
+    }
+  ],
+  "nutritionPerServing": {
+    "calories": 214.95625,
+    "protein": 24.145565,
+    "carbs": 34.147375,
+    "fat": 5.052825,
+    "fiber": null,
+    "sodium": 106.70775
+  },
+  "illustration": {
+    "kind": "illustration",
+    "author": "Macro Goal",
+    "sha256": "e13278620252f80e5d8ed2d8a9f178c2102a53f7ef1e9ab199fcf4b1e5fbcf66",
+    "notes": "First-party corrected illustration of plain vanilla-specked frozen dessert. Unmodeled syrup, milk drink and background powder were removed."
+  }
+}
