@@ -13,6 +13,12 @@ if(!slug||!/^[a-z0-9-]+$/.test(slug)||!imagePath||!['summary','--emit-row','--em
 const path=new URL('../docs/reviewed-recipe-expansion/library-reconciliation/'+slug+'.json',import.meta.url);
 const c=JSON.parse(readFileSync(path,'utf8'));
 const gtin=/^[0-9]{14}$/;
+// A source can have stale copied library cards. Permit one exact reviewed
+// canonical ID only when the entire known sibling set remains unpublished.
+const siblings=c.inactiveSourceSiblingIds??[];
+assert.ok(Array.isArray(siblings)&&siblings.length<=64&&new Set(siblings).size===siblings.length);
+assert.ok(siblings.every(id=>typeof id==='string'&&id!==c.id&&/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/.test(id)));
+assert.ok(!siblings.length||c.source===c.legacySource);
 const slots=['breakfast','lunch','dinner','snack'];
 const core=['calories','protein','carbs','fat','fiber'];
 const exactURL=(s)=>{const u=new URL(s);assert.equal(u.protocol,'https:');assert.ok(u.pathname.length>1&&!u.username&&!u.password);return u};
@@ -83,6 +89,14 @@ else {
  const j=(y)=>q(JSON.stringify(y))+'::jsonb';
  const a=(y)=>'array['+y.map(q).join(',')+']::text[]';
  const id=q(c.id)+'::uuid',src=q(c.source),im=q(imageUrl),rev=q(c.revision);
+ const siblingArray=siblings.length?'array['+siblings.map(q).join(',')+']::uuid[]':null;
+ const siblingGuard=siblingArray?
+  `and (select count(*) from public.recipes z where z.id=any(${siblingArray}) and z.source_url=${src}
+     and z.nutrition_review_state='pending' and z.verified_nutrition_snapshot is null
+     and not exists (select 1 from public.onboarding_recipe_catalog_v1 t where t.recipe_id=z.id))=${siblings.length}
+   and not exists (select 1 from public.recipes z where z.id<>r.id and z.source_url=${src} and not(z.id=any(${siblingArray})))`:
+  `and not exists (select 1 from public.recipes z where z.id<>r.id and z.source_url=${src})`;
+
  if(c.servings!==1&&c.inputs.some(x=>x.kind==='label'))throw Error('Mixed-source library writes require normalized single-serving input under the existing approval contract.');
  const stored=c.inputs.map((x,i)=>({name:x.name,name_es:x.es,unit:'g',grams:x.g,amount:x.g+' g',
  ...Object.fromEntries(core.map(k=>[k,x.values[k]===null?null:x.values[k]*x.g/x.basisG])),
@@ -95,7 +109,7 @@ else {
  select r.id from public.recipes r where r.id=${id} and r.title=${q(c.existingTitle)} and r.source_url=${q(c.legacySource)} and r.image_url=${q(oldImageUrl)}
  and r.servings=${c.legacyServings} and r.calories_per_serving=${c.legacyCalories} and r.nutrition_review_state='pending' and r.verified_nutrition_snapshot is null
  and not exists (select 1 from public.onboarding_recipe_catalog_v1 z where z.recipe_id=r.id or z.canonical_source_url=${src} or z.source_url=${src})
- and not exists (select 1 from public.recipes z where z.id<>r.id and z.source_url=${src}) for update
+ ${siblingGuard} for update
 ), added as (
  insert into public.onboarding_recipe_catalog_v1
  (recipe_id,origin,canonical_source_url,evidence,source_url,image_url,image_license_reference,reviewed_at,title_en,title_es,steps_en,steps_es,slots,styles,ingredients,available,review_revision)
