@@ -1,0 +1,585 @@
+{
+  "id": "708169d7-7e42-40a5-8cb6-17f9d6e66816",
+  "existingTitle": "Acai Smoothie Bowl",
+  "nameEn": "Açaí Banana Breakfast Bowl with Berries",
+  "nameEs": "Tazón de açaí y banana con frutos rojos",
+  "publisher": "Bakerita, Rachel Conners",
+  "source": "https://www.bakerita.com/acai-bowl/",
+  "legacySource": null,
+  "legacyCalories": 350,
+  "legacyServings": 1,
+  "servings": 1,
+  "sourceServings": 1,
+  "replacementAsset": "bakerita-acai-bowl.webp",
+  "revision": "macrogoal-bakerita-acai-banana-gf-granola-v1-20261220",
+  "status": "draft-only",
+  "edition": "Published single-bowl three-ingredient base, using the exact specified unsweetened açaí pouch, one medium peeled frozen banana and weighed plain unsweetened almondmilk. Choose precisely measured strawberry, blueberry and certified gluten-free vegan granola toppings. No honey, peanut butter, coconut garnish, sweetened mix, separate drink or added water.",
+  "boundKind": "assembly",
+  "boundEvidence": "Blend the 100 g pouch, 118 g edible banana and weighed 100 g unsweetened almondmilk. Scrape all of the base into one bowl and add the measured three toppings. No uncounted liquid or side, and no weighed finished serving was independently measured.",
+  "slots": [
+    "breakfast",
+    "snack"
+  ],
+  "mainSlot": "breakfast",
+  "proposedDiets": [
+    "vegan",
+    "vegetarian",
+    "dairy-free",
+    "gluten-free"
+  ],
+  "proposedStyles": [
+    "easy-recipes",
+    "under-30-minutes"
+  ],
+  "components": [
+    "acai",
+    "banana",
+    "almond",
+    "almonds",
+    "tree-nut",
+    "almond-milk",
+    "strawberry",
+    "strawberries",
+    "blueberry",
+    "blueberries",
+    "oats",
+    "granola",
+    "coconut",
+    "coconut-oil",
+    "coconut-sugar",
+    "quinoa",
+    "amaranth",
+    "chia",
+    "cinnamon",
+    "sunflower-lecithin",
+    "citric-acid"
+  ],
+  "proteins": [],
+  "prepMinutes": 5,
+  "totalMinutes": 5,
+  "stepsEn": [
+    "Peel and weigh the banana before freezing. Blend it with one pouch of unsweetened frozen açaí and the measured plain almondmilk, using a tamper or stopping to scrape the sides if needed.",
+    "Spoon all the thick mixture into one bowl; add only the measured sliced strawberries, blueberries and certified gluten-free granola. Serve without honey or extra liquid."
+  ],
+  "stepsEs": [
+    "Pela y pesa la banana antes de congelarla. Licúala con una bolsita de açaí congelado sin azúcar y la bebida de almendra medida. Si hace falta, detén la licuadora para bajar la mezcla de las paredes.",
+    "Pasa toda la mezcla espesa a un tazón. Añade las fresas, los arándanos y la granola certificada sin gluten en las cantidades indicadas. Sirve sin miel ni líquido adicional."
+  ],
+  "inputs": [
+    {
+      "name": "Medium banana, peeled and frozen",
+      "es": "Banana mediana pelada y congelada",
+      "kind": "usda",
+      "identity": "173944",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/173944/nutrients",
+      "g": 118.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 89.0,
+        "protein": 1.09,
+        "carbs": 22.8,
+        "fat": 0.33,
+        "fiber": 2.6
+      },
+      "extended": {
+        "sodium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 5.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.26,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 358.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.112,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 12.2,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 8.7,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 3.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 22.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 27.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.15,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.1,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One USDA medium edible raw banana 118 g, frozen without adding liquid or sugar."
+    },
+    {
+      "name": "Plain unsweetened shelf-stable almondmilk",
+      "es": "Bebida de almendra natural sin azúcar",
+      "kind": "usda",
+      "identity": "1999631",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/1999631/nutrients",
+      "g": 100.0,
+      "basisG": 100,
+      "revision": "usda-foundation-oct2026-fdc1999631-energy-atwater",
+      "values": {
+        "calories": 14.6,
+        "protein": 0.555,
+        "carbs": 0.337,
+        "fat": 1.22,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 59.6,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 173.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.29,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 30.8,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.927,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.104,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 41.4,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 29.8,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 6.78,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.172,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 3.32,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Fix a weighed 100 g plain unsweetened gluten-free beverage within source 1/4–1/2 cup range. USDA Foundation per-100g nutrient panel, 14.6 kcal from factors."
+    },
+    {
+      "name": "Fresh strawberries",
+      "es": "Fresas frescas",
+      "kind": "usda",
+      "identity": "167762",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/167762/nutrients",
+      "g": 65.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 32.0,
+        "protein": 0.67,
+        "carbs": 7.68,
+        "fat": 0.3,
+        "fiber": 2.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 16.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.41,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 153.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.015,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 4.89,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 58.8,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 1.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 24.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 13.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.14,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.29,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Measure 65 g raw hulled strawberries for the optional fresh berry topping."
+    },
+    {
+      "name": "Fresh blueberries",
+      "es": "Arándanos frescos",
+      "kind": "usda",
+      "identity": "171711",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/171711/nutrients",
+      "g": 25.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 57.0,
+        "protein": 0.74,
+        "carbs": 14.5,
+        "fat": 0.33,
+        "fiber": 2.4
+      },
+      "extended": {
+        "sodium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 6.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.28,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 77.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.028,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 9.96,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 9.7,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 3.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 12.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 6.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.16,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.57,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Measure 25 g raw blueberries for the optional fresh berry topping."
+    },
+    {
+      "name": "Sambazon Pure Unsweetened Frozen Açaí Superfruit Pack",
+      "es": "Bolsita de açaí puro congelado sin azúcar Sambazon",
+      "kind": "label",
+      "identity": "00818411001000",
+      "brand": "Sambazon",
+      "source": "https://fdc.nal.usda.gov/food-details/2038653/nutrients",
+      "g": 100.0,
+      "basisG": 100.0,
+      "revision": "sambazon-pure-unsweetened-fdc2038653-maker-70kcal-20261220",
+      "values": {
+        "calories": 70,
+        "protein": 1,
+        "carbs": 4,
+        "fat": 5,
+        "fiber": 3
+      },
+      "extended": {
+        "sodium": {
+          "value": 25,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "saturated-fat": {
+          "value": 1.5,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "trans-fat": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "cholesterol": {
+          "value": 0,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "total-sugars": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "calcium": {
+          "value": 40,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "iron": {
+          "value": 0.36,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "potassium": {
+          "value": 60,
+          "unit": "mg",
+          "status": "label_rounded"
+        }
+      },
+      "amountEvidence": "The source assigns one exact 100 g unsweetened 70 kcal retail pouch, independent package SKU 818411001000. This is not the Original blend with cane sugar/guaraná."
+    },
+    {
+      "name": "Purely Elizabeth Original Ancient Grain Granola",
+      "es": "Granola original de granos antiguos Purely Elizabeth",
+      "kind": "label",
+      "identity": "00855140002175",
+      "brand": "Purely Elizabeth",
+      "source": "https://purelyelizabeth.com/products/original-granola",
+      "g": 30.0,
+      "basisG": 30.0,
+      "revision": "purely-elizabeth-original-12oz-fdc2609079-mfr-20261220",
+      "values": {
+        "calories": 130,
+        "protein": 3,
+        "carbs": 18,
+        "fat": 5,
+        "fiber": 2
+      },
+      "extended": {
+        "sodium": {
+          "value": 135,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "saturated-fat": {
+          "value": 3.5,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "trans-fat": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "cholesterol": {
+          "value": 0,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "total-sugars": {
+          "value": 6,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "added-sugar": {
+          "value": 6,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "vitamin-d": {
+          "value": 0,
+          "unit": "µg",
+          "status": "label_rounded"
+        },
+        "calcium": {
+          "value": 30,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "iron": {
+          "value": 1,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "potassium": {
+          "value": 100,
+          "unit": "mg",
+          "status": "label_rounded"
+        }
+      },
+      "amountEvidence": "One exact 30 g serving of the current manufacturer standard 12 oz bag matching the archived UPC 855140002175. Certified gluten-free and vegan; current label used instead of old FDC rounding."
+    }
+  ],
+  "nutritionPerServing": {
+    "calories": 354.67,
+    "protein": 6.4617,
+    "carbs": 57.858,
+    "fat": 11.8869,
+    "fiber": 9.968,
+    "sodium": 221.68
+  },
+  "illustration": {
+    "kind": "illustration",
+    "author": "Macro Goal",
+    "sha256": "24d5fc201480d11076a65ae19bda2d2a69bc75fd9ae43607b0fb5a7687b7b86a",
+    "notes": "Corrected illustration to low breakfast bowl, unsweetened açaí, chopped strawberries, blueberries, and an edible granola stripe. No drink, straw, honey, coconut chips, or kiwi."
+  }
+}
