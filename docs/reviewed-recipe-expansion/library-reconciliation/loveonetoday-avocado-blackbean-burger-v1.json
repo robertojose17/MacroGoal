@@ -1,0 +1,1464 @@
+{
+  "id": "72d4d429-dafb-4308-bb90-e0e57fe187e5",
+  "existingTitle": "Black Bean Burgers with Avocado Crema",
+  "nameEn": "Black Bean and Quinoa Burger with Avocado",
+  "nameEs": "Hamburguesa de frijol negro y quinoa con aguacate",
+  "publisher": "Love One Today, Malena Perdomo",
+  "source": "https://loveonetoday.com/recipe/avocado-veggie-burgers/",
+  "legacySource": "https://www.seriouseats.com/the-best-black-bean-burger-recipe",
+  "legacyCalories": 490,
+  "legacyServings": 4,
+  "servings": 1,
+  "sourceServings": 4,
+  "replacementAsset": "avocado-black-bean-quinoa-burger.webp",
+  "revision": "macrogoal-loveonetoday-black-bean-avocado-gf-v1-20261220",
+  "status": "draft-only",
+  "edition": "Authentic four-burger recipe with avocado incorporated into black bean and quinoa patties and mashed separately on top. This is the author’s specified gluten-free option with gluten-free rolled oats instead of panko, and one dedicated gluten-free vegan hamburger bun. Use weighed already-cooked unsalted black beans rather than applying can liquid or raw weights. The included toppings are only mashed avocado, lettuce and cilantro, no yogurt, cheese, mayonnaise, fries, salad, or second patty.",
+  "boundKind": "cooking",
+  "boundEvidence": "Begin from measured cooked bean/quinoa masses plus weighed raw produce, oil and binder. Divide the entire patty mixture, source topping ingredients and all measured oil and adhering oat flakes into four burgers; do not add deep-frying oil or unmeasured sides. The author serving mass is not presented as verified finished mass for this variant.",
+  "slots": [
+    "lunch",
+    "dinner"
+  ],
+  "mainSlot": "dinner",
+  "proposedDiets": [
+    "vegan",
+    "vegetarian",
+    "gluten-free",
+    "dairy-free"
+  ],
+  "proposedStyles": [
+    "meal-prep"
+  ],
+  "components": [
+    "black-beans",
+    "beans",
+    "quinoa",
+    "avocado",
+    "oats",
+    "burger-bun",
+    "lettuce",
+    "cilantro",
+    "coriander",
+    "onion",
+    "jalapeno",
+    "cumin",
+    "paprika",
+    "garlic",
+    "table-salt",
+    "olive-oil",
+    "black-pepper",
+    "potato",
+    "tapioca",
+    "rice",
+    "sunflower-oil",
+    "sugar",
+    "yeast",
+    "psyllium",
+    "pea",
+    "vinegar",
+    "millet",
+    "chia"
+  ],
+  "proteins": [
+    "black-beans"
+  ],
+  "prepMinutes": 15,
+  "totalMinutes": 34,
+  "stepsEn": [
+    "For four burgers, multiply the listed weights by four. Heat the measured olive oil, soften the onion and jalapeño, then stir in the cooked black beans, paprika, garlic, cumin, salt and pepper. Remove from heat and cool briefly. Mash the beans coarsely. Mash half of the avocado into the bean mixture and stir in the cooked quinoa.",
+    "Divide the mixture into four patties. Press the measured gluten-free oats onto their surfaces. Cook in a hot nonstick skillet or on a suitable grill until set and hot through, about three minutes on each side.",
+    "Toast the gluten-free buns. Add one patty per bun, then finish each burger with the remaining measured mashed avocado, lettuce and cilantro. Do not include sides."
+  ],
+  "stepsEs": [
+    "Para cuatro hamburguesas multiplica los pesos por cuatro. Calienta el aceite medido, sofríe la cebolla y el jalapeño y añade los frijoles cocidos, pimentón, ajo, comino, sal y pimienta. Retira del fuego, deja enfriar un poco y machaca los frijoles sin deshacerlos por completo. Machaca la mitad del aguacate con los frijoles e incorpora la quinoa cocida.",
+    "Forma cuatro hamburguesas. Presiona la avena sin gluten medida sobre ambos lados y cocina en un sartén antiadherente o una parrilla caliente hasta que estén firmes y calientes por dentro, unos tres minutos por lado.",
+    "Tuesta los panes sin gluten. Pon una hamburguesa en cada pan y reparte el resto del aguacate machacado, la lechuga y el cilantro medidos. No incluyas acompañamientos."
+  ],
+  "inputs": [
+    {
+      "name": "Cooked black beans without salt, drained",
+      "es": "Frijoles negros cocidos sin sal, escurridos",
+      "kind": "usda",
+      "identity": "173735",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/173735/nutrients",
+      "g": 63.75,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 132.0,
+        "protein": 8.86,
+        "carbs": 23.7,
+        "fat": 0.54,
+        "fiber": 8.7
+      },
+      "extended": {
+        "sodium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 27.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 2.1,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 355.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.139,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.32,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 140.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 70.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.12,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.87,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One quarter of 255 g weighed cooked bean solids; not can net weight including liquid."
+    },
+    {
+      "name": "Cooked quinoa",
+      "es": "Quinoa cocida",
+      "kind": "usda",
+      "identity": "168917",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/168917/nutrients",
+      "g": 34.6875,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 120.0,
+        "protein": 4.4,
+        "carbs": 21.3,
+        "fat": 1.92,
+        "fiber": 2.8
+      },
+      "extended": {
+        "sodium": {
+          "value": 7.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 17.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 1.49,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 172.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.231,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.87,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 152.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 64.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.09,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.63,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Source three quarters of the USDA 185 g cooked cup, split among four patties."
+    },
+    {
+      "name": "Fresh avocado, without skin or pit",
+      "es": "Aguacate fresco, sin piel ni hueso",
+      "kind": "usda",
+      "identity": "171706",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/171706/nutrients",
+      "g": 68.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 167.0,
+        "protein": 1.96,
+        "carbs": 8.64,
+        "fat": 15.4,
+        "fiber": 6.8
+      },
+      "extended": {
+        "sodium": {
+          "value": 8.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 13.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.61,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 507.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 2.13,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.3,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 8.8,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 7.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 54.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 29.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.68,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 1.97,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "The source uses two ripe avocados; specify two USDA 136 g edible units. Equal halves for the patties and topping."
+    },
+    {
+      "name": "Extra-virgin olive oil",
+      "es": "Aceite de oliva virgen extra",
+      "kind": "usda",
+      "identity": "171413",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/171413/nutrients",
+      "g": 1.125,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 884.0,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 100.0,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 2.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.56,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 13.8,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 14.4,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One third of a USDA 13.5 g tablespoon for the four burgers; keep all measured sauté oil."
+    },
+    {
+      "name": "Raw chopped red onion",
+      "es": "Cebolla morada cruda picada",
+      "kind": "usda",
+      "identity": "170000",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/170000/nutrients",
+      "g": 13.333333333333334,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 40.0,
+        "protein": 1.1,
+        "carbs": 9.34,
+        "fat": 0.1,
+        "fiber": 1.7
+      },
+      "extended": {
+        "sodium": {
+          "value": 4.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 23.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.21,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 146.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.042,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 4.24,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 7.4,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 29.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 10.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.17,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.02,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One third of the generic USDA chopped onion 160 g cup, divided by four."
+    },
+    {
+      "name": "Raw jalapeño, trimmed and seeded",
+      "es": "Jalapeño crudo y limpio",
+      "kind": "usda",
+      "identity": "168576",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/168576/nutrients",
+      "g": 3.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 29.0,
+        "protein": 0.91,
+        "carbs": 6.5,
+        "fat": 0.37,
+        "fiber": 2.8
+      },
+      "extended": {
+        "sodium": {
+          "value": 3.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 12.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.25,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 248.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.092,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 4.12,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 119.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 54.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 26.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 15.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.14,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 3.58,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One fresh jalapeño alternative; use 12 g trimmed edible flesh for the full batch."
+    },
+    {
+      "name": "Ground cumin",
+      "es": "Comino molido",
+      "kind": "usda",
+      "identity": "170923",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/170923/nutrients",
+      "g": 0.2625,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 375.0,
+        "protein": 17.8,
+        "carbs": 44.2,
+        "fat": 22.3,
+        "fiber": 10.5
+      },
+      "extended": {
+        "sodium": {
+          "value": 168.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 931.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 66.4,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 1790.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 1.54,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 2.25,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 7.7,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 64.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 499.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 366.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 4.8,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 3.33,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Half of one USDA 2.1 g teaspoon for the full batch."
+    },
+    {
+      "name": "Plain smoked paprika",
+      "es": "Pimentón ahumado natural",
+      "kind": "usda",
+      "identity": "171329",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/171329/nutrients",
+      "g": 0.575,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 282.0,
+        "protein": 14.1,
+        "carbs": 54.0,
+        "fat": 12.9,
+        "fiber": 34.9
+      },
+      "extended": {
+        "sodium": {
+          "value": 68.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 229.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 21.1,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 2280.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 2.14,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 10.3,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.9,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 2460.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 314.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 178.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 4.33,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 29.1,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "A weighed 2.3 g in the whole batch; USDA plain paprika powder composition reference, not a salt blend."
+    },
+    {
+      "name": "Garlic powder",
+      "es": "Ajo en polvo",
+      "kind": "usda",
+      "identity": "171325",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/171325/nutrients",
+      "g": 0.775,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 331.0,
+        "protein": 16.6,
+        "carbs": 72.7,
+        "fat": 0.73,
+        "fiber": 9.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 60.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 79.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 5.65,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 1190.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.249,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 2.43,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 1.2,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 414.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 77.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 2.99,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.67,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One USDA 3.1 g teaspoon in the full batch."
+    },
+    {
+      "name": "Table salt",
+      "es": "Sal de mesa",
+      "kind": "usda",
+      "identity": "173468",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/173468/nutrients",
+      "g": 0.75,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 0.0,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 0.0,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 38800.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 24.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.33,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 8.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.1,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One half USDA teaspoon across four burgers."
+    },
+    {
+      "name": "Ground black pepper",
+      "es": "Pimienta negra molida",
+      "kind": "usda",
+      "identity": "170931",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/170931/nutrients",
+      "g": 0.14375,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 251.0,
+        "protein": 10.4,
+        "carbs": 64.0,
+        "fat": 3.26,
+        "fiber": 25.3
+      },
+      "extended": {
+        "sodium": {
+          "value": 20.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 443.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 9.71,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 1330.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 1.39,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.64,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 27.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 158.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 171.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.19,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 1.04,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One quarter USDA 2.3 g teaspoon for all four."
+    },
+    {
+      "name": "Raw green leaf lettuce",
+      "es": "Lechuga verde cruda",
+      "kind": "usda",
+      "identity": "169249",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/169249/nutrients",
+      "g": 12.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 15.0,
+        "protein": 1.36,
+        "carbs": 2.87,
+        "fat": 0.15,
+        "fiber": 1.3
+      },
+      "extended": {
+        "sodium": {
+          "value": 28.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 36.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.86,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 194.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.02,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.78,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 9.2,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 370.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 29.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 13.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.18,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.22,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One weighed 12 g edible lettuce leaf per burger."
+    },
+    {
+      "name": "Raw fresh cilantro leaves",
+      "es": "Hojas frescas de cilantro",
+      "kind": "usda",
+      "identity": "169997",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/169997/nutrients",
+      "g": 2.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 23.0,
+        "protein": 2.13,
+        "carbs": 3.67,
+        "fat": 0.52,
+        "fiber": 2.8
+      },
+      "extended": {
+        "sodium": {
+          "value": 46.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 67.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 1.77,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 521.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.014,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.87,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 27.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 337.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 48.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 26.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.5,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 2.5,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Two grams of the specified cilantro garnish per burger."
+    },
+    {
+      "name": "Bob’s Red Mill Gluten Free Old Fashioned Rolled Oats",
+      "es": "Avena tradicional sin gluten Bob’s Red Mill",
+      "kind": "label",
+      "identity": "00039978033758",
+      "brand": "BOB'S RED MILL",
+      "source": "https://fdc.nal.usda.gov/food-details/2671899/nutrients",
+      "g": 6.0,
+      "basisG": 48.0,
+      "revision": "usda-branded-oct2026-fdc2671899",
+      "values": {
+        "calories": 190,
+        "protein": 6.0,
+        "carbs": 33.0,
+        "fat": 4.0,
+        "fiber": 4.99
+      },
+      "extended": {
+        "sodium": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "saturated-fat": {
+          "value": 0.998,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "calcium": {
+          "value": 13.9,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "added-sugar": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "potassium": {
+          "value": 172,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "iron": {
+          "value": 2.0,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "label_rounded"
+        }
+      },
+      "amountEvidence": "One quarter of the defined 24 g quarter cup dry oat coating, within the source specified oats substitution. Use the certified gluten-free ingredient."
+    },
+    {
+      "name": "Little Northern Bakehouse Millet & Chia Gluten Free Buns",
+      "es": "Pan de mijo y chía sin gluten Little Northern Bakehouse",
+      "kind": "label",
+      "identity": "00671521401203",
+      "brand": "LITTLE NORTHERN BAKEHOUSE",
+      "source": "https://fdc.nal.usda.gov/food-details/2299293/nutrients",
+      "g": 80.0,
+      "basisG": 80.0,
+      "revision": "usda-branded-oct2026-fdc2299293",
+      "values": {
+        "calories": 220,
+        "protein": 1.0,
+        "carbs": 44.0,
+        "fat": 5.0,
+        "fiber": 4.96
+      },
+      "extended": {
+        "sodium": {
+          "value": 340,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "saturated-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "calcium": {
+          "value": 23.2,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "total-sugars": {
+          "value": 6.0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "added-sugar": {
+          "value": 6.0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "potassium": {
+          "value": 46.4,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "iron": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "label_rounded"
+        }
+      },
+      "amountEvidence": "One exact 80 g manufactured gluten-free vegan millet and chia bun per burger. No alternate bread is included."
+    }
+  ],
+  "nutritionPerServing": {
+    "calories": 507.0252708333333,
+    "protein": 10.908466666666667,
+    "carbs": 79.43747083333334,
+    "fat": 18.303139583333333,
+    "fiber": 17.582272916666668,
+    "sodium": 645.7572083333333
+  },
+  "illustration": {
+    "kind": "illustration",
+    "author": "Macro Goal",
+    "sha256": "133967f9d3c38e22f98e39f336141620abb07d92099d5e31d3d615113bd9e6b8",
+    "notes": "First-party illustration of the single black bean-quinoa patty, mashed avocado, cilantro and lettuce on the selected style of bun. Removes uncounted patty and sides from the former card."
+  }
+}
