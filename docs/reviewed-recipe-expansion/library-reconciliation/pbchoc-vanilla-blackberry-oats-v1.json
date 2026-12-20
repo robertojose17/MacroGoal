@@ -1,0 +1,1119 @@
+{
+  "id": "8f8388d5-b9f1-47be-9251-01c9927f3f8c",
+  "existingTitle": "Berry Protein Overnight Oats",
+  "nameEn": "Vegan Vanilla-Blackberry Protein Overnight Oats",
+  "nameEs": "Avena nocturna vegana de vainilla, mora y proteína",
+  "publisher": "Peanut Butter Plus Chocolate, Ciarra Siller",
+  "source": "https://peanutbutterpluschocolate.com/vanilla-overnight-oats-high-protein/",
+  "legacySource": null,
+  "legacyCalories": 380,
+  "legacyServings": 1,
+  "servings": 1,
+  "sourceServings": 2,
+  "replacementAsset": "vanilla-blackberry-vegan-oats.webp",
+  "revision": "macrogoal-pbchoc-vanilla-blackberry-oats-gf-v1-20261220",
+  "status": "draft-only",
+  "edition": "Existing unsourced berry protein oats card reconciled to Ciarra Siller’s published two-jar vanilla blackberry oats. Use her explicit vegan swaps for vanilla plant protein and plant yogurt, plain almond milk and measured maple, no honey, dairy, or other berries. Distinct weighed blackberry-only layered protein formula, not the existing mixed berry oats.",
+  "boundKind": "assembly",
+  "boundEvidence": "Two equal jars from exact dry gluten-free oats, plain unsweetened almond milk, chia and one weighed plant protein scoop. All liquids and toppings retained: fresh blackberries, almond slivers, one measured topping of maple and almond-soy yogurt in each serving. Refrigeration hydrates the oats; no added liquid or moisture discarded.",
+  "slots": [
+    "breakfast"
+  ],
+  "mainSlot": "breakfast",
+  "proposedDiets": [
+    "vegan",
+    "vegetarian",
+    "dairy-free",
+    "gluten-free"
+  ],
+  "proposedStyles": [
+    "meal-prep",
+    "easy-recipes"
+  ],
+  "components": [
+    "oat",
+    "oats",
+    "rolled-oats",
+    "plant-protein",
+    "pea",
+    "rice",
+    "mung-bean",
+    "chia",
+    "almond-milk",
+    "almond",
+    "tree-nut",
+    "soy",
+    "soy-protein",
+    "blackberry",
+    "berry",
+    "maple",
+    "vanilla",
+    "sunflower",
+    "tapioca",
+    "agave",
+    "stevia",
+    "acacia",
+    "sunflower-lecithin",
+    "cultures"
+  ],
+  "proteins": [],
+  "prepMinutes": 5,
+  "totalMinutes": 65,
+  "stepsEn": [
+    "Use only the gluten-free oats and listed vanilla plant protein. Stir them with the weighed amount of plain unsweetened gluten-free almond milk and the chia. Divide between two jars, cover and refrigerate for at least one hour or overnight.",
+    "Layer each cold serving with the weighed blackberries and the plain plant yogurt, then finish with the measured slivered almonds and maple syrup."
+  ],
+  "stepsEs": [
+    "Usa solo la avena sin gluten y la proteína vegetal de vainilla indicadas. Mezcla con la bebida de almendra sin azúcar y sin gluten y la chía, todo pesado. Divide en dos frascos, tapa y refrigera por al menos una hora o toda la noche.",
+    "Añade a cada porción fría una capa de las moras medidas y el yogur vegetal natural. Termina con las almendras fileteadas y el jarabe de arce medidos."
+  ],
+  "inputs": [
+    {
+      "name": "Dry chia seed",
+      "es": "Semillas de chía secas",
+      "kind": "usda",
+      "identity": "170554",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/170554/nutrients",
+      "g": 6.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 486.0,
+        "protein": 16.5,
+        "carbs": 42.1,
+        "fat": 30.7,
+        "fiber": 34.4
+      },
+      "extended": {
+        "sodium": {
+          "value": 16.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 631.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 7.72,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 407.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 3.33,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.14,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 1.6,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 860.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 335.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 4.58,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.5,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "copper": {
+          "value": 0.924,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "manganese": {
+          "value": 2.72,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "thiamin": {
+          "value": 0.62,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "riboflavin": {
+          "value": 0.17,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "folate-total": {
+          "value": 49.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "monounsaturated-fat": {
+          "value": 2.31,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "polyunsaturated-fat": {
+          "value": 23.7,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "selenium": {
+          "value": 55.2,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "niacin": {
+          "value": 8.83,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-b12": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Choose a fixed weighed 12 g tablespoon for the two jars, mixed in before soaking."
+    },
+    {
+      "name": "Fresh blackberries",
+      "es": "Moras frescas",
+      "kind": "usda",
+      "identity": "173946",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/173946/nutrients",
+      "g": 72.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 43.0,
+        "protein": 1.39,
+        "carbs": 9.61,
+        "fat": 0.49,
+        "fiber": 5.3
+      },
+      "extended": {
+        "sodium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 29.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.62,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 162.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.014,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 4.88,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 21.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 11.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 22.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 20.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.53,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 1.17,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "selenium": {
+          "value": 0.4,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "theobromine": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "lutein-zeaxanthin": {
+          "value": 118,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "niacin": {
+          "value": 0.646,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "pantothenic-acid": {
+          "value": 0.276,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-b6": {
+          "value": 0.03,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "caffeine": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "copper": {
+          "value": 0.165,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "manganese": {
+          "value": 0.646,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "beta-carotene": {
+          "value": 128,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "alpha-carotene": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "lycopene": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "thiamin": {
+          "value": 0.02,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "riboflavin": {
+          "value": 0.026,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "folate-total": {
+          "value": 25.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "vitamin-k": {
+          "value": 19.8,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "folate-dfe": {
+          "value": 25.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "monounsaturated-fat": {
+          "value": 0.047,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "polyunsaturated-fat": {
+          "value": 0.28,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "choline": {
+          "value": 8.5,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "retinol": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "vitamin-b12": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Source one cup translates to USDA 144 g per batch, blackberry only; no blueberries, strawberries or red raspberries."
+    },
+    {
+      "name": "Slivered raw almonds",
+      "es": "Almendras crudas fileteadas",
+      "kind": "usda",
+      "identity": "170567",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/170567/nutrients",
+      "g": 6.75,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 579.0,
+        "protein": 21.2,
+        "carbs": 21.6,
+        "fat": 49.9,
+        "fiber": 12.5
+      },
+      "extended": {
+        "sodium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 269.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 3.71,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 733.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 3.8,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.015,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 4.35,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 481.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 270.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 3.12,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 25.6,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "choline": {
+          "value": 52.1,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "copper": {
+          "value": 1.03,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "manganese": {
+          "value": 2.18,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "thiamin": {
+          "value": 0.205,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "riboflavin": {
+          "value": 1.14,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "folate-total": {
+          "value": 44.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "monounsaturated-fat": {
+          "value": 31.6,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "polyunsaturated-fat": {
+          "value": 12.3,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "niacin": {
+          "value": 3.62,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "pantothenic-acid": {
+          "value": 0.471,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-b6": {
+          "value": 0.137,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "selenium": {
+          "value": 4.1,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "folate-dfe": {
+          "value": 44.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "beta-carotene": {
+          "value": 1.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "alpha-carotene": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "retinol": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "caffeine": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "theobromine": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-b12": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "lutein-zeaxanthin": {
+          "value": 1.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "vitamin-k": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "lycopene": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "USDA 108 g per cup of slivered almonds; two tbsp divided between two jars."
+    },
+    {
+      "name": "Pure maple syrup",
+      "es": "Jarabe puro de arce",
+      "kind": "usda",
+      "identity": "169661",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/169661/nutrients",
+      "g": 6.6666666666667,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 260.0,
+        "protein": 0.04,
+        "carbs": 67.0,
+        "fat": 0.06,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 12.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 102.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.11,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 212.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.007,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 60.5,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 2.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 21.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.47,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "copper": {
+          "value": 0.018,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "manganese": {
+          "value": 2.91,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "thiamin": {
+          "value": 0.066,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "riboflavin": {
+          "value": 1.27,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "folate-dfe": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "monounsaturated-fat": {
+          "value": 0.011,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "polyunsaturated-fat": {
+          "value": 0.017,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "niacin": {
+          "value": 0.081,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "beta-carotene": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "retinol": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "folate-total": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "vitamin-b12": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "pantothenic-acid": {
+          "value": 0.036,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-b6": {
+          "value": 0.002,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "caffeine": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "theobromine": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "lutein-zeaxanthin": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "lycopene": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "vitamin-k": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "alpha-carotene": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "selenium": {
+          "value": 0.6,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "choline": {
+          "value": 1.6,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Measured one teaspoon to finish each jar using USDA 20 g per tbsp; no honey."
+    },
+    {
+      "name": "Plain unsweetened shelf-stable almondmilk",
+      "es": "Bebida de almendra natural sin azúcar",
+      "kind": "usda",
+      "identity": "1999631",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/1999631/nutrients",
+      "g": 196.5,
+      "basisG": 100,
+      "revision": "usda-foundation-oct2026-fdc1999631-energy-atwater",
+      "values": {
+        "calories": 14.6,
+        "protein": 0.555,
+        "carbs": 0.337,
+        "fat": 1.22,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 59.6,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 173.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.29,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 30.8,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.927,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.104,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 41.4,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 29.8,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 6.78,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.172,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 3.32,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Three-quarter cup per jar; set 196.5 g from USDA non-branded shelf-stable unsweetened almond milk density of 262 g/cup. Nutrient composition uses Foundation FDC 1999631. Use plain unsweetened gluten-free labeled, no optional topping beverage."
+    },
+    {
+      "name": "Bob’s Red Mill Gluten Free Old Fashioned Rolled Oats",
+      "es": "Avena tradicional sin gluten Bob’s Red Mill",
+      "kind": "label",
+      "identity": "00039978003751",
+      "brand": "Bob’s Red Mill",
+      "source": "https://www.bobsredmill.com/product/gluten-free-rolled-oats",
+      "g": 48.0,
+      "basisG": 48.0,
+      "revision": "bob-gf-oldfashioned32oz-48g-20261220",
+      "values": {
+        "calories": 190,
+        "protein": 6,
+        "carbs": 33,
+        "fat": 4,
+        "fiber": 5
+      },
+      "extended": {
+        "sodium": {
+          "value": 0,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "saturated-fat": {
+          "value": 1,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "trans-fat": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "cholesterol": {
+          "value": 0,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "total-sugars": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "added-sugar": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "vitamin-d": {
+          "value": 0,
+          "unit": "µg",
+          "status": "label_rounded"
+        },
+        "calcium": {
+          "value": 14,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "iron": {
+          "value": 2,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "potassium": {
+          "value": 172,
+          "unit": "mg",
+          "status": "label_rounded"
+        }
+      },
+      "amountEvidence": "Published half cup dry per jar; exact 48 g manufacturer package basis for gluten-free conventional Old Fashioned blue-bag, not extra thick, organic, protein oats, or uncertified commodity."
+    },
+    {
+      "name": "Orgain Organic Plant-Based Protein Vanilla Bean",
+      "es": "Proteína vegetal orgánica vainilla Orgain",
+      "kind": "label",
+      "identity": "00851770003254",
+      "brand": "Orgain",
+      "source": "https://orgain.com/cdn/shop/files/851770003254-v12-Orgain-ProteinPowder-2.03lb-Vanilla-20240311-NFP-LOI-web_1200px.webp",
+      "g": 11.5,
+      "basisG": 46.0,
+      "revision": "orgain-vanilla-2lb-us-v12-46g-20261220",
+      "values": {
+        "calories": 150,
+        "protein": 21,
+        "carbs": 15,
+        "fat": 3.5,
+        "fiber": 4
+      },
+      "extended": {
+        "sodium": {
+          "value": 390,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "saturated-fat": {
+          "value": 0.5,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "trans-fat": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "cholesterol": {
+          "value": 0,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "added-sugar": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "vitamin-d": {
+          "value": 0,
+          "unit": "µg",
+          "status": "label_rounded"
+        },
+        "calcium": {
+          "value": 60,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "iron": {
+          "value": 6.5,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "potassium": {
+          "value": 100,
+          "unit": "mg",
+          "status": "label_rounded"
+        }
+      },
+      "amountEvidence": "Publisher says one scoop split among two jars; official 2-scoop measure is 46 g, so 11.5 g per jar. Exact manufacturer file named for UPC 851770003254 v12, not older erythritol version, different product feed GTIN, or whey. Total sugars declared <1 g and not stored as a numerical point estimate."
+    },
+    {
+      "name": "Kite Hill Plain Unsweetened Greek Style Plant Yogurt",
+      "es": "Yogur vegetal estilo griego natural Kite Hill",
+      "kind": "label",
+      "identity": "00850017819306",
+      "brand": "Kite Hill",
+      "source": "https://kite-hill.com/products/plain-unsweetened-greek-yogurt",
+      "g": 45.0,
+      "basisG": 150.0,
+      "revision": "kite-hill-greek-plain-130kcal-150g-us-20261220",
+      "values": {
+        "calories": 130,
+        "protein": 15,
+        "carbs": 5,
+        "fat": 6,
+        "fiber": 1
+      },
+      "extended": {
+        "sodium": {
+          "value": 150,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "saturated-fat": {
+          "value": 0.5,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "trans-fat": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "cholesterol": {
+          "value": 0,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "total-sugars": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "added-sugar": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "vitamin-d": {
+          "value": 0,
+          "unit": "µg",
+          "status": "label_rounded"
+        },
+        "calcium": {
+          "value": 44,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "iron": {
+          "value": 2.2,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "potassium": {
+          "value": 196,
+          "unit": "mg",
+          "status": "label_rounded"
+        }
+      },
+      "amountEvidence": "Fixed 45 g topping per jar of branded 5.3 oz Greek-style plain unsweetened vegan yogurt with 130 kcal per 150 g direct maker panel; contains almond and soy, uses tapioca. Other 120 kcal label version is not interchangeable."
+    }
+  ],
+  "nutritionPerServing": {
+    "calories": 411.72483333333344,
+    "protein": 20.265041666666665,
+    "carbs": 54.28207166666669,
+    "fat": 14.63935,
+    "fiber": 13.02375,
+    "sodium": 262.1615
+  },
+  "illustration": {
+    "kind": "illustration",
+    "author": "Macro Goal",
+    "sha256": "0a6f38a5bb7ee9b6e546364b744f6fdb005350c14a7f348c7aff1b175361ca91",
+    "notes": "Corrected first-party jar shows only the specified blackberries, slivered almonds, creamy plant yogurt, vanilla oats and chia; no other berries or honey."
+  }
+}
