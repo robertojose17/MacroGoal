@@ -2,6 +2,18 @@ import {publicFull,publicPreview} from './public-reviewed-plan.mjs';
 import { createReviewedDailyEntrypoints } from './reviewed-daily-entrypoints.mjs';
 import { createDailyReservations,serviceDailyStore } from './daily-reservations.mjs';
 import { readDailyPolicy } from './owner-daily-policy.mjs';
+// This is a generation-cache version, not a recipe nutrition or snapshot revision.
+// Do not apply it to explicit resume/unlock by preview ID.
+const styleScoringVersion=1;
+export function reviewedGenerationRegistry(rows,preferredStyleKeys){
+  if(!preferredStyleKeys?.length)return rows.map(r=>[r.recipeId,r.recipeRevision]);
+  const requested=new Set(preferredStyleKeys);
+  const recipes=rows.map(r=>[
+    r.recipeId,r.recipeRevision,
+    [...new Set((r.styleKeys??[]).filter(key=>requested.has(key)))].sort(),
+  ]).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);
+  return {styleScoringVersion,recipes};
+}
 const allowed = new Set(['reviewed_daily_contract','entrypoint','expected_goal','language']);
 export async function reviewedDailyRoute({body,owner,goal,reply,readProfile,recheckGoal,readCatalog,hasVerifiedEntitlement,serviceDb}) {
   const planning=body.entrypoint==='planning_create';
@@ -28,7 +40,10 @@ export async function reviewedDailyRoute({body,owner,goal,reply,readProfile,rech
     });
     const reservations=createDailyReservations({...serviceDailyStore(serviceDb),
       mayUnlock:hasVerifiedEntitlement,
-      getContext:async()=>({contract:1,language,registry:catalog.catalog.map(r=>[r.recipeId,r.recipeRevision]),acceptedGoal:goal,...await readOwnerContext()}),
+      getContext:async()=>{
+        const context=await readOwnerContext();
+        return {contract:1,language,registry:reviewedGenerationRegistry(catalog.catalog,context.policy.preferredStyleKeys),acceptedGoal:goal,...context};
+      },
       generate:initial=>makeAPI(async()=>{
         const ctx=await readOwnerContext();
         if(ctx.preferenceRevision!==initial.preferenceRevision)throw Error('preferences_changed');
