@@ -1,0 +1,130 @@
+{
+  "schema": "macrogoal.recipe-intake.v1",
+  "publicationStatus": "hold-image-and-serving-review",
+  "id": "sunflower-apple-pear-pita-usda-v1",
+  "title": {
+    "en": "Apple and pear pita with sunflower butter",
+    "es": "Pita de manzana y pera con crema de girasol"
+  },
+  "source": {
+    "url": "https://theicn.org/cnrb/ages-6-18/ages-6-18-25-50-servings/fruit-and-nut-butter-pita-pockets-usda-recipe-for-child-care-centers/",
+    "edition": "USDA Team Nutrition, 25 servings, ages 6–18",
+    "variant": "USDA explicitly allows replacing peanut butter with sunflower-seed butter; this model uses the published spread weight, not the peanut nutrition panel."
+  },
+  "yield": {
+    "units": "two filled half pitas per serving",
+    "totalServingsSource": 25,
+    "finishedAvgGPublishedOriginal": 197.31268095,
+    "editorialEdibleIngredientSumG": 183.28935883125,
+    "measuredServingG": null,
+    "massNote": "Base publication's finished average is for its original prep; 183.289 g is an edible-input assembly model, not a measured finished portion. Hold until this basis is documented for app limits."
+  },
+  "proposedSlots": [
+    "breakfast",
+    "snack"
+  ],
+  "proposedStyles": [
+    "easy-recipes"
+  ],
+  "components": [
+    "wheat",
+    "sesame",
+    "sunflower-seed",
+    "apple",
+    "pear"
+  ],
+  "dietNotes": "Plant ingredients for this exact model; wheat and sesame present. No gluten-free or blanket allergy certification. Any exclusions depend on the exact current labels; do not apply peanut or soy substitutes.",
+  "ingredients": [
+    {
+      "name": "Toufayan Whole Wheat Pita",
+      "refType": "label",
+      "ref": "073124002069",
+      "grams": 56,
+      "basisG": 56,
+      "source": "https://toufayan.com/product/pita-whole-wheat/",
+      "nutrition": [
+        150,
+        6,
+        28,
+        1,
+        4,
+        240
+      ]
+    },
+    {
+      "name": "Organic SunButter",
+      "refType": "label",
+      "ref": "737539190499",
+      "grams": 31.7514659,
+      "basisG": 32,
+      "source": "https://sunbutter.com/products/organic-sunbutter-sunflower-butter",
+      "labelPanel": "https://www.shoprite.com/sm/pickup/rsid/616/product/sunbutter-organic-sunflower-seed-butter-1-lb-id-00737539190499",
+      "nutrition": [
+        220,
+        8,
+        4,
+        19,
+        3,
+        5
+      ]
+    },
+    {
+      "name": "Raw Red Delicious apple with skin, cored",
+      "refType": "usda",
+      "ref": "168201",
+      "grams": 34.01942775,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/168201/nutrients",
+      "nutrition": [
+        59,
+        0.27,
+        14.1,
+        0.2,
+        2.3,
+        1
+      ]
+    },
+    {
+      "name": "Raw Red Anjou pear with skin, cored",
+      "refType": "usda",
+      "ref": "167777",
+      "grams": 61.51846518125,
+      "basisG": 100,
+      "source": "https://www.ars.usda.gov/ARSUserFiles/80400535/Data/SR/SR28/reports/sr28fg09.pdf#page=716",
+      "nutrition": [
+        62,
+        0.33,
+        14.94,
+        0.14,
+        3,
+        1
+      ]
+    }
+  ],
+  "nutritionKeys": [
+    "calories_kcal",
+    "protein_g",
+    "carbs_g",
+    "fat_g",
+    "fiber_g",
+    "sodium_mg"
+  ],
+  "computedPerServing": [
+    426.504238847375,
+    14.232729865023124,
+    45.95653124832875,
+    20.00659758487875,
+    9.6047007218125,
+    245.9165454761875
+  ],
+  "directions": {
+    "en": "Halve the pita. Spread the sunflower butter inside both pockets, then add the cored slices of apple and pear to each half. Serve both halves together.",
+    "es": "Parte la pita por la mitad. Unta la crema de girasol en ambos bolsillos y reparte las rodajas de manzana y pera sin corazón. Sirve las dos mitades juntas."
+  },
+  "image": {
+    "url": null,
+    "license": null,
+    "notes": "Need a cleared exact image or a clearly labeled original illustration of the sunflower version, not the original peanut-butter image passed off as this version."
+  },
+  "readyToPublish": false
+}
