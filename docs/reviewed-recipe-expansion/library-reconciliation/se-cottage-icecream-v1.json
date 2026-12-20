@@ -1,0 +1,813 @@
+{
+  "id": "57e96304-4ac0-44b4-96e6-7748d7bb8ac4",
+  "existingTitle": "Protein-Packed Chocolate-Peanut Butter Cottage Cheese Ice Cream",
+  "nameEn": "Chocolate–Peanut Butter Cottage Cheese Ice Cream",
+  "nameEs": "Helado de requesón con chocolate y crema de maní",
+  "publisher": "Serious Eats, Leah Colins",
+  "legacySource": "https://www.seriouseats.com/chocolate-peanut-butter-cottage-cheese-ice-cream-recipe-12059883",
+  "source": "https://www.seriouseats.com/chocolate-peanut-butter-cottage-cheese-ice-cream-recipe-12059883",
+  "legacyCalories": 380,
+  "legacyServings": 6,
+  "servings": 6,
+  "revision": "macrogoal-se-cottage-chocolate-peanut-icecream-v1-20261220",
+  "status": "draft-only",
+  "edition": "Six servings of Leah Colins’s frozen cottage-cheese dessert. Her card pairs 1 3/4 cup with 180 mL of syrup; follow the stated metric volume (three quarters of a 240 mL cup, not one and three quarters) and weigh 236.25 g. Use optional vanilla. Reserve a little measured cream and peanut butter for plating, and count the measured two pictured toppings of roast peanuts and dark chocolate curls. No claim about the original nutrition panel or finished scoop weight.",
+  "boundKind": "cooking",
+  "boundEvidence": "All measured cream, cottage cheese, cocoa, syrup, vanilla, peanut butter and garnish are retained. Air introduced during whipping adds negligible edible mass; no external liquids or ice are added. Freeze the full measured mix and divide the dessert and all toppings into six equal portions. Finished scoop mass is not measured.",
+  "slots": [
+    "snack"
+  ],
+  "mainSlot": "snack",
+  "proposedDiets": [],
+  "proposedStyles": [
+    "freezer-friendly"
+  ],
+  "components": [
+    "milk",
+    "heavy-cream",
+    "cottage-cheese",
+    "cocoa",
+    "chocolate",
+    "maple-syrup",
+    "vanilla",
+    "peanut",
+    "peanut-butter",
+    "sugar",
+    "cocoa-butter"
+  ],
+  "proteins": [
+    "cottage-cheese",
+    "peanut"
+  ],
+  "prepMinutes": 15,
+  "totalMinutes": 375,
+  "stepsEn": [
+    "Keep about 12 g of the measured cream chilled for plating. Whip the remainder to soft peaks. Blend the cottage cheese, cocoa powder, weighed maple syrup and vanilla until smooth; fold in the whipped cream and scrape it into a loaf pan.",
+    "Gently soften the peanut butter. Swirl most of it into the base and refrigerate the measured remainder for plating. Cover the surface and freeze until firm for at least six hours. Soften briefly before scooping.",
+    "Divide the full frozen dessert into six equal portions. Divide the reserved cream and peanut butter, chopped peanuts and dark chocolate curls evenly among the six portions."
+  ],
+  "stepsEs": [
+    "Reserva unos 12 g de la crema medida en el refrigerador para servir. Bate el resto hasta formar picos suaves. Licúa el requesón con el cacao, el sirope de arce pesado y la vainilla. Integra la crema batida y pasa todo a un molde rectangular.",
+    "Ablanda ligeramente la crema de maní. Mezcla la mayor parte en vetas con la base y guarda el resto medido en el refrigerador. Cubre la superficie y congela hasta que esté firme, al menos seis horas. Deja ablandar un poco antes de servir.",
+    "Divide todo el helado en seis porciones iguales. Reparte la crema y la crema de maní reservadas, el maní picado y las virutas de chocolate en las seis porciones."
+  ],
+  "inputs": [
+    {
+      "name": "Heavy whipping cream, fluid",
+      "es": "Crema espesa para batir, líquida",
+      "kind": "usda",
+      "identity": "170859",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/170859/nutrients",
+      "g": 238.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 340.0,
+        "protein": 2.84,
+        "carbs": 2.84,
+        "fat": 36.1,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 27.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 66.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.1,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 95.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 1.6,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 113.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 23.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 1.24,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 2.92,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.6,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 411.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 58.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 7.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.24,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.92,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "The source one fluid cream cup, 238 g USDA before whipping. Reserve about 12 g of that total for the pictured plate."
+    },
+    {
+      "name": "Plain whole cottage cheese",
+      "es": "Requesón entero natural",
+      "kind": "usda",
+      "identity": "172179",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/172179/nutrients",
+      "g": 454.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 98.0,
+        "protein": 11.1,
+        "carbs": 3.38,
+        "fat": 4.3,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 315.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 83.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.07,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 104.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.1,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 17.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 1.72,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 2.67,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 37.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 159.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 8.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.4,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.08,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Use the source exact 454 g, creamed (whole milk) USDA cottage cheese reference."
+    },
+    {
+      "name": "Unsweetened Dutch-process cocoa powder",
+      "es": "Cacao en polvo sin azúcar, alcalinizado",
+      "kind": "usda",
+      "identity": "169594",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/169594/nutrients",
+      "g": 40.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 220.0,
+        "protein": 18.1,
+        "carbs": 58.3,
+        "fat": 13.1,
+        "fiber": 29.8
+      },
+      "extended": {
+        "sodium": {
+          "value": 19.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 111.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 15.5,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 2510.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 7.76,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 1.76,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 728.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 476.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 6.37,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.1,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Printed 40 g scale weight, matching the alkali-processed unsweetened USDA panel."
+    },
+    {
+      "name": "Pure maple syrup",
+      "es": "Sirope de arce puro",
+      "kind": "usda",
+      "identity": "169661",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/169661/nutrients",
+      "g": 236.25,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 260.0,
+        "protein": 0.04,
+        "carbs": 67.0,
+        "fat": 0.06,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 12.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 102.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.11,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 212.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.007,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 60.5,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 2.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 21.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.47,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Use 180 mL specified in the source, interpreted as three quarters of its 240 mL cup. Three quarters of USDA 315 g is 236.25 g, not 551.25 g from the contradictory 1.75 cup text."
+    },
+    {
+      "name": "Pure vanilla extract",
+      "es": "Extracto puro de vainilla",
+      "kind": "usda",
+      "identity": "173471",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/173471/nutrients",
+      "g": 4.2,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 288.0,
+        "protein": 0.06,
+        "carbs": 12.6,
+        "fat": 0.06,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 9.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 11.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.12,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 148.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.01,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 12.6,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 6.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 12.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.11,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Published optional teaspoon weighed as 4.2 g USDA."
+    },
+    {
+      "name": "Creamy salted peanut butter",
+      "es": "Crema de maní suave con sal",
+      "kind": "usda",
+      "identity": "174266",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/174266/nutrients",
+      "g": 66.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 598.0,
+        "protein": 22.2,
+        "carbs": 22.3,
+        "fat": 51.4,
+        "fiber": 5.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 426.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 49.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 1.74,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 558.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 10.3,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.075,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 10.5,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 335.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 168.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 2.51,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 9.1,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Use the publisher’s measured 66 g, counted in full including the small portion reserved for plating."
+    },
+    {
+      "name": "Unsalted roasted peanuts, chopped",
+      "es": "Maní tostado sin sal, picado",
+      "kind": "usda",
+      "identity": "173806",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/173806/nutrients",
+      "g": 12.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 587.0,
+        "protein": 24.4,
+        "carbs": 21.3,
+        "fat": 49.7,
+        "fiber": 8.4
+      },
+      "extended": {
+        "sodium": {
+          "value": 6.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 58.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 1.58,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 634.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 7.72,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.027,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 4.9,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 363.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 178.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 2.77,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 4.93,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Weigh a 12 g optional pictured garnish over six servings (2 g per plate)."
+    },
+    {
+      "name": "Dark chocolate curls, 70–85% cacao",
+      "es": "Virutas de chocolate negro, 70–85% cacao",
+      "kind": "usda",
+      "identity": "170273",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/170273/nutrients",
+      "g": 6.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 598.0,
+        "protein": 7.79,
+        "carbs": 45.9,
+        "fat": 42.6,
+        "fiber": 10.9
+      },
+      "extended": {
+        "sodium": {
+          "value": 20.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 73.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 11.9,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 715.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 3.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 24.5,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.03,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 24.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 2.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 308.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 228.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 3.31,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.59,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Weigh 6 g for the pictured garnish in the full batch (1 g per plate), from a bar with cocoa mass, cocoa butter and sugar only."
+    }
+  ],
+  "nutritionPerServing": {
+    "calories": 411.5776666666667,
+    "protein": 13.75627,
+    "carbs": 37.37818333333333,
+    "fat": 25.544711666666668,
+    "fiber": 2.8136666666666668,
+    "sodium": 302.29466666666667
+  },
+  "illustration": {
+    "kind": "illustration",
+    "author": "Macro Goal",
+    "sha256": "aafb7344d2e59f0016bfd056d28c26d8f2944490a4a23505aac116626f37d75e",
+    "notes": "Existing original illustration shows the chocolate frozen dessert, peanut butter drizzle, chopped peanuts and dark chocolate curls with a trace of cream. All pictured toppings are included in the measured recipe; scoop size is not determined by the image."
+  }
+}

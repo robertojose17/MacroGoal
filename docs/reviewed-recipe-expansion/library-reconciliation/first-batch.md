@@ -155,3 +155,7 @@ The original had no published source. Use Bethany Kramer's six crunchy tacos wit
 ### One-Pan Chicken Thighs with Green Cabbage and Apples (candidate 27)
 
 Use Laila Ibrahim's four-plate recipe, with 150 g measured edible raw meat and skin for each of six originally bone-in thighs; USDA meat-and-skin values do not apply to the weight of a bone. Weighed Fuji apple, green cabbage and peeled red onion, with all rendered fat and measured dressing divided into four. The exact Inglehoffer whole-seed mustard (00071828011066, USDA Branded 1851340) contains soybean oil and wine; filter accordingly. The selected existing image shows green cabbage and red onion, rather than red cabbage. This one trusted listing represents the published dish; the three same-source copies remain inactive.
+
+### Chocolate–Peanut Butter Cottage Cheese Ice Cream (candidate 28)
+
+Leah Colins's six-serving published recipe contradicts itself, stating both 1¾ cups and 180 mL for maple syrup. This explicitly defined edition follows the 180 mL metric amount, weighing ¾ of the USDA 315 g cup (236.25 g). All cream, chocolate, cottage cheese and peanut butter are counted; the retained image's measured cream, peanut butter, peanut pieces and chocolate-curl garnish are included. This is a dessert/snack, not a high-protein main; it contains milk and peanuts.
