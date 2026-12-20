@@ -1,0 +1,1465 @@
+{
+  "id": "3fc70ac1-4571-4799-ada5-30506274c1e3",
+  "status": "draft-only",
+  "recipe": "Roasted Rainbow Vegetable Bowl",
+  "publisher": "Minimalist Baker",
+  "source": "https://minimalistbaker.com/roasted-rainbow-vegetable-bowl-30-minutes/",
+  "sourceEvidence": "Publisher embedded metric conversion, verified from actual HTML: 170 g baby potatoes, 125 g sweet potato, 144 g carrots, ~85 g beet, 16 g radishes, 30 mL oil, 90 g cabbage, 120 g pepper, 90 g broccolini, 60 g collard greens or kale, 45 mL lemon juice, 30 g tahini, 20 g hemp seeds. Quantify via USDA recipe portion references and two exact panel sources. Publisher excludes optional avocado in its rough nutrition; our edition also omits it and skips additional salt/garnishes. Coconut oil choice allowed by publisher, 2 USDA tablespoons of 13.6 g each. Raw lemon juice uses 3/16 of USDA 244 g cup; chosen equivalent for 3 tbsp (about 45 mL). Takes two sheet pans and 30 minutes, not under 30 or one pan. No definitive food allergy-free claims.",
+  "servings": 2,
+  "proposedDiets": [
+    "vegetarian",
+    "vegan"
+  ],
+  "proposedStyles": [
+    "easy-recipes"
+  ],
+  "components": [
+    "red-potato",
+    "sweet-potato",
+    "carrot",
+    "beet",
+    "radish",
+    "coconut-oil",
+    "curry-powder",
+    "sea-salt",
+    "cabbage",
+    "bell-pepper",
+    "broccolini",
+    "collard-greens",
+    "lemon",
+    "sesame",
+    "tahini",
+    "hemp-seeds"
+  ],
+  "inputs": [
+    {
+      "name": "Raw baby red potatoes",
+      "identity": "170029",
+      "source": "https://fdc.nal.usda.gov/food-details/170029/nutrients",
+      "g": 170,
+      "basisG": 100,
+      "values": {
+        "calories": 70.0,
+        "protein": 1.89,
+        "carbs": 15.9,
+        "fat": 0.14,
+        "fiber": 1.7
+      },
+      "sodiumMg": 18.0,
+      "es": "Papas rojas pequeñas",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 18.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 10.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.73,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 455,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.035,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "sugars": {
+          "value": 1.29,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "folate": {
+          "value": 18.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 22.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.33,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-b12": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 8.6,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "monounsaturated-fat": {
+          "value": 0.003,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "polyunsaturated-fat": {
+          "value": 0.059,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "added-sugar": {
+          "value": null,
+          "unit": "g",
+          "status": "unknown"
+        }
+      },
+      "amountEvidence": "Exact weight or household conversion from publisher metric recipe and USDA SR."
+    },
+    {
+      "name": "Raw sweet potato with peel",
+      "identity": "168482",
+      "source": "https://fdc.nal.usda.gov/food-details/168482/nutrients",
+      "g": 125,
+      "basisG": 100,
+      "values": {
+        "calories": 86.0,
+        "protein": 1.57,
+        "carbs": 20.1,
+        "fat": 0.05,
+        "fiber": 3.0
+      },
+      "sodiumMg": 55.0,
+      "es": "Batata cruda",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 55.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 30.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.61,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 337,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.018,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "sugars": {
+          "value": 4.18,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "folate": {
+          "value": 11.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 25.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.3,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-b12": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 2.4,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "monounsaturated-fat": {
+          "value": 0.001,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "polyunsaturated-fat": {
+          "value": 0.014,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "added-sugar": {
+          "value": null,
+          "unit": "g",
+          "status": "unknown"
+        }
+      },
+      "amountEvidence": "Exact weight or household conversion from publisher metric recipe and USDA SR."
+    },
+    {
+      "name": "Raw carrot",
+      "identity": "170393",
+      "source": "https://fdc.nal.usda.gov/food-details/170393/nutrients",
+      "g": 144,
+      "basisG": 100,
+      "values": {
+        "calories": 41.0,
+        "protein": 0.93,
+        "carbs": 9.58,
+        "fat": 0.24,
+        "fiber": 2.8
+      },
+      "sodiumMg": 69.0,
+      "es": "Zanahoria cruda",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 69.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 33.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.3,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 320,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.032,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "sugars": {
+          "value": 4.74,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "folate": {
+          "value": 19.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 12.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.24,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-b12": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 5.9,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "monounsaturated-fat": {
+          "value": 0.012,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "polyunsaturated-fat": {
+          "value": 0.102,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "added-sugar": {
+          "value": null,
+          "unit": "g",
+          "status": "unknown"
+        }
+      },
+      "amountEvidence": "Exact weight or household conversion from publisher metric recipe and USDA SR."
+    },
+    {
+      "name": "Raw beet",
+      "identity": "169145",
+      "source": "https://fdc.nal.usda.gov/food-details/169145/nutrients",
+      "g": 85,
+      "basisG": 100,
+      "values": {
+        "calories": 43.0,
+        "protein": 1.61,
+        "carbs": 9.56,
+        "fat": 0.17,
+        "fiber": 2.8
+      },
+      "sodiumMg": 78.0,
+      "es": "Remolacha cruda",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 78.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 16.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.8,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 325,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.027,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "sugars": {
+          "value": 6.76,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "folate": {
+          "value": 109,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 23.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.35,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-b12": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 4.9,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "monounsaturated-fat": {
+          "value": 0.032,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "polyunsaturated-fat": {
+          "value": 0.06,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "added-sugar": {
+          "value": null,
+          "unit": "g",
+          "status": "unknown"
+        }
+      },
+      "amountEvidence": "Exact weight or household conversion from publisher metric recipe and USDA SR."
+    },
+    {
+      "name": "Raw radishes",
+      "identity": "169276",
+      "source": "https://fdc.nal.usda.gov/food-details/169276/nutrients",
+      "g": 16,
+      "basisG": 100,
+      "values": {
+        "calories": 16.0,
+        "protein": 0.68,
+        "carbs": 3.4,
+        "fat": 0.1,
+        "fiber": 1.6
+      },
+      "sodiumMg": 39.0,
+      "es": "Rábanos crudos",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 39.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 25.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.34,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 233,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.032,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "sugars": {
+          "value": 1.86,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "folate": {
+          "value": 25.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 10.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.28,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-b12": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 14.8,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "monounsaturated-fat": {
+          "value": 0.017,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "polyunsaturated-fat": {
+          "value": 0.048,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "added-sugar": {
+          "value": null,
+          "unit": "g",
+          "status": "unknown"
+        }
+      },
+      "amountEvidence": "Exact weight or household conversion from publisher metric recipe and USDA SR."
+    },
+    {
+      "name": "Plain coconut oil",
+      "identity": "171412",
+      "source": "https://fdc.nal.usda.gov/food-details/171412/nutrients",
+      "g": 27.2,
+      "basisG": 100,
+      "values": {
+        "calories": 892,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 99.1,
+        "fiber": 0.0
+      },
+      "sodiumMg": 0.0,
+      "es": "Aceite de coco",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.05,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 82.5,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "folate": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.02,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-b12": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "monounsaturated-fat": {
+          "value": 6.33,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "polyunsaturated-fat": {
+          "value": 1.7,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "added-sugar": {
+          "value": null,
+          "unit": "g",
+          "status": "unknown"
+        }
+      },
+      "amountEvidence": "Exact weight or household conversion from publisher metric recipe and USDA SR."
+    },
+    {
+      "name": "Ground curry powder",
+      "identity": "170924",
+      "source": "https://fdc.nal.usda.gov/food-details/170924/nutrients",
+      "g": 2,
+      "basisG": 100,
+      "values": {
+        "calories": 325,
+        "protein": 14.3,
+        "carbs": 55.8,
+        "fat": 14.0,
+        "fiber": 53.2
+      },
+      "sodiumMg": 52.0,
+      "es": "Curry molido",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 52.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 525,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 19.1,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 1170.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 1.65,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "sugars": {
+          "value": 2.76,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "folate": {
+          "value": 56.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 255,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 4.7,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-b12": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.7,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "monounsaturated-fat": {
+          "value": 8.78,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "polyunsaturated-fat": {
+          "value": 3.06,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "added-sugar": {
+          "value": null,
+          "unit": "g",
+          "status": "unknown"
+        }
+      },
+      "amountEvidence": "Exact weight or household conversion from publisher metric recipe and USDA SR."
+    },
+    {
+      "name": "Raw cabbage",
+      "identity": "169975",
+      "source": "https://fdc.nal.usda.gov/food-details/169975/nutrients",
+      "g": 90,
+      "basisG": 100,
+      "values": {
+        "calories": 25.0,
+        "protein": 1.28,
+        "carbs": 5.8,
+        "fat": 0.1,
+        "fiber": 2.5
+      },
+      "sodiumMg": 18.0,
+      "es": "Repollo crudo",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 18.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 40.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.47,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 170,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.034,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "sugars": {
+          "value": 3.2,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "folate": {
+          "value": 43.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 12.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.18,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-b12": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 36.6,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "monounsaturated-fat": {
+          "value": 0.017,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "polyunsaturated-fat": {
+          "value": 0.017,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "added-sugar": {
+          "value": null,
+          "unit": "g",
+          "status": "unknown"
+        }
+      },
+      "amountEvidence": "Exact weight or household conversion from publisher metric recipe and USDA SR."
+    },
+    {
+      "name": "Raw red bell pepper",
+      "identity": "170108",
+      "source": "https://fdc.nal.usda.gov/food-details/170108/nutrients",
+      "g": 120,
+      "basisG": 100,
+      "values": {
+        "calories": 26.0,
+        "protein": 0.99,
+        "carbs": 6.03,
+        "fat": 0.3,
+        "fiber": 2.1
+      },
+      "sodiumMg": 4.0,
+      "es": "Pimiento rojo",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 4.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 7.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.43,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 211,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.059,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "sugars": {
+          "value": 4.2,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "folate": {
+          "value": 46.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 12.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.25,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-b12": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 128,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "monounsaturated-fat": {
+          "value": 0.007,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "polyunsaturated-fat": {
+          "value": 0.156,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "added-sugar": {
+          "value": null,
+          "unit": "g",
+          "status": "unknown"
+        }
+      },
+      "amountEvidence": "Exact weight or household conversion from publisher metric recipe and USDA SR."
+    },
+    {
+      "name": "Raw collard greens",
+      "identity": "170406",
+      "source": "https://fdc.nal.usda.gov/food-details/170406/nutrients",
+      "g": 60,
+      "basisG": 100,
+      "values": {
+        "calories": 32.0,
+        "protein": 3.02,
+        "carbs": 5.42,
+        "fat": 0.61,
+        "fiber": 4.0
+      },
+      "sodiumMg": 17.0,
+      "es": "Col verde",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 17.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 232,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.47,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 213,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.055,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "sugars": {
+          "value": 0.46,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "folate": {
+          "value": 129,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 27.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.21,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-b12": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 35.3,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "monounsaturated-fat": {
+          "value": 0.03,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "polyunsaturated-fat": {
+          "value": 0.201,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "added-sugar": {
+          "value": null,
+          "unit": "g",
+          "status": "unknown"
+        }
+      },
+      "amountEvidence": "Exact weight or household conversion from publisher metric recipe and USDA SR."
+    },
+    {
+      "name": "Raw lemon juice",
+      "identity": "167747",
+      "source": "https://fdc.nal.usda.gov/food-details/167747/nutrients",
+      "g": 45.75,
+      "basisG": 100,
+      "values": {
+        "calories": 22.0,
+        "protein": 0.35,
+        "carbs": 6.9,
+        "fat": 0.24,
+        "fiber": 0.3
+      },
+      "sodiumMg": 1.0,
+      "es": "Jugo de limón",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 6.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.08,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 103,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.04,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "sugars": {
+          "value": 2.52,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "folate": {
+          "value": 20.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 6.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.05,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-b12": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 38.7,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "monounsaturated-fat": {
+          "value": 0.006,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "polyunsaturated-fat": {
+          "value": 0.021,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "added-sugar": {
+          "value": null,
+          "unit": "g",
+          "status": "unknown"
+        }
+      },
+      "amountEvidence": "Exact weight or household conversion from publisher metric recipe and USDA SR."
+    },
+    {
+      "name": "Roasted plain tahini",
+      "identity": "170189",
+      "source": "https://fdc.nal.usda.gov/food-details/170189/nutrients",
+      "g": 30,
+      "basisG": 100,
+      "values": {
+        "calories": 595,
+        "protein": 17.0,
+        "carbs": 21.2,
+        "fat": 53.8,
+        "fiber": 9.3
+      },
+      "sodiumMg": 115,
+      "es": "Tahini tostado",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 115,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 426,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 8.95,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 414,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 7.53,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "sugars": {
+          "value": 0.49,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "folate": {
+          "value": 98.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 95.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 4.62,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-b12": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "monounsaturated-fat": {
+          "value": 20.3,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "polyunsaturated-fat": {
+          "value": 23.6,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "added-sugar": {
+          "value": null,
+          "unit": "g",
+          "status": "unknown"
+        }
+      },
+      "amountEvidence": "Exact weight or household conversion from publisher metric recipe and USDA SR."
+    },
+    {
+      "name": "Hulled hemp seeds",
+      "identity": "170148",
+      "source": "https://fdc.nal.usda.gov/food-details/170148/nutrients",
+      "g": 20,
+      "basisG": 100,
+      "values": {
+        "calories": 553,
+        "protein": 31.6,
+        "carbs": 8.67,
+        "fat": 48.8,
+        "fiber": 4.0
+      },
+      "sodiumMg": 5.0,
+      "es": "Semillas de cáñamo peladas",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 5.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 70.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 7.95,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 1200.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 4.6,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "sugars": {
+          "value": 1.5,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "folate": {
+          "value": 110,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 700,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 9.9,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.5,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "monounsaturated-fat": {
+          "value": 5.4,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "polyunsaturated-fat": {
+          "value": 38.1,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "added-sugar": {
+          "value": null,
+          "unit": "g",
+          "status": "unknown"
+        }
+      },
+      "amountEvidence": "Exact weight or household conversion from publisher metric recipe and USDA SR."
+    },
+    {
+      "name": "Raw Mann’s Broccolini, 6 oz",
+      "identity": "00716519090035",
+      "source": "https://www.veggiesmadeeasy.com/foodservice/wp-content/uploads/sites/2/2019/12/BROCCOLINI-FS.pdf",
+      "g": 90,
+      "basisG": 85,
+      "values": {
+        "calories": 30,
+        "protein": 3,
+        "carbs": 5,
+        "fat": 0,
+        "fiber": 4
+      },
+      "sodiumMg": 10,
+      "brand": "Mann Packing",
+      "retailEvidence": "https://www.baldorfood.com/uploaded/files/Magazines/Retail%20Catalog%202023_Web.pdf#page=17",
+      "retailTie": "Verified 6 oz retail UPC 716519090035, 170 g net and two servings, same single raw Broccolini® as manufacturer panel for 85 g. Retailer incorrectly displays 170 g container size on serving line, but per-serving values match the manufacturer’s 85 g panel; use 85 g only.",
+      "es": "Broccolini Mann’s",
+      "kind": "label",
+      "revision": "mann-broccolini-6oz-85g-v1",
+      "extended": {
+        "sodium": {
+          "value": 10,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "calcium": {
+          "value": 42,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "iron": {
+          "value": 1,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "vitamin-d": {
+          "value": 0,
+          "unit": "µg",
+          "status": "label_rounded"
+        },
+        "cholesterol": {
+          "value": 0,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "saturated-fat": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "sugars": {
+          "value": 1,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "added-sugar": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        }
+      },
+      "amountEvidence": "Publisher metric 90 g fresh edible broccolini; reviewed 85 g branded panel."
+    },
+    {
+      "name": "Morton Fine Sea Salt, 17.6 oz",
+      "identity": "00024600010931",
+      "source": "https://www.mortonsalt.com/shop/sea-salt/morton-fine-sea-salt/",
+      "g": 2.8,
+      "basisG": 1.4,
+      "values": {
+        "calories": 0,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 0,
+        "fiber": 0
+      },
+      "sodiumMg": 550,
+      "brand": "Morton",
+      "es": "Sal marina Morton",
+      "kind": "label",
+      "revision": "morton-fine-sea-salt-v1",
+      "extended": {
+        "sodium": {
+          "value": 550,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "added-sugar": {
+          "value": null,
+          "unit": "g",
+          "status": "unknown"
+        }
+      },
+      "amountEvidence": "Publisher half a teaspoon; two manufacturer 1.4 g quarter teaspoon doses."
+    }
+  ],
+  "inputUpperGPerServing": 513.875,
+  "nutrientsPerServing": {
+    "calories": 488.801853,
+    "protein": 13.593298,
+    "carbs": 53.994534,
+    "fat": 27.4338,
+    "fiber": 14.752272,
+    "sodium": 725.017868
+  },
+  "releaseBlockers": [
+    "Upload and verify the immutable public app illustration. The reviewed full raw input bound exceeds 500 g, so base portion cannot be used in Planning; approved planner multipliers 0.5 and 0.75 only. The bounds are not measured cooked weights."
+  ],
+  "illustration": {
+    "kind": "illustration",
+    "sha256": "0b2f82efc024d9fe95049ba707f4bd09ecb7a7cddedee5779dbd2700adf9a031",
+    "photoReview": "New crustless bowl illustration reviewed against all vegetable components: visible greens, broccolini, cabbage, pepper, beets, two potatoes, carrots and radishes; no avocado or sides. Current legacy image omitted four listed greens/vegetables, not used."
+  }
+}
