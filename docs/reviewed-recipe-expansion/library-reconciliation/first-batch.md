@@ -115,3 +115,7 @@ Original Grace Elkus plate, explicit flour-tortilla variant with one egg, 42.52 
 ### Feta and Tomato Scrambled Eggs (candidate 17)
 
 Exactly one of the four source portions, with USDA raw inputs and the exact vegetarian feta block label. The original first-party illustration has scrambled egg curds, tomato, feta and chives; weigh the garnish and keep the image. This is distinct from the feta fried egg tortilla. One skillet, 15 published minutes.
+
+### Spinach and Cheddar Breakfast Quesadilla (candidate 18)
+
+One full quesadilla from the publisher’s two-quesadilla card, using the no-ham option and listed cheddar substitute. Exact Organic Valley vegetarian mild cheddar label and USDA generic produce, egg, butter and the 49 g 7–8 inch flour tortilla. No unmeasured oil, sauces, or sides. Fixed first-party portrait now shows only the single folded quesadilla cut into two wedges. Source time 20 minutes and confirms freezer storage.
