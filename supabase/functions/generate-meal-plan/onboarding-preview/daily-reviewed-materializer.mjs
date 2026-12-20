@@ -1,3 +1,4 @@
+import {reviewedStyleKeys} from './reviewed-style-keys.mjs';
 import {createSaveEvidence,hasSaveSnapshot} from './reviewed-save-evidence.mjs';
 // No network, profile writes, purchase or substitutions. The server must supply the
 // preference-filtered, editorially approved catalog and reviewed ingredient revisions.
@@ -8,10 +9,11 @@ const macroKeys = ['calories','protein','carbs','fat'];
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const https = value => { try { const u=new URL(value);return u.protocol==='https:' && !u.username && !u.password; } catch { return false; } };
 const pos = value => typeof value==='number' && Number.isFinite(value) && value>0;
-export function createDailyReviewedMaterializer({reviewedPanelRegistry,eligibleEditorialCatalog,preferenceRevision,requireGoalFit=true}) {
+export function createDailyReviewedMaterializer({reviewedPanelRegistry,eligibleEditorialCatalog,preferenceRevision,requireGoalFit=true,preferredStyleKeys=[]}) {
   if(typeof preferenceRevision!=='string'||!preferenceRevision.trim()) throw Error('missing_preference_revision');
   const review = createReviewer(reviewedPanelRegistry);
   const attest = createSaveEvidence(reviewedPanelRegistry);
+  const requestedStyles=new Set(reviewedStyleKeys(preferredStyleKeys));
   const recipes=new Map();
   for(const raw of eligibleEditorialCatalog){
     const r=structuredClone(raw);
@@ -34,8 +36,9 @@ export function createDailyReviewedMaterializer({reviewedPanelRegistry,eligibleE
       const ingredients=r.ingredients.map(x=>({kind:x.kind,ref:x.ref,revision:x.revision,panelGrams:x.panelGrams,grams:x.grams*multiplier}));
       const nutrition=review({ingredients,servings:1});
       const saveEvidence=attest(r,ingredients,multiplier,nutrition);
+      const matchedStyleKeys=reviewedStyleKeys(r.styleKeys).filter(key=>requestedStyles.has(key));
       return {slot,recipeId,recipeRevision,imageUrl:r.imageUrl,...(r.imageIllustrative===true?{imageIllustrative:true}:{}),multiplier,publishedServingReferenceG,
-        ingredients,nutrition,...saveEvidence};
+        ingredients,nutrition,...saveEvidence,...(matchedStyleKeys.length?{matchedStyleKeys}:{})};
     });
     const totals=Object.fromEntries(macroKeys.map(k=>[k,meals.reduce((n,m)=>n+m.nutrition[k],0)]));
     const fiber=meals.every(m=>m.nutrition.fiber!=null)?meals.reduce((n,m)=>n+m.nutrition.fiber,0):null;

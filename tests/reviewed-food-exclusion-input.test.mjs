@@ -82,6 +82,27 @@ test('soy in either language excludes verified soy ingredients before style rank
   assert.equal(matchesRecipeExclusions([separate],['soy']),false);
  assert.equal(matchesRecipeExclusions(['edamame'],['tofu']),false);
 });
+test('style changes the menu and only confirmed visible meals expose matched styles',async()=>{
+ const fryer={...recipe('dinner',6,['edamame']),styleKeys:['air-fryer','meal-prep','unknown-style']};
+ const {run}=fixtures({...catalog,catalog:[...catalog.catalog,fryer]});
+ const ordinary=await run('planning_create','');
+ assert.equal(ordinary.body.plan.meals[2].recipeId,id(4));
+ assert.equal(Object.hasOwn(ordinary.body.plan.meals[2],'matchedStyleKeys'),false);
+ const selected=await run('planning_create','',['air-fryer','unknown-style']);
+ assert.equal(selected.body.plan.meals[2].recipeId,id(6));
+ assert.deepEqual(selected.body.plan.meals[2].matchedStyleKeys,['air-fryer']);
+ const preview=await run('onboarding_preview','',['air-fryer','unknown-style']);
+ assert.equal(preview.body.preview.previewId,selected.body.previewId);
+ assert.equal(preview.body.preview.lockedCount,3);
+ assert.equal(Object.hasOwn(preview.body.preview.firstMeal,'matchedStyleKeys'),false);
+ assert.doesNotMatch(JSON.stringify(preview),/air-fryer|unknown-style/);
+ const plantWithoutSoy=await run('planning_create','soja',['air-fryer']);
+ assert.equal(plantWithoutSoy.body.plan.meals[2].recipeId,id(4));
+ assert.doesNotMatch(JSON.stringify(plantWithoutSoy),/matchedStyleKeys/);
+ const earlyMatch=fixtures({...catalog,catalog:catalog.catalog.map(r=>r.recipeId===id(2)?{...r,styleKeys:['air-fryer','meal-prep']}:r)});
+ const first=await earlyMatch.run('onboarding_preview','ajo',['air-fryer']);
+ assert.deepEqual(first.body.preview.firstMeal.matchedStyleKeys,['air-fryer']);
+});
 test('onboarding and all Settings variants use the same validator; recovery writes only the food list',()=>{
  for(const suffix of ['', '.ios','.android']){
   const screen=readFileSync('app/settings'+suffix+'.tsx','utf8');

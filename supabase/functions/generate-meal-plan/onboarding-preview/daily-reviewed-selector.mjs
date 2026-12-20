@@ -19,7 +19,7 @@ export function selectReviewedDailyPlan({
   const eligible = catalog.filter(r=>r?.reviewState==='verified'&&
     [r.dietKeys,r.componentKeys,r.proteinKeys].every(safeKeys)&&r.componentKeys.length&&
     requiredDietKeys.every(k=>r.dietKeys.includes(k))&&(!excludedFoodKeys.length||r.componentCoverageVerified===true)&&!matchesRecipeExclusions(r.componentKeys,excludedFoodKeys));
-  const solve=createDailyReviewedMaterializer({reviewedPanelRegistry:panelRegistry,eligibleEditorialCatalog:eligible,preferenceRevision});
+  const solve=createDailyReviewedMaterializer({reviewedPanelRegistry:panelRegistry,eligibleEditorialCatalog:eligible,preferenceRevision,preferredStyleKeys});
   const review=createReviewer(panelRegistry);
   const metrics=new Map();
   const withMacros=(r,multiplier)=>{
