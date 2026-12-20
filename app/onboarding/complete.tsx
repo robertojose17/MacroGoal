@@ -1,3 +1,4 @@
+import { isProteinCompatible, recipeStyleOptions, toggleMealPreference } from '@/utils/mealPreferenceCompatibility';
 import { OnboardingReviewedPreview, onboardingReviewedEnabled, useOnboardingReviewedPreview } from '@/components/OnboardingReviewedPreview';
 import { reviewedPlanningRoute } from '@/utils/reviewedPlanCalendar';
 import { usePremium } from '@/hooks/usePremium';
@@ -124,8 +125,8 @@ export default function CompleteOnboardingScreen() {
   const [painPoint, setPainPoint] = useState<number | null>(null);
 
   // Food preferences
-  const [dietaryRestrictions, setDietaryRestrictions] = useState<string[]>([]);
-  const [proteinPreferences, setProteinPreferences] = useState<string[]>([]);
+  const [dietChoices, setDietChoices] = useState<{dietary_restrictions:string[];protein_preferences:string[]}>({dietary_restrictions:[],protein_preferences:[]});
+  const {dietary_restrictions:dietaryRestrictions,protein_preferences:proteinPreferences}=dietChoices;
   const [recipeStyles, setRecipeStyles] = useState<string[]>([]);
   const [dislikedFoods, setDislikedFoods] = useState('');
 
@@ -258,8 +259,7 @@ export default function CompleteOnboardingScreen() {
     // A newly read CAS must not silently legitimize an old form. Review begins
     // with explicit inputs again, never an automatic recalculation/retry.
     setSex(null); setDateOfBirth(''); setHeightFeet(''); setHeightInches(''); setHeightCm('');
-    setWeight(''); setGoalWeight(''); setActivityLevel(null); setDietaryRestrictions([]);
-    setProteinPreferences([]); setRecipeStyles([]); setDislikedFoods('');
+    setWeight(''); setGoalWeight(''); setActivityLevel(null); setDietChoices({dietary_restrictions:[],protein_preferences:[]}); setRecipeStyles([]); setDislikedFoods('');
     goToStep(3);
     await onboarding.review();
   };
@@ -419,8 +419,8 @@ export default function CompleteOnboardingScreen() {
           <Step7
             dietaryRestrictions={dietaryRestrictions}
             proteinPreferences={proteinPreferences}
-            toggleDietary={(item) => toggleItem(item, dietaryRestrictions, setDietaryRestrictions)}
-            toggleProtein={(item) => toggleItem(item, proteinPreferences, setProteinPreferences)}
+            toggleDietary={(item) => setDietChoices(prev=>toggleMealPreference(prev,'diet',item))}
+            toggleProtein={(item) => setDietChoices(prev=>toggleMealPreference(prev,'protein',item))}
             onNext={goNext}
           />
         )}
@@ -1213,11 +1213,15 @@ function Step7({
 
         <View style={styles.chipWrap}>
           {proteinOptions.map((opt) => {
-            const selected = proteinPreferences.includes(opt.value);
+            const disabled = !isProteinCompatible(opt.value,dietaryRestrictions);
+            const selected = !disabled && proteinPreferences.includes(opt.value);
             return (
               <TouchableOpacity
                 key={opt.value}
-                style={[styles.chip, selected && styles.chipSelected]}
+                style={[styles.chip, selected && styles.chipSelected, disabled && {opacity:.4}]}
+                disabled={disabled}
+                accessibilityRole="button"
+                accessibilityState={{disabled,selected}}
                 onPress={() => {
                   console.log(`[Onboarding] Protein preference toggled: ${opt.value}`);
                   toggleProtein(opt.value);
@@ -1259,16 +1263,7 @@ function Step8({
   onNext: () => void;
 }) {
   const { t } = useTranslation();
-  const recipeStyleOptions = [
-    { label: t('onboarding.airFryer'), value: 'air-fryer' },
-    { label: t('onboarding.mealPrep'), value: 'meal-prep' },
-    { label: t('onboarding.under30Minutes'), value: 'under-30-minutes' },
-    { label: t('onboarding.onePanMeals'), value: 'one-pan-meals' },
-    { label: t('onboarding.slowCooker'), value: 'slow-cooker' },
-    { label: t('onboarding.instantPot'), value: 'instant-pot' },
-    { label: t('onboarding.easyRecipes'), value: 'easy-recipes' },
-    { label: t('onboarding.freezerFriendly'), value: 'freezer-friendly' },
-  ];
+  const stylesForRecipe = recipeStyleOptions.map(([value,key])=>({value,label:t(`onboarding.${key}`)}));
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.flex1}>
       <PremiumCheckpointScrollView
@@ -1280,7 +1275,7 @@ function Step8({
         <Text style={styles.stepTitle}>{t('onboarding.step8Title')}</Text>
 
         <View style={styles.chipWrap}>
-          {recipeStyleOptions.map((opt) => {
+          {stylesForRecipe.map((opt) => {
             const selected = recipeStyles.includes(opt.value);
             return (
               <TouchableOpacity
