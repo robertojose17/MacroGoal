@@ -95,3 +95,7 @@ The [Allrecipes sheet-pan chicken meal](https://www.allrecipes.com/recipe/261193
 ### Tex-Mex Chopped Chicken Salad (candidate 12)
 
 Reconcile one original library UUID with the published Day One lunch; its duplicate remains unactivated. The cook-your-own chicken breast is a source-approved variant. Use USDA Foundation drained/rinsed black bean nutrients and an explicit 60 g edible serving scaled from the analogous 180 g FNDDS canned black bean cup. Choose the exact manufacturer tri-color strips only because tablespoon weights vary; their 7 g per 2 tbsp label controls this ingredient. Generic ranch gets no allergy/diet badges. Original first-party illustration was checked; no measured finished weight is claimed. Exact panel gives 480.66 kcal and 40.30 g protein.
+
+### Grilled Salmon with Sweet Potato and Roasted Broccoli (candidate 13)
+
+Verywell Fit Day 3 dinner, exact original library record. USDA dry-heat Atlantic salmon is 4 cooked ounces; the baked sweet potato is 114 g flesh and the broccoli is standardised to 79.38 g edible raw florets using the published Georgia School Nutrition 50-serving recipe as the half-cup calibration. Broccoli micronutrients that cannot be assumed after roasting remain partial. The original 13.5 g tablespoon of oil is applied after cooking and counted in full. Original replacement illustration shows only the three plate items. No inferred finished mass.
