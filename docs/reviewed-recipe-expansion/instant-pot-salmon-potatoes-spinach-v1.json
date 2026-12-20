@@ -1,0 +1,238 @@
+{
+  "publicationStatus": "hold-photo-cooked-yield-and-spinach-portion",
+  "id": "instant-pot-salmon-potatoes-spinach-v1",
+  "title": {
+    "en": "Instant Pot salmon with red potatoes and spinach",
+    "es": "Salmón con papas rojas y espinaca en olla a presión"
+  },
+  "source": {
+    "url": "https://instantpot.com/blogs/recipes/salmon-with-red-potatoes-and-spinach",
+    "edition": "Instant Pot, four servings",
+    "variant": "Specify four 4 oz plain wild Atlantic fillets. Published fillet size and species unspecified. Lemon wedges presented separately and not included in the modeled plain meal."
+  },
+  "yield": {
+    "units": "one fillet with one fourth of the vegetable mixture",
+    "totalServingsSource": 4,
+    "finishedAvgGPublishedOriginal": null,
+    "editorialEdibleIngredientSumG": 269.496185,
+    "measuredServingG": null,
+    "processInputs": [
+      {
+        "name": "Water",
+        "volumeMl": 240
+      }
+    ],
+    "massNote": "Input sum excludes vegetable cooking water whose retained amount is unknown. Finished cooked serving mass unmeasured; raw 4 oz fillet is not cooked weight."
+  },
+  "proposedSlots": [
+    "lunch",
+    "dinner"
+  ],
+  "proposedStyles": [
+    "instant-pot"
+  ],
+  "components": [
+    "salmon",
+    "fish",
+    "red-potato",
+    "spinach",
+    "garlic",
+    "avocado-oil",
+    "paprika",
+    "lemon",
+    "black-pepper",
+    "salt"
+  ],
+  "dietNotes": "Contains fish. No Halal or cross-contact certification. Do not infer Under 30 from pressure minutes only: include pressure buildup and natural release.",
+  "publisherOriginalPerServing": [
+    332,
+    32,
+    20,
+    11,
+    3,
+    877
+  ],
+  "nutritionBasis": "USDA / exact label input model, divided into equal servings. Not a measurement of cooked weight, nutrient retention or finished dish.",
+  "directions": {
+    "en": "Put the red potatoes, water and first seasoning portion in the cooker. Place the rack and seasoned salmon above the potatoes. Use Pressure Cook for three minutes, then wait for natural release. Confirm salmon reaches 145°F/63°C; set aside. Sauté the potatoes and garlic in the same pot. Add avocado oil, remaining seasoning and spinach, and coarsely mash. Pair one fillet with a quarter of the vegetables.",
+    "es": "Pon las papas rojas, el agua y la primera parte del condimento en la olla. Coloca la rejilla encima con el salmón sazonado. Cocina tres minutos a presión y deja que esta baje de forma natural. Comprueba que el salmón llegue a 63 °C/145 °F y resérvalo. Saltea las papas y el ajo en la misma olla. Agrega aceite de aguacate, el resto del condimento y espinaca y machaca las papas de manera rústica. Sirve un filete con un cuarto de las verduras."
+  },
+  "image": {
+    "url": null,
+    "license": null,
+    "notes": "First-party labeled illustration of a plain salmon fillet and red-skin smashed potatoes and wilted spinach; no rice, sauce, logos or extra garnish. Source photo rights not established."
+  },
+  "schema": "macrogoal.recipe-intake.v1",
+  "ingredients": [
+    {
+      "name": "Fish, salmon, Atlantic, wild, raw",
+      "refType": "usda",
+      "ref": "173686",
+      "grams": 113.3980925,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/173686/nutrients",
+      "nutrition": [
+        142,
+        19.8,
+        0,
+        6.34,
+        0,
+        44
+      ],
+      "weightEvidence": "Four editorial 4 oz raw edible wild Atlantic portions; publisher's size/species unspecified."
+    },
+    {
+      "name": "Potatoes, red, flesh and skin, raw",
+      "refType": "usda",
+      "ref": "170029",
+      "grams": 113.3980925,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170029/nutrients",
+      "nutrition": [
+        70,
+        1.89,
+        15.9,
+        0.14,
+        1.7,
+        18
+      ],
+      "weightEvidence": "Published 1 pound edible red potatoes."
+    },
+    {
+      "name": "Salt, table",
+      "refType": "usda",
+      "ref": "173468",
+      "grams": 1.875,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/173468/nutrients",
+      "nutrition": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        38758
+      ],
+      "weightEvidence": "Published 1.25 tsp at USDA 6 g/tsp; conservative retention of all separately measured seasoning."
+    },
+    {
+      "name": "Spices, pepper, black",
+      "refType": "usda",
+      "ref": "170931",
+      "grams": 0.43125,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170931/nutrients",
+      "nutrition": [
+        251,
+        10.4,
+        64,
+        3.26,
+        25.3,
+        20
+      ],
+      "weightEvidence": "0.75 tsp × 2.3 g per tsp"
+    },
+    {
+      "name": "Spices, paprika",
+      "refType": "usda",
+      "ref": "171329",
+      "grams": 0.14375,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/171329/nutrients",
+      "nutrition": [
+        282,
+        14.1,
+        54,
+        12.9,
+        34.9,
+        68
+      ],
+      "weightEvidence": "0.25 tsp × 2.3 g per tsp"
+    },
+    {
+      "name": "Lemon peel, raw",
+      "refType": "usda",
+      "ref": "167749",
+      "grams": 0.25,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/167749/nutrients",
+      "nutrition": [
+        47,
+        1.5,
+        16,
+        0.3,
+        10.6,
+        6
+      ],
+      "weightEvidence": "Editorial 1 g measured fresh zest for 1/2 tsp"
+    },
+    {
+      "name": "Garlic, raw",
+      "refType": "usda",
+      "ref": "169230",
+      "grams": 3,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/169230/nutrients",
+      "nutrition": [
+        149,
+        6.36,
+        33.1,
+        0.5,
+        2.1,
+        17
+      ],
+      "weightEvidence": "4 standard 3 g cloves."
+    },
+    {
+      "name": "Oil, avocado",
+      "refType": "usda",
+      "ref": "173573",
+      "grams": 7,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/173573/nutrients",
+      "nutrition": [
+        884,
+        0,
+        0,
+        100,
+        0,
+        0
+      ],
+      "weightEvidence": "2 tbsp × USDA SR28 14 g/tbsp; not the generic serving metadata. https://www.ars.usda.gov/ARSUserFiles/80400535/Data/SR/SR28/reports/sr28fg04.pdf#page=180"
+    },
+    {
+      "name": "Spinach, raw",
+      "refType": "usda",
+      "ref": "168462",
+      "grams": 30,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/168462/nutrients",
+      "nutrition": [
+        23,
+        2.86,
+        3.63,
+        0.39,
+        2.2,
+        79
+      ],
+      "weightEvidence": "Editorial 120 g starting from 4 × 30 g USDA cups; source specifies packed baby spinach, actual mass-to-volume agreement not established."
+    }
+  ],
+  "nutritionKeys": [
+    "calories_kcal",
+    "protein_g",
+    "carbs_g",
+    "fat_g",
+    "fiber_g",
+    "sodium_mg"
+  ],
+  "computedPerServing": [
+    315.25926860000004,
+    25.713715013250003,
+    20.5059217075,
+    14.513548894000003,
+    2.8365425725000004,
+    821.4283173499999
+  ],
+  "readyToPublish": false
+}

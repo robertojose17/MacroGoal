@@ -1,0 +1,176 @@
+{
+  "schema": "macrogoal.recipe-intake.v1",
+  "sourceDataset": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+  "proposedSlots": [
+    "lunch",
+    "dinner"
+  ],
+  "proposedStyles": [],
+  "nutritionKeys": [
+    "calories_kcal",
+    "protein_g",
+    "carbs_g",
+    "fat_g",
+    "fiber_g",
+    "sodium_mg"
+  ],
+  "computedPerServing": null,
+  "readyToPublish": false,
+  "id": "barilla-lentil-rotini-peas-zucchini-v1",
+  "publicationStatus": "hold-serving-retention-and-image-review",
+  "title": {
+    "en": "Red lentil rotini with peas, zucchini and sweet onion",
+    "es": "Rotini de lentejas rojas con guisantes, calabacín y cebolla dulce"
+  },
+  "source": {
+    "url": "https://www.barilla.com/en-us/recipe/all/red-lentil-rotini-zucchini-peas-sweet-onion",
+    "edition": "Barilla US, four servings, no cheese",
+    "variant": "Exact dry US Barilla box, editorial specification 2 small zucchini (source requests two zucchini diced small; small count chosen), explicit small sweet onion modeled at 70g. No added cooking-water salt or to-taste salt/pepper in this conditional model; publisher lists to taste."
+  },
+  "yield": {
+    "units": "quarter of drained-pasta, sautéed-vegetable batch",
+    "totalServingsSource": 4,
+    "measuredServingG": null,
+    "finishedAvgGPublishedOriginal": null,
+    "massNote": "Dry pasta input is independently pinned; water uptake and drained cooked mass unreported. Ingredient input sum is not cooked serving weight. Dry nutrient panel charged to entire box; loss in cooking water or residue is not quantified. If maintaining publisher/factory salted water instructions, sodium retention is unresolved. Verify peas are ready-to-eat or follow their actual heating instructions; do not assume 3-minute sauté is safe for all frozen peas.",
+    "editorialEdibleIngredientSumG": 187.25,
+    "publishedCookedPastaVolumeReference": "~6 cups cooked pasta per package, ~1½ cups cooked pasta component per recipe serving or ~1⅞ cups at 1.25×. No mass or dish-volume yield implied, chart is rounded.",
+    "publishedCookedPastaVolumeURL": "https://www.barilla.com/en-us/help-with/pasta-kitchen-tips/pasta-serving-size"
+  },
+  "diets": [
+    "vegan"
+  ],
+  "components": [
+    "red-lentil",
+    "legume",
+    "pea",
+    "zucchini",
+    "onion",
+    "basil",
+    "olive-oil"
+  ],
+  "dietNotes": "No cheese or other dairy in canonical recipe. Chosen dry one-ingredient red-lentil pasta exact label and vegetable/oil list show no soy ingredients; no claim about cross-contact. Do not use fresh raw pea FDC or mix 13g Penne panel with 14g Rotini.",
+  "ingredients": [
+    {
+      "name": "Barilla Red Lentil Rotini 8.8 oz (250 g)",
+      "refType": "label",
+      "ref": "076808008470",
+      "gtin14": "00076808008470",
+      "grams": 62.5,
+      "basisG": 56,
+      "source": "https://www.barilla.com/en-us/products/pasta/legume/red-lentil-rotini",
+      "labelPanel": "https://www.fairwaymarket.com/product/barilla-red-lentil-rotini-pasta-88-oz-00076808008470",
+      "nutrition": [
+        190,
+        14,
+        34,
+        1.5,
+        6,
+        0
+      ],
+      "amountEvidence": "One 250g net box ÷4. Basis is dry; source manufacturer professional page also identifies 8.8 oz (250g)."
+    },
+    {
+      "name": "Oil, olive, salad or cooking",
+      "refType": "usda",
+      "ref": "171413",
+      "grams": 13.5,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/171413/nutrients",
+      "amountEvidence": "Recipe 4 Tbsp batch divided; half sauté, half finishing; model all oil served, potential pan residue not measured.",
+      "nutrition": [
+        884,
+        0,
+        0,
+        100,
+        0,
+        2
+      ]
+    },
+    {
+      "name": "Onions, sweet, raw",
+      "refType": "usda",
+      "ref": "170008",
+      "grams": 17.5,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170008/nutrients",
+      "amountEvidence": "Publisher small sweet onion. Small generic raw onion 70g FDC170000 used only as a sensitivity for edible size; sweet panel remains 170008.",
+      "nutrition": [
+        32,
+        0.8,
+        7.55,
+        0.08,
+        0.9,
+        8
+      ]
+    },
+    {
+      "name": "Squash, summer, zucchini, includes skin, raw",
+      "refType": "usda",
+      "ref": "169291",
+      "grams": 59,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/169291/nutrients",
+      "amountEvidence": "Recipe 2 zucchini, diced small. Select two USDA-size small zucchini at 118g edible each for draft; not a source guarantee on weight.",
+      "nutrition": [
+        17,
+        1.21,
+        3.11,
+        0.32,
+        1,
+        8
+      ]
+    },
+    {
+      "name": "Peas, green, frozen, unprepared (Includes foods for USDA's Food Distribution Program)",
+      "refType": "usda",
+      "ref": "170016",
+      "grams": 33.5,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170016/nutrients",
+      "amountEvidence": "1 cup frozen peas as sold, 134g USDA reference; explicitly thaw/cook this modeled amount without discarding juice; avoid claiming lab retention.",
+      "nutrition": [
+        77,
+        5.22,
+        13.62,
+        0.4,
+        4.5,
+        108
+      ]
+    },
+    {
+      "name": "Basil, fresh",
+      "refType": "usda",
+      "ref": "172232",
+      "grams": 1.25,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/172232/nutrients",
+      "amountEvidence": "10 raw leaves per batch, USDA 5 leaves=2.5g.",
+      "nutrition": [
+        23,
+        3.15,
+        2.65,
+        0.64,
+        1.6,
+        4
+      ]
+    }
+  ],
+  "directions": {
+    "en": "Boil and drain the exact red-lentil rotini. Sauté the diced sweet onion in half of the olive oil, then cook with the zucchini and peas. Toss the vegetables and drained pasta with torn basil and the remaining olive oil, then divide into four equal portions.",
+    "es": "Cuece y escurre el rotini de lentejas rojas. Sofríe la cebolla dulce con la mitad del aceite y añade el calabacín y los guisantes. Mezcla las verduras y la pasta escurrida con la albahaca y el resto del aceite. Divide en cuatro porciones iguales."
+  },
+  "image": {
+    "url": null,
+    "license": null,
+    "notes": "Barilla photo is not commercially cleared; need first-party depiction of this exact cheese-free recipe."
+  },
+  "knownIngredientContributionPerServing": [
+    373.10607142857145,
+    18.266975,
+    45.698403571428564,
+    15.518907142857142,
+    8.97142857142857,
+    42.62
+  ]
+}

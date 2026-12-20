@@ -1,0 +1,263 @@
+{
+  "schema": "macrogoal.recipe-intake.v1",
+  "sourceDataset": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+  "proposedSlots": [
+    "lunch",
+    "dinner"
+  ],
+  "proposedStyles": [],
+  "nutritionKeys": [
+    "calories_kcal",
+    "protein_g",
+    "carbs_g",
+    "fat_g",
+    "fiber_g",
+    "sodium_mg"
+  ],
+  "computedPerServing": null,
+  "readyToPublish": false,
+  "id": "usda-adult-vegetable-frittata-two-muffins-v1",
+  "publicationStatus": "hold-spray-specific-image-and-variant-weight",
+  "title": {
+    "en": "Vegetable and cheddar frittata muffins",
+    "es": "Muffins de frittata con verduras y cheddar"
+  },
+  "source": {
+    "url": "https://theicn.org/cnrb/pdfs/cacfp/adult/Vegetable_Frittata_25_Servings_adult.pdf",
+    "edition": "USDA FNS CACFP adult 25-muffin batch, 2020, not child 3 lb 10 oz edition",
+    "variant": "Use two adult muffins, exactly 2× source serving; grate the 8oz Cabot Lite50 sharp block rather than substituting pre-shredded formats. No separate side."
+  },
+  "yield": {
+    "units": "two baked frittata muffins",
+    "totalServingsSource": 25,
+    "finishedAvgGPublishedOriginal": 226.796185,
+    "sourceSingleMuffinG": 113.3980925,
+    "measuredServingG": null,
+    "massNote": "USDA finished 6 lb 4 oz for 25 adult muffins (25 original one-muffin servings), ~226.796g for two. It is reference-only, not measured for label-specific cheese variant. Pan-release quantity not specified; drained vegetable liquid and solids/retained nutrients not measured. Source ¼-cup each mixture values are directional; use written batch weights divided by 25 for model, pending yield reconciliation.",
+    "editorialEdibleIngredientSumG": 304.23923125
+  },
+  "diets": [
+    "vegetarian"
+  ],
+  "components": [
+    "egg",
+    "dairy",
+    "milk",
+    "cheddar",
+    "wheat",
+    "mushroom",
+    "spinach",
+    "onion",
+    "red-bell-pepper",
+    "salt",
+    "black-pepper"
+  ],
+  "dietNotes": "Egg, dairy and wheat present. Cabot block manufacturer explicitly microbial non-animal rennet; brand's named exceptions do not include this block. No declared soy in pinned non-spray ingredients. Do NOT mark soy exclusion yet: original requires pan-release spray with no item specified and some products contain soy lecithin. Must bind exact spray with no soy ingredients and responsibly model retention or use permitted validated oil prep if evidence supports it.",
+  "publisherReferencePerServing": [
+    268,
+    22,
+    null,
+    10,
+    4,
+    696
+  ],
+  "ingredients": [
+    {
+      "name": "Mushrooms, white, raw",
+      "refType": "usda",
+      "ref": "169251",
+      "grams": 36.287389600000004,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/169251/nutrients",
+      "amountEvidence": "1 lb raw edible white mushroom /25 ×2 (source calls for fresh mushrooms; choosing white).",
+      "nutrition": [
+        22,
+        3.09,
+        3.26,
+        0.34,
+        1,
+        5
+      ]
+    },
+    {
+      "name": "Onions, raw",
+      "refType": "usda",
+      "ref": "170000",
+      "grams": 36.287389600000004,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170000/nutrients",
+      "amountEvidence": "1 lb raw diced onion /25 ×2.",
+      "nutrition": [
+        40,
+        1.1,
+        9.34,
+        0.1,
+        1.7,
+        4
+      ]
+    },
+    {
+      "name": "Peppers, sweet, red, raw",
+      "refType": "usda",
+      "ref": "170108",
+      "grams": 45.359237,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170108/nutrients",
+      "amountEvidence": "1 lb 4 oz edible raw red bell pepper /25 ×2.",
+      "nutrition": [
+        26,
+        0.99,
+        6.03,
+        0.3,
+        2.1,
+        4
+      ]
+    },
+    {
+      "name": "Salt, table",
+      "refType": "usda",
+      "ref": "173468",
+      "grams": 0.96,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/173468/nutrients",
+      "amountEvidence": "2 tsp table salt batch, USDA 6g/tsp.",
+      "nutrition": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        38758
+      ]
+    },
+    {
+      "name": "Spices, pepper, black",
+      "refType": "usda",
+      "ref": "170931",
+      "grams": 0.184,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170931/nutrients",
+      "amountEvidence": "1 tsp ground black pepper batch, USDA 2.3g/tsp.",
+      "nutrition": [
+        251,
+        10.39,
+        63.95,
+        3.26,
+        25.3,
+        20
+      ]
+    },
+    {
+      "name": "Spinach, raw",
+      "refType": "usda",
+      "ref": "168462",
+      "grams": 36.287389600000004,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/168462/nutrients",
+      "amountEvidence": "1 lb raw fresh chopped spinach batch, cooked in recipe.",
+      "nutrition": [
+        23,
+        2.86,
+        3.63,
+        0.39,
+        2.2,
+        79
+      ]
+    },
+    {
+      "name": "Cabot Lite50 Sharp Cheddar Cheese 8oz block, freshly shredded",
+      "refType": "label",
+      "ref": "078354707289",
+      "grams": 18.143694800000002,
+      "basisG": 28,
+      "source": "https://cabotcreamery.com/products/cheese-lite50-sharp-bar-dairy",
+      "labelPanel": "https://sellsheets.syndigo.com/food/52aea37d-99db-4aab-98cd-dc848aa391f2#page=1",
+      "nutrition": [
+        70,
+        8,
+        1,
+        4.5,
+        0,
+        220
+      ],
+      "amountEvidence": "8 oz batch /25 ×2. US cheddar block, UPC verified USDA state list and branded spec; microbial enzyme per manufacturer https://cabotcreamery.com/blogs/cheese-culture/cheese-making (do not generalize to exceptions)."
+    },
+    {
+      "name": "Milk, nonfat, fluid, with added vitamin A and vitamin D (fat free or skim)",
+      "refType": "usda",
+      "ref": "171269",
+      "grams": 19.6,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/171269/nutrients",
+      "amountEvidence": "1 cup batch skim milk, USDASR 245g/cup; DO NOT substitute fortified high-protein version.",
+      "nutrition": [
+        34,
+        3.37,
+        4.96,
+        0.08,
+        0,
+        42
+      ]
+    },
+    {
+      "name": "Egg, whole, raw, fresh",
+      "refType": "usda",
+      "ref": "171287",
+      "grams": 95.25439770000001,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/171287/nutrients",
+      "amountEvidence": "2 lb 10oz raw edible whole egg batch.",
+      "nutrition": [
+        143,
+        12.56,
+        0.72,
+        9.51,
+        0,
+        142
+      ]
+    },
+    {
+      "name": "Wheat flour, whole-grain (Includes foods for USDA's Food Distribution Program)",
+      "refType": "usda",
+      "ref": "168893",
+      "grams": 15.875732950000002,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/168893/nutrients",
+      "amountEvidence": "7 oz whole-wheat flour, use weight not conflicting scoop.",
+      "nutrition": [
+        340,
+        13.21,
+        71.97,
+        2.5,
+        10.7,
+        2
+      ]
+    },
+    {
+      "name": "Nonstick pan-release spray",
+      "refType": null,
+      "ref": null,
+      "grams": null,
+      "basisG": null,
+      "nutrition": null,
+      "amountEvidence": "USDA says 'lightly coat'; source provides no spray dose. Exact no-soy formula and deposition/pan retention unproven. Null stays unknown."
+    }
+  ],
+  "directions": {
+    "en": "Sauté mushrooms, onions, peppers and seasonings; add spinach and cook until wilted. Cool, drain excess liquid if needed, and mix in freshly shredded cheddar. Divide between prepared muffin cups, top with whisked eggs, skim milk and whole-wheat flour, and bake until set and the center reaches 165°F. Serve two muffins.",
+    "es": "Saltea los champiñones, la cebolla, los pimientos y los condimentos. Añade la espinaca y cocina hasta que se marchite. Deja enfriar, escurre el exceso de líquido si es necesario y mezcla con el cheddar recién rallado. Reparte en moldes preparados, añade la mezcla de huevo, leche descremada y harina integral, y hornea hasta que cuaje y el centro alcance 165 °F. Sirve dos muffins."
+  },
+  "image": {
+    "url": null,
+    "license": null,
+    "notes": "Do not reuse individually public-domain Spinach Egg Bake image; different dish. USDA adult frittata exact finished image unconfirmed. Need verified exact photo or illustration."
+  },
+  "knownIngredientContributionPerServing": [
+    285.31404052100004,
+    22.932004486915,
+    22.474019090735,
+    12.8304789397,
+    4.47588149305,
+    692.229233721
+  ]
+}

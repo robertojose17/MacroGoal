@@ -1,0 +1,285 @@
+{
+  "publicationStatus": "hold-photo-and-component-review",
+  "id": "meal-prep-lentil-quinoa-salad-garden-grazer-v1",
+  "title": {
+    "en": "Make-ahead lemon lentil and quinoa salad",
+    "es": "Ensalada de lentejas y quinoa al limón para preparar con antelación"
+  },
+  "source": {
+    "url": "https://www.thegardengrazer.com/lentil-quinoa-salad/",
+    "edition": "The Garden Grazer current lemon-parsley edition, four portions",
+    "variant": "Published cooked quinoa option and scratch-cooked lentils alternative. Source uses no oil, dairy or avocado in base; no substitutions added."
+  },
+  "yield": {
+    "units": "one quarter of prepared cold salad (about 1.25 cups)",
+    "totalServingsSource": 4,
+    "finishedAvgGPublishedOriginal": null,
+    "editorialEdibleIngredientSumG": 252.51874999999998,
+    "measuredServingG": null,
+    "massNote": "Assembly sum includes foods in their final visible prep states but is not a measured portion."
+  },
+  "proposedSlots": [
+    "lunch",
+    "dinner"
+  ],
+  "proposedStyles": [
+    "meal-prep"
+  ],
+  "components": [
+    "lentils",
+    "quinoa",
+    "tomato",
+    "cucumber",
+    "scallions",
+    "parsley",
+    "red-wine-vinegar",
+    "lemon",
+    "mustard-seed",
+    "white-wine",
+    "garlic-powder",
+    "salt"
+  ],
+  "dietNotes": "Dijon label includes mustard, white wine and unspecified spices. No Halal or blanket allergy/vegan certification; wine fining status not checked. Source advises chilled prep several hours or overnight. No freezer claim.",
+  "publisherOriginalPerServing": [
+    223,
+    14,
+    40,
+    2,
+    11,
+    null
+  ],
+  "nutritionBasis": "USDA / exact label input model, divided into equal servings. Not a measurement of cooked weight, nutrient retention or finished dish.",
+  "directions": {
+    "en": "Cool and drain cooked quinoa and lentils and weigh the finished portions supplied by the recipe. Whisk the dressing from red wine vinegar, lemon, Dijon, garlic powder and salt. Toss with tomatoes, cucumber, scallions and parsley, divide into four containers and chill for several hours or overnight.",
+    "es": "Enfría y escurre la quinoa y las lentejas cocidas y pesa las cantidades indicadas. Mezcla vinagre de vino tinto, limón, mostaza Dijon, ajo en polvo y sal. Combina con tomates, pepino, cebollín y perejil, divide en cuatro recipientes y refrigera varias horas o durante la noche."
+  },
+  "image": {
+    "url": null,
+    "license": null,
+    "notes": "Illustrate plain chilled lentils, white quinoa, tomatoes, cucumber, scallions and parsley. No avocado, feta, side, package or logo. Publisher rights unverified."
+  },
+  "schema": "macrogoal.recipe-intake.v1",
+  "ingredients": [
+    {
+      "name": "Quinoa, cooked",
+      "refType": "usda",
+      "ref": "168917",
+      "grams": 69.375,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/168917/nutrients",
+      "nutrition": [
+        120,
+        4.4,
+        21.3,
+        1.92,
+        2.8,
+        7
+      ],
+      "weightEvidence": "Published 1.5 cups cooked quinoa × USDA 185 g/cup."
+    },
+    {
+      "name": "Lentils, mature seeds, cooked, boiled, without salt",
+      "refType": "usda",
+      "ref": "172421",
+      "grams": 74.25,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/172421/nutrients",
+      "nutrition": [
+        116,
+        9.02,
+        20.1,
+        0.38,
+        7.9,
+        2
+      ],
+      "weightEvidence": "Published alternative about 1.5 cups scratch-cooked lentils × USDA 198 g/cup; cooked without salt."
+    },
+    {
+      "name": "Tomatoes, grape, raw",
+      "refType": "usda",
+      "ref": "321360",
+      "grams": 37.5,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/321360/nutrients",
+      "nutrition": [
+        27,
+        0.83,
+        5.51,
+        0.63,
+        2.1,
+        6
+      ],
+      "weightEvidence": "Editorial cup target 150 g raw grape tomatoes."
+    },
+    {
+      "name": "Cucumber, with peel, raw",
+      "refType": "usda",
+      "ref": "168409",
+      "grams": 37.5,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/168409/nutrients",
+      "nutrition": [
+        15,
+        0.65,
+        3.63,
+        0.11,
+        0.5,
+        2
+      ],
+      "weightEvidence": "Weighed editorial half hothouse cucumber, with raw peel."
+    },
+    {
+      "name": "Onions, spring or scallions (includes tops and bulb), raw",
+      "refType": "usda",
+      "ref": "170005",
+      "grams": 11.25,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170005/nutrients",
+      "nutrition": [
+        32,
+        1.83,
+        7.34,
+        0.19,
+        2.6,
+        16
+      ],
+      "weightEvidence": "3 medium scallions × 15 g each."
+    },
+    {
+      "name": "Parsley, fresh",
+      "refType": "usda",
+      "ref": "170416",
+      "grams": 5,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170416/nutrients",
+      "nutrition": [
+        36,
+        2.97,
+        6.33,
+        0.79,
+        3.3,
+        56
+      ],
+      "weightEvidence": "1/3 cup × 60 g raw parsley standard."
+    },
+    {
+      "name": "Vinegar, red wine",
+      "refType": "usda",
+      "ref": "172240",
+      "grams": 7.45,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/172240/nutrients",
+      "nutrition": [
+        19,
+        0.04,
+        0.27,
+        0,
+        0,
+        8
+      ],
+      "weightEvidence": "2 tbsp × USDA 14.9 g; no oil. https://www.ars.usda.gov/ARSUserFiles/80400525/Data/SR27/reports/sr27fg02.pdf#page=158"
+    },
+    {
+      "name": "Lemon peel, raw",
+      "refType": "usda",
+      "ref": "167749",
+      "grams": 0.75,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/167749/nutrients",
+      "nutrition": [
+        47,
+        1.5,
+        16,
+        0.3,
+        10.6,
+        6
+      ],
+      "weightEvidence": "3 g weighed draft zest for half lemon."
+    },
+    {
+      "name": "Lemon juice, raw",
+      "refType": "usda",
+      "ref": "167747",
+      "grams": 7.625,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/167747/nutrients",
+      "nutrition": [
+        22,
+        0.35,
+        6.9,
+        0.24,
+        0.3,
+        1
+      ],
+      "weightEvidence": "2 tbsp × 15.25 g from USDA 1 fl oz."
+    },
+    {
+      "name": "Spices, garlic powder",
+      "refType": "usda",
+      "ref": "171325",
+      "grams": 0.19375,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/171325/nutrients",
+      "nutrition": [
+        331,
+        16.6,
+        72.7,
+        0.73,
+        9,
+        60
+      ],
+      "weightEvidence": "1/4 tsp × 3.1 g."
+    },
+    {
+      "name": "Salt, table",
+      "refType": "usda",
+      "ref": "173468",
+      "grams": 0.375,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/173468/nutrients",
+      "nutrition": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        38758
+      ],
+      "weightEvidence": "1/4 tsp × 6 g."
+    },
+    {
+      "name": "Dijon mustard, chosen exact US label",
+      "refType": "label",
+      "ref": "00054400000245",
+      "grams": 1.25,
+      "basisG": 5,
+      "source": "https://www.kraftheinz.com/grey-poupon/products/00054400000245-dijon-mustard",
+      "nutrition": [
+        5,
+        0,
+        0,
+        0,
+        0,
+        115
+      ],
+      "weightEvidence": "Published 1 tsp total; chosen label is 5 g per tsp."
+    }
+  ],
+  "nutritionKeys": [
+    "calories_kcal",
+    "protein_g",
+    "carbs_g",
+    "fat_g",
+    "fiber_g",
+    "sodium_mg"
+  ],
+  "computedPerServing": [
+    195.8668125,
+    10.732305000000002,
+    35.07797125,
+    1.974489375,
+    9.3605625,
+    188.86725
+  ],
+  "readyToPublish": false
+}

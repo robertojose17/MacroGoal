@@ -1,0 +1,293 @@
+{
+  "publicationStatus": "hold-photo-yield-and-broth-component-coverage",
+  "id": "freezer-red-lentil-mushroom-soup-health-canada-v1",
+  "title": {
+    "en": "Red lentil and mushroom soup with lemon",
+    "es": "Sopa de lentejas rojas y champiñones con limón"
+  },
+  "source": {
+    "url": "https://www.canada.ca/en/health-canada/services/food-guide/eating-support/kitchen/recipes/red-lentil-mushroom-soup.html",
+    "edition": "Health Canada and Heart and Stroke Foundation, six servings",
+    "variant": "Use white button mushrooms and omit optional feta."
+  },
+  "yield": {
+    "units": "one sixth of cooked soup",
+    "totalServingsSource": 6,
+    "finishedAvgGPublishedOriginal": null,
+    "editorialEdibleIngredientSumG": null,
+    "measuredServingG": null,
+    "processInputs": [
+      {
+        "name": "Water",
+        "volumeMl": 500
+      }
+    ],
+    "massNote": "Broth grams and retained simmer water are unverified. No known finished mass."
+  },
+  "proposedSlots": [
+    "lunch",
+    "dinner"
+  ],
+  "proposedStyles": [
+    "freezer-friendly",
+    "meal-prep",
+    "one-pan-meals"
+  ],
+  "components": [
+    "red-lentil",
+    "lentils",
+    "mushroom",
+    "onion",
+    "carrot",
+    "parsley",
+    "oregano",
+    "thyme",
+    "chile",
+    "olive-oil",
+    "lemon",
+    "celery",
+    "tomato",
+    "garlic",
+    "leek",
+    "apple-cider-vinegar",
+    "sea-salt"
+  ],
+  "dietNotes": "No feta. Exact vegetable broth label includes mushroom and celery and unspecified organic spices; component coverage incomplete, no blanket allergy or Halal claims. Recipe says freeze up to four months, refrigerate three days. 15 min prep and 30 min cook published.",
+  "publisherOriginalPerServing": null,
+  "nutritionBasis": "USDA / exact label input model, divided into equal servings. Not a measurement of cooked weight, nutrient retention or finished dish.",
+  "directions": {
+    "en": "Soften mushrooms, onion and carrot in the oil in a single pot. Add parsley, oregano, thyme and crushed pepper. Stir in rinsed red lentils, broth and water; simmer until the lentils are very soft. Finish with lemon zest and juice, then divide into six portions without feta. Chill or freeze cooled portions per the published storage instructions.",
+    "es": "Ablanda los champiñones, la cebolla y la zanahoria en el aceite en una sola olla. Añade perejil, orégano, tomillo y chile triturado. Incorpora lentejas rojas enjuagadas, caldo y agua; cocina a fuego bajo hasta que las lentejas estén muy tiernas. Agrega ralladura y jugo de limón. Divide en seis porciones sin feta y refrigera o congela una vez enfriadas."
+  },
+  "image": {
+    "url": null,
+    "license": null,
+    "notes": "Original labeled illustration: orange-red lentil soup with white mushroom pieces, diced carrot and parsley, no feta or bread. Photo on government recipe not independently rights-cleared."
+  },
+  "schema": "macrogoal.recipe-intake.v1",
+  "ingredients": [
+    {
+      "name": "Oil, olive, salad or cooking",
+      "refType": "usda",
+      "ref": "171413",
+      "grams": 1.5,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/171413/nutrients",
+      "nutrition": [
+        884,
+        0,
+        0,
+        100,
+        0,
+        2
+      ],
+      "weightEvidence": "2 tsp × 4.5 g/tsp editorial oil conversion."
+    },
+    {
+      "name": "Mushrooms, white, raw",
+      "refType": "usda",
+      "ref": "169251",
+      "grams": 37.833333333333336,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/169251/nutrients",
+      "nutrition": [
+        22,
+        3.09,
+        3.26,
+        0.34,
+        1,
+        5
+      ],
+      "weightEvidence": "Published 227 g package, selected fresh white button mushrooms."
+    },
+    {
+      "name": "Onions, raw",
+      "refType": "usda",
+      "ref": "170000",
+      "grams": 18.333333333333332,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170000/nutrients",
+      "nutrition": [
+        40,
+        1.1,
+        9.34,
+        0.1,
+        1.7,
+        4
+      ],
+      "weightEvidence": "1 standard medium onion selected."
+    },
+    {
+      "name": "Carrots, raw",
+      "refType": "usda",
+      "ref": "170393",
+      "grams": 10.166666666666666,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170393/nutrients",
+      "nutrition": [
+        41,
+        0.93,
+        9.58,
+        0.24,
+        2.8,
+        69
+      ],
+      "weightEvidence": "1 standard medium raw carrot selected."
+    },
+    {
+      "name": "Parsley, fresh",
+      "refType": "usda",
+      "ref": "170416",
+      "grams": 2.5,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170416/nutrients",
+      "nutrition": [
+        36,
+        2.97,
+        6.33,
+        0.79,
+        3.3,
+        56
+      ],
+      "weightEvidence": "1/4 cup fresh parsley × 60 g per cup."
+    },
+    {
+      "name": "Spices, oregano, dried",
+      "refType": "usda",
+      "ref": "171328",
+      "grams": 0.5,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/171328/nutrients",
+      "nutrition": [
+        265,
+        9,
+        68.9,
+        4.28,
+        42.5,
+        25
+      ],
+      "weightEvidence": "3 g dried oregano measured for 1 tbsp."
+    },
+    {
+      "name": "Spices, thyme, dried",
+      "refType": "usda",
+      "ref": "170938",
+      "grams": 0.3333333333333333,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170938/nutrients",
+      "nutrition": [
+        276,
+        9.11,
+        63.9,
+        7.43,
+        37,
+        55
+      ],
+      "weightEvidence": "2 g thyme measured for 2 tsp."
+    },
+    {
+      "name": "Spices, pepper, red or cayenne",
+      "refType": "usda",
+      "ref": "170932",
+      "grams": 0.075,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170932/nutrients",
+      "nutrition": [
+        318,
+        12,
+        56.6,
+        17.3,
+        27.2,
+        30
+      ],
+      "weightEvidence": "Weigh 0.45 g crushed hot red pepper as the draft interpretation of 1/4 tsp. USDA ground cayenne is the reference panel, not a verified flake density."
+    },
+    {
+      "name": "Lentils, pink or red, raw",
+      "refType": "usda",
+      "ref": "174284",
+      "grams": 33.814,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/174284/nutrients",
+      "nutrition": [
+        358,
+        23.9,
+        63.1,
+        2.17,
+        10.8,
+        7
+      ],
+      "weightEvidence": "Source explicitly uses 250 mL dry lentils. USDA 192 g/236.588 US mL; use 202.884 g pre-rinse for the draft."
+    },
+    {
+      "name": "Lemon peel, raw",
+      "refType": "usda",
+      "ref": "167749",
+      "grams": 0.16666666666666666,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/167749/nutrients",
+      "nutrition": [
+        47,
+        1.5,
+        16,
+        0.3,
+        10.6,
+        6
+      ],
+      "weightEvidence": "1.0 g editorial fresh zest; source 1/2 tsp."
+    },
+    {
+      "name": "Lemon juice, raw",
+      "refType": "usda",
+      "ref": "167747",
+      "grams": 5.083333333333333,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/167747/nutrients",
+      "nutrition": [
+        22,
+        0.35,
+        6.9,
+        0.24,
+        0.3,
+        1
+      ],
+      "weightEvidence": "Use 30.5 g for source 30 mL; based on USDA fl oz reference."
+    },
+    {
+      "name": "Lower-sodium vegetable broth, verified exact US label",
+      "refType": "label",
+      "ref": "052603054508",
+      "grams": null,
+      "basisG": null,
+      "volumeMl": 125,
+      "basisMl": 240,
+      "source": "https://www.pacificfoods.com/products/pacific-foods/organic-low-sodium-vegetable-broth/",
+      "nutrition": [
+        10,
+        0,
+        3,
+        0,
+        0,
+        120
+      ],
+      "weightEvidence": "Source uses 750 mL across six servings. Exact label is 240 mL; no unverified grams-density conversion."
+    }
+  ],
+  "nutritionKeys": [
+    "calories_kcal",
+    "protein_g",
+    "carbs_g",
+    "fat_g",
+    "fiber_g",
+    "sodium_mg"
+  ],
+  "computedPerServing": [
+    163.92762000000005,
+    9.725721,
+    27.954417333333335,
+    2.4967221333333334,
+    5.098228666666667,
+    76.32864666666667
+  ],
+  "readyToPublish": false
+}

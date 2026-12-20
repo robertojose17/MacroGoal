@@ -1,0 +1,209 @@
+{
+  "schema": "macrogoal.recipe-intake.v1",
+  "proposedSlots": [
+    "lunch",
+    "dinner"
+  ],
+  "proposedStyles": [],
+  "nutritionKeys": [
+    "calories_kcal",
+    "protein_g",
+    "carbs_g",
+    "fat_g",
+    "fiber_g",
+    "sodium_mg"
+  ],
+  "panelSourceArchive": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+  "readyToPublish": false,
+  "publicationStatus": "hold-marinade-retention-zest-spray-and-image-review",
+  "id": "usda-adult-honey-lime-chicken-v1",
+  "title": {
+    "en": "Honey-lime roasted chicken thighs",
+    "es": "Muslos de pollo al horno con miel y lima"
+  },
+  "source": {
+    "url": "https://theicn.org/cnrb/cacfp-adult-portion/cacfp-adult-portion-main-dishes/honey-lime-chicken-usda-recipe-for-cacfp-adult/",
+    "edition": "USDA CACFP adult standardized recipe, 25 servings",
+    "variant": "Original ingredient structure and sheet-pan method. Pin Crescent plain raw boneless skinless thighs and the recipe’s ground black pepper alternative."
+  },
+  "yield": {
+    "units": "½ cup diced cooked chicken thigh pieces",
+    "totalServingsSource": 25,
+    "finishedAvgGPublishedOriginal": 104.3262451,
+    "editorialEdibleIngredientSumG": null,
+    "measuredServingG": null,
+    "massNote": "5 lb 12 oz USDA cooked batch reference ÷25 is historical aggregate only. USDA transfers and dices cooked meat, not marinade. Do not use raw 163.29g chicken or total input weight as finished portion."
+  },
+  "components": [
+    "chicken",
+    "honey",
+    "lime",
+    "salt",
+    "black-pepper",
+    "avocado-oil"
+  ],
+  "dietNotes": "Named chicken seller certifies its poultry; recipe-level halal status, spray specifics and handling are not proven. No dairy/nut/gluten ingredient listed if exact pure spray and packaged ingredients are checked. Contains honey and chicken; not vegan or vegetarian.",
+  "ingredients": [
+    {
+      "name": "Crescent boneless skinless raw chicken thighs",
+      "refType": "label",
+      "ref": "crescent-fresh-boneless-skinless-thighs",
+      "grams": 163.2932532,
+      "basisG": 112,
+      "source": "https://crescentfoods.com/product-item/boneless-skinless-thighs/",
+      "nutrition": [
+        170,
+        19,
+        0,
+        11,
+        0,
+        85
+      ],
+      "amountEvidence": "USDA 9 lb edible raw boneless skinless chicken thighs across 25. The direct manufacturer panel is for 112 g raw. It does not establish cooked retention or supplier certification of the meal.",
+      "labelPanel": "https://www.wegmans.com/shop/product/714964",
+      "procurement": "https://shopcrescentfoods.com/products/boneless-skinless-thighs"
+    },
+    {
+      "name": "Honey",
+      "refType": "usda",
+      "ref": "169640",
+      "grams": 23.813599425000003,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/169640/nutrients",
+      "amountEvidence": "Source 1 lb 5 oz honey across 25. This is initial marinade input before transfer. US source volume 1¾ cups broadly agrees under FDC 339g/cup; do not infer all honey is eaten.",
+      "nutrition": [
+        304,
+        0.3,
+        82.4,
+        0,
+        0.2,
+        4
+      ]
+    },
+    {
+      "name": "Lime juice, raw",
+      "refType": "usda",
+      "ref": "168156",
+      "grams": 4.84,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/168156/nutrients",
+      "amountEvidence": "Source ½ cup fresh lime juice across 25. FDC 242 g/cup before marinade transfer; retained citrus liquid unknown.",
+      "nutrition": [
+        25,
+        0.42,
+        8.42,
+        0.07,
+        0.4,
+        2
+      ]
+    },
+    {
+      "name": "Salt, table",
+      "refType": "usda",
+      "ref": "173468",
+      "grams": 0.72,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/173468/nutrients",
+      "amountEvidence": "Source 1 tbsp table salt across 25; FDC 18 g/tbsp as input to marinade, not actual retained sodium.",
+      "nutrition": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        38758
+      ]
+    },
+    {
+      "name": "Spices, pepper, black",
+      "refType": "usda",
+      "ref": "170931",
+      "grams": 0.13799999999999998,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170931/nutrients",
+      "amountEvidence": "Source 1½ tsp ground black OR white pepper across 25. Pin ground black 2.3 g/tsp.",
+      "nutrition": [
+        251,
+        10.39,
+        63.95,
+        3.26,
+        25.3,
+        20
+      ]
+    },
+    {
+      "name": "Lime zest, finely grated",
+      "refType": null,
+      "ref": null,
+      "grams": null,
+      "basisG": null,
+      "source": null,
+      "nutrition": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "amountEvidence": "Source ⅓ cup across 25. No demonstrated exact edible grams or matching SR Legacy lime-peel panel; do not quietly substitute lemon peel.",
+      "sourceVolumeUSCupBatch": 0.3333333333333333
+    },
+    {
+      "name": "Oil, avocado",
+      "refType": "usda",
+      "ref": "173573",
+      "grams": null,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/173573/nutrients",
+      "amountEvidence": "Source method uses light pan-release spray on parchment; oil mass and retained amount are unknown.",
+      "nutrition": [
+        884,
+        0,
+        0,
+        100,
+        0,
+        0
+      ]
+    }
+  ],
+  "computedPerServing": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  "computedKnownIngredientsSubtotal": [
+    321.805553002,
+    27.807641023275,
+    20.118184926200005,
+    16.045617025000002,
+    0.10190119885000001,
+    404.062459352
+  ],
+  "nutritionBasis": "Subtotal is for RAW CHICKEN AND INITIAL MARINADE INPUTS, not a guaranteed lower bound on ingested nutrients. Honey/juice/salt and chicken drippings may not be carried over to the cooked serving. USDA rounded original panel remains separate.",
+  "publishedOriginalPerServing": [
+    310,
+    30,
+    20,
+    12,
+    0.2,
+    371
+  ],
+  "directions": {
+    "en": "Toss the thighs with honey, fresh lime juice, salt, black pepper and zest and let the flavors meld. Arrange on a lined, lightly sprayed sheet pan and roast the thighs to the USDA recipe’s safe temperature. Dice the cooked meat and portion it; do not serve uncooked marinade.",
+    "es": "Mezcla los muslos con miel, jugo fresco de lima, sal, pimienta y ralladura. Déjalos reposar brevemente y hornéalos en una bandeja forrada y ligeramente rociada, siguiendo la temperatura segura del USDA. Corta el pollo cocido y sirve la porción sin reutilizar el marinado crudo."
+  },
+  "image": {
+    "url": null,
+    "license": null,
+    "notes": "No independently rights-cleared exact standalone USDA asset verified. For an original illustration show diced glazed chicken thighs as they are served, without a side dish or substitution."
+  },
+  "requiresBeforePublication": [
+    "Bind actual marinade retained and cooking drippings, approved spray amount, usable quantity and panel for lime zest",
+    "Keep source panel distinct; the exact model is not validated by the official batch serving volume",
+    "Acquire exact rights-cleared asset and validate target day"
+  ]
+}

@@ -1,0 +1,255 @@
+{
+  "schema": "macrogoal.recipe-intake.v1",
+  "proposedSlots": [
+    "lunch",
+    "dinner"
+  ],
+  "proposedStyles": [],
+  "nutritionKeys": [
+    "calories_kcal",
+    "protein_g",
+    "carbs_g",
+    "fat_g",
+    "fiber_g",
+    "sodium_mg"
+  ],
+  "panelSourceArchive": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+  "readyToPublish": false,
+  "publicationStatus": "hold-bean-yield-spray-image-and-portion-review",
+  "id": "usda-turkey-bean-taco-stuffed-peppers-v1",
+  "title": {
+    "en": "Turkey and black bean taco-stuffed peppers",
+    "es": "Pimientos rellenos de pavo y frijoles negros"
+  },
+  "source": {
+    "url": "https://theicn.org/cnrb/pdfs/NEPB-Lunch-Supper-6-18yr_25-50serving/CACFP-Lunch-Supper-71-80_6-18_25-50serving_Taco-Seasoned-Stuffed-Peppers.pdf",
+    "edition": "USDA Team Nutrition CACFP Easy Recipe Project, ages 6–18, December 2021, 25 servings",
+    "variant": "Use the USDA's explicit dry-cooked black bean option measured cooked, red bell peppers, and matched dry rice, seasoning and cheese labels. Dark brown turkey-bean filling, green sauce and pepper jack inside."
+  },
+  "yield": {
+    "units": "one stuffed pepper half; source uses 10 oz packed filling before baking",
+    "totalServingsSource": 25,
+    "finishedAvgGPublishedOriginal": 356.07001045000004,
+    "editorialEdibleIngredientSumG": null,
+    "measuredServingG": null,
+    "massNote": "From 19 lb 10 oz historic original batch, 356.07g average; do not expose as individually measured serving. A variant at this size could allow up to 1.25× under a 500g limit, subject to verified finished basis."
+  },
+  "components": [
+    "red-bell-pepper",
+    "brown-rice",
+    "water",
+    "turkey",
+    "green-chile",
+    "soybean-oil",
+    "black-bean",
+    "pepper-jack",
+    "milk",
+    "taco-seasoning",
+    "avocado-oil",
+    "corn",
+    "garlic",
+    "onion"
+  ],
+  "dietNotes": "Contains milk and soybean oil. Turkey is not certified halal in this model; cheese enzyme origin and seasoning/sauce cross-contact unverified. No soy-excluded, dairy-free, GF, or certified nut-free label on draft.",
+  "ingredients": [
+    {
+      "name": "Peppers, sweet, red, raw",
+      "refType": "usda",
+      "ref": "170108",
+      "grams": 95.25439770000001,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170108/nutrients",
+      "amountEvidence": "Source 5 lb 4 oz trimmed red OR orange bell peppers across 25. Pin red; correspond to 12½ whole peppers cut lengthwise.",
+      "nutrition": [
+        26,
+        0.99,
+        6.03,
+        0.3,
+        2.1,
+        4
+      ]
+    },
+    {
+      "name": "Minute Instant Whole Grain Brown Rice, 14 oz",
+      "refType": "label",
+      "ref": "017400118457",
+      "grams": 24.947580350000003,
+      "basisG": 50,
+      "source": "https://minuterice.com/products/brown-rice-instant/",
+      "nutrition": [
+        180,
+        4,
+        39,
+        1.5,
+        2,
+        0
+      ],
+      "amountEvidence": "Source 1 lb 6 oz instant dry rice divided by 25; use product's 50 g dry panel before cooking, never a cooked cup as dry weight.",
+      "labelPanel": "https://www.shoprite.com/product/minute-brown-rice-100-whole-grain-id-00017400118457"
+    },
+    {
+      "name": "Beverages, water, tap, drinking",
+      "refType": "usda",
+      "ref": "173647",
+      "grams": null,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/173647/nutrients",
+      "amountEvidence": "Source 50 US fluid oz water to cook rice; finished water retention/evaporation not reported.",
+      "nutrition": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "sourceInputMlBatch": 1478.676478125
+    },
+    {
+      "name": "Turkey, ground, 93% lean, 7% fat, raw",
+      "refType": "usda",
+      "ref": "172850",
+      "grams": 42.5242846875,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/172850/nutrients",
+      "amountEvidence": "Source 2 lb 5½ oz raw 93%-lean ground turkey divided by 25. Brown without an explicit drain step; raw panel is input model and any drippings left in skillet need follow-up.",
+      "nutrition": [
+        150,
+        18.73,
+        0,
+        8.34,
+        0,
+        69
+      ]
+    },
+    {
+      "name": "Las Palmas Mild Green Chile Enchilada Sauce",
+      "refType": "label",
+      "ref": "041501110423",
+      "grams": 38.4,
+      "basisG": 60,
+      "source": "https://laspalmassauces.com/product/mild-green-enchilada-sauce/",
+      "nutrition": [
+        25,
+        0,
+        3,
+        1.5,
+        0,
+        340
+      ],
+      "amountEvidence": "USDA one quart for 25; exact sauce manufacturer 60 g per US quarter cup ×16 /25. Contains soybean oil, so cannot claim soy exclusion. Exact retail 28 oz SKU matches six macro/sodium panel; availability not purchased.",
+      "labelPanel": "https://www.smartandfinal.com/product/las-palmas-enchilada-sauce-green-chile-mild-id-00041501110423",
+      "alternateFdcRef": "2024615"
+    },
+    {
+      "name": "Beans, black, mature seeds, cooked, boiled, without salt",
+      "refType": "usda",
+      "ref": "173735",
+      "grams": 113.3980925,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/173735/nutrients",
+      "amountEvidence": "Use USDA's explicit cooked-from-dry black bean alternative and interpret printed 6 lb 4 oz on the rinsed/drained line as weighed edible finished cooked unsalted beans across 25. PDF's suggested 1 #10 can and 17 cups don't agree with Food Buying Guide; no purchased can yield implied.",
+      "nutrition": [
+        132,
+        8.86,
+        23.71,
+        0.54,
+        8.7,
+        1
+      ],
+      "state": "Cooked and drained without salt",
+      "alternativeEvidence": "https://foodbuyingguide.fns.usda.gov/files/Reports/USDA_FBG_Section1_MeatsAndMeatAlternates_YieldTable.pdf#page=1"
+    },
+    {
+      "name": "Dash Salt-Free Taco Seasoning Mix, 1.25 oz",
+      "refType": "label",
+      "ref": "605021001014",
+      "grams": 1.92,
+      "basisG": 6,
+      "source": "https://mrsdash.com/products/taco-seasoning-mix/",
+      "nutrition": [
+        20,
+        1,
+        4,
+        0,
+        0,
+        0
+      ],
+      "amountEvidence": "Manufacturer package listing has 1 tbsp =6g; USDA ½ cup across 25 is 8 tbsp =48 g. Weigh 48 g rather than use a variable spoon measure. A separate 6g/2¼-tsp retailer statement differs, so recheck current exact package before asserting equivalent volume.",
+      "labelPanel": "https://www.kroger.com/p/item/0060502100101"
+    },
+    {
+      "name": "Sargento Fiesta Pepper Jack block, shredded at prep",
+      "refType": "label",
+      "ref": "046100354766",
+      "grams": 14.1747615625,
+      "basisG": 28,
+      "source": "https://sargento.com/our-cheese/block-cheese/sargento-fiesta-pepper-jack-natural-cheese-7-oz",
+      "nutrition": [
+        100,
+        7,
+        0,
+        8,
+        0,
+        210
+      ],
+      "amountEvidence": "Source 12½ oz pepper jack across 25. Shred weighed quantity, don't swap with slice or Cheddar Jack. Cheese contains milk, no halal enzyme claim.",
+      "labelPanel": "https://www.kroger.com/p/sargento-fiesta-pepper-jack-block-cheese/0004610035476"
+    },
+    {
+      "name": "Oil, avocado",
+      "refType": "usda",
+      "ref": "173573",
+      "grams": null,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/173573/nutrients",
+      "amountEvidence": "Source 5 nonstick sprays spread across pans, no stated mass or transfer. Avoid assuming spray as zero; shown oil is a single-component candidate.",
+      "nutrition": [
+        884,
+        0,
+        0,
+        100,
+        0,
+        0
+      ]
+    }
+  ],
+  "computedPerServing": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  "computedKnownIngredientsSubtotal": [
+    401.07349023075005,
+    24.814384873323753,
+    55.28964058606002,
+    10.202997521037501,
+    12.863879613200002,
+    358.196624986125
+  ],
+  "publishedOriginalPerServing": [
+    305,
+    20,
+    41,
+    7,
+    7,
+    412
+  ],
+  "directions": {
+    "en": "Halve and seed the peppers lengthwise. Cook the instant rice by absorption, then brown the ground turkey until thoroughly cooked. Add rice, green enchilada sauce, black beans and seasoning; stir in the shredded pepper jack off the heat. Fill each pepper half and bake until it reaches the temperature specified in the USDA recipe.",
+    "es": "Parte los pimientos a lo largo y retira las semillas. Cuece el arroz instantáneo por absorción y cocina bien el pavo molido. Mezcla con el arroz, la salsa verde para enchiladas, los frijoles y el sazonador; retira del fuego y agrega el queso rallado. Rellena las mitades y hornea según la temperatura indicada por el USDA."
+  },
+  "image": {
+    "url": null,
+    "license": null,
+    "notes": "Need exact age/recipe asset with independently confirmed rights or an original labeled illustration. Don't use an age 3–5 variant from USDAgov video as if it were this larger 6–18 portion."
+  },
+  "requiresBeforePublication": [
+    "Reconcile canned reference versus dry-cooked edible 6 lb 4 oz and identify after-cooking assembly weights",
+    "Resolve retained pan spray, rice water, exact package seasoning volume and dietary labels",
+    "Acquire exact cleared image and validate app slot/portions"
+  ]
+}

@@ -1,0 +1,345 @@
+{
+  "schema": "macrogoal.recipe-intake.v1",
+  "proposedSlots": [
+    "lunch",
+    "dinner"
+  ],
+  "proposedStyles": [],
+  "nutritionKeys": [
+    "calories_kcal",
+    "protein_g",
+    "carbs_g",
+    "fat_g",
+    "fiber_g",
+    "sodium_mg"
+  ],
+  "panelSourceArchive": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+  "readyToPublish": false,
+  "publicationStatus": "hold-broth-cumin-spray-and-serving-review",
+  "id": "arroz-con-pollo-usda-v1",
+  "title": {
+    "en": "Arroz con pollo with brown rice and vegetables",
+    "es": "Arroz con pollo, arroz integral y verduras"
+  },
+  "source": {
+    "url": "https://theicn.org/cnrb/pdfs/2021_508c/Arroz-Con-Pollo.25-50_508c_2021.pdf",
+    "edition": "USDA 2021 Team Nutrition CACFP Multicultural Recipe Project, 25 servings",
+    "variant": "Original dish and method. Diced tomato model no-salt-added; nutrient inputs with named Tyson tenderloin require final broth resolution. A different certified chicken/broth choice must be treated as different ingredient panel revisions."
+  },
+  "yield": {
+    "units": "one cooked tenderloin and ½ cup brown rice with vegetables",
+    "totalServingsSource": 25,
+    "finishedAvgGPublishedOriginal": 129.27382545,
+    "publishedOriginalCookedChickenAvgG": 43.09127515,
+    "publishedOriginalCookedRiceVegAvgG": 86.1825503,
+    "editorialEdibleIngredientSumG": null,
+    "measuredServingG": null,
+    "massNote": "Batch finished masses are approximate references from the original, not weigh-in data. The 2¼ oz per-tenderloin parenthetical is approximate and does not replace source's aggregate raw 3 lb 4 oz."
+  },
+  "components": [
+    "chicken",
+    "chicken-broth",
+    "brown-rice",
+    "water",
+    "salt",
+    "black-pepper",
+    "garlic",
+    "cumin",
+    "avocado-oil",
+    "onion",
+    "green-bell-pepper",
+    "oregano",
+    "tomato"
+  ],
+  "dietNotes": "No gluten/nuts/dairy indicated in the core grain/produce, but broth, spice and spray must be checked exactly. Chosen Tyson label has no halal certificate; do not tag this variant Halal.",
+  "ingredients": [
+    {
+      "name": "Rice, brown, long-grain, raw (Includes foods for USDA's Food Distribution Program)",
+      "refType": "usda",
+      "ref": "169703",
+      "grams": 14.1747615625,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/169703/nutrients",
+      "amountEvidence": "USDA 12½ weighed ounces of dry brown long-grain rice for 25; cook by absorption. FDC dry values apply only to the weighed dry rice.",
+      "nutrition": [
+        367,
+        7.54,
+        76.25,
+        3.2,
+        3.6,
+        5
+      ]
+    },
+    {
+      "name": "Beverages, water, tap, drinking",
+      "refType": "usda",
+      "ref": "173647",
+      "grams": null,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/173647/nutrients",
+      "amountEvidence": "32 US fluid ounces water enters rice pot for 25; not a weighed edible portion. Unknown retained water and evaporative loss.",
+      "nutrition": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "inputVolumeMlBatch": 946.352946
+    },
+    {
+      "name": "Salt, table",
+      "refType": "usda",
+      "ref": "173468",
+      "grams": 0.48,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/173468/nutrients",
+      "amountEvidence": "USDA 2 tsp table salt for 25; FDC 6 g/tsp. Split mix between poultry and rice as written.",
+      "nutrition": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        38758
+      ]
+    },
+    {
+      "name": "Spices, pepper, black",
+      "refType": "usda",
+      "ref": "170931",
+      "grams": 0.184,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170931/nutrients",
+      "amountEvidence": "USDA 2 tsp black pepper for 25; FDC 2.3 g/tsp ground.",
+      "nutrition": [
+        251,
+        10.39,
+        63.95,
+        3.26,
+        25.3,
+        20
+      ]
+    },
+    {
+      "name": "Spices, garlic powder",
+      "refType": "usda",
+      "ref": "171325",
+      "grams": 0.248,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/171325/nutrients",
+      "amountEvidence": "USDA 2 tsp garlic powder for 25; FDC 3.1 g/tsp.",
+      "nutrition": [
+        331,
+        16.55,
+        72.73,
+        0.73,
+        9,
+        60
+      ]
+    },
+    {
+      "name": "Spices, cumin seed",
+      "refType": "usda",
+      "ref": "170923",
+      "grams": null,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170923/nutrients",
+      "amountEvidence": "USDA 1 tbsp + 1 tsp ground cumin for 25. The official FDC 2.1g tsp/6g tbsp values are for whole seeds, not valid for ground. Preserve this recipe quantity in prose without converting.",
+      "nutrition": [
+        375,
+        17.81,
+        44.24,
+        22.27,
+        10.5,
+        168
+      ]
+    },
+    {
+      "name": "Tyson Trimmed & Ready fresh raw chicken breast tenderloins",
+      "refType": "label",
+      "ref": "075620596646",
+      "grams": 58.9670081,
+      "basisG": 112,
+      "source": "https://www.tyson.com/products/fresh-frozen-chicken/00075620596646",
+      "nutrition": [
+        110,
+        26,
+        0,
+        1,
+        0,
+        45
+      ],
+      "amountEvidence": "USDA 3 lb 4 oz raw cut divided by 25; use the weighed aggregate over conflicting approximate per-piece weight. Model raw tenderloin label, not cooked grams. Not the breaded SKU or a certified halal product.",
+      "sourceRetailGtin": "00075620596646"
+    },
+    {
+      "name": "Oil, avocado",
+      "refType": "usda",
+      "ref": "173573",
+      "grams": null,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/173573/nutrients",
+      "amountEvidence": "USDA two sprays allocated between sheet pan and skillet across 25; no amount retained. Avocado oil panel is a single-ingredient spray example, not confirmation original was pure or had this nutrition.",
+      "nutrition": [
+        884,
+        0,
+        0,
+        100,
+        0,
+        0
+      ],
+      "candidateProduct": "https://chosenfoods.com/products/avocado-oil-spray-2"
+    },
+    {
+      "name": "Onions, raw",
+      "refType": "usda",
+      "ref": "170000",
+      "grams": 14.1747615625,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170000/nutrients",
+      "amountEvidence": "12½ weighed ounces fresh peeled onion divided by 25.",
+      "nutrition": [
+        40,
+        1.1,
+        9.34,
+        0.1,
+        1.7,
+        4
+      ]
+    },
+    {
+      "name": "Peppers, sweet, green, raw",
+      "refType": "usda",
+      "ref": "170427",
+      "grams": 14.1747615625,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170427/nutrients",
+      "amountEvidence": "12½ weighed ounces edible green pepper divided by 25.",
+      "nutrition": [
+        20,
+        0.86,
+        4.64,
+        0.17,
+        1.7,
+        3
+      ]
+    },
+    {
+      "name": "Garlic, raw",
+      "refType": "usda",
+      "ref": "169230",
+      "grams": 0.72,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/169230/nutrients",
+      "amountEvidence": "Use USDA 6 whole garlic cloves for 25 with FDC 3 g/clove; chop after quantity fixed.",
+      "nutrition": [
+        149,
+        6.36,
+        33.06,
+        0.5,
+        2.1,
+        17
+      ]
+    },
+    {
+      "name": "Spices, oregano, dried",
+      "refType": "usda",
+      "ref": "171328",
+      "grams": 0.32,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/171328/nutrients",
+      "amountEvidence": "2 tbsp plus 2 tsp dried oregano leaves for 25; use 1 g/tsp leaves, not ground.",
+      "nutrition": [
+        265,
+        9,
+        68.92,
+        4.28,
+        42.5,
+        25
+      ]
+    },
+    {
+      "name": "Tomatoes, red, ripe, canned, packed in tomato juice, no salt added",
+      "refType": "usda",
+      "ref": "170138",
+      "grams": 30,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170138/nutrients",
+      "amountEvidence": "USDA 3 cups + 2 tbsp diced tomato and juice for 25. FDC 240 g/cup / 15 g per tbsp; modeled no-salt-added tomato variant, retain liquid.",
+      "nutrition": [
+        16,
+        0.79,
+        3.47,
+        0.25,
+        1.9,
+        10
+      ]
+    },
+    {
+      "name": "Saffron Road historical Low Sodium Traditional Chicken Broth",
+      "refType": "label",
+      "ref": "fdc-branded-2409558",
+      "grams": null,
+      "basisG": null,
+      "source": "https://www.saffronroad.com/blogs/news-release/saffron-road-enables-consumers-to-create-their-own-culinary-cuisine-with-new-broths",
+      "nutrition": [
+        15,
+        null,
+        null,
+        null,
+        null,
+        140
+      ],
+      "amountEvidence": "USDA uses 1 quart across 25. Commended historical panel FDC 2409558 gives 15 kcal/140 mg sodium per 240 mL; historic references alone do not prove the currently obtainable SKU and physical grams. Neither clear liquid loss nor recipe retention documented.",
+      "panelBasisMl": 240,
+      "panelSource": "https://fdc.nal.usda.gov/food-details/2409558/nutrients",
+      "sourceInputMlBatch": 946.352946,
+      "draftProcurementAlternate": "https://onestophalal.com/products/organic-halal-chicken-broth?variant=41756741566529"
+    }
+  ],
+  "computedPerServing": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  "computedKnownIngredientsSubtotal": [
+    126.44377768437502,
+    15.407125685937501,
+    14.587501757843754,
+    1.1184601699687502,
+    1.7822253093750002,
+    214.81947285625
+  ],
+  "publishedOriginalPerServing": [
+    166,
+    16,
+    17,
+    4,
+    2,
+    295
+  ],
+  "directions": {
+    "en": "Cook brown rice separately. Season and roast the tenderloins, then cook onion and green pepper in a skillet. Stir garlic, oregano, tomatoes and remaining seasonings into the vegetables. Simmer with broth and cooked rice and portion it alongside each fully cooked tenderloin.",
+    "es": "Cuece el arroz integral aparte. Sazona y hornea los solomillos de pollo; saltea cebolla y pimiento. Incorpora ajo, orégano, tomates y los condimentos restantes. Cocina suavemente con caldo y el arroz ya cocido, y sirve junto al pollo bien cocido."
+  },
+  "image": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a6/Child_Care_Recipes_%28Team_Nutiriton%29_%2820211103-FNS-UNC-0010%29.jpg/1280px-Child_Care_Recipes_%28Team_Nutiriton%29_%2820211103-FNS-UNC-0010%29.jpg",
+    "source": "https://www.flickr.com/photos/usdagov/51667239857/",
+    "license": "Public Domain Mark 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "author": "USDAgov",
+    "sha256": "90fccb78275232d8da739d60599054fa645dd0cf029c62cf8ea5ed2da82d5132",
+    "widthPx": 1280,
+    "heightPx": 853,
+    "notes": "Same federal recipe photo verified by root. Do not infer the pictured rice type from color or apply this hash to a resized copy."
+  },
+  "requiresBeforePublication": [
+    "Exact dried ground cumin grams; spray and broth weighed/retained basis",
+    "Keep USDA published panel distinct from estimated subtotal; validate declared restrictions, exposures and full-day portions"
+  ]
+}
