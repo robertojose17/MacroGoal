@@ -1,0 +1,430 @@
+{
+  "id": "32db3aa5-b581-4ae3-9429-361035a8d73c",
+  "existingTitle": "Chicken, Rice & Broccoli",
+  "nameEn": "Chicken, White Rice and Broccoli",
+  "nameEs": "Pollo con arroz blanco y brócoli",
+  "publisher": "MacrosPilot sample menu",
+  "legacySource": "https://macrospilot.com/2000-calorie-meal-plan",
+  "legacyCalories": 794,
+  "legacyServings": 1,
+  "servings": 1,
+  "source": "https://macrospilot.com/2000-calorie-meal-plan#:~:text=Chicken%2C%20Rice%20%26%20Broccoli",
+  "revision": "macrogoal-macrospilot-chicken-rice-broccoli-v1-20261220",
+  "edition": "Lunch originally lists 161 g chicken breast, 287 g cooked white rice, 172 g broccoli and 11 g olive oil. Preparation states defined for reproducible assembly: roasted skinless breast meat, cooked long-grain white rice, and boiled, drained unsalted broccoli. All oil is served, none unmeasured. Published aggregate values are not copied.",
+  "boundKind": "assembly",
+  "boundEvidence": "Use the listed cooked/drained weights; assemble in one plate and serve. No oil, salt, condiment, or other ingredient beyond those listed. The finished entire plate has not been weighed; the amount sum is for portion guarding only. The olive oil is measured and added directly to the finished portion.",
+  "slots": [
+    "lunch",
+    "dinner"
+  ],
+  "mainSlot": "lunch",
+  "proposedDiets": [],
+  "proposedStyles": [],
+  "components": [
+    "chicken",
+    "rice",
+    "white-rice",
+    "broccoli",
+    "olive-oil"
+  ],
+  "proteins": [
+    "chicken"
+  ],
+  "prepMinutes": null,
+  "totalMinutes": null,
+  "stepsEn": [
+    "Use 161 g cooked skinless roasted chicken breast, 287 g cooked white rice and 172 g cooked, drained broccoli.",
+    "Plate the cooked ingredients and add the measured 11 g olive oil. Do not include unlisted herbs or sauces."
+  ],
+  "stepsEs": [
+    "Usa 161 g de pechuga de pollo cocida al horno y sin piel, 287 g de arroz blanco cocido y 172 g de brócoli cocido y escurrido.",
+    "Sirve todo con los 11 g de aceite de oliva ya medidos, sin añadir hierbas ni salsas."
+  ],
+  "replacementAsset": "chicken-rice-broccoli-plain.webp",
+  "status": "draft-only",
+  "inputs": [
+    {
+      "name": "Roasted skinless chicken breast, cooked",
+      "identity": "171477",
+      "source": "https://fdc.nal.usda.gov/food-details/171477/nutrients",
+      "g": 161.0,
+      "basisG": 100,
+      "values": {
+        "calories": 165.0,
+        "protein": 31.0,
+        "carbs": 0.0,
+        "fat": 3.57,
+        "fiber": 0.0
+      },
+      "es": "Pechuga de pollo cocida al horno y sin piel",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 74.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 15.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 1.04,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 256.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.1,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 85.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 1.01,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 6.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 228.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 29.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.27,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "161 g served edible meat, not raw weight or skin-on cooked portion."
+    },
+    {
+      "name": "Cooked white long-grain rice",
+      "identity": "168878",
+      "source": "https://fdc.nal.usda.gov/food-details/168878/nutrients",
+      "g": 287.0,
+      "basisG": 100,
+      "values": {
+        "calories": 130.0,
+        "protein": 2.69,
+        "carbs": 28.2,
+        "fat": 0.28,
+        "fiber": 0.4
+      },
+      "es": "Arroz blanco de grano largo cocido",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 10.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 1.2,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 35.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.077,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.05,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 43.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 12.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.49,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.04,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "287 g as cooked, explicitly based on publication, never dry grain."
+    },
+    {
+      "name": "Cooked drained broccoli with no added salt",
+      "identity": "169967",
+      "source": "https://fdc.nal.usda.gov/food-details/169967/nutrients",
+      "g": 172.0,
+      "basisG": 100,
+      "values": {
+        "calories": 35.0,
+        "protein": 2.38,
+        "carbs": 7.18,
+        "fat": 0.41,
+        "fiber": 3.3
+      },
+      "es": "Brócoli cocido y escurrido sin sal añadida",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 41.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 40.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.67,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 293.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.079,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 1.39,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 64.9,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 77.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 67.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 21.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.45,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 1.45,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "172 g of cooked and drained vegetables. This defined meal does not use any raw or roasted denominator."
+    },
+    {
+      "name": "Olive oil",
+      "identity": "171413",
+      "source": "https://fdc.nal.usda.gov/food-details/171413/nutrients",
+      "g": 11.0,
+      "basisG": 100,
+      "values": {
+        "calories": 884.0,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 100.0,
+        "fiber": 0.0
+      },
+      "es": "Aceite de oliva",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 2.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.56,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 13.8,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 14.4,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Exactly 11 g in publisher ingredient list. Serve, not discard, all measured oil."
+    }
+  ],
+  "nutritionPerServing": {
+    "calories": 796.19,
+    "protein": 61.7239,
+    "carbs": 93.2836,
+    "fat": 18.2565,
+    "fiber": 6.824,
+    "sodium": 192.75
+  },
+  "illustration": {
+    "kind": "illustration",
+    "author": "Macro Goal",
+    "sha256": "6d0ef58c2cbbb1d71c1f378b424dd422da665d330f8192f5161902ce1100f0b3",
+    "notes": "Original first-party edit showing cooked chicken, white rice and broccoli with no scallion, black pepper or external accompaniment."
+  }
+}
