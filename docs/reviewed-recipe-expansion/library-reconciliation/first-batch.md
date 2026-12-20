@@ -131,3 +131,7 @@ One quarter of the published Skinnytaste four-portion batch. Verified manufactur
 ### Slow-Cooker Shredded Chicken Tacos (candidate 21)
 
 Published Noah Quezada four-portion slow cooker filling; measure raw chicken input and allocate all cooking juices rather than assuming exactly 170 g finished chicken. Three 6-inch corn tortillas with exact measured cheddar and salsa. Named RO*TEL current 10-ounce per-can SmartLabel and McCormick Original 28 g seasoning packet current Aug 2026 panel. Corrected recipe illustration contains three tacos without optional toppings or side. Fiber is partial because the dry seasoning does not declare it.
+
+### Sheet-Pan BBQ Chicken Dinner (candidate 22)
+
+Noah Quezada Day Two. A three-portion edition, one measured medium sweet potato per plate, with the recipe's entire one-pound chicken breast, broccoli, oil, and four tablespoons of USDA generic BBQ sauce divided evenly. The original did not explicitly state batch yield. Existing first-party illustration retained and its rosemary is weighed. No salt or uncounted oil.
