@@ -1,6 +1,7 @@
 import {checkFoodExclusions,foodExclusionMessage} from '@/utils/foodExclusionInput';
-import { compatibleProteins, dietaryOptions, isProteinCompatible, mealPreferenceMatches, recipeStyleOptions, toggleMealPreference } from '@/utils/mealPreferenceCompatibility';
+import { dietaryOptions, isProteinCompatible, mealPreferenceMatches, recipeStyleOptions, toggleMealPreference } from '@/utils/mealPreferenceCompatibility';
 import FoodPreferenceChip from '@/components/FoodPreferenceChip';
+import {saveFoodPreferences} from '@/utils/saveFoodPreferences';
 import {planningSurfacePalette} from '@/utils/planningSurfaceTheme';
 import OnboardingBirthCalendar from '@/components/OnboardingBirthCalendar';
 import { calendarAge, profileCalendarToday } from '@/utils/birthDate';
@@ -114,6 +115,7 @@ export default function SettingsScreen() {
     disliked_foods: '',
   });
   const [savingFoodPrefs, setSavingFoodPrefs] = useState(false);
+  const foodPrefsWriteInFlight = useRef(false);
 
 
   // Avatar upload state
@@ -313,30 +315,22 @@ export default function SettingsScreen() {
   };
 
   const saveFoodPrefs = async () => {
-    if (!user) return;
-    const exclusions=checkFoodExclusions(foodPrefs.disliked_foods);
-    if(!exclusions.ok){
-      Alert.alert(t('profile.dislikedFoods'),foodExclusionMessage(exclusions,getAppLocale().startsWith('es'))??'');
+    if (typeof user?.id !== 'string' || foodPrefsWriteInFlight.current) return;
+    const exclusions = checkFoodExclusions(foodPrefs.disliked_foods);
+    if (!exclusions.ok) {
+      Alert.alert(t('profile.dislikedFoods'), foodExclusionMessage(exclusions,getAppLocale().startsWith('es')) ?? '');
       return;
     }
+    foodPrefsWriteInFlight.current = true;
     setSavingFoodPrefs(true);
     try {
-      const updateData = {
-        dietary_restrictions: foodPrefs.dietary_restrictions,
-        protein_preferences: compatibleProteins(foodPrefs.protein_preferences,foodPrefs.dietary_restrictions),
-        recipe_styles: foodPrefs.recipe_styles,
-        disliked_foods: exclusions.text,
-        updated_at: new Date().toISOString(),
-      };
-      const { error } = await supabase.from('users').update(updateData).eq('id', user.id);
-      if (error) throw error;
-      console.log('[Profile] Food preferences saved successfully');
+      await saveFoodPreferences(user.id,foodPrefs);
       setShowFoodPrefsModal(false);
       await loadUserData();
-    } catch (error: any) {
-      console.error('[Profile] Error saving food preferences:', error);
+    } catch {
       Alert.alert(t('common.error'), t('profile.failedToSavePreferences'));
     } finally {
+      foodPrefsWriteInFlight.current = false;
       setSavingFoodPrefs(false);
     }
   };

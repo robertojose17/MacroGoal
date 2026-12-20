@@ -107,8 +107,11 @@ test('onboarding and all Settings variants use the same validator; recovery writ
  for(const suffix of ['', '.ios','.android']){
   const screen=readFileSync('app/settings'+suffix+'.tsx','utf8');
   assert.match(screen,/checkFoodExclusions\(foodPrefs\.disliked_foods\)/);
-  assert.match(screen,/disliked_foods: exclusions.text/);
+  assert.match(screen,/await saveFoodPreferences\(user.id,foodPrefs\)/);
  }
+ const save=readFileSync('utils/saveFoodPreferences.ts','utf8');
+ assert.match(save,/checkFoodExclusions\(preferences.disliked_foods\)/);
+ assert.match(save,/disliked_foods: exclusions.text/);
  const onboarding=readFileSync('app/onboarding/complete.tsx','utf8');
  assert.equal((onboarding.match(/checkFoodExclusions\(dislikedFoods\)/g)||[]).length,2);
  const recovery=readFileSync('components/OnboardingFoodExclusionRecovery.tsx','utf8');

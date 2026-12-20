@@ -1,0 +1,79 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const ts=require('typescript');
+const load=(file,resolve)=>{
+ const mod={exports:{}};
+ const result=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}});
+ new Function('require','module','exports',result.outputText)(resolve,mod,mod.exports);
+ return mod.exports;
+};
+const sample={dietary_restrictions:['Vegetarian'],protein_preferences:['Chicken','Salmon','Eggs','Tofu'],
+ recipe_styles:['air-fryer','one-pan-meals'],disliked_foods:' cebolla '};
+const compatibility=load('utils/mealPreferenceCompatibility.ts',()=>assert.fail());
+function harness({before='me',after='me',receipt={data:{id:'me'}},allow=true}={}){
+ const calls=[];
+ const supabase={
+  auth:{getUser:async()=>{
+   const owner=calls.includes('before')?after:before;
+   calls.push(calls.includes('before')?'after':'before');
+   return {data:{user:owner?{id:owner}:null}};
+  }},
+  from(table){
+   assert.equal(table,'users');
+   return {update(value){
+    calls.push({value});
+    return {eq(column,id){
+     assert.equal(column,'id');assert.equal(id,'me');return {select(columns){
+      assert.equal(columns,'id');return {maybeSingle:async()=>receipt};
+     }};
+    }};
+   }};
+  }
+ };
+ const {saveFoodPreferences}=load('utils/saveFoodPreferences.ts',name=>{
+  if(name==='@/lib/supabase/client')return {supabase};
+  if(name==='./foodExclusionInput')return {checkFoodExclusions:value=>({ok:allow,text:value.trim()})};
+  assert.equal(name,'./mealPreferenceCompatibility');return compatibility;
+ });
+ return {calls,saveFoodPreferences};
+}
+
+test('Settings prunes incompatible stale options and preserves valid style IDs in an owner-confirmed save',async()=>{
+ const h=harness();
+ await h.saveFoodPreferences('me',sample);
+ assert.equal(h.calls[0],'before');assert.equal(h.calls[2],'after');
+ assert.deepEqual(h.calls[1].value.protein_preferences,['Eggs','Tofu']);
+ assert.deepEqual(h.calls[1].value.recipe_styles,sample.recipe_styles);
+ assert.equal(h.calls[1].value.disliked_foods,'cebolla');
+ assert.notStrictEqual(h.calls[1].value.recipe_styles,sample.recipe_styles);
+});
+
+test('no write on invalid/changed owner, no success on a missing or wrong receipt',async()=>{
+ const invalid=harness({allow:false});
+ await assert.rejects(invalid.saveFoodPreferences('me',sample),/invalid_food_exclusions/);
+ assert.deepEqual(invalid.calls,[]);
+ for(const owner of [null,'other']){
+  const changed=harness({before:owner});
+  await assert.rejects(changed.saveFoodPreferences('me',sample),/food_preferences_owner_changed/);
+  assert.deepEqual(changed.calls,['before']);
+ }
+ for(const receipt of [{data:null},{data:{id:'other'}},{data:{id:'me'},error:{}}]){
+  const missing=harness({receipt});
+  await assert.rejects(missing.saveFoodPreferences('me',sample),/food_preferences_save_unverified/);
+  assert.equal(missing.calls.length,2);
+ }
+ const switched=harness({after:'other'});
+ await assert.rejects(switched.saveFoodPreferences('me',sample),/food_preferences_owner_changed/);
+});
+
+test('all Settings entries keep the modal open until the confirmed save and serialize rapid retry',()=>{
+ for(const file of ['app/settings.tsx','app/settings.ios.tsx','app/settings.android.tsx']){
+  const src=fs.readFileSync(file,'utf8');
+  const block=src.slice(src.indexOf('  const saveFoodPrefs ='),src.indexOf('  const toggleDietaryRestriction'));
+  assert.match(block,/if \([^\n]+foodPrefsWriteInFlight.current\) return;/,file);
+  assert.match(block,/foodPrefsWriteInFlight.current = true;[\s\S]+await saveFoodPreferences\(user.id,foodPrefs\);\s+setShowFoodPrefsModal\(false\);/,file);
+  assert.match(block,/finally \{\s+foodPrefsWriteInFlight.current = false;/,file);
+  assert.doesNotMatch(block,/console\.(?:log|error)/,file);
+ }
+});
