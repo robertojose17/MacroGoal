@@ -25,6 +25,10 @@ export const colors = {
   actionStrong: '#32636D',           // Branded actions and links with readable normal-size labels
   actionStrongDark: '#89B8C4',
   onAction: '#FFFFFF',
+  actionSelected: '#E0ECF0',
+  actionSelectedDark: '#253848',
+  errorStrong: '#A52D38',
+  errorStrongDark: '#FFA4A8',
   
   // 5. Success / Brand Color (positive actions, buttons, check marks)
   success: '#5CB97B',                // Emerald Green - for success states, goal met

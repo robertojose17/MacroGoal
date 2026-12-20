@@ -79,7 +79,8 @@
             await existingRegistration.unregister();
           }
 
-          const registration = await navigator.serviceWorker.register('./sw.js');
+          // This SPA serves nested app routes from one root export.
+          const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
           console.log('Service Worker registered with scope:', registration.scope);
 
           // Check for updates every 30 seconds

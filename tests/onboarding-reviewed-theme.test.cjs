@@ -54,3 +54,26 @@ test('final onboarding uses the same palette as reviewed Planning and accepts th
   assert.match(recovery,/accessibilityRole="button" disabled=\{busy\}[^>]*onPress=\{save\}/);
   assert.match(recovery,/minHeight:44/);
 });
+test('all questionnaire steps and the shared date picker use Planning tokens, preserving the photo-overlay copy',()=>{
+  const src=read('app/onboarding/complete.tsx');
+  for(let n=0;n<=10;n++){
+    const start=src.indexOf(`function Step${n}(`);
+    const end=src.indexOf('\n}',src.indexOf('useOnboardingTheme()',start));
+    assert.ok(start>=0&&end>start&&src.slice(start,end).includes('useOnboardingTheme()'));
+  }
+  assert.match(src,/root: \{\s*flex: 1,\s*backgroundColor: palette.background/);
+  assert.match(src,/primaryBtnText: \{\s*color: palette.onAction/);
+  assert.match(src,/step0Headline: \{[\s\S]*?color: '#FFFFFF'/);
+  assert.doesNotMatch(src,/#4CAF50|#0A0A0A|placeholderTextColor="rgba/);
+  const birth=read('components/OnboardingBirthCalendar.tsx');
+  assert.match(birth,/calendarBackground:palette.background/);
+  assert.match(birth,/dayTextColor:palette.text/);
+  assert.match(birth,/selectedDayTextColor:palette.onAction/);
+  for(const dark of [false,true]){
+    const p=planningSurfacePalette(dark);
+    for(const surface of [p.background,p.card,p.selected]){
+      for(const text of [p.text,p.secondaryText,p.action,p.error])
+        assert.ok(contrast(text,surface)>=4.5,`Unreadable ${text} on ${surface}`);
+    }
+  }
+});

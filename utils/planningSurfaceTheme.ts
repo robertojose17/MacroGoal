@@ -1,6 +1,6 @@
 import {colors} from '@/styles/commonStyles';
 
-/** Align onboarding's final screen with the existing Planning surfaces. */
+/** Align onboarding with the existing Planning surfaces. */
 export function planningSurfacePalette(dark:boolean){
   return {
     background: dark ? colors.backgroundDark : colors.background,
@@ -9,6 +9,8 @@ export function planningSurfacePalette(dark:boolean){
     secondaryText: dark ? colors.textSecondaryDark : colors.textSecondaryStrong,
     border: dark ? colors.borderDark : colors.cardBorder,
     action: dark ? colors.actionStrongDark : colors.actionStrong,
+    selected: dark ? colors.actionSelectedDark : colors.actionSelected,
+    error: dark ? colors.errorStrongDark : colors.errorStrong,
     onAction: dark ? colors.backgroundDark : colors.onAction,
   };
 }
