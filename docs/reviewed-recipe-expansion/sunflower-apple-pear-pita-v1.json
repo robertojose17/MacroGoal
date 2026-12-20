@@ -1,6 +1,6 @@
 {
   "schema": "macrogoal.recipe-intake.v1",
-  "publicationStatus": "hold-image-and-serving-review",
+  "publicationStatus": "hold-serving-review",
   "id": "sunflower-apple-pear-pita-usda-v1",
   "title": {
     "en": "Apple and pear pita with sunflower butter",
@@ -123,8 +123,14 @@
   },
   "image": {
     "url": null,
-    "license": null,
-    "notes": "Need a cleared exact image or a clearly labeled original illustration of the sunflower version, not the original peanut-butter image passed off as this version."
+    "assetPath": "assets/reviewed-recipe-expansion/sunflower-apple-pear-pita-v1.webp",
+    "kind": "illustration",
+    "author": "Macro Goal",
+    "attribution": "Ilustración generada para Macro Goal / Illustration generated for Macro Goal",
+    "sha256": "c46d3e0068509715665ffc00fb80ee2b9a2d94c67c65fa2d2e6e29e66db42f7a",
+    "width": 1254,
+    "height": 1254,
+    "notes": "Original generated illustration of the specified sunflower variant, visually inspected. Not a USDA photograph. Asset is in the QA branch; publishable asset URL pending."
   },
   "readyToPublish": false
 }
