@@ -1,3 +1,4 @@
+import { compatibleProteins, dietaryOptions, isProteinCompatible, mealPreferenceMatches, recipeStyleOptions, toggleMealPreference } from '@/utils/mealPreferenceCompatibility';
 import OnboardingBirthCalendar from '@/components/OnboardingBirthCalendar';
 import { calendarAge, profileCalendarToday } from '@/utils/birthDate';
 import { journeyWeightInput, parseJourneyWeight, resolveGoalWeight, validJourneyWeight } from '@/utils/profileJourneyWeights';
@@ -40,16 +41,6 @@ function resolveImageSource(source: string | number | ImageSourcePropType | unde
 
 const PROTEIN_OPTIONS = ['Chicken', 'Turkey', 'Beef', 'Pork', 'Salmon', 'Tuna', 'Shrimp', 'Cod', 'Tilapia', 'Eggs', 'Greek Yogurt', 'Cottage Cheese', 'Whey Protein', 'Tofu', 'Tempeh', 'Edamame', 'Lentils', 'Chickpeas', 'Black Beans'];
 
-const RECIPE_STYLE_OPTIONS = [
-  { label: 'Air Fryer', value: 'air-fryer' },
-  { label: 'Meal Prep', value: 'meal-prep' },
-  { label: 'Under 30 Minutes', value: 'under-30-minutes' },
-  { label: 'One Pan Meals', value: 'one-pan-meals' },
-  { label: 'Slow Cooker', value: 'slow-cooker' },
-  { label: 'Instant Pot', value: 'instant-pot' },
-  { label: 'Easy Recipes', value: 'easy-recipes' },
-  { label: 'Freezer Friendly', value: 'freezer-friendly' },
-];
 
 type EditField = 'name' | 'height' | 'weight' | 'goalWeight' | 'sex' | 'activity' | 'lossRate' | 'startDate' | null;
 type AccordionSection = 'profile' | 'goal' | null;
@@ -303,7 +294,7 @@ export default function SettingsScreen() {
     try {
       const updateData = {
         dietary_restrictions: foodPrefs.dietary_restrictions,
-        protein_preferences: foodPrefs.protein_preferences,
+        protein_preferences: compatibleProteins(foodPrefs.protein_preferences,foodPrefs.dietary_restrictions),
         recipe_styles: foodPrefs.recipe_styles,
         disliked_foods: foodPrefs.disliked_foods.trim(),
         updated_at: new Date().toISOString(),
@@ -322,28 +313,8 @@ export default function SettingsScreen() {
     }
   };
 
-  const toggleDietaryRestriction = (item: string) => {
-    console.log('[Profile iOS] Dietary restriction toggled:', item);
-    setFoodPrefs((prev) => {
-      const exists = prev.dietary_restrictions.includes(item);
-      return {
-        ...prev,
-        dietary_restrictions: exists
-          ? prev.dietary_restrictions.filter((r) => r !== item)
-          : [...prev.dietary_restrictions, item],
-      };
-    });
-  };
-
-  const toggleProteinPreference = (item: string) => {
-    console.log('[Profile iOS] Protein preference toggled:', item);
-    setFoodPrefs((prev) => ({
-      ...prev,
-      protein_preferences: prev.protein_preferences.includes(item)
-        ? prev.protein_preferences.filter((i) => i !== item)
-        : [...prev.protein_preferences, item],
-    }));
-  };
+  const toggleDietaryRestriction = (item: string) => setFoodPrefs(prev=>toggleMealPreference(prev,'diet',item));
+  const toggleProteinPreference = (item: string) => setFoodPrefs(prev=>toggleMealPreference(prev,'protein',item));
 
   const toggleRecipeStyle = (item: string) => {
     console.log('[Profile iOS] Recipe style toggled:', item);
@@ -664,7 +635,7 @@ export default function SettingsScreen() {
   const subscriptionStatusText = isPremium ? t('profile.premium') : t('profile.free');
   console.log('[Profile iOS] Displaying subscription status:', subscriptionStatusText, '(isPremium:', isPremium, ')');
 
-  const DIETARY_OPTIONS = ['Vegetarian', 'Vegan', 'Gluten-Free', 'Dairy-Free'];
+  const DIETARY_OPTIONS = dietaryOptions;
 
   const proteinCount = foodPrefs.protein_preferences.length;
   const recipeStyleCount = foodPrefs.recipe_styles.length;
@@ -1637,7 +1608,7 @@ export default function SettingsScreen() {
               </Text>
               <View style={styles.chipsRow}>
                 {DIETARY_OPTIONS.map((item) => {
-                  const isSelected = foodPrefs.dietary_restrictions.includes(item);
+                  const isSelected = mealPreferenceMatches(foodPrefs.dietary_restrictions,item);
                   return (
                     <TouchableOpacity
                       key={item}
@@ -1663,12 +1634,17 @@ export default function SettingsScreen() {
               </Text>
               <View style={styles.chipsRow}>
                 {PROTEIN_OPTIONS.map((item) => {
-                  const isSelected = foodPrefs.protein_preferences.includes(item);
+                  const disabled = !isProteinCompatible(item,foodPrefs.dietary_restrictions);
+                  const isSelected = !disabled && mealPreferenceMatches(foodPrefs.protein_preferences,item);
                   return (
                     <TouchableOpacity
                       key={item}
+                      disabled={disabled}
+                      accessibilityRole="button"
+                      accessibilityState={{disabled,selected:isSelected}}
                       style={[
                         styles.chip,
+                        disabled && {opacity:.4},
                         isSelected
                           ? { backgroundColor: colors.primary, borderColor: colors.primary }
                           : { backgroundColor: 'transparent', borderColor: isDark ? colors.textSecondaryDark : colors.border },
@@ -1711,21 +1687,21 @@ export default function SettingsScreen() {
                 {t('profile.recipeStyle')}
               </Text>
               <View style={styles.chipsRow}>
-                {RECIPE_STYLE_OPTIONS.map((opt) => {
-                  const isSelected = foodPrefs.recipe_styles.includes(opt.value);
+                {recipeStyleOptions.map(([value,key]) => {
+                  const isSelected = foodPrefs.recipe_styles.includes(value);
                   return (
                     <TouchableOpacity
-                      key={opt.value}
+                      key={value}
                       style={[
                         styles.chip,
                         isSelected
                           ? { backgroundColor: colors.primary, borderColor: colors.primary }
                           : { backgroundColor: 'transparent', borderColor: isDark ? colors.textSecondaryDark : colors.border },
                       ]}
-                      onPress={() => toggleRecipeStyle(opt.value)}
+                      onPress={() => toggleRecipeStyle(value)}
                     >
                       <Text style={[styles.chipText, { color: isSelected ? '#FFFFFF' : (isDark ? colors.textDark : colors.text) }]}>
-                        {translatePreference(opt.label)}
+                        {t(`onboarding.${key}`)}
                       </Text>
                     </TouchableOpacity>
                   );
