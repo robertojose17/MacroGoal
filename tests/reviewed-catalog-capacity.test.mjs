@@ -53,3 +53,34 @@ test('scale ceiling and bad rows still fail closed, instead of partial publicati
  bad.at(-1).evidence.daily_review_v1.componentCoverageVerified=false;
  await assert.rejects(readApprovedDailyCatalog(db(bad)),/verified_plan_unavailable/);
 });
+
+test('an attested bounded pan cook limits portions without claiming measured cooked grams',async()=>{
+ const row=makeRow(7), review=row.evidence.daily_review_v1;
+ delete review.publishedServingReferenceG;
+ review.closedInputCookingPortionBound={
+  kind:'closed-edible-inputs-equal-batch-split-v1',sourceUrl:row.canonical_source_url,
+  evidence:'Every ingredient is included in a closed-input pan batch portioned in two equal shares.',
+  fixedEdibleInputsOnly:true,allCookingLiquidsAndFatIncluded:true,
+  noExternalAbsorptionOrUnlistedAdditions:true,equalSplitOfEntireCookedYield:true,
+  sourceBatchServings:2,totalEdibleInputG:250,
+ };
+ const out=await readApprovedDailyCatalog(db([row]),'es');
+ assert.equal(out.catalog[0].saveEvidence.measuredServingG,null);
+ assert.equal(out.catalog[0].publishedServingReferenceG,125);
+ const invalid=[
+  b=>{b.totalEdibleInputG=125},
+  b=>{b.sourceBatchServings=0},
+  b=>{b.noExternalAbsorptionOrUnlistedAdditions=false},
+  b=>{b.allCookingLiquidsAndFatIncluded=false},
+  b=>{b.equalSplitOfEntireCookedYield=false},
+  b=>{b.sourceUrl='https://example.org/other-recipe'},
+ ];
+ for(const change of invalid){
+   const bad=structuredClone(row);
+   change(bad.evidence.daily_review_v1.closedInputCookingPortionBound);
+   await assert.rejects(readApprovedDailyCatalog(db([bad])),/verified_plan_unavailable/);
+ }
+ const dual=structuredClone(row);
+ dual.evidence.daily_review_v1.assemblyPortionBound=null;
+ await assert.rejects(readApprovedDailyCatalog(db([dual])),/verified_plan_unavailable/);
+});

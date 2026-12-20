@@ -24,3 +24,8 @@ This worklist changes no production records. Update existing recipe identities a
 ## Duplicate title with wrong source links
 
 Four library entries appear as Easy 5-Ingredient Salmon, with different original links and dill/oil models. The [publisher’s true canonical edition](https://www.allrecipes.com/recipe/189058/super-simple-salmon/) instead uses a buttery garlic-and-basil method, four 6 oz fillets and yields four servings. This does not prove any existing import is the exact edition. Keep these records on hold for identity reconciliation; no automatic merging.
+
+### Quantified pepper and portion replay (still staged)
+
+- USDA SR lists [ground black pepper FDC 170931](https://fdc.nal.usda.gov/food-details/170931/nutrients), 0.1 g per dash. This editorial variant chooses one dash for the published batch in its “to taste” allowance, then splits the output into two equal shares. No added water, pan spray or finishing additions are included in this variant.
+- Full modeled half batch including that dash: **221.745 kcal, 15.803775 g protein, 1.728635 g carbohydrate, 16.482755 g fat, 0.02515 g fiber and 276.27175 mg sodium**. The half-batch input is 135.775 g, conservative internal cap 136 g; actual cooked mass is unknown and never displayed as 136 g. Registered via the exact staged bilingual planner/grocery contract, without production edits. Source variant and saved photo audit confirm the current asset is an existing app-generated illustration; it should not be labeled as a photograph of the cooked recipe.

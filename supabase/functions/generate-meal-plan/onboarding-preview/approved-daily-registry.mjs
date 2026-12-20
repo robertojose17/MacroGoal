@@ -9,20 +9,38 @@ const positive=x=>typeof x==='number'&&Number.isFinite(x)&&x>0;
 const https=x=>{try{const u=new URL(x);return u.protocol==='https:'&&!u.username&&!u.password;}catch{return false;}};
 const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?
   Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
-// A precisely portioned unheated assembly can be screened without presenting an
-// unmeasured serving weight as fact. Use only the reviewed edible inputs, and
-// round up. Cooked, drained or rehydrated recipes still need a published reference.
+// Fixed edible inputs can establish a conservative served-mass ceiling
+// without claiming a measured cooked weight. Accept only explicit editorial
+// proof that all retained matter was included in the ingredients.
 function portionReference(d, row) {
- const bound = d.assemblyPortionBound;
- if (bound === undefined) return positive(d.publishedServingReferenceG) ? d.publishedServingReferenceG : null;
+ const assembly = d.assemblyPortionBound;
+ const cook = d.closedInputCookingPortionBound;
+ if (assembly === undefined && cook === undefined)
+   return positive(d.publishedServingReferenceG) ? d.publishedServingReferenceG : null;
+ if (assembly !== undefined && cook !== undefined) return null;
+ const bound = assembly !== undefined ? assembly : cook;
  if (!bound || typeof bound !== 'object' || Array.isArray(bound) ||
-     bound.kind !== 'fixed-edible-assembly-v1' || bound.sourceUrl !== row.canonical_source_url ||
-     !text(bound.evidence,400) || bound.fixedEdibleInputsOnly !== true ||
-     bound.hasMassChangingPreparation !== false ||
+     bound.sourceUrl !== row.canonical_source_url || !text(bound.evidence,400) ||
+     bound.fixedEdibleInputsOnly !== true ||
      !(d.publishedServingReferenceG === undefined || d.publishedServingReferenceG === null) ||
      d.saveEvidence?.measuredServingG !== null ||
      !Array.isArray(row.ingredients) || !row.ingredients.length || !row.ingredients.every(x=>positive(x?.grams))) return null;
+ if (assembly !== undefined) {
+   if (bound.kind !== 'fixed-edible-assembly-v1' || bound.hasMassChangingPreparation !== false) return null;
+ } else if (bound.kind !== 'closed-edible-inputs-equal-batch-split-v1' ||
+            bound.allCookingLiquidsAndFatIncluded !== true ||
+            bound.noExternalAbsorptionOrUnlistedAdditions !== true ||
+            bound.equalSplitOfEntireCookedYield !== true ||
+            !Number.isInteger(bound.sourceBatchServings) || bound.sourceBatchServings < 1 ||
+            !positive(bound.totalEdibleInputG)) return null;
  const grams = row.ingredients.reduce((total,x)=>total+x.grams,0);
+ // Cross-check the authored batch bound against the exact per-recipe panel bases;
+ // a serving-size mistake cannot create a smaller cap.
+ if (cook !== undefined) {
+   const reconstructed = grams * bound.sourceBatchServings;
+   if (!Number.isFinite(reconstructed) || Math.abs(reconstructed - bound.totalEdibleInputG) > 0.1) return null;
+   return Math.ceil(Math.max(grams,bound.totalEdibleInputG/bound.sourceBatchServings));
+ }
  return positive(grams) ? Math.ceil(grams) : null;
 }
 const fields='recipe_id,review_revision,available,reviewed_at,canonical_source_url,image_url,image_license_reference,title_en,title_es,slots,styles,ingredients,evidence';
