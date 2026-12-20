@@ -1,6 +1,6 @@
 {
   "schema": "macrogoal.recipe-intake.v1",
-  "publicationStatus": "hold-exact-image-and-finished-yield-review",
+  "publicationStatus": "hold-finished-yield-review",
   "id": "slow-cooker-salsa-chicken-food-hero-v1",
   "title": {
     "en": "Slow-cooker chicken with mild fresh salsa",
@@ -191,8 +191,14 @@
   },
   "image": {
     "url": null,
-    "license": null,
-    "notes": "Food Hero and MedlinePlus host a source dish photo but this recipe revision intentionally uses different salsa; do not republish it. Suitable first-party labeled illustration: plain shredded chicken in visible diced red tomato, modest green pepper, cilantro and its own salsa juices, no taco shell, rice, cheese, sour cream, garnish beyond inputs, logos or text."
+    "assetPath": "assets/reviewed-recipe-expansion/slow-cooker-salsa-chicken-food-hero-v1.webp",
+    "kind": "illustration",
+    "author": "Macro Goal",
+    "attribution": "Ilustración generada para Macro Goal / Illustration generated for Macro Goal",
+    "sha256": "3bb13bedeb600d0a18d6232bd1b8cf52b37d5c8198d474e500fa98d63ff9764a",
+    "width": 1254,
+    "height": 1254,
+    "notes": "Original, visually reviewed against the listed ingredients. Not the publisher's photo. Final catalog hosting URL pending."
   },
   "readyToPublish": false
 }

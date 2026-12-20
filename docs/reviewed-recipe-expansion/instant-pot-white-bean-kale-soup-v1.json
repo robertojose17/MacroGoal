@@ -1,6 +1,6 @@
 {
   "schema": "macrogoal.recipe-intake.v1",
-  "publicationStatus": "hold-exact-image-broth-mass-and-cooked-yield",
+  "publicationStatus": "hold-broth-mass-and-cooked-yield",
   "id": "instant-pot-white-bean-kale-soup-v1",
   "title": {
     "en": "Instant Pot white bean and kale soup",
@@ -232,8 +232,14 @@
   },
   "image": {
     "url": null,
-    "license": null,
-    "notes": "Publisher copyright applies unless licensed. The CC BY vegetables-and-quinoa Instant Pot photo is not this recipe. Suitable labeled original illustration: broth soup with white navy beans, shredded softened kale, onion and celery; no omitted ingredients, crusty bread, garnishes, packages or logos."
+    "assetPath": "assets/reviewed-recipe-expansion/instant-pot-white-bean-kale-soup-v1.webp",
+    "kind": "illustration",
+    "author": "Macro Goal",
+    "attribution": "Ilustración generada para Macro Goal / Illustration generated for Macro Goal",
+    "sha256": "8722f57cc2c7aa53d31e5408b4b83ee10a526a0482d4aa6c43af5fc405d16fa3",
+    "width": 1254,
+    "height": 1254,
+    "notes": "Original, visually reviewed against the listed ingredients. Not the publisher's photo. Final catalog hosting URL pending."
   },
   "readyToPublish": false
 }
