@@ -1,0 +1,1049 @@
+{
+  "id": "4ac59040-d6c6-4190-99c8-11af0c42507d",
+  "existingTitle": "Tex-Mex Chopped Chicken Salad",
+  "nameEn": "Tex-Mex Chopped Chicken Salad",
+  "nameEs": "Ensalada Tex-Mex de pollo",
+  "publisher": "Noah Quezada, RDN",
+  "legacySource": "https://www.noahsnutrition.com/2000-calorie-meal-plan/",
+  "legacyCalories": 465,
+  "legacyServings": 1,
+  "servings": 1,
+  "source": "https://www.noahsnutrition.com/2000-calorie-meal-plan/#:~:text=Lunch%3A%20Tex%2DMex%20Chopped%20Chicken%20Salad",
+  "revision": "macrogoal-noah-tex-mex-chicken-salad-v1-20261220",
+  "status": "draft-only",
+  "edition": "Day One lunch. Use the cooked skinless chicken breast explicitly allowed by the author, chopped romaine, drained whole-kernel corn, drained and rinsed black beans, diced red tomato and jalapeño, chopped onion, regular ranch and ready-to-serve red salsa, mild cheddar, and weighed ready-to-eat tri-color corn strips. Do not use additional salsa, salt, or oil.",
+  "boundKind": "assembly",
+  "boundEvidence": "All inputs are ready to eat, measured in their edible state after cooking or draining. Measure both dressings and the topping. No unmeasured sauce or other ingredient. The sum of edible inputs is solely an internal portion ceiling, not a measured finished yield.",
+  "slots": [
+    "lunch",
+    "dinner"
+  ],
+  "mainSlot": "lunch",
+  "proposedDiets": [],
+  "proposedStyles": [
+    "easy-recipes"
+  ],
+  "components": [
+    "chicken",
+    "romaine",
+    "lettuce",
+    "black-bean",
+    "corn",
+    "tomato",
+    "jalapeno",
+    "onion",
+    "salsa",
+    "ranch-dressing",
+    "cheddar",
+    "milk",
+    "egg",
+    "soy",
+    "corn-tortilla",
+    "table-salt"
+  ],
+  "proteins": [
+    "chicken"
+  ],
+  "stepsEn": [
+    "Measure the cooked, skinless chicken. Chop the romaine, tomato, jalapeño and onion. Drain and rinse the beans; drain the corn. Toss the vegetables, beans and chicken together.",
+    "Mix the measured ranch and red salsa and coat the salad. Finish with the measured shredded cheddar and corn strips."
+  ],
+  "stepsEs": [
+    "Mide el pollo cocido sin piel. Pica la lechuga romana, el tomate, el jalapeño y la cebolla. Enjuaga y escurre los frijoles; escurre el maíz. Mezcla los vegetales, los frijoles y el pollo.",
+    "Mezcla el aderezo ranch y la salsa roja medidos. Añade el cheddar rallado y las tiras de tortilla medidas."
+  ],
+  "inputs": [
+    {
+      "name": "Chopped raw romaine lettuce",
+      "identity": "169247",
+      "source": "https://fdc.nal.usda.gov/food-details/169247/nutrients",
+      "g": 47.0,
+      "basisG": 100,
+      "values": {
+        "calories": 17.0,
+        "protein": 1.23,
+        "carbs": 3.29,
+        "fat": 0.3,
+        "fiber": 2.1
+      },
+      "es": "Lechuga romana cruda picada",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 8.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 33.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.97,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 247.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.039,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 1.19,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 4.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 436.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 30.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 14.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.23,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.13,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One cup of romaine standardized to the USDA 47 g shredded cup."
+    },
+    {
+      "name": "Canned black beans, drained and rinsed",
+      "identity": "2644285",
+      "source": "https://fdc.nal.usda.gov/food-details/2644285/nutrients",
+      "g": 60.0,
+      "basisG": 100,
+      "values": {
+        "calories": 115.0,
+        "protein": 6.91,
+        "carbs": 19.8,
+        "fat": 1.27,
+        "fiber": 6.69
+      },
+      "es": "Frijoles negros de lata, enjuagados y escurridos",
+      "kind": "usda",
+      "revision": "foundation-2026-04-30",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 218.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 43.3,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 1.69,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 253.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 91.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 32.5,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.74,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One third of the analogous USDA FNDDS 180 g cup for canned beans without added fat (2707363); nutrition from USDA Foundation drained and rinsed beans. Defined assembly quantity is 60 g edible beans."
+    },
+    {
+      "name": "Canned yellow whole-kernel corn, drained",
+      "identity": "169214",
+      "source": "https://fdc.nal.usda.gov/food-details/169214/nutrients",
+      "g": 54.666666666666664,
+      "basisG": 100,
+      "values": {
+        "calories": 67.0,
+        "protein": 2.29,
+        "carbs": 14.3,
+        "fat": 1.22,
+        "fiber": 2.0
+      },
+      "es": "Maíz amarillo entero de lata, escurrido",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 205.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 3.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.27,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 132.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.245,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 4.44,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 1.8,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 2.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 46.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 13.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.32,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.09,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One third of USDA 164 g drained solids cup."
+    },
+    {
+      "name": "Roasted skinless chicken breast, meat only",
+      "identity": "171477",
+      "source": "https://fdc.nal.usda.gov/food-details/171477/nutrients",
+      "g": 85.05,
+      "basisG": 100,
+      "values": {
+        "calories": 165.0,
+        "protein": 31.0,
+        "carbs": 0.0,
+        "fat": 3.57,
+        "fiber": 0.0
+      },
+      "es": "Pechuga de pollo asada, sin piel",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 74.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 15.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 1.04,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 256.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.1,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 85.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 1.01,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 6.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 228.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 29.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.27,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Three ounces cooked edible meat. Chicken breast instead of rotisserie is allowed by the source."
+    },
+    {
+      "name": "Raw red tomato, diced",
+      "identity": "170457",
+      "source": "https://fdc.nal.usda.gov/food-details/170457/nutrients",
+      "g": 90.0,
+      "basisG": 100,
+      "values": {
+        "calories": 18.0,
+        "protein": 0.88,
+        "carbs": 3.89,
+        "fat": 0.2,
+        "fiber": 1.2
+      },
+      "es": "Tomate rojo crudo en cubitos",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 5.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 10.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.27,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 237.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.028,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 2.63,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 13.7,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 42.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 24.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 11.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.17,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.54,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Half of USDA 180 g chopped cup."
+    },
+    {
+      "name": "Raw jalapeño, diced",
+      "identity": "168576",
+      "source": "https://fdc.nal.usda.gov/food-details/168576/nutrients",
+      "g": 2.8125,
+      "basisG": 100,
+      "values": {
+        "calories": 29.0,
+        "protein": 0.91,
+        "carbs": 6.5,
+        "fat": 0.37,
+        "fiber": 2.8
+      },
+      "es": "Jalapeño crudo picado",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 3.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 12.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.25,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 248.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.092,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 4.12,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 119.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 54.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 26.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 15.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.14,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 3.58,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Half tablespoon modeled as 90 g per sliced cup divided by 32. Measure 2.8125 g edible for this edition; chopping width varies."
+    },
+    {
+      "name": "Raw chopped onion",
+      "identity": "170000",
+      "source": "https://fdc.nal.usda.gov/food-details/170000/nutrients",
+      "g": 20.0,
+      "basisG": 100,
+      "values": {
+        "calories": 40.0,
+        "protein": 1.1,
+        "carbs": 9.34,
+        "fat": 0.1,
+        "fiber": 1.7
+      },
+      "es": "Cebolla cruda picada",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 4.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 23.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.21,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 146.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.042,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 4.24,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 7.4,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 29.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 10.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.17,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.02,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Two 10 g USDA tablespoons of chopped onion."
+    },
+    {
+      "name": "Regular ranch dressing",
+      "identity": "173592",
+      "source": "https://fdc.nal.usda.gov/food-details/173592/nutrients",
+      "g": 15.0,
+      "basisG": 100,
+      "values": {
+        "calories": 430.0,
+        "protein": 1.32,
+        "carbs": 5.9,
+        "fat": 44.5,
+        "fiber": 0.0
+      },
+      "es": "Aderezo ranch regular",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 901.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 28.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.3,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 64.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.1,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 26.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 6.96,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.182,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 4.69,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 15.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 186.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 5.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.17,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 2.22,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One USDA 15 g tablespoon. Generic composition; dairy, egg and possible soy handled conservatively. No special diet classification."
+    },
+    {
+      "name": "Ready-to-serve red salsa",
+      "identity": "2709738",
+      "source": "https://fdc.nal.usda.gov/food-details/2709738/nutrients",
+      "g": 16.0,
+      "basisG": 100,
+      "values": {
+        "calories": 34.0,
+        "protein": 1.44,
+        "carbs": 6.74,
+        "fat": 0.19,
+        "fiber": 1.8
+      },
+      "es": "Salsa roja lista para servir",
+      "kind": "usda",
+      "revision": "fndds-2021-2023",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 656.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 28.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.42,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 258.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.021,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 3.81,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 1.9,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 24.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 32.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 15.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.2,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 1.22,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One USDA FNDDS 16 g tablespoon (red salsa, not homemade)."
+    },
+    {
+      "name": "Mild cheddar, shredded",
+      "identity": "173414",
+      "source": "https://fdc.nal.usda.gov/food-details/173414/nutrients",
+      "g": 28.35,
+      "basisG": 100,
+      "values": {
+        "calories": 403.0,
+        "protein": 22.9,
+        "carbs": 3.37,
+        "fat": 33.3,
+        "fiber": 0.0
+      },
+      "es": "Cheddar suave rallado",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 653.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 710.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.14,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 76.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.6,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 99.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 18.9,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.48,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 337.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 455.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 27.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 3.64,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.71,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One 28.35 g USDA ounce of standard cheddar, measured as a weight."
+    },
+    {
+      "name": "Fresh Gourmet tri-color corn tortilla strips",
+      "identity": "00086631556499",
+      "source": "https://www.webstaurantstore.com/documents/nutrition/55649n_fg_tri-color_tortilla_strips_spec_sheets.pdf",
+      "g": 3.5,
+      "basisG": 7,
+      "values": {
+        "calories": 35,
+        "protein": 0,
+        "carbs": 4,
+        "fat": 2,
+        "fiber": 0
+      },
+      "es": "Tiras de tortilla de maíz tricolor Fresh Gourmet",
+      "kind": "label",
+      "revision": "fresh-gourmet-tricolor-55649-sugar-foods-20251201",
+      "brand": "Fresh Gourmet",
+      "extended": {
+        "sodium": {
+          "value": 15,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "total-sugars": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "added-sugar": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "cholesterol": {
+          "value": 0,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "calcium": {
+          "value": 0,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "iron": {
+          "value": 0.1,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "potassium": {
+          "value": 20,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "vitamin-d": {
+          "value": 0,
+          "unit": "µg",
+          "status": "label_rounded"
+        },
+        "saturated-fat": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "trans-fat": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        }
+      },
+      "amountEvidence": "Sugar Foods original manufacturer specification for exact GTIN: 2 tbsp = 7 g; use 1 tbsp = 3.5 g. Other strip cut sizes can be substantially different."
+    }
+  ],
+  "nutritionPerServing": {
+    "calories": 480.65529166666664,
+    "protein": 40.29961041666667,
+    "carbs": 31.714240833333335,
+    "fat": 21.962574583333332,
+    "fiber": 7.881083333333334,
+    "sodium": 747.6835416666667
+  },
+  "illustration": {
+    "kind": "illustration",
+    "author": "Macro Goal",
+    "sha256": "1ff52a1f04c975a8a49fe4d4ff51f6c81a8724cdf7a8d30882e524d161f12c85",
+    "notes": "Original illustration shows chopped greens, chicken, corn, black beans, tomato, jalapeño, onion, pale cheese and dressing. Illustration is not a portion or measurement reference."
+  },
+  "prepMinutes": null,
+  "totalMinutes": null
+}
