@@ -1,0 +1,632 @@
+{
+  "id": "9c571d1a-5b2d-414e-8998-70096db65114",
+  "existingTitle": "Easy Vanilla Ice Cream",
+  "nameEn": "Homemade Vanilla Ice Cream",
+  "nameEs": "Helado de vainilla casero",
+  "publisher": "The Kitchn",
+  "source": "https://www.thekitchn.com/easy-vanilla-ice-cream-recipe-23670130",
+  "legacySource": "https://www.thekitchn.com/easy-vanilla-ice-cream-recipe-23670130",
+  "legacyCalories": 764,
+  "legacyServings": 4,
+  "servings": 10,
+  "sourceServings": 4,
+  "revision": "macrogoal-thekitchn-vanilla-ice-cream-v1-20261220",
+  "status": "draft-only",
+  "edition": "Retain the published six-ingredient vanilla-only base and approximately 5-cup yield. The four large source portions are divided here into ten equal dessert portions, about 1/2 cup only if the stated volume is obtained. Use plain pasteurized heavy cream and vitamin-D-fortified 3.25% whole milk, standard vanilla extract and a defined weighed 1 g of salt. No cones, egg, chocolate or garnish.",
+  "boundKind": "cooking",
+  "boundEvidence": "Use the stated weighed edible batch ingredients. Whisk the starch to a completely smooth slurry and return all the slurry to the milk mixture; retain the entire smooth base for churning, transfer all base to the freezer and divide into ten equal portions. The finished mass was not measured.",
+  "slots": [
+    "snack"
+  ],
+  "mainSlot": "snack",
+  "proposedDiets": [
+    "vegetarian",
+    "gluten-free"
+  ],
+  "proposedStyles": [
+    "freezer-friendly"
+  ],
+  "components": [
+    "milk",
+    "cream",
+    "heavy-cream",
+    "whole-milk",
+    "sugar",
+    "table-salt",
+    "cornstarch",
+    "corn",
+    "vanilla",
+    "vanilla-extract",
+    "ethyl-alcohol"
+  ],
+  "proteins": [],
+  "prepMinutes": 10,
+  "totalMinutes": 1020,
+  "stepsEn": [
+    "Gently heat the measured cream, milk, sugar and salt until the sugar dissolves and the mixture starts to steam. Put the cornstarch in a bowl and whisk in some of the warm milk mixture until smooth. Return all the slurry to the pan.",
+    "Bring to a gentle boil while whisking, then cook briefly until slightly thickened. Take off the heat, whisk in the vanilla, and cool promptly. Cover and chill it in the refrigerator for at least eight hours.",
+    "Churn in an ice cream machine until creamy. Transfer the complete batch to a container and freeze for firmer scoops. Divide the finished batch into ten equal servings."
+  ],
+  "stepsEs": [
+    "Calienta a fuego medio la crema, la leche, el azúcar y la sal medidos hasta que el azúcar se disuelva y la mezcla suelte vapor. Pon la maicena en un bol y bátela con un poco de la mezcla caliente hasta que no tenga grumos. Devuelve toda la mezcla a la olla.",
+    "Deja que hierva suavemente mientras bates y cocina unos minutos hasta que espese un poco. Retira del fuego, agrega la vainilla y enfría pronto. Tapa y refrigera durante al menos ocho horas.",
+    "Pasa la mezcla a una máquina de helados hasta que quede cremosa. Transfiere toda la tanda a un recipiente y congela para que quede firme. Divide la tanda terminada en diez porciones iguales."
+  ],
+  "inputs": [
+    {
+      "name": "Pasteurized unwhipped heavy cream",
+      "es": "Crema para batir pasteurizada sin batir",
+      "kind": "usda",
+      "identity": "170859",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/170859/nutrients",
+      "g": 654.5,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 340.0,
+        "protein": 2.84,
+        "carbs": 2.84,
+        "fat": 36.1,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 27.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 66.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.1,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 95.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 1.6,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 113.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 23.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 1.24,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 2.92,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.6,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 411.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 58.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 7.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.24,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.92,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Two and three quarters of the USDA 238 g fluid cup, not whipped volume."
+    },
+    {
+      "name": "Pasteurized vitamin-D-fortified whole milk",
+      "es": "Leche entera pasteurizada con vitamina D",
+      "kind": "usda",
+      "identity": "171265",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/171265/nutrients",
+      "g": 305.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 61.0,
+        "protein": 3.15,
+        "carbs": 4.8,
+        "fat": 3.25,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 43.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 113.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.03,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 132.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 1.3,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 10.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 1.86,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 5.05,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 46.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 84.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 10.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.37,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.07,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One and a quarter USDA 244 g cups at 3.25 percent fat."
+    },
+    {
+      "name": "Granulated white sugar",
+      "es": "Azúcar blanco granulado",
+      "kind": "usda",
+      "identity": "169655",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/169655/nutrients",
+      "g": 150.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 387.0,
+        "protein": 0.0,
+        "carbs": 100.0,
+        "fat": 0.0,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.05,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 2.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 99.8,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.01,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Three quarters of USDA 200 g per cup."
+    },
+    {
+      "name": "Table salt",
+      "es": "Sal de mesa",
+      "kind": "usda",
+      "identity": "173468",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/173468/nutrients",
+      "g": 1.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 0.0,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 0.0,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 38800.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 24.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.33,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 8.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.1,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Define the publisher salt seasoning as a weighed one gram of salt for the entire batch."
+    },
+    {
+      "name": "Cornstarch",
+      "es": "Maicena",
+      "kind": "usda",
+      "identity": "169698",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/169698/nutrients",
+      "g": 8.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 381.0,
+        "protein": 0.26,
+        "carbs": 91.3,
+        "fat": 0.05,
+        "fiber": 0.9
+      },
+      "extended": {
+        "sodium": {
+          "value": 9.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 2.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.47,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 3.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.009,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 13.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 3.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.06,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One tablespoon at one sixteenth of the USDA 128 g cup."
+    },
+    {
+      "name": "Pure vanilla extract",
+      "es": "Extracto puro de vainilla",
+      "kind": "usda",
+      "identity": "173471",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/173471/nutrients",
+      "g": 13.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 288.0,
+        "protein": 0.06,
+        "carbs": 12.6,
+        "fat": 0.06,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 9.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 11.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.12,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 148.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.01,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 12.6,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 6.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 12.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.11,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One USDA 13 g tablespoon of the source extract option, not sweet vanilla bean paste."
+    }
+  ],
+  "nutritionPerServing": {
+    "calories": 305.977,
+    "protein": 2.82239,
+    "carbs": 19.21698,
+    "fat": 24.61988,
+    "fiber": 0.0072,
+    "sodium": 69.9255
+  },
+  "illustration": {
+    "kind": "illustration",
+    "author": "Macro Goal",
+    "sha256": "804138f8b1de62c5eadb3b6f5737eb7a109620f58e8e1fdbcece0a9ddcc2bc2a",
+    "notes": "Retained first-party plain vanilla scoops. Milk and sugar in background are preparation ingredients, not portions to serve. Multiple scoops illustrate the batch."
+  }
+}
