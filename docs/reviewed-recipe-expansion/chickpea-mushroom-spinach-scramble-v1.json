@@ -1,0 +1,343 @@
+{
+  "schema": "macrogoal.recipe-intake.v1",
+  "publicationStatus": "hold-finished-yield-and-exact-image",
+  "id": "chickpea-mushroom-spinach-scramble-v1",
+  "title": {
+    "en": "Chickpea, mushroom and spinach scramble",
+    "es": "Revuelto de garbanzos, champiñones y espinaca"
+  },
+  "source": {
+    "url": "https://www.feastingathome.com/chickpea-scramble/",
+    "edition": "Feasting at Home, Tonia Schemmel, four and a half cup yield",
+    "variant": "Publisher permits already-cooked chickpeas, olive oil and water. Pin one teaspoon oil, one quarter teaspoon salt, and no optional jalapeño, garnish, bread or vegetable broth. Use whole measures of ground dry spices by documented weight. Do not copy the photo with toast as the modeled serving."
+  },
+  "yield": {
+    "units": "1 cup of the finished 4.5-cup batch per reference serving",
+    "macroServingDivisor": 4.5,
+    "ingredientAmounts": "full batch inputs",
+    "totalVolumeCupsSource": 4.5,
+    "finishedAvgGPublishedOriginal": null,
+    "editorialIngredientInputG": 755.225,
+    "measuredServingG": null,
+    "massNote": "The publisher gives cooked cups only. The aggregate input grams and cooked serving grams are different; no gram serving inferred."
+  },
+  "proposedSlots": [
+    "breakfast"
+  ],
+  "proposedStyles": [
+    "one-pan-meals",
+    "meal-prep"
+  ],
+  "styleEvidence": "The scramble itself cooks in one skillet using already-cooked chickpeas; not one pan from dry. Source provides refrigerator and reheating instructions. Published total is exactly 30 minutes, and separate chickpea preparation is excluded: no Under 30.",
+  "components": [
+    "chickpea",
+    "legume",
+    "olive-oil",
+    "onion",
+    "cauliflower",
+    "mushroom",
+    "curry-spice",
+    "coriander",
+    "cumin",
+    "salt",
+    "black-pepper",
+    "water",
+    "nutritional-yeast",
+    "hemp-seed",
+    "apple-cider-vinegar",
+    "spinach"
+  ],
+  "dietNotes": "Proposed plant-only cooked-from-unsalted chickpeas route without soy as an ingredient. Verify component aliases and packaged spices/spread cross-contact before assigning any restricted diet flags. Hemp is a seed. This is pantry food, not a supplement recommendation.",
+  "ingredients": [
+    {
+      "name": "Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, without salt",
+      "refType": "usda",
+      "ref": "173757",
+      "grams": 246,
+      "basisG": 100,
+      "amountEvidence": "1½ cups already cooked, unsalted; 164 g per cup",
+      "nutrition": [
+        164,
+        8.86,
+        27.42,
+        2.59,
+        7.6,
+        7
+      ],
+      "source": "https://fdc.nal.usda.gov/food-details/173757/nutrients"
+    },
+    {
+      "name": "Oil, olive, salad or cooking",
+      "refType": "usda",
+      "ref": "171413",
+      "grams": 4.5,
+      "basisG": 100,
+      "amountEvidence": "Use 1 tsp from published 1–2 tsp range",
+      "nutrition": [
+        884,
+        0,
+        0,
+        100,
+        0,
+        2
+      ],
+      "source": "https://fdc.nal.usda.gov/food-details/171413/nutrients"
+    },
+    {
+      "name": "Onions, raw",
+      "refType": "usda",
+      "ref": "170000",
+      "grams": 80,
+      "basisG": 100,
+      "amountEvidence": "½ cup chopped; source portion 160 g/cup",
+      "nutrition": [
+        40,
+        1.1,
+        9.34,
+        0.1,
+        1.7,
+        4
+      ],
+      "source": "https://fdc.nal.usda.gov/food-details/170000/nutrients"
+    },
+    {
+      "name": "Cauliflower, raw",
+      "refType": "usda",
+      "ref": "169986",
+      "grams": 160.5,
+      "basisG": 100,
+      "amountEvidence": "1½ cups chopped raw; 107 g/cup",
+      "nutrition": [
+        25,
+        1.92,
+        4.97,
+        0.28,
+        2,
+        30
+      ],
+      "source": "https://fdc.nal.usda.gov/food-details/169986/nutrients"
+    },
+    {
+      "name": "Mushrooms, white, raw",
+      "refType": "usda",
+      "ref": "169251",
+      "grams": 105,
+      "basisG": 100,
+      "amountEvidence": "1½ cups raw sliced; 70 g/cup",
+      "nutrition": [
+        22,
+        3.09,
+        3.26,
+        0.34,
+        1,
+        5
+      ],
+      "source": "https://fdc.nal.usda.gov/food-details/169251/nutrients"
+    },
+    {
+      "name": "Spices, curry powder",
+      "refType": "usda",
+      "ref": "170924",
+      "grams": 2,
+      "basisG": 100,
+      "amountEvidence": "1 tsp",
+      "nutrition": [
+        325,
+        14.29,
+        55.83,
+        14.01,
+        53.2,
+        52
+      ],
+      "source": "https://fdc.nal.usda.gov/food-details/170924/nutrients"
+    },
+    {
+      "name": "Spices, coriander seed",
+      "refType": "usda",
+      "ref": "170922",
+      "grams": 0.9,
+      "basisG": 100,
+      "amountEvidence": "½ tsp reference; weigh seeds then grind",
+      "nutrition": [
+        298,
+        12.37,
+        54.99,
+        17.77,
+        41.9,
+        35
+      ],
+      "source": "https://fdc.nal.usda.gov/food-details/170922/nutrients"
+    },
+    {
+      "name": "Spices, cumin seed",
+      "refType": "usda",
+      "ref": "170923",
+      "grams": 1.05,
+      "basisG": 100,
+      "amountEvidence": "½ tsp whole seed reference; weigh then grind",
+      "nutrition": [
+        375,
+        17.81,
+        44.24,
+        22.27,
+        10.5,
+        168
+      ],
+      "source": "https://fdc.nal.usda.gov/food-details/170923/nutrients"
+    },
+    {
+      "name": "Salt, table",
+      "refType": "usda",
+      "ref": "173468",
+      "grams": 1.5,
+      "basisG": 100,
+      "amountEvidence": "Use ¼ tsp from source range",
+      "nutrition": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        38758
+      ],
+      "source": "https://fdc.nal.usda.gov/food-details/173468/nutrients"
+    },
+    {
+      "name": "Spices, pepper, black",
+      "refType": "usda",
+      "ref": "170931",
+      "grams": 0.575,
+      "basisG": 100,
+      "amountEvidence": "¼ tsp ground",
+      "nutrition": [
+        251,
+        10.39,
+        63.95,
+        3.26,
+        25.3,
+        20
+      ],
+      "source": "https://fdc.nal.usda.gov/food-details/170931/nutrients"
+    },
+    {
+      "name": "Beverages, water, tap, drinking",
+      "refType": "usda",
+      "ref": "173647",
+      "grams": 59.2,
+      "basisG": 100,
+      "amountEvidence": "¼ US cup, use water option; 29.6 g/fl oz",
+      "nutrition": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "source": "https://fdc.nal.usda.gov/food-details/173647/nutrients"
+    },
+    {
+      "name": "Vinegar, cider",
+      "refType": "usda",
+      "ref": "173469",
+      "grams": 10,
+      "basisG": 100,
+      "amountEvidence": "2 tsp at 5 g per tsp",
+      "nutrition": [
+        21,
+        0,
+        0.93,
+        0,
+        0,
+        5
+      ],
+      "source": "https://fdc.nal.usda.gov/food-details/173469/nutrients"
+    },
+    {
+      "name": "Spinach, raw",
+      "refType": "usda",
+      "ref": "168462",
+      "grams": 60,
+      "basisG": 100,
+      "amountEvidence": "2 cups raw; 30 g/cup",
+      "nutrition": [
+        23,
+        2.86,
+        3.63,
+        0.39,
+        2.2,
+        79
+      ],
+      "source": "https://fdc.nal.usda.gov/food-details/168462/nutrients"
+    },
+    {
+      "name": "Bob’s Red Mill Nutritional Yeast, 5 oz",
+      "refType": "label",
+      "ref": "039978025463",
+      "grams": 4,
+      "basisG": 8,
+      "amountEvidence": "1 tbsp; current label declares 2 tbsp at 8 g; confirm bag label version",
+      "nutrition": [
+        30,
+        4,
+        3,
+        0,
+        2,
+        15
+      ],
+      "source": "https://www.bobsredmill.com/product/nutritional-yeast"
+    },
+    {
+      "name": "Manitoba Harvest Natural Hemp Hearts, 16 oz",
+      "refType": "label",
+      "ref": "697658201219",
+      "grams": 20,
+      "basisG": 30,
+      "amountEvidence": "2 tbsp scaled from 30 g per 3 tbsp",
+      "nutrition": [
+        180,
+        10,
+        1,
+        15,
+        1,
+        0
+      ],
+      "source": "https://manitobaharvest.com/products/natural-hemp-hearts"
+    }
+  ],
+  "nutritionKeys": [
+    "calories_kcal",
+    "protein_g",
+    "carbs_g",
+    "fat_g",
+    "fiber_g",
+    "sodium_mg"
+  ],
+  "computedPerServing": [
+    156.42394444444443,
+    8.89516537037037,
+    20.712546481481482,
+    5.041002222222222,
+    6.4443314814814805,
+    159.1737777777778
+  ],
+  "publisherReferencePerServing": [
+    202,
+    10.9,
+    24.4,
+    8,
+    7.7,
+    110.7
+  ],
+  "computationNotes": "Official FDC SR Legacy April 2018 baseline plus selected label panels; not the same oil/salt/ingredient profile assumed by the publisher's nutrition counter. Label-printed zero interpreted as rounded, not unmeasured zero.",
+  "directions": {
+    "en": "Soften the onion in olive oil in a skillet, then cook the cauliflower and mushrooms briefly. Add the cooked chickpeas, spices and water, cover and cook until tender. Mash some of the chickpeas, then stir in yeast flakes, hemp hearts, vinegar and spinach until the leaves wilt. Portion by the stated cooked volume.",
+    "es": "Ablanda la cebolla en aceite en un sartén y cocina brevemente la coliflor y los champiñones. Agrega los garbanzos cocidos, las especias y el agua. Tapa y cocina hasta que estén tiernos. Aplasta parte de los garbanzos, añade la levadura, las semillas de cáñamo, el vinagre y la espinaca, y cocina hasta que la espinaca se ablande. Reparte según el volumen indicado."
+  },
+  "image": {
+    "url": null,
+    "license": null,
+    "note": "Need a cleared exact base dish or a labeled original illustration of this variant without toast or garnish."
+  },
+  "readyToPublish": false
+}
