@@ -1,0 +1,1410 @@
+{
+  "id": "da3b06e0-80d4-4433-9cf7-22049657ed5d",
+  "existingTitle": "Slow Cooker Beef Barley Soup",
+  "nameEn": "Slow Cooker Beef and Pearl Barley Soup",
+  "nameEs": "Sopa de res y cebada perlada en olla lenta",
+  "publisher": "Cheryl's Cooking",
+  "legacySource": "https://www.allrecipes.com/recipes/",
+  "source": "https://cherylscooking.com/crockpot-beef-barley-soup/",
+  "legacyCalories": 350,
+  "legacyServings": 6,
+  "servings": 6,
+  "revision": "macrogoal-cheryl-beef-barley-soup-v1-20261220",
+  "status": "draft-only",
+  "edition": "Six source portions in a clearly defined edition: 4 cups ready-to-serve regular beef broth plus 2 cups water; dry pearled barley; undrained diced tomatoes; raw Select chuck stew meat. The source leaves salt and pepper to taste; fix those to 3 g and 1.15 g. Include dried parsley and a measured fresh parsley garnish to match the existing illustration. Bay leaf is removed whole; no bread, other toppings or weighing claim for finished soup.",
+  "boundKind": "cooking",
+  "boundEvidence": "Cook the weighed ingredients together in a covered slow cooker. Include the entire broth and tomato liquid and retained beef drippings; no frying oil, draining or additional water. Remove the unconsumed whole bay leaf. Stir, then divide all solids and liquid evenly into six portions; no finished weight measurement.",
+  "slots": [
+    "lunch",
+    "dinner"
+  ],
+  "mainSlot": "dinner",
+  "proposedDiets": [],
+  "proposedStyles": [
+    "slow-cooker",
+    "easy-recipes",
+    "one-pan-meals",
+    "meal-prep",
+    "freezer-friendly"
+  ],
+  "components": [
+    "beef",
+    "beef-broth",
+    "barley",
+    "gluten",
+    "carrot",
+    "celery",
+    "onion",
+    "garlic",
+    "tomato",
+    "thyme",
+    "parsley",
+    "bay-leaf",
+    "table-salt",
+    "black-pepper",
+    "water"
+  ],
+  "proteins": [
+    "beef"
+  ],
+  "prepMinutes": 15,
+  "totalMinutes": 495,
+  "stepsEn": [
+    "Rinse the weighed dry pearled barley, then drain off the rinse water. Put it in the slow cooker with the raw cubed beef, broth, measured water, sliced carrots and celery, onion, garlic, and all the contents of the can of diced tomatoes.",
+    "Add the thyme, dried parsley, whole bay leaf, measured salt and pepper. Cover and cook on low for 7–8 hours, until beef and barley are tender. Remove the bay leaf. Stir and divide all the solids and broth into six equal servings, then divide the measured fresh parsley among them."
+  ],
+  "stepsEs": [
+    "Enjuaga la cebada perlada seca y pesada y escurre el agua del enjuague. Ponla en la olla lenta con la res cruda en cubos, el caldo, el agua medida, las zanahorias y el apio en rodajas, la cebolla, el ajo y todo el contenido de la lata de tomates.",
+    "Añade el tomillo, el perejil seco, la hoja de laurel entera, la sal y la pimienta medidas. Tapa y cocina a temperatura baja de 7 a 8 horas, hasta que la res y la cebada estén tiernas. Retira el laurel, mezcla y divide los sólidos y el caldo en seis porciones iguales. Reparte el perejil fresco medido sobre las porciones."
+  ],
+  "inputs": [
+    {
+      "name": "Raw Select beef chuck cubes for stew",
+      "identity": "170809",
+      "source": "https://fdc.nal.usda.gov/food-details/170809/nutrients",
+      "g": 680.388555,
+      "basisG": 100,
+      "values": {
+        "calories": 124.0,
+        "protein": 21.9,
+        "carbs": 0.21,
+        "fat": 3.99,
+        "fiber": 0.0
+      },
+      "es": "Res Select cruda en cubos para guisar",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 81.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 14.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 2.2,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 359.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.1,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 66.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 1.75,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.213,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 2.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 209.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 20.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 5.51,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.15,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "1.5 lb edible raw cut weighed before cooking; the chuck for stew reference includes the retained edible fat."
+    },
+    {
+      "name": "Dry pearl barley",
+      "identity": "170284",
+      "source": "https://fdc.nal.usda.gov/food-details/170284/nutrients",
+      "g": 200.0,
+      "basisG": 100,
+      "values": {
+        "calories": 352.0,
+        "protein": 9.91,
+        "carbs": 77.7,
+        "fat": 1.16,
+        "fiber": 15.6
+      },
+      "es": "Cebada perlada seca",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 9.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 29.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 2.5,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 280.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.244,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.8,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 1.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 221.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 79.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 2.13,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.02,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One USDA cup of unprepared pearl barley is 200 g; weigh dry, then rinse and drain."
+    },
+    {
+      "name": "Regular ready-to-serve beef broth",
+      "identity": "171538",
+      "source": "https://fdc.nal.usda.gov/food-details/171538/nutrients",
+      "g": 960.0,
+      "basisG": 100,
+      "values": {
+        "calories": 7.0,
+        "protein": 1.14,
+        "carbs": 0.04,
+        "fat": 0.22,
+        "fiber": 0.0
+      },
+      "es": "Caldo de res normal listo para servir",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 372.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 6.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.17,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 54.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.11,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 13.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 2.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Four USDA 240 g cups of ready-to-serve regular broth, not condensed."
+    },
+    {
+      "name": "Plain unsweetened drinking water",
+      "identity": "174158",
+      "source": "https://fdc.nal.usda.gov/food-details/174158/nutrients",
+      "g": 474.0,
+      "basisG": 100,
+      "values": {
+        "calories": 0.0,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 0.0,
+        "fiber": 0.0
+      },
+      "es": "Agua potable sin sabor",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 2.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 10.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 2.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Two 237 g cups of plain water in the source formula; count the measured cooking water only."
+    },
+    {
+      "name": "Raw carrots",
+      "identity": "170393",
+      "source": "https://fdc.nal.usda.gov/food-details/170393/nutrients",
+      "g": 183.0,
+      "basisG": 100,
+      "values": {
+        "calories": 41.0,
+        "protein": 0.93,
+        "carbs": 9.58,
+        "fat": 0.24,
+        "fiber": 2.8
+      },
+      "es": "Zanahorias crudas",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 69.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 33.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.3,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 320.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.032,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 4.74,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 5.9,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 835.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 35.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 12.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.24,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.66,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Three USDA medium carrots, 61 g edible each before cooking."
+    },
+    {
+      "name": "Raw celery stalks",
+      "identity": "169988",
+      "source": "https://fdc.nal.usda.gov/food-details/169988/nutrients",
+      "g": 120.0,
+      "basisG": 100,
+      "values": {
+        "calories": 14.0,
+        "protein": 0.69,
+        "carbs": 2.97,
+        "fat": 0.17,
+        "fiber": 1.6
+      },
+      "es": "Tallos de apio crudos",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 80.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 40.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.2,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 260.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.042,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 1.34,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 3.1,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 22.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 24.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 11.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.13,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.27,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Three USDA medium stalks, 40 g edible each before cooking."
+    },
+    {
+      "name": "Raw onion",
+      "identity": "170000",
+      "source": "https://fdc.nal.usda.gov/food-details/170000/nutrients",
+      "g": 110.0,
+      "basisG": 100,
+      "values": {
+        "calories": 40.0,
+        "protein": 1.1,
+        "carbs": 9.34,
+        "fat": 0.1,
+        "fiber": 1.7
+      },
+      "es": "Cebolla cruda",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 4.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 23.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.21,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 146.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.042,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 4.24,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 7.4,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 29.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 10.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.17,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.02,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One USDA medium 110 g onion, peeled edible weight."
+    },
+    {
+      "name": "Raw peeled garlic",
+      "identity": "169230",
+      "source": "https://fdc.nal.usda.gov/food-details/169230/nutrients",
+      "g": 9.0,
+      "basisG": 100,
+      "values": {
+        "calories": 149.0,
+        "protein": 6.36,
+        "carbs": 33.1,
+        "fat": 0.5,
+        "fiber": 2.1
+      },
+      "es": "Ajo crudo pelado",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 17.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 181.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 1.7,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 401.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.089,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 1.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 31.2,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 153.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 25.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.16,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.08,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Three USDA 3 g cloves, without peel."
+    },
+    {
+      "name": "Canned diced tomatoes in juice, undrained",
+      "identity": "170051",
+      "source": "https://fdc.nal.usda.gov/food-details/170051/nutrients",
+      "g": 411.0680853125,
+      "basisG": 100,
+      "values": {
+        "calories": 16.0,
+        "protein": 0.79,
+        "carbs": 3.47,
+        "fat": 0.25,
+        "fiber": 1.9
+      },
+      "es": "Tomates en cubos en su jugo, sin escurrir",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 115.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 33.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.57,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 191.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.034,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 2.55,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 12.6,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 20.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 17.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 10.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.12,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.59,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Full stated 14.5 oz net contents, with packing juice, conventional salted edition."
+    },
+    {
+      "name": "Dried thyme leaves",
+      "identity": "170938",
+      "source": "https://fdc.nal.usda.gov/food-details/170938/nutrients",
+      "g": 1.0,
+      "basisG": 100,
+      "values": {
+        "calories": 276.0,
+        "protein": 9.11,
+        "carbs": 63.9,
+        "fat": 7.43,
+        "fiber": 37.0
+      },
+      "es": "Tomillo seco",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 55.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 1890.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 124.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 814.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 2.73,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 1.71,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 50.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 190.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 201.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 220.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 6.18,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 7.48,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Source teaspoon of USDA dried thyme leaves, 1 g."
+    },
+    {
+      "name": "Dried parsley",
+      "identity": "170930",
+      "source": "https://fdc.nal.usda.gov/food-details/170930/nutrients",
+      "g": 0.5,
+      "basisG": 100,
+      "values": {
+        "calories": 292.0,
+        "protein": 26.6,
+        "carbs": 50.6,
+        "fat": 5.48,
+        "fiber": 26.7
+      },
+      "es": "Perejil seco",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 452.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 1140.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 22.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 2680.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 1.38,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 7.27,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 125.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 97.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 436.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 400.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 5.44,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 8.96,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One USDA half-gram teaspoon of dried parsley from the published ingredient list."
+    },
+    {
+      "name": "Table salt",
+      "identity": "173468",
+      "source": "https://fdc.nal.usda.gov/food-details/173468/nutrients",
+      "g": 3.0,
+      "basisG": 100,
+      "values": {
+        "calories": 0.0,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 0.0,
+        "fiber": 0.0
+      },
+      "es": "Sal de mesa",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 38800.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 24.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.33,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 8.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.1,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Fix the published discretionary salt to a measured half of the USDA 6 g teaspoon for the full batch."
+    },
+    {
+      "name": "Ground black pepper",
+      "identity": "170931",
+      "source": "https://fdc.nal.usda.gov/food-details/170931/nutrients",
+      "g": 1.15,
+      "basisG": 100,
+      "values": {
+        "calories": 251.0,
+        "protein": 10.4,
+        "carbs": 64.0,
+        "fat": 3.26,
+        "fiber": 25.3
+      },
+      "es": "Pimienta negra molida",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 20.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 443.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 9.71,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 1330.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 1.39,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.64,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 27.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 158.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 171.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.19,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 1.04,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Fix the published discretionary pepper to half of the USDA 2.3 g teaspoon for the entire batch."
+    },
+    {
+      "name": "Fresh chopped parsley",
+      "identity": "170416",
+      "source": "https://fdc.nal.usda.gov/food-details/170416/nutrients",
+      "g": 7.6,
+      "basisG": 100,
+      "values": {
+        "calories": 36.0,
+        "protein": 2.97,
+        "carbs": 6.33,
+        "fat": 0.79,
+        "fiber": 3.3
+      },
+      "es": "Perejil fresco picado",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 56.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 138.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 6.2,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 554.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.132,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.85,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 133.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 421.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 58.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 50.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.07,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.75,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Two measured USDA 3.8 g tablespoons split among all six, as the existing image depicts."
+    }
+  ],
+  "nutritionPerServing": {
+    "calories": 306.6225336416667,
+    "protein": 31.316375236494792,
+    "carbs": 34.655726420973956,
+    "fat": 5.600767259630208,
+    "fiber": 8.193090603489583,
+    "sodium": 1003.6698379432291
+  },
+  "illustration": {
+    "kind": "illustration",
+    "author": "Macro Goal",
+    "sha256": "bd926b7bff9a13a28e5ff7a422ab7ba331130515f05976bb8ac50ba4f87425c8",
+    "notes": "Existing Macro Goal illustration shows beef pieces, pearled barley, carrots, celery, diced tomatoes and fresh parsley in the broth, without bread or other sides; the image does not establish serving mass."
+  }
+}

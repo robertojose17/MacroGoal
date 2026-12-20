@@ -135,3 +135,7 @@ Published Noah Quezada four-portion slow cooker filling; measure raw chicken inp
 ### Sheet-Pan BBQ Chicken Dinner (candidate 22)
 
 Noah Quezada Day Two. A three-portion edition, one measured medium sweet potato per plate, with the recipe's entire one-pound chicken breast, broccoli, oil, and four tablespoons of USDA generic BBQ sauce divided evenly. The original did not explicitly state batch yield. Existing first-party illustration retained and its rosemary is weighed. No salt or uncounted oil.
+
+### Slow-Cooker Beef and Pearl Barley Soup (candidate 23)
+
+The old source pointed to Allrecipes' directory and did not support the ingredient quantities. Use the closely corresponding Cheryl's Cooking six-serving slow-cooker recipe: four cups ready-to-serve broth, two of water, a full can of diced tomatoes with juice, dry 200 g pearl barley, and weighed raw Select chuck. Seasoning is measured and the whole bay leaf is discarded; no bread. The current illustration matches and its parsley garnish is included. The verified regular-broth edition has approximately 1,004 mg sodium per serving; do not reuse the publisher's 620 mg figure, claim reduced sodium or mark it gluten-free. One covered cooker, source confirms storage and freezing.
