@@ -1,6 +1,6 @@
 {
   "schema": "macrogoal.recipe-intake.v1",
-  "publicationStatus": "hold-volume-to-mass-bridge-and-exact-image",
+  "publicationStatus": "hold-fava-edible-state-hosted-image-and-coverage",
   "id": "fava-dark-chocolate-mousse-big-mountain-v1",
   "title": {
     "en": "Dark chocolate and fava-bean mousse",
@@ -9,7 +9,7 @@
   "source": {
     "url": "https://bigmountainfoods.com/blogs/recipes/silken-fava-tofu-chocolate-mousse",
     "edition": "Big Mountain Foods, manufacturer four-portion 45-minute recipe",
-    "variant": "Original plain 340 g fava product, choose exact Enjoy Life dark chocolate and US Oatly chilled Original; skip optional garnishes. Do not reuse nutrition from a different pudding recipe."
+    "variant": "Use original plain Big Mountain fava tofu and Enjoy Life dark chocolate, choose USDA generic survey oat beverage for the source's ¼ cup, omit optional garnishes."
   },
   "yield": {
     "units": "One of four equal chilled ramekins",
@@ -17,7 +17,8 @@
     "macroServingDivisor": 4,
     "ingredientAmounts": "full batch inputs",
     "measuredServingG": null,
-    "massNote": "The oat milk panel and dose are volume only. No validated conversion or measured finished serving mass; use equal portions as publisher recipe, not invented grams."
+    "massNote": "USDA survey oat beverage provides 61 g per quarter cup. The sum of all recipe inputs per quarter batch is a maximum bound if using declared amounts and no unlisted liquid, not a measured serving. The manufacturer's fava label says four 85 g servings; the drained edible mass for an opened pack is not independently weighed.",
+    "editorialFixedIngredientSumG": 144.3
   },
   "proposedSlots": [
     "snack"
@@ -35,7 +36,8 @@
     "maple-syrup",
     "oat",
     "oatmilk",
-    "canola-oil"
+    "calcium-sulfate",
+    "salt"
   ],
   "dietNotes": "The specified protein product comes from fava, not soybean. The package brand calls it soy-free tofu; fava and explicitly selected tofu exclusions must remain distinct from soy. This is no blanket allergen certification.",
   "ingredients": [
@@ -54,7 +56,9 @@
         50
       ],
       "source": "https://bigmountainfoods.com/products/soy-free-tofu",
-      "amountEvidence": "Manufacturer recipe specifies one 340 g package, select plain original and drain free liquid as directed; weight is label basis, not measured drained batch."
+      "amountEvidence": "Manufacturer recipe specifies one 340 g package, select plain original and drain free liquid as directed; weight is label basis, not measured drained batch.",
+      "labelPanel": "https://cdn.accentuate.io/6882977906825/1794435954174/SF-Tofu-NFTNov26.png?transform=resize%3D1000&v=1794435954174",
+      "labelImageSha256": "891defcd5084942f1b3c9f942880b338f21dd3e93d8666fe24bb449348318da8"
     },
     {
       "name": "Enjoy Life Dark Chocolate Morsels 9 oz",
@@ -92,24 +96,22 @@
       "amountEvidence": "Three USDA tablespoons at 20 g each."
     },
     {
-      "name": "Oatly chilled original oatmilk, 64 fl oz",
-      "ref": "190646641016",
-      "refType": "label",
-      "grams": null,
-      "basisG": null,
-      "milliliters": 60,
-      "basisMl": 240,
+      "name": "Generic oat beverage, ready to drink",
+      "ref": "2705412",
+      "refType": "usda",
+      "grams": 61,
+      "basisG": 100,
       "nutrition": [
-        120,
-        3,
-        16,
-        5,
-        2,
-        100
+        45,
+        0.66,
+        5.37,
+        2.33,
+        0.5,
+        43
       ],
-      "source": "https://www.oatly.com/en-us/products/chilled-oatmilk/chilled-oatmilk-64-oz",
-      "labelPanel": "https://www.target.com/p/-/A-53328399",
-      "amountEvidence": "Quarter of the US label's 240 mL cup; volume ratios work for calculated nutrients but not grams or final mass."
+      "source": "https://fdc.nal.usda.gov/food-details/2705412/nutrients",
+      "sourceArchive": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_survey_food_json_2024-10-31.zip",
+      "amountEvidence": "FNDDS 2021–2023, food code 11360200: 1 cup 244 g (portion record 290643). Recipe calls for ¼ cup, 61 g. This is the survey model and not an Oatly SKU. Oat beverage choice must match exclusions."
     },
     {
       "name": "Unsweetened cocoa powder",
@@ -138,22 +140,28 @@
     "sodium_mg"
   ],
   "computedPerServing": [
-    242.4006666666667,
-    18.65396666666667,
-    26.734283333333334,
-    10.87635,
-    4.956833333333334,
-    58.900499999999994
+    241.7631666666667,
+    18.56711666666667,
+    26.553208333333334,
+    10.919175000000001,
+    4.908083333333334,
+    59.20799999999999
   ],
-  "computationNotes": "Oat milk is scaled by 60 mL/240 mL; this does not turn it into a gram-based production panel. Printed zero on label kept distinct from unknown.",
+  "computationNotes": "FNDDS oat beverage panel and cup weight use the same record; do not attach Oatly brand or SKU to generic values. Printed label zeros are distinct from unknowns. Fava label reference is brand-specific.",
   "directions": {
     "en": "Melt the chocolate. Blend the plain fava tofu with maple syrup until creamy, then blend in the melted chocolate, cocoa and oat milk. Divide into four equal ramekins and chill for 30 minutes. This version has no garnish.",
     "es": "Derrite el chocolate. Tritura el tofu de habas con el jarabe de arce hasta que quede cremoso y agrega el chocolate derretido, el cacao y la bebida de avena. Reparte en cuatro moldes iguales y refrigera durante 30 minutos. Esta versión no lleva cobertura."
   },
   "image": {
     "url": null,
-    "license": null,
-    "note": "Need approved exact plain mousse or clearly labeled original illustration; do not claim publisher photo rights."
+    "assetPath": "assets/reviewed-recipe-expansion/fava-dark-chocolate-mousse-big-mountain-v1.webp",
+    "kind": "illustration",
+    "author": "Macro Goal",
+    "attribution": "Ilustración generada para Macro Goal / Illustration generated for Macro Goal",
+    "sha256": "893093ddafdd08b799a437a16b0bb3dfa0c02c0168710004a7e3047f716f6b45",
+    "width": 1254,
+    "height": 1254,
+    "notes": "Original AI illustration, visually reviewed against unadorned dark chocolate mousse variant. No publisher photo reproduced; asset host still pending."
   },
   "readyToPublish": false
 }
