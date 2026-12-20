@@ -1,0 +1,947 @@
+{
+  "status": "draft-only",
+  "legacyServings": 4,
+  "servings": 1,
+  "slots": [
+    "lunch",
+    "dinner"
+  ],
+  "mainSlot": "dinner",
+  "proposedDiets": [],
+  "proposedStyles": [],
+  "proteins": [],
+  "boundKind": "cooking",
+  "boundEvidence": "Measure the prepared edible ingredients and reserve the finished sauce in full. Poach in plain water, drain, and toss the gnocchi into all measured sauce. Divide all finished food equally among the stated portions; the final cooked serving mass is not measured.",
+  "id": "8fbf359d-068f-429c-aaae-8298631a1892",
+  "existingTitle": "Gnocchi Alla Sorrentina (Baked Gnocchi With Tomato and Mozzarella)",
+  "nameEn": "Baked Potato Gnocchi alla Sorrentina",
+  "nameEs": "Ñoquis de papa al horno a la sorrentina",
+  "publisher": "Serious Eats, Daniel Gritzer",
+  "source": "https://www.seriouseats.com/gnocchi-alla-sorrentina",
+  "legacySource": "https://www.seriouseats.com/gnocchi-alla-sorrentina",
+  "legacyCalories": 500,
+  "sourceServings": 8,
+  "revision": "macrogoal-se-potato-gnocchi-sorrentina-v1-20261220",
+  "edition": "Eight equal plates within the source yield. Genuine gnocchi from scooped baked potato flesh and egg yolks, distinct from ricotta dough. Standardize to 900 g baked edible russet flesh weighed after discarding skin and releasing initial steam, using the published approximately 1.4 kg whole potato as a purchase guide, not the edible weight. Use a measured 128 g flour in dough and 8 g as the rolling allowance. Retain the measured garlic and basil in the sauce, and use the source Mutti passata with plainly measured parmesan finish and dairy mozzarella. Traditional hard Parmigiano-Reggiano is not tagged vegetarian.",
+  "prepMinutes": 40,
+  "totalMinutes": 120,
+  "components": [
+    "milk",
+    "parmesan",
+    "parmigiano",
+    "mozzarella",
+    "cheese",
+    "egg",
+    "egg-yolk",
+    "wheat",
+    "flour",
+    "garlic",
+    "olive-oil",
+    "tomato",
+    "passata",
+    "basil",
+    "potato",
+    "table-salt"
+  ],
+  "stepsEn": [
+    "Multiply the listed weights by eight for the full tray. Bake the russet potatoes at 450 °F (232 °C) until soft. Scoop and weigh the baked flesh, excluding skin. Rice it, let steam escape, then gently fold with egg yolks, the measured flour and part of the salt. Keep a little of the measured flour only for shaping the ropes and pieces.",
+    "Warm garlic in the olive oil. Add the passata, basil and remaining measured salt and let it simmer. Poach the shaped gnocchi in batches in plain simmering water until they float. Lift them out and mix with tomato sauce.",
+    "Layer the sauced gnocchi and mozzarella in the baking dish, using all the prepared batch. Sprinkle the measured parmesan across the layers. Bake until bubbling, garnish with the measured fresh basil and divide the dish into eight plates."
+  ],
+  "stepsEs": [
+    "Multiplica los pesos por ocho para la bandeja completa. Hornea las papas russet a 450 °F (232 °C) hasta que estén tiernas. Saca y pesa la pulpa horneada sin piel, pásala por un prensapapas y deja salir el vapor. Mezcla con las yemas, la harina medida y parte de la sal. Reserva un poco de la harina medida para formar y cortar los rollos.",
+    "Calienta el ajo en el aceite. Añade la passata, albahaca y el resto de la sal medida y cocina a fuego bajo. Cuece los ñoquis por tandas en agua sin sal hasta que floten y pásalos a la salsa.",
+    "Arma capas con todos los ñoquis, la salsa y la mozzarella. Reparte el parmesano medido entre las capas. Hornea hasta que burbujee, agrega la albahaca fresca medida y divide en ocho platos."
+  ],
+  "inputs": [
+    {
+      "name": "Baked unsalted potato flesh, no skin",
+      "es": "Pulpa de papa horneada sin sal ni piel",
+      "kind": "usda",
+      "identity": "170033",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/170033/nutrients",
+      "g": 112.5,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 93.0,
+        "protein": 1.96,
+        "carbs": 21.6,
+        "fat": 0.1,
+        "fiber": 1.5
+      },
+      "extended": {
+        "sodium": {
+          "value": 5.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 5.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.35,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 391.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.026,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 1.7,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 12.8,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 50.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 25.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.29,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.04,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Weigh 900 g cooked edible baked flesh before adding the other ingredients, no conversion from raw purchase grams."
+    },
+    {
+      "name": "Raw egg yolks",
+      "es": "Yemas de huevo crudas",
+      "kind": "usda",
+      "identity": "172184",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/172184/nutrients",
+      "g": 6.375,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 322.0,
+        "protein": 15.9,
+        "carbs": 3.59,
+        "fat": 26.5,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 48.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 129.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 2.73,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 109.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 5.4,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 1080.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 9.55,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.56,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 381.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 390.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 5.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 2.3,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 2.58,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Three USDA 17 g large yolks."
+    },
+    {
+      "name": "Enriched all-purpose wheat flour",
+      "es": "Harina de trigo enriquecida para todo uso",
+      "kind": "usda",
+      "identity": "168894",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/168894/nutrients",
+      "g": 17.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 364.0,
+        "protein": 10.3,
+        "carbs": 76.3,
+        "fat": 0.98,
+        "fiber": 2.7
+      },
+      "extended": {
+        "sodium": {
+          "value": 2.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 15.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 4.64,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 107.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.155,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.27,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 108.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 22.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.7,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.06,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Use 128 g in dough and no more than 8 g from this weighed amount to roll and cut."
+    },
+    {
+      "name": "Table salt",
+      "es": "Sal de mesa",
+      "kind": "usda",
+      "identity": "173468",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/173468/nutrients",
+      "g": 1.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 0.0,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 0.0,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 38800.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 24.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.33,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 8.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.1,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Six grams published equivalent in dough, plus two measured grams in sauce; cooking water plain."
+    },
+    {
+      "name": "Extra-virgin olive oil",
+      "es": "Aceite de oliva virgen extra",
+      "kind": "usda",
+      "identity": "171413",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/171413/nutrients",
+      "g": 5.0625,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 884.0,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 100.0,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 2.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.56,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 13.8,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 14.4,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "All three USDA 13.5 g tablespoons."
+    },
+    {
+      "name": "Raw crushed garlic",
+      "es": "Ajo crudo machacado",
+      "kind": "usda",
+      "identity": "169230",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/169230/nutrients",
+      "g": 0.375,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 149.0,
+        "protein": 6.36,
+        "carbs": 33.1,
+        "fat": 0.5,
+        "fiber": 2.1
+      },
+      "extended": {
+        "sodium": {
+          "value": 17.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 181.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 1.7,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 401.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.089,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 1.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 31.2,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 153.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 25.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.16,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.08,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One USDA 3 g edible clove, minced and retained."
+    },
+    {
+      "name": "Fresh basil",
+      "es": "Albahaca fresca",
+      "kind": "usda",
+      "identity": "172232",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/172232/nutrients",
+      "g": 0.6625,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 23.0,
+        "protein": 3.15,
+        "carbs": 2.65,
+        "fat": 0.64,
+        "fiber": 1.6
+      },
+      "extended": {
+        "sodium": {
+          "value": 4.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 177.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 3.17,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 295.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.041,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.3,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 18.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 264.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 56.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 64.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.81,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.8,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One USDA tablespoon, divided between sauce and measured leaves on top."
+    },
+    {
+      "name": "Fresh whole-milk mozzarella",
+      "es": "Mozzarella fresca de leche entera",
+      "kind": "usda",
+      "identity": "170845",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/170845/nutrients",
+      "g": 56.25,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 299.0,
+        "protein": 22.2,
+        "carbs": 2.4,
+        "fat": 22.1,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 486.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 505.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.44,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 76.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.4,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 79.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 13.9,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 179.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 354.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 20.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 2.92,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.19,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Exact published 450 g drained cheese."
+    },
+    {
+      "name": "Hard Parmigiano-Reggiano",
+      "es": "Queso Parmigiano-Reggiano curado",
+      "kind": "usda",
+      "identity": "170848",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/170848/nutrients",
+      "g": 5.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 392.0,
+        "protein": 35.8,
+        "carbs": 3.22,
+        "fat": 25.0,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 1180.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 1180.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.82,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 92.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.5,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 68.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 14.8,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.11,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 207.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 694.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 44.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 2.75,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.22,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Forty weighed grams for the sprinkle in both layers and top combined."
+    },
+    {
+      "name": "Mutti Tomato Puree Passata, original",
+      "es": "Queso Parmigiano-Reggiano curado",
+      "kind": "label",
+      "identity": "00854693000010",
+      "brand": "Mutti",
+      "source": "https://fdc.nal.usda.gov/food-details/2543138/nutrients",
+      "g": 86.875,
+      "basisG": 60.0,
+      "revision": "usda-branded-oct2026-fdc2543138",
+      "values": {
+        "calories": 19.8,
+        "protein": 1.0,
+        "carbs": 5.0,
+        "fat": 0.0,
+        "fiber": 1.98
+      },
+      "extended": {
+        "sodium": {
+          "value": 120,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "potassium": {
+          "value": 230,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "total-sugars": {
+          "value": 3.0,
+          "unit": "g",
+          "status": "label_rounded"
+        }
+      },
+      "amountEvidence": "Entire 24.5 oz original unflavoured bottle, standardized to 695 g net contents; 60 g panel. No Basil or finishing sauce product substituted."
+    }
+  ],
+  "nutritionPerServing": {
+    "calories": 448.952375,
+    "protein": 20.739760416666666,
+    "carbs": 46.392127083333335,
+    "fat": 20.71834,
+    "fiber": 5.03185,
+    "sodium": 903.3415
+  },
+  "illustration": {
+    "kind": "illustration",
+    "author": "Macro Goal",
+    "sha256": "38ce769fa03bb18f2d35d5a780bfb9220bd501942a416df70414556a1927809b",
+    "notes": "Retained original illustration of the baked tomato-and-mozzarella gnocchi, with visible basil and grated hard cheese. No extra side."
+  }
+}
