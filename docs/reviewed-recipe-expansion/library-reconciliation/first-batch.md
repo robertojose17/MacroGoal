@@ -163,3 +163,7 @@ Leah Colins's six-serving published recipe contradicts itself, stating both 1¾ 
 ### Breakfast Taco with Egg, Chorizo and Cottage Cheese Tortilla (candidate 29)
 
 The legacy title linked to a roundup, omitted pork and displayed scrambled eggs on two shells. Young Sun Huh's original Food Network four-taco recipe specifies a baked cottage-cheese tortilla, one skillet-cooked egg, fresh Mexican pork chorizo, black beans and mashed avocado, with pico, cilantro and hot sauce. The fixed edition replaces unspecified spray with measured oil and divides measured pico and all pan drippings. The new Macro Goal illustration shows the exact reviewed one-taco plate. Contains pork, milk and eggs; no vegetarian claim.
+
+### Sheet-Pan Salmon with Zucchini, Peppers and Cherry Tomatoes (candidate 30)
+
+Use the Hillcrest Older Adult Center pantry recipe's two four-ounce fillets, with its expressly allowed vegetable/seasoning substitutions. The observed mushrooms replace onion, both pepper colors total one weighed pepper, and measured dill/parsley and lemon juice match the source's flexible finish and the existing image. USDA raw edible weights, all the published olive oil and retained juices are divided in two. This dish is distinct from the sweet potato and broccoli salmon plate.
