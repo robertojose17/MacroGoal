@@ -14,7 +14,7 @@
   "servings": 1,
   "sourceServings": 6,
   "replacementAsset": "chickpea-rigatoni-beef-sheetpan.webp",
-  "revision": "macrogoal-ar-sheetpan-chickpea-rigatoni-beef-v1-20261220",
+  "revision": "macrogoal-ar-sheetpan-chickpea-rigatoni-beef-v2-20261220",
   "status": "draft-only",
   "edition": "The exact six-serving sheet bake uses the source choice of lean ground beef, high-protein rigatoni, creamed curds and shredded Italian blend. Specify Banza chickpea rigatoni and weighed quantities of gluten-free-formula marinara and shredded cheeses. The fixed olive oil, beef drippings, and measured unsalted pasta water are retained; no drain or topping guess.",
   "boundKind": "cooking",
@@ -1115,7 +1115,7 @@
       "identity": "172179",
       "brand": null,
       "source": "https://fdc.nal.usda.gov/food-details/172179/nutrients",
-      "g": 52.5,
+      "g": 56.25,
       "basisG": 100,
       "revision": "sr-legacy-2018-04",
       "values": {
@@ -1307,7 +1307,7 @@
           "status": "quantified"
         }
       },
-      "amountEvidence": "Fixed 315 g from 1.5 USDA 210 g cups, not whipped or low fat. Use plain milk, cultures, salt and enzymes, gluten-free labeled, never a flavored product."
+      "amountEvidence": "Fixed 337.5 g from 1.5 USDA 225 g cups of small curds, not the distinct 210 g large-curd cup. Use plain milk, cultures, salt and enzymes, gluten-free labeled, never a flavored product."
     },
     {
       "name": "Olive oil",
@@ -2162,12 +2162,12 @@
     }
   ],
   "nutritionPerServing": {
-    "calories": 773.0707345833333,
-    "protein": 57.011062215,
-    "carbs": 56.542582295,
-    "fat": 34.92401234416667,
+    "calories": 776.7457345833334,
+    "protein": 57.427312215,
+    "carbs": 56.669332295,
+    "fat": 35.085262344166665,
     "fiber": 16.412738195,
-    "sodium": 1270.2571781916668
+    "sodium": 1282.0696781916668
   },
   "illustration": {
     "kind": "illustration",
