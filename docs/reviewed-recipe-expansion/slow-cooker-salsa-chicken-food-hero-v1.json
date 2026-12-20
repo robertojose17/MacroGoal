@@ -1,0 +1,198 @@
+{
+  "schema": "macrogoal.recipe-intake.v1",
+  "publicationStatus": "hold-exact-image-and-finished-yield-review",
+  "id": "slow-cooker-salsa-chicken-food-hero-v1",
+  "title": {
+    "en": "Slow-cooker chicken with mild fresh salsa",
+    "es": "Pollo en olla de cocción lenta con salsa fresca suave"
+  },
+  "source": {
+    "url": "https://foodhero.org/recipes/salsa-chicken",
+    "edition": "Oregon State University Food Hero, 6 cups",
+    "variant": "Select boneless skinless breast for the base recipe and use one 2-cup batch of published Food Hero mild Pico de Gallo. The original chicken recipe permits any salsa; Pico de Gallo explicitly permits bell pepper in place of serrano.",
+    "salsaUrl": "https://foodhero.org/recipes/pico-de-gallo",
+    "originalPanelUrl": "https://medlineplus.gov/recipes/salsa-chicken/"
+  },
+  "yield": {
+    "units": "one twelfth of the cooked, fully mixed batch",
+    "totalServingsSource": 12,
+    "finishedAvgGPublishedOriginal": 109,
+    "editorialEdibleIngredientSumG": 114.30706166666667,
+    "measuredServingG": null,
+    "massNote": "Published volume is 6 cups for the original version. Its third-party-hosted label gives 109 g per ½ cup. That mass is not confirmed for the mild Pico variant. Raw ingredient sum is not a finished portion. Retain all juices and salsa. The USDA panel sum is an input comparison, not a measured finished portion or validated cooked retentions."
+  },
+  "proposedSlots": [
+    "lunch",
+    "dinner"
+  ],
+  "proposedStyles": [
+    "slow-cooker",
+    "freezer-friendly"
+  ],
+  "components": [
+    "chicken",
+    "tomato",
+    "onion",
+    "bell-pepper",
+    "cilantro",
+    "lime",
+    "salt"
+  ],
+  "dietNotes": "No generic jarred salsa or hidden flavorings in this particular draft. Only named ingredients; confirm exact source ingredients and cross-contact independently before assigning allergy-diet keys. Not vegetarian/vegan. Plain shredded dish only: no taco shells, rice, cheese, or cream.",
+  "ingredients": [
+    {
+      "name": "Raw boneless, skinless chicken breast, meat only",
+      "refType": "usda",
+      "ref": "171077",
+      "grams": 75.59872833333334,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/171077/nutrients",
+      "nutrition": [
+        120,
+        22.5,
+        0,
+        2.62,
+        0,
+        45
+      ],
+      "weightEvidence": "2 avoirdupois pounds × 453.59237 g; nominal edible boneless/skinless raw purchase weight."
+    },
+    {
+      "name": "Raw large ripe red tomatoes",
+      "refType": "usda",
+      "ref": "170457",
+      "grams": 30.333333333333332,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170457/nutrients",
+      "nutrition": [
+        18,
+        0.88,
+        3.89,
+        0.2,
+        1.2,
+        5
+      ],
+      "weightEvidence": "2 large whole tomatoes × 182 g standard edible portion."
+    },
+    {
+      "name": "Raw onion, medium whole weight basis",
+      "refType": "usda",
+      "ref": "170000",
+      "grams": 2.2916666666666665,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170000/nutrients",
+      "nutrition": [
+        40,
+        1.1,
+        9.34,
+        0.1,
+        1.7,
+        4
+      ],
+      "weightEvidence": "Quarter of an explicitly selected 110 g medium onion."
+    },
+    {
+      "name": "Raw green sweet bell pepper",
+      "refType": "usda",
+      "ref": "170427",
+      "grams": 3.1041666666666665,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170427/nutrients",
+      "nutrition": [
+        20,
+        0.86,
+        4.64,
+        0.17,
+        1.7,
+        3
+      ],
+      "weightEvidence": "¼ US cup, chopped, × 149 g/cup. Food Hero explicitly permits mild bell-pepper substitution."
+    },
+    {
+      "name": "Raw cilantro leaves",
+      "refType": "usda",
+      "ref": "169997",
+      "grams": 0.3333333333333333,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/169997/nutrients",
+      "nutrition": [
+        23,
+        2.13,
+        3.67,
+        0.52,
+        2.8,
+        46
+      ],
+      "weightEvidence": "¼ of the 16 g documented fresh-leaf cup; chop after weighing for reproducibility."
+    },
+    {
+      "name": "Raw lime juice",
+      "refType": "usda",
+      "ref": "168156",
+      "grams": 2.5208333333333335,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/168156/nutrients",
+      "nutrition": [
+        25,
+        0.42,
+        8.42,
+        0.07,
+        0.4,
+        2
+      ],
+      "weightEvidence": "2 US tbsp = ⅛ US cup × USDA 242 g/cup for raw juice."
+    },
+    {
+      "name": "Table salt",
+      "refType": "usda",
+      "ref": "173468",
+      "grams": 0.125,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/173468/nutrients",
+      "nutrition": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        38758
+      ],
+      "weightEvidence": "¼ teaspoon × USDA table salt 6 g/tsp."
+    }
+  ],
+  "nutritionKeys": [
+    "calories_kcal",
+    "protein_g",
+    "carbs_g",
+    "fat_g",
+    "fiber_g",
+    "sodium_mg"
+  ],
+  "computedPerServing": [
+    98.422849,
+    17.346238875000004,
+    1.7625291666666665,
+    2.052420015666667,
+    0.47514583333333327,
+    84.37213608333334
+  ],
+  "nutritionBasis": "USDA raw edible inputs allocated across 12 portions; assume all solids/juices retained. Not verified cooked nutrition.",
+  "publisherOriginalPerServing": [
+    110,
+    16,
+    3,
+    3.5,
+    1,
+    130
+  ],
+  "directions": {
+    "en": "Dice the tomatoes, mince the onion and green pepper, and chop the cilantro. Stir with the lime juice and salt to make the mild salsa. Coat the thawed chicken with the full salsa batch in a covered slow cooker; cook on high about 4 hours or low 6–8 hours, until at least 165°F (74°C) inside. Shred the chicken in the cooker, mix with all juices, and divide into 12 equal portions. The recipe supports freezing cooled portions.",
+    "es": "Corta los tomates en cubos y pica la cebolla, el pimiento verde y el cilantro. Mezcla con el jugo de lima y la sal para hacer la salsa suave. Cubre el pollo descongelado con toda la salsa en una olla de cocción lenta tapada. Cocina unas 4 horas en alto o 6–8 horas en bajo, hasta que el centro llegue a 74 °C (165 °F). Desmenuza en la misma olla, mezcla con todos los jugos y divide en 12 porciones iguales. La receta admite congelar las porciones una vez enfriadas."
+  },
+  "image": {
+    "url": null,
+    "license": null,
+    "notes": "Food Hero and MedlinePlus host a source dish photo but this recipe revision intentionally uses different salsa; do not republish it. Suitable first-party labeled illustration: plain shredded chicken in visible diced red tomato, modest green pepper, cilantro and its own salsa juices, no taco shell, rice, cheese, sour cream, garnish beyond inputs, logos or text."
+  },
+  "readyToPublish": false
+}

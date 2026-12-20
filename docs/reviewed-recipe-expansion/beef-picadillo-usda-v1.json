@@ -1,0 +1,309 @@
+{
+  "schema": "macrogoal.recipe-intake.v1",
+  "proposedSlots": [
+    "lunch",
+    "dinner"
+  ],
+  "proposedStyles": [],
+  "nutritionKeys": [
+    "calories_kcal",
+    "protein_g",
+    "carbs_g",
+    "fat_g",
+    "fiber_g",
+    "sodium_mg"
+  ],
+  "readyToPublish": false,
+  "publicationStatus": "hold-unresolved-ingredient-grams-and-serving-review",
+  "id": "beef-picadillo-usda-v1",
+  "title": {
+    "en": "Beef picadillo with brown rice",
+    "es": "Picadillo de carne con arroz integral"
+  },
+  "source": {
+    "url": "https://theicn.org/cnrb/pdfs/2021_508c/Beef-Picadillo.25-50_508c_2021.pdf",
+    "edition": "USDA Team Nutrition CACFP Multicultural Recipe Project, 25-serving version",
+    "variant": "No-salt-added tomato product reference variant, dark seedless raisins and explicit optional cilantro garnish. 90/10 cooked panel modeled from the exact raw lean ratio and documented USDA cooking-yield factor."
+  },
+  "yield": {
+    "units": "½ cup picadillo over ¼ cup brown rice",
+    "totalServingsSource": 25,
+    "finishedAvgGPublishedOriginal": 137.21169192500003,
+    "editorialEdibleIngredientSumG": null,
+    "knownInputGramSubtotal": 142.26761562500002,
+    "measuredServingG": null,
+    "massNote": "Original batch yield 7 lb 9 oz ÷25 is a planning reference; rice/picadillo published batch volume slightly exceeds 25 scoop portions; not a measured serving for this variant. Ground-cumin grams and retained rice water unknown."
+  },
+  "components": [
+    "beef",
+    "brown-rice",
+    "water",
+    "onion",
+    "green-bell-pepper",
+    "garlic",
+    "tomato",
+    "raisin",
+    "oregano",
+    "cumin",
+    "cilantro"
+  ],
+  "dietNotes": "Certified halal sourcing may be available for named 90/10 beef; no recipe-level dietary or cross-contact claim is approved. Use dry brown rice, not white rice based on the photograph.",
+  "ingredients": [
+    {
+      "name": "Rice, brown, long-grain, raw (Includes foods for USDA's Food Distribution Program)",
+      "refType": "usda",
+      "ref": "169703",
+      "grams": 14.1747615625,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/169703/nutrients",
+      "amountEvidence": "12½ oz dry brown long-grain rice across 25. Cook by absorption; macros are for dry input, not applied to cooked mass.",
+      "nutrition": [
+        367,
+        7.54,
+        76.25,
+        3.2,
+        3.6,
+        5
+      ]
+    },
+    {
+      "name": "Beverages, water, tap, drinking",
+      "refType": "usda",
+      "ref": "173647",
+      "grams": null,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/173647/nutrients",
+      "amountEvidence": "1 US quart drinking water across 25, added to rice and absorbed/evaporated during cooking; final retained grams not measured. Use the source volume, not an invented edible weight.",
+      "nutrition": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "sourceVolumeMlBatch": 946.352946,
+      "edibleRetention": "unknown"
+    },
+    {
+      "name": "Beef, ground, 90% lean meat / 10% fat, crumbles, cooked, pan-browned",
+      "refType": "usda",
+      "ref": "171794",
+      "grams": 39.1223419125,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/171794/nutrients",
+      "amountEvidence": "USDA raw 3 lb 2 oz 90/10 ground beef across 25; pan-brown and drain; modeled 69% USDA low-fat crumble yield, not a measured finished amount.",
+      "nutrition": [
+        230,
+        28.45,
+        0,
+        12.04,
+        0,
+        87
+      ],
+      "purchasedRawGrams": 56.69904625,
+      "cookedYieldFraction": 0.69,
+      "yieldSource": "https://www.ars.usda.gov/ARSUserFiles/80400525/Data/retn/usda_cookingyields_meatpoultry.pdf#page=32",
+      "procurementLabel": "https://crescentfoods.com/product-item/ground-beef-9010/"
+    },
+    {
+      "name": "Onions, raw",
+      "refType": "usda",
+      "ref": "170000",
+      "grams": 23.246608962499998,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170000/nutrients",
+      "amountEvidence": "1 lb 4½ oz peeled fresh onion across 25.",
+      "nutrition": [
+        40,
+        1.1,
+        9.34,
+        0.1,
+        1.7,
+        4
+      ]
+    },
+    {
+      "name": "Peppers, sweet, green, raw",
+      "refType": "usda",
+      "ref": "170427",
+      "grams": 23.246608962499998,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170427/nutrients",
+      "amountEvidence": "1 lb 4½ oz sweet green bell pepper across 25.",
+      "nutrition": [
+        20,
+        0.86,
+        4.64,
+        0.17,
+        1.7,
+        3
+      ]
+    },
+    {
+      "name": "Garlic, raw",
+      "refType": "usda",
+      "ref": "169230",
+      "grams": 0.48,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/169230/nutrients",
+      "amountEvidence": "USDA source option 4 fresh garlic cloves; FDC 3 g/clove, then minced. Do not mix alternative 2 tsp volume.",
+      "nutrition": [
+        149,
+        6.36,
+        33.06,
+        0.5,
+        2.1,
+        17
+      ]
+    },
+    {
+      "name": "Tomatoes, red, ripe, canned, packed in tomato juice, no salt added",
+      "refType": "usda",
+      "ref": "170138",
+      "grams": 14.1747615625,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170138/nutrients",
+      "amountEvidence": "12½ oz tomatoes with all juice across 25; use a separately declared no-salt-added USDA reference variant.",
+      "nutrition": [
+        16,
+        0.79,
+        3.47,
+        0.25,
+        1.9,
+        10
+      ]
+    },
+    {
+      "name": "Tomato sauce, canned, no salt added",
+      "refType": "usda",
+      "ref": "169074",
+      "grams": 16.4427234125,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/169074/nutrients",
+      "amountEvidence": "14½ oz canned tomato sauce across 25; no-salt-added USDA reference variant; retain entire sauce.",
+      "nutrition": [
+        24,
+        1.2,
+        5.31,
+        0.3,
+        1.5,
+        11
+      ]
+    },
+    {
+      "name": "Raisins, dark, seedless (Includes foods for USDA's Food Distribution Program)",
+      "refType": "usda",
+      "ref": "168165",
+      "grams": 9.071847400000001,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/168165/nutrients",
+      "amountEvidence": "8 oz weighed seedless raisins across 25; choose dark seedless. Weight takes precedence over conflicting unpacked volume conversion.",
+      "nutrition": [
+        299,
+        3.3,
+        79.32,
+        0.25,
+        4.5,
+        26
+      ]
+    },
+    {
+      "name": "Spices, oregano, dried",
+      "refType": "usda",
+      "ref": "171328",
+      "grams": 0.04,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/171328/nutrients",
+      "amountEvidence": "1 tsp dried leaf oregano across 25; FDC 1 g/tsp leaves, no ground substitution.",
+      "nutrition": [
+        265,
+        9,
+        68.92,
+        4.28,
+        42.5,
+        25
+      ]
+    },
+    {
+      "name": "Spices, cumin seed",
+      "refType": "usda",
+      "ref": "170923",
+      "grams": null,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170923/nutrients",
+      "amountEvidence": "2 tsp ground cumin across 25. FDC 2.1 g/tsp is explicitly whole seed, not accepted as the ground conversion; exact grams still unknown.",
+      "nutrition": [
+        375,
+        17.81,
+        44.24,
+        22.27,
+        10.5,
+        168
+      ]
+    },
+    {
+      "name": "Coriander (cilantro) leaves, raw",
+      "refType": "usda",
+      "ref": "169997",
+      "grams": 2.2679618500000003,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/169997/nutrients",
+      "amountEvidence": "2 oz edible chopped fresh cilantro across 25 for the source's optional garnish; included on this candidate.",
+      "nutrition": [
+        23,
+        2.13,
+        3.67,
+        0.52,
+        2.8,
+        46
+      ]
+    }
+  ],
+  "computedPerServing": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  "computedKnownIngredientsSubtotal": [
+    190.63259713112498,
+    13.345816680482502,
+    22.888384021361247,
+    5.3500382747275,
+    2.31545350665,
+    43.092156675999995
+  ],
+  "nutritionBasis": "Unknown entries are not zero, so computedPerServing contains nulls. The ingredient subtotal uses SR measured food panels and modeled cooked meat yield. Retained rice water and exact ground-cumin grams are not verified.",
+  "publishedOriginalPerServing": [
+    202,
+    15,
+    23,
+    6,
+    2,
+    147
+  ],
+  "directions": {
+    "en": "Cook the brown rice separately until it absorbs its water. Brown and drain the beef; soften the onion, green pepper and garlic in the skillet. Add the tomatoes with all their juice, tomato sauce, raisins, oregano and cumin. Heat and serve over the rice with cilantro, following the USDA recipe’s temperature and scoop instructions.",
+    "es": "Cuece el arroz integral por separado hasta que absorba el agua. Dora y escurre la carne; ablanda la cebolla, el pimiento y el ajo en la sartén. Añade los tomates con su jugo, la salsa, las pasas, el orégano y el comino. Calienta y sirve sobre el arroz con cilantro. Sigue las indicaciones de temperatura y porción del USDA."
+  },
+  "image": {
+    "url": "https://live.staticflickr.com/65535/51668937685_0aec533ba8.jpg",
+    "license": "Public Domain Mark 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "author": "USDAgov",
+    "sha256": "311619acf01c1172a2f55b5910894b92707c95864fac6f978cfab7efa490fbd6",
+    "notes": "Exact USDA image of the standard recipe with garnish; not documentary proof of the no-salt-added variant.",
+    "source": "https://www.flickr.com/photos/usdagov/51668937685/",
+    "widthPx": 499,
+    "heightPx": 333
+  },
+  "requiresBeforePublication": [
+    "Provide grams for ground cumin and account for retained rice liquid (with non-invented sodium basis)",
+    "Pin product exclusions and exact portion reference for the declared variant",
+    "Test full-day macros and verify exact copied asset matches the staged hash."
+  ],
+  "panelSourceArchive": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip"
+}

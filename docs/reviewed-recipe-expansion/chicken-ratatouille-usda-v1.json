@@ -1,0 +1,355 @@
+{
+  "schema": "macrogoal.recipe-intake.v1",
+  "proposedSlots": [
+    "lunch",
+    "dinner"
+  ],
+  "proposedStyles": [],
+  "nutritionKeys": [
+    "calories_kcal",
+    "protein_g",
+    "carbs_g",
+    "fat_g",
+    "fiber_g",
+    "sodium_mg"
+  ],
+  "readyToPublish": false,
+  "publicationStatus": "hold-label-variant-and-serving-review",
+  "id": "chicken-ratatouille-usda-v1",
+  "title": {
+    "en": "Chicken ratatouille",
+    "es": "Ratatouille de pollo"
+  },
+  "source": {
+    "url": "https://theicn.org/cnrb/pdfs/2021_508c/Chicken-Ratatouille.25-50_508c_2021.pdf",
+    "edition": "USDA Team Nutrition CACFP Multicultural Recipe Project, 25-serving version",
+    "variant": "Preserve the recipe. Pin Crescent raw breast, PCP TDXJ with all juice, white mushrooms and fresh lemon as named inputs; these brands are not claims about the original recipe."
+  },
+  "yield": {
+    "units": "⅜ cup of cooked ratatouille",
+    "totalServingsSource": 25,
+    "finishedAvgGPublishedOriginal": 104.3262451,
+    "editorialEdibleIngredientSumG": 121.39566697083335,
+    "measuredServingG": null,
+    "massNote": "104.326 g is a published original batch average. Input sums include water within ingredients that can cook off. No measured portion or exact cooked weight for this variant."
+  },
+  "components": [
+    "chicken",
+    "canola-oil",
+    "zucchini",
+    "eggplant",
+    "onion",
+    "green-bell-pepper",
+    "mushroom",
+    "salt",
+    "tomato",
+    "garlic",
+    "basil",
+    "black-pepper",
+    "balsamic-vinegar",
+    "lemon",
+    "parsley",
+    "oregano",
+    "calcium-chloride",
+    "citric-acid"
+  ],
+  "dietNotes": "The named raw poultry is marketed as certified halal. Current TDXJ formula, vinegar and cross-contact/handling are unverified. No official recipe-level certification or diet tags; exact packaged ingredients and access must be reviewed before approval.",
+  "ingredients": [
+    {
+      "name": "Oil, canola",
+      "refType": "usda",
+      "ref": "172336",
+      "grams": 0.56,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/172336/nutrients",
+      "amountEvidence": "1 tablespoon across 25; FDC tablespoon 14 g (do not use the 4.5 g teaspoon ×3 substitution).",
+      "nutrition": [
+        884,
+        0,
+        0,
+        100,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Crescent Foods fresh boneless skinless chicken breast",
+      "refType": "label",
+      "ref": "crescent-foods-boneless-skinless-breast",
+      "grams": 58.9670081,
+      "basisG": 110,
+      "source": "https://crescentfoods.com/product-item/boneless-skinless-breast/",
+      "amountEvidence": "USDA 3 lb 4 oz raw breast across 25; use raw package label basis of 110 g; no assumption that raw mass equals cooked mass.",
+      "nutrition": [
+        120,
+        25,
+        0,
+        2,
+        0,
+        90
+      ],
+      "gtin": null
+    },
+    {
+      "name": "Squash, summer, zucchini, includes skin, raw",
+      "refType": "usda",
+      "ref": "169291",
+      "grams": 4.81941893125,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/169291/nutrients",
+      "amountEvidence": "4¼ oz edible diced unpeeled zucchini across 25.",
+      "nutrition": [
+        17,
+        1.21,
+        3.11,
+        0.32,
+        1,
+        8
+      ]
+    },
+    {
+      "name": "Eggplant, raw",
+      "refType": "usda",
+      "ref": "169228",
+      "grams": 9.449841041666668,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/169228/nutrients",
+      "amountEvidence": "8⅓ oz edible diced unpeeled eggplant across 25.",
+      "nutrition": [
+        25,
+        0.98,
+        5.88,
+        0.18,
+        3,
+        2
+      ]
+    },
+    {
+      "name": "Onions, raw",
+      "refType": "usda",
+      "ref": "170000",
+      "grams": 7.08738078125,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170000/nutrients",
+      "amountEvidence": "6¼ oz peeled edible onion across 25.",
+      "nutrition": [
+        40,
+        1.1,
+        9.34,
+        0.1,
+        1.7,
+        4
+      ]
+    },
+    {
+      "name": "Peppers, sweet, green, raw",
+      "refType": "usda",
+      "ref": "170427",
+      "grams": 5.953399856250001,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170427/nutrients",
+      "amountEvidence": "5¼ oz edible diced green bell pepper across 25.",
+      "nutrition": [
+        20,
+        0.86,
+        4.64,
+        0.17,
+        1.7,
+        3
+      ]
+    },
+    {
+      "name": "Mushrooms, white, raw",
+      "refType": "usda",
+      "ref": "169251",
+      "grams": 3.1184475437500003,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/169251/nutrients",
+      "amountEvidence": "2¾ oz fresh edible sliced mushrooms across 25; white-mushroom editorial identity.",
+      "nutrition": [
+        22,
+        3.09,
+        3.26,
+        0.34,
+        1,
+        5
+      ]
+    },
+    {
+      "name": "Salt, table",
+      "refType": "usda",
+      "ref": "173468",
+      "grams": 0.24,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/173468/nutrients",
+      "amountEvidence": "1 teaspoon across 25; USDA SR Legacy lists 6 g per teaspoon.",
+      "nutrition": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        38758
+      ]
+    },
+    {
+      "name": "Pacific Coast Producers Italian diced tomatoes with basil, garlic and oregano in juice",
+      "refType": "label",
+      "ref": "TDXJ-28oz",
+      "grams": 29.48350405,
+      "basisG": 126,
+      "source": "https://pacificcoastproducers.com/wp-content/uploads/product/specs/STD_TDXJ-2.5-1.pdf",
+      "amountEvidence": "1 lb 10 oz across 25; keep tomato juice, not drained solids. Manufacturer June 22, 2017 retail specification; current package match not certified.",
+      "nutrition": [
+        25,
+        1,
+        5,
+        0,
+        1,
+        250
+      ],
+      "gtin": null,
+      "labelRevision": "TDXJ, 28 oz, manufacturer spec 2017-06-22"
+    },
+    {
+      "name": "Garlic, raw",
+      "refType": "usda",
+      "ref": "169230",
+      "grams": 0.48,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/169230/nutrients",
+      "amountEvidence": "4 fresh cloves across 25, USDA 3 g/clove, then minced.",
+      "nutrition": [
+        149,
+        6.36,
+        33.06,
+        0.5,
+        2.1,
+        17
+      ]
+    },
+    {
+      "name": "Spices, basil, dried",
+      "refType": "usda",
+      "ref": "171317",
+      "grams": 0.055999999999999994,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/171317/nutrients",
+      "amountEvidence": "2 tsp across 25; choose dried-leaf basis 0.7 g/tsp, not dried-ground 1.4 g/tsp.",
+      "nutrition": [
+        233,
+        22.98,
+        47.75,
+        4.07,
+        37.7,
+        76
+      ]
+    },
+    {
+      "name": "Spices, pepper, black",
+      "refType": "usda",
+      "ref": "170931",
+      "grams": 0.046,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170931/nutrients",
+      "amountEvidence": "½ teaspoon ground black pepper across 25, FDC 2.3 g/tsp ground.",
+      "nutrition": [
+        251,
+        10.39,
+        63.95,
+        3.26,
+        25.3,
+        20
+      ]
+    },
+    {
+      "name": "Vinegar, balsamic",
+      "refType": "usda",
+      "ref": "172241",
+      "grams": 0.424,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/172241/nutrients",
+      "amountEvidence": "2 tsp across 25, FDC 5.3 g/tsp.",
+      "nutrition": [
+        88,
+        0.49,
+        17.03,
+        0,
+        null,
+        23
+      ]
+    },
+    {
+      "name": "Lemon juice, raw",
+      "refType": "usda",
+      "ref": "167747",
+      "grams": 0.4066666666666666,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/167747/nutrients",
+      "amountEvidence": "2 tsp across 25; use raw fresh lemon juice; FDC 244 g/cup divided by 48 US tsp/cup.",
+      "nutrition": [
+        22,
+        0.35,
+        6.9,
+        0.24,
+        0.3,
+        1
+      ]
+    },
+    {
+      "name": "Parsley, fresh",
+      "refType": "usda",
+      "ref": "170416",
+      "grams": 0.304,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170416/nutrients",
+      "amountEvidence": "2 tablespoons chopped fresh parsley across 25; FDC 3.8 g per tbsp.",
+      "nutrition": [
+        36,
+        2.97,
+        6.33,
+        0.79,
+        3.3,
+        56
+      ]
+    }
+  ],
+  "computedPerServing": [
+    84.55456568599308,
+    14.072738614958055,
+    3.2497308096813193,
+    1.7019265566406252,
+    null,
+    201.36170647834723
+  ],
+  "nutritionBasis": "Sum of input panel values, not a lab assay or source rounded panel. Assumes all USDA-prepared pan ingredients retained except ordinary liquid reduction. The variant differs from the source original macro panel; audit retained fat and set serving basis before planner replay. SR Legacy balsamic vinegar has no total dietary fiber entry; the aggregate fiber remains unknown.",
+  "publishedOriginalPerServing": [
+    101,
+    13,
+    3,
+    4,
+    1,
+    185
+  ],
+  "directions": {
+    "en": "Brown diced chicken in canola oil. Add zucchini, eggplant, onion, green pepper, mushrooms and salt. When the onions soften, stir in the tomatoes and juice, garlic, basil, black pepper and balsamic; bring to a boil and simmer until the juices reduce. Stir in fresh lemon juice and parsley, and follow USDA’s poultry temperature and portion directions.",
+    "es": "Dora el pollo en aceite de canola. Añade calabacín, berenjena, cebolla, pimiento verde, champiñones y sal. Incorpora el tomate con su jugo, ajo, albahaca, pimienta y vinagre; deja hervir y luego reduce a fuego medio. Agrega jugo de limón fresco y perejil. Sigue la temperatura y la porción indicadas por el USDA."
+  },
+  "image": {
+    "url": "https://live.staticflickr.com/65535/51668757744_47d23b68fa.jpg",
+    "license": "Public Domain Mark 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "author": "USDAgov",
+    "sha256": "0229e04ea8a32bd9179a34effa9680605486af5302482fa8e3bf11f5c567c0af",
+    "notes": "Exact USDA image of the original standard recipe dish, not documentary proof of the separately pinned brand variant.",
+    "source": "https://www.flickr.com/photos/usdagov/51668757744",
+    "widthPx": 499,
+    "heightPx": 333
+  },
+  "requiresBeforePublication": [
+    "Current supplier formula and label identity, the whole prepared ingredient exclusion review and candidate portion basis",
+    "Reject or reconcile the publisher panel discrepancy (particularly fat) rather than copying its numbers",
+    "Re-run full-day selector using a confirmed cooked serving basis; verify exact copied asset matches the staged hash."
+  ],
+  "panelSourceArchive": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip"
+}

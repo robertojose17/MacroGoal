@@ -1,0 +1,239 @@
+{
+  "schema": "macrogoal.recipe-intake.v1",
+  "publicationStatus": "hold-exact-image-broth-mass-and-cooked-yield",
+  "id": "instant-pot-white-bean-kale-soup-v1",
+  "title": {
+    "en": "Instant Pot white bean and kale soup",
+    "es": "Sopa de frijoles blancos y kale en olla a presión"
+  },
+  "source": {
+    "url": "https://instantpot.com/blogs/recipes/white-bean-and-kale-soup",
+    "edition": "Instant Pot publisher recipe, six servings",
+    "variant": "Use dry navy beans for the stated dry white beans and one exact low-sodium vegetable broth label to quantify sodium and components; no optional toppings."
+  },
+  "yield": {
+    "units": "one sixth of cooked soup; stir before dividing",
+    "totalServingsSource": 6,
+    "finishedAvgGPublishedOriginal": null,
+    "editorialEdibleIngredientSumG": null,
+    "measuredServingG": null,
+    "massNote": "Publisher provides six shares but no finished mass. Dry-bean soak water is discarded. Broth label gives mL only. Pressure cooker finished mass and nutrient retention have not been validated."
+  },
+  "proposedSlots": [
+    "lunch",
+    "dinner"
+  ],
+  "proposedStyles": [
+    "instant-pot"
+  ],
+  "components": [
+    "navy-bean",
+    "white-bean",
+    "celery",
+    "onion",
+    "garlic",
+    "kale",
+    "salt",
+    "black-pepper",
+    "olive-oil",
+    "carrot",
+    "leek",
+    "tomato",
+    "mushroom",
+    "apple-cider-vinegar"
+  ],
+  "dietNotes": "Selected broth is labeled plant-based and gluten-free. Ingredient list includes mushroom and celery and unspecified spices. Component coverage is incomplete until cleared; no blanket allergen claims. Do not list preparation style `under-30-minutes`; overnight soak plus pressurization and natural release. No validated freezer or meal-prep tag on this edition.",
+  "ingredients": [
+    {
+      "name": "Dry navy beans, mature seeds",
+      "refType": "usda",
+      "ref": "173745",
+      "grams": 75.59872833333334,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/173745/nutrients",
+      "nutrition": [
+        337,
+        22.33,
+        60.75,
+        1.5,
+        15.3,
+        5
+      ],
+      "weightEvidence": "1 lb exact dry weight, before soaking; an explicit white bean subtype. All soak liquid discarded. Input comparison does not model nutrients lost into it."
+    },
+    {
+      "name": "Raw celery, medium stalk portion",
+      "refType": "usda",
+      "ref": "169988",
+      "grams": 13.333333333333334,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/169988/nutrients",
+      "nutrition": [
+        14,
+        0.69,
+        2.97,
+        0.17,
+        1.6,
+        80
+      ],
+      "weightEvidence": "2 explicitly selected medium stalks at 40 g each."
+    },
+    {
+      "name": "Raw yellow onion, medium",
+      "refType": "usda",
+      "ref": "170000",
+      "grams": 18.333333333333332,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170000/nutrients",
+      "nutrition": [
+        40,
+        1.1,
+        9.34,
+        0.1,
+        1.7,
+        4
+      ],
+      "weightEvidence": "USDA medium onion serving mass; peel before portioning."
+    },
+    {
+      "name": "Raw garlic",
+      "refType": "usda",
+      "ref": "169230",
+      "grams": 0.5,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/169230/nutrients",
+      "nutrition": [
+        149,
+        6.36,
+        33.1,
+        0.5,
+        2.1,
+        17
+      ],
+      "weightEvidence": "One 3 g clove."
+    },
+    {
+      "name": "Raw chopped kale",
+      "refType": "usda",
+      "ref": "168421",
+      "grams": 10.5,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/168421/nutrients",
+      "nutrition": [
+        35,
+        2.92,
+        4.42,
+        1.49,
+        4.1,
+        53
+      ],
+      "weightEvidence": "3 × 21 g reference cups; explicit loose raw portion, not cooked volume."
+    },
+    {
+      "name": "Table salt",
+      "refType": "usda",
+      "ref": "173468",
+      "grams": 1,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/173468/nutrients",
+      "nutrition": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        38758
+      ],
+      "weightEvidence": "1 tsp × USDA 6 g; added salt counted separately from broth."
+    },
+    {
+      "name": "Ground black pepper",
+      "refType": "usda",
+      "ref": "170931",
+      "grams": 0.19166666666666665,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170931/nutrients",
+      "nutrition": [
+        251,
+        10.4,
+        64,
+        3.26,
+        25.3,
+        20
+      ],
+      "weightEvidence": "½ tsp × USDA 2.3 g ground pepper."
+    },
+    {
+      "name": "Olive oil",
+      "refType": "usda",
+      "ref": "171413",
+      "grams": 2.25,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/171413/nutrients",
+      "nutrition": [
+        884,
+        0,
+        0,
+        100,
+        0,
+        2
+      ],
+      "weightEvidence": "1 tbsp, 1/16 of ARS 216 g cup measure."
+    },
+    {
+      "name": "Low-sodium vegetable broth, selected exact US label",
+      "refType": "label",
+      "ref": "052603054508",
+      "grams": null,
+      "basisG": null,
+      "volumeMl": 240,
+      "basisMl": 240,
+      "source": "https://www.pacificfoods.com/products/pacific-foods/organic-low-sodium-vegetable-broth/",
+      "gtinSupport": "https://www.target.com/p/-/A-14768605",
+      "nutrition": [
+        10,
+        0,
+        3,
+        0,
+        0,
+        120
+      ],
+      "weightEvidence": "Eight-ingredient dry/input sums exclude broth mass. Six 240 mL US-label cups for six shares; serving nutrition is valid by volume. Do not transfer generic USDA 221 g/cup to this exact product."
+    }
+  ],
+  "nutritionKeys": [
+    "calories_kcal",
+    "protein_g",
+    "carbs_g",
+    "fat_g",
+    "fiber_g",
+    "sodium_mg"
+  ],
+  "computedPerServing": [
+    298.75879781666674,
+    17.533196036833335,
+    51.786827462500014,
+    3.5901792583333334,
+    12.58109710166667,
+    528.4932697499999
+  ],
+  "nutritionBasis": "Input comparison using dry-ingredient and same-label broth-volume nutritional values. Not finished weight, cooked nutrient retention or a release calculation.",
+  "publisherOriginalPerServing": [
+    316,
+    17,
+    51,
+    6,
+    16,
+    417
+  ],
+  "directions": {
+    "en": "Soak the dry navy beans overnight, then drain the soaking water. Add the beans and the remaining soup ingredients to the Instant Pot. Use the publisher’s high-pressure mode for 20 minutes, then let the pressure fall naturally, about 20 more minutes, before opening safely. Stir and divide the cooked soup into six equal portions.",
+    "es": "Remoja los frijoles blancos secos durante la noche y desecha el agua del remojo. Pon los frijoles y el resto de los ingredientes en la olla a presión. Cocina 20 minutos a presión alta, según la receta, y deja que la presión baje sola, unos 20 minutos más, antes de abrir con seguridad. Mezcla y divide la sopa cocida en seis porciones iguales."
+  },
+  "image": {
+    "url": null,
+    "license": null,
+    "notes": "Publisher copyright applies unless licensed. The CC BY vegetables-and-quinoa Instant Pot photo is not this recipe. Suitable labeled original illustration: broth soup with white navy beans, shredded softened kale, onion and celery; no omitted ingredients, crusty bread, garnishes, packages or logos."
+  },
+  "readyToPublish": false
+}
