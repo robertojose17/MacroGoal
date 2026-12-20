@@ -20,7 +20,7 @@
     "variant": "Cooked-from-dry chickpeas, chickpea flour, and omit optional oil; original permits all three.",
     "conversionReference": "https://www.mccormick.com/blogs/how-to/how-to-grind-your-own-spices-plus-spice-conversions-for-your-favorite-seasonings"
   },
-  "publicationStatus": "hold-image-finished-mass-and-basket-performance-no-oil",
+  "publicationStatus": "hold-hosted-image-finished-mass-and-air-fryer-validation",
   "proposedSlots": [
     "lunch",
     "dinner"
@@ -184,6 +184,13 @@
   },
   "image": {
     "url": null,
-    "status": "Publisher photo not cleared; exact variant art pending."
+    "assetPath": "assets/reviewed-recipe-expansion/air-fryer-falafel-herbs-flour-v1.webp",
+    "kind": "illustration",
+    "author": "Macro Goal",
+    "attribution": "Ilustración generada para Macro Goal / Illustration generated for Macro Goal",
+    "sha256": "3c3f42797d793037977eaf9064127fac6a248ce481265fbae0f7dd6e7e48b3a7",
+    "width": 1254,
+    "height": 1254,
+    "notes": "Original AI illustration. Visually checked seven actual drawn falafel, no sides, extra oil, garnish or sauce. Not a photograph of a recipe test."
   }
 }
