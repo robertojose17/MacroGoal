@@ -127,3 +127,7 @@ One of six of the publisher’s appetizer portions. Include the complete measure
 ### Cheesy Eggplant Gnocchi Caprese (candidate 20)
 
 One quarter of the published Skinnytaste four-portion batch. Verified manufacturer packaging panels for the exact U.S. DeLallo regular gnocchi, 28-ounce crushed tomatoes, and concentrated paste; verified BelGioioso exact vegetarian ciliegine spec. USDA Branded April 2026 confirms protein for exact crushed-tomato UPC, FDC 2679632 (1.59 g/100 g); the package’s nonquantitative fiber declaration is kept partial. No salt added to cooking water; conservative bound includes all measured initial water, not actual finished serving grams. Existing first-party illustration matches. Published 25 minutes.
+
+### Slow-Cooker Shredded Chicken Tacos (candidate 21)
+
+Published Noah Quezada four-portion slow cooker filling; measure raw chicken input and allocate all cooking juices rather than assuming exactly 170 g finished chicken. Three 6-inch corn tortillas with exact measured cheddar and salsa. Named RO*TEL current 10-ounce per-can SmartLabel and McCormick Original 28 g seasoning packet current Aug 2026 panel. Corrected recipe illustration contains three tacos without optional toppings or side. Fiber is partial because the dry seasoning does not declare it.

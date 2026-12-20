@@ -1,0 +1,605 @@
+{
+  "id": "8439a6df-e7e8-4dad-8ad8-46e4c11af29d",
+  "existingTitle": "4-Ingredient Crockpot Chicken Tacos",
+  "nameEn": "Slow-Cooker Shredded Chicken Tacos",
+  "nameEs": "Tacos de pollo desmenuzado en olla lenta",
+  "publisher": "Noah Quezada, RDN",
+  "legacySource": "https://www.noahsnutrition.com/2000-calorie-meal-plan/",
+  "source": "https://www.noahsnutrition.com/2000-calorie-meal-plan/#:~:text=4%2Dingredient%20Crockpot%20Chicken%20Tacos",
+  "legacyCalories": 439,
+  "legacyServings": 4,
+  "servings": 1,
+  "sourceServings": 4,
+  "revision": "macrogoal-noah-slow-cooker-chicken-tacos-v1-20261220",
+  "status": "draft-only",
+  "edition": "One plate of three small corn tortillas with one quarter of the entire four-portion slow cooker chicken filling, one measured tablespoon each of shredded cheddar and red salsa. Use the named undrained RO*TEL Original ten-ounce can and a defined McCormick Original one-ounce dry seasoning packet. Raw chicken input is not a measured 170 g cooked serving; spoon all allocated cooking juices into filling.",
+  "boundKind": "cooking",
+  "boundEvidence": "Use four of the listed amounts for the author-sized closed cooker batch. All measured broth, tomatoes and pan juices are mixed into the shredded cooked chicken, divided equally, and counted. No outside liquid, cooking spray, oil, salt, or extras. Cooked mass varies; the ceiling is not a measured finished portion.",
+  "slots": [
+    "lunch",
+    "dinner"
+  ],
+  "mainSlot": "dinner",
+  "proposedDiets": [],
+  "proposedStyles": [
+    "easy-recipes",
+    "slow-cooker"
+  ],
+  "components": [
+    "chicken",
+    "chicken-broth",
+    "corn",
+    "tomato",
+    "green-chili",
+    "onion",
+    "garlic",
+    "paprika",
+    "oregano",
+    "table-salt",
+    "cheddar",
+    "milk",
+    "salsa"
+  ],
+  "proteins": [
+    "chicken"
+  ],
+  "prepMinutes": null,
+  "totalMinutes": null,
+  "stepsEn": [
+    "For the published slow-cooker batch, use four portions of the chicken, broth, tomatoes and seasoning. Place thawed chicken in the slow cooker, add the broth, the tomatoes with their juices, and the dry seasoning. Cook covered on low 6–8 hours or high 3–4 hours, until tender and at least 165 °F (74 °C) in the thickest part.",
+    "Shred the chicken and mix with all of the cooking juices. Divide the filling into four equal portions and warm three corn tortillas for each. Serve one portion across three tortillas, finished with the measured cheddar and salsa."
+  ],
+  "stepsEs": [
+    "Para hacer el lote original en la olla lenta, multiplica por cuatro las cantidades de pollo, caldo, tomates y condimento. Pon el pollo descongelado, el caldo, los tomates con su jugo y el condimento seco. Tapa y cocina en bajo durante 6 a 8 horas o en alto durante 3 a 4 horas, hasta que esté tierno y llegue a 165 °F (74 °C) en la parte más gruesa.",
+    "Desmenuza el pollo y mézclalo con todos los jugos de cocción. Divide el relleno en cuatro partes iguales. Calienta tres tortillas de maíz por porción y añade el pollo, el cheddar y la salsa medidos."
+  ],
+  "replacementAsset": "slow-cooker-chicken-three-corn-tacos.webp",
+  "inputs": [
+    {
+      "name": "Plain raw skinless boneless chicken breast",
+      "identity": "171077",
+      "source": "https://fdc.nal.usda.gov/food-details/171077/nutrients",
+      "g": 226.796185,
+      "basisG": 100,
+      "values": {
+        "calories": 120.0,
+        "protein": 22.5,
+        "carbs": 0.0,
+        "fat": 2.62,
+        "fiber": 0.0
+      },
+      "es": "Pechuga de pollo cruda sin piel ni hueso",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 45.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 5.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.37,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 334.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 73.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.563,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.007,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 213.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 28.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.68,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One quarter of two pounds raw, boneless, skinless, meat only. All juices are allocated, so use raw formulation weight rather than assume a universal cooked yield."
+    },
+    {
+      "name": "Ready-to-use chicken broth",
+      "identity": "174536",
+      "source": "https://fdc.nal.usda.gov/food-details/174536/nutrients",
+      "g": 77.8125,
+      "basisG": 100,
+      "values": {
+        "calories": 6.0,
+        "protein": 0.64,
+        "carbs": 0.44,
+        "fat": 0.21,
+        "fiber": 0.0
+      },
+      "es": "Caldo de pollo listo para usar",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 371.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 4.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.07,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 18.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 2.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.013,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.43,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 4.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.07,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.04,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One quarter of 10 fluid ounces, standardized to prepared broth with 249 g per 8 fl oz USDA cup. No concentrate or bouillon substitution."
+    },
+    {
+      "name": "Three 6-inch unsalted corn tortillas",
+      "identity": "173241",
+      "source": "https://fdc.nal.usda.gov/food-details/173241/nutrients",
+      "g": 78.0,
+      "basisG": 100,
+      "values": {
+        "calories": 222.0,
+        "protein": 5.7,
+        "carbs": 46.6,
+        "fat": 2.5,
+        "fiber": 5.2
+      },
+      "es": "Tres tortillas de maíz de 6 pulgadas sin sal añadida",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 11.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 175.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 1.4,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 154.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.334,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 314.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 65.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.94,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Three of the USDA 26 g medium corn tortillas; warm without extra oil."
+    },
+    {
+      "name": "Mild shredded cheddar",
+      "identity": "173414",
+      "source": "https://fdc.nal.usda.gov/food-details/173414/nutrients",
+      "g": 7.0625,
+      "basisG": 100,
+      "values": {
+        "calories": 403.0,
+        "protein": 22.9,
+        "carbs": 3.37,
+        "fat": 33.3,
+        "fiber": 0.0
+      },
+      "es": "Cheddar suave rallado",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 653.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 710.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.14,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 76.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.6,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 99.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 18.9,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.48,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 337.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 455.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 27.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 3.64,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.71,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One tablespoon of shredded cheddar, scaled from USDA 113 g shredded cup."
+    },
+    {
+      "name": "Ready-to-serve red salsa",
+      "identity": "2709738",
+      "source": "https://fdc.nal.usda.gov/food-details/2709738/nutrients",
+      "g": 16.0,
+      "basisG": 100,
+      "values": {
+        "calories": 34.0,
+        "protein": 1.44,
+        "carbs": 6.74,
+        "fat": 0.19,
+        "fiber": 1.8
+      },
+      "es": "Salsa roja lista para servir",
+      "kind": "usda",
+      "revision": "fndds-2021-2023",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 656.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 28.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.42,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 258.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.021,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 3.81,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 1.9,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 24.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 32.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 15.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.2,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 1.22,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One USDA FNDDS 16 g tablespoon of ready-to-serve red salsa for the entire three-taco plate."
+    },
+    {
+      "name": "RO*TEL Original diced tomatoes and green chilies, undrained",
+      "identity": "00064144282432",
+      "source": "https://smartlabel.conagra.com/064144282432-0005-en-US/index.html",
+      "g": 70.75,
+      "basisG": 283.0,
+      "values": {
+        "calories": 60,
+        "protein": 3,
+        "carbs": 11,
+        "fat": 0,
+        "fiber": 4
+      },
+      "es": "Tomate y chile verde RO*TEL Original con su jugo",
+      "kind": "label",
+      "revision": "conagra-rotel-original-10oz-fullcan-2025-05-01",
+      "brand": "RO*TEL",
+      "extended": {
+        "sodium": {
+          "value": 860,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "saturated-fat": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "trans-fat": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "total-sugars": {
+          "value": 6,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "added-sugar": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "vitamin-d": {
+          "value": 0,
+          "unit": "µg",
+          "status": "label_rounded"
+        },
+        "calcium": {
+          "value": 50,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "iron": {
+          "value": 1.2,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "potassium": {
+          "value": 340,
+          "unit": "mg",
+          "status": "label_rounded"
+        }
+      },
+      "amountEvidence": "Use one quarter of an exact 283 g can including juices, scaling the Conagra per-container panel, not the 125 g column. Cholesterol shown only as <5 mg; do not report a measured amount."
+    },
+    {
+      "name": "McCormick Original dry taco seasoning mix",
+      "identity": "00052100034911",
+      "source": "https://www.mccormick.com/products/mccormick-original-taco-seasoning-mix-1-oz",
+      "g": 7.0,
+      "basisG": 4.5,
+      "values": {
+        "calories": 15,
+        "protein": 0,
+        "carbs": 3,
+        "fat": 0,
+        "fiber": null
+      },
+      "es": "Condimento seco para tacos McCormick Original",
+      "kind": "label",
+      "revision": "mccormick-original-taco-nfp-2026-08-05",
+      "brand": "McCormick",
+      "extended": {
+        "sodium": {
+          "value": 380,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "iron": {
+          "value": 0.4,
+          "unit": "mg",
+          "status": "label_rounded"
+        }
+      },
+      "amountEvidence": "One quarter of the manufacturer 28 g one-ounce Original packet. Use the Aug 2026 current verified 4.5 g dry label panel; fiber and several nutrients are not significant/quantitatively declared and remain partial."
+    }
+  ],
+  "nutritionPerServing": {
+    "calories": 522.2193803333333,
+    "protein": 58.570854125,
+    "carbs": 45.42344791666667,
+    "fat": 10.437678797,
+    "fiber": null,
+    "sodium": 1356.5118943611112
+  },
+  "illustration": {
+    "kind": "illustration",
+    "author": "Macro Goal",
+    "sha256": "08041b6010a47dd833a42224c36e6504155a6f6e9de2872966f4e0008caa2851",
+    "notes": "Corrected first-party illustration of exactly three small corn tacos with shredded chicken in diced tomato sauce, measured red salsa and a little cheddar. No cream, lime, or uncaptured garnishes."
+  }
+}
