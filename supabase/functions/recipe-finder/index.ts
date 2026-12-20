@@ -111,27 +111,45 @@ function normalizeTitle(title: string): string {
   return title.toLowerCase().replace(/[^a-z0-9\s]/g, "").replace(/\s+/g, " ").trim();
 }
 
-async function findDuplicate(title: string): Promise<string | null> {
+function recipeSourceKey(value: unknown): string | null {
+  try {
+    if (typeof value !== "string") return null;
+    const url = new URL(value);
+    if (url.protocol !== "https:" || url.username || url.password || url.pathname === "/") return null;
+    return url.hostname.replace(/^www\./, "") + url.pathname.replace(/\/+$/, "");
+  } catch { return null; }
+}
+
+async function findDuplicate(title: string, sourceUrl: unknown): Promise<any | null> {
   const normalized = normalizeTitle(title);
   const words = normalized.split(" ").filter((w) => w.length > 3);
   if (words.length === 0) return null;
-  const { data } = await supabase.from("recipes").select("id, title")
-    .textSearch("search_vector", words.slice(0, 3).join(" & ")).limit(5);
-  if (!data?.length) return null;
-  for (const row of data) {
-    const existingWords = new Set(normalizeTitle(row.title ?? "").split(" "));
-    const matchCount = words.filter((w) => existingWords.has(w)).length;
-    if (matchCount / words.length >= 0.7) return row.id;
-  }
-  return null;
+  const source = recipeSourceKey(sourceUrl);
+  const { data, error } = await supabase.from("recipes").select("*")
+    .textSearch("search_vector", words.slice(0, 3).join(" & ")).limit(10);
+  if (error) throw new Error("recipe_duplicate_lookup_failed");
+  const matches = (data ?? []).filter((row: any) => {
+    const existing = normalizeTitle(row.title ?? "");
+    const existingSource = recipeSourceKey(row.source_url);
+    if (!source || !existingSource) return existing === normalized && !source && !existingSource;
+    if (source !== existingSource) return false;
+    // A common gallery can hold unrelated dishes. Match a reworded title only
+    // when both entries also refer to the same source and have substantial overlap.
+    const existingWords = new Set(existing.split(" "));
+    return existing === normalized || (words.length >= 3 && words.filter((word) => existingWords.has(word)).length / words.length >= 0.7);
+  });
+  return matches.sort((a: any, b: any) =>
+    Number(Boolean(b.verified_nutrition_snapshot)) - Number(Boolean(a.verified_nutrition_snapshot)) ||
+    Number(Boolean(b.image_url)) - Number(Boolean(a.image_url)) ||
+    String(a.id).localeCompare(String(b.id)))[0] ?? null;
 }
 
-async function saveToLibrary(recipe: any): Promise<string | null> {
+async function saveToLibrary(recipe: any): Promise<{ id: string; existing: any | null } | null> {
   try {
-    const duplicateId = await findDuplicate(recipe.name ?? recipe.title ?? "");
-    if (duplicateId) {
-      supabase.rpc("increment_recipe_search", { recipe_id: duplicateId }).then(() => {}, () => {});
-      return duplicateId;
+    const duplicate = await findDuplicate(recipe.name ?? recipe.title ?? "", recipe.source_url);
+    if (duplicate?.id) {
+      supabase.rpc("increment_recipe_search", { recipe_id: duplicate.id }).then(() => {}, () => {});
+      return { id: duplicate.id, existing: duplicate };
     }
     const { data, error } = await supabase.from("recipes").insert({
       title: recipe.name ?? recipe.title,
@@ -154,7 +172,7 @@ async function saveToLibrary(recipe: any): Promise<string | null> {
       last_searched_at: new Date().toISOString(),
     }).select("id").single();
     if (error) { console.error("[saveToLibrary] error:", error.message); return null; }
-    return data.id;
+    return { id: data.id, existing: null };
   } catch (e: any) { console.error("[saveToLibrary] error:", e.message); return null; }
 }
 
@@ -380,12 +398,27 @@ Deno.serve(async (req) => {
       .slice(0, type === "suggestions" ? 3 : 5)
       .map((r: any) => ({ ...r, reviews: [], url_verified: false, usda_verified: false, verified: false }));
     if (goalContext) await recheckNutritionGoalSnapshot(goalContext.db, goalContext.owner, goalContext.snapshot);
-    const savedIds = await Promise.all(recipes.map(saveToLibrary));
-    recipes = recipes.map((r: any, i: number) => ({ ...r, id: savedIds[i] ?? r.id, image_url: null }));
+    const results: any[] = [], needsImage: any[] = [];
+    const seen = new Set<string>();
+    // With at most five inputs, resolve in order so another item from this
+    // response can find the newly saved row instead of racing its insert.
+    for (const item of recipes) {
+      const stored = await saveToLibrary(item);
+      if (!stored || seen.has(stored.id)) continue;
+      seen.add(stored.id);
+      if (stored.existing) {
+        results.push(mapRow(stored.existing));
+      } else {
+        const fresh = { ...item, id: stored.id, image_url: null };
+        results.push(fresh);
+        needsImage.push(fresh);
+      }
+    }
+    recipes = results;
     if (goalContext) await recheckNutritionGoalSnapshot(goalContext.db, goalContext.owner, goalContext.snapshot);
     const response = new Response(JSON.stringify({ recipes, duration_ms: Math.round(performance.now() - started), from_cache: false,
       ...(goalContext ? { goal_snapshot: goalContext.snapshot } : {}) }), { headers: { ...corsHeaders, "Content-Type": "application/json", ...(goalContext ? { "Cache-Control": "no-store" } : {}) } });
-    EdgeRuntime.waitUntil(Promise.all(recipes.filter((r: any) => r.id).map((r: any) => generateAIImage(r, { parentGenerationId: chatData.id }))));
+    if (needsImage.length) EdgeRuntime.waitUntil(Promise.all(needsImage.map((r: any) => generateAIImage(r, { parentGenerationId: chatData.id }))));
     return response;
   } catch (e: any) {
     if (e instanceof NutritionGoalContextError) return new Response(JSON.stringify({ error: e.code }), { status: e.status, headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" } });

@@ -134,3 +134,35 @@ test("trending handler inserts equivalent portions with verified nutrition only,
   assert.equal(f.requests.filter(url => url.endsWith("/foods/search")).length, 4);
   assert.ok(f.requests.every(url => /^(https:\/\/openrouter.ai\/|https:\/\/api.nal.usda.gov\/)/.test(url)));
 });
+
+test("finder reuses the existing recipe revision and photo, not newly generated nutrition", async () => {
+  const stored = {id:"stored", title:"Creamy Cottage Cheese Eggs", calories_per_serving:224, servings:2,
+    source_url:"https://www.example.test/recipe/241160/", image_url:"https://cdn.example.test/existing.png",
+    ingredients:[{name:"egg",amount:"4"}], instructions:["source checked"]};
+  const guessed = {...recipe,name:stored.title,source_url:"https://example.test/recipe/241160?utm_source=test",
+    calories_per_serving:900,servings:30};
+  const f = edgeHarness("recipe-finder", {recipes:[guessed,guessed],cache:[stored]});
+  const out = await f.call({type:"search",query:"Creamy Cottage Cheese Eggs"});
+  assert.equal(out.recipes.length,1);
+  const result=out.recipes[0];
+  assert.equal(result.id,stored.id);
+  assert.equal(result.calories_per_serving,224);
+  assert.equal(result.servings,2);
+  assert.equal(result.image_url,stored.image_url);
+  assert.deepEqual(result.ingredients,stored.ingredients);
+  assert.equal(f.inserts.length,0);
+  assert.equal(f.requests.length,1);
+});
+
+test("same title from a different canonical source does not inherit a saved picture or nutrition", async () => {
+  const stored = {id:"old", title:"Creamy Cottage Cheese Eggs", source_url:"https://example.test/edition-A",
+    image_url:"https://cdn.example.test/edition-a.png",calories_per_serving:300};
+  const variant={...recipe,name:stored.title,source_url:"https://example.test/edition-B"};
+  const f = edgeHarness("recipe-finder", {recipes:[variant],cache:[stored]});
+  const out = await f.call({type:"search",query:"Creamy Cottage Cheese Eggs"});
+  assert.equal(out.recipes[0].id,"inserted");
+  assert.equal(out.recipes[0].image_url,null);
+  assert.equal(out.recipes[0].calories_per_serving,variant.calories_per_serving);
+  assert.equal(out.recipes[0].verified,false);
+  assert.equal(f.inserts.length,1);
+});
