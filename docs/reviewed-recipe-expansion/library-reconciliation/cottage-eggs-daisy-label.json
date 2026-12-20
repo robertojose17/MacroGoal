@@ -1,0 +1,24 @@
+{
+  "source": "https://www.daisybrand.com/cottage-cheese/",
+  "labelImage": "https://www.daisybrand.com/wp-content/smush-webp/2026/01/cc-product-group-4p-v3-back.jpg.webp",
+  "labelSha256": "a930b5123c01ac3cc0ad57baf90de394d985fe49fa974a6dcabdff254699cea2",
+  "gtin": "00073420516406",
+  "brand": "Daisy",
+  "servingG": 113,
+  "batchGrams": 56.5,
+  "revision": "daisy-4percent16oz-manufacturer-dec2026",
+  "values": {"calories": 110, "protein": 13, "carbs": 5, "fat": 5, "fiber": 0},
+  "extended": {
+    "sodium": {"value": 370, "unit": "mg", "status": "label_rounded"},
+    "calcium": {"value": 100, "unit": "mg", "status": "label_rounded"},
+    "iron": {"value": 0.1, "unit": "mg", "status": "label_rounded"},
+    "potassium": {"value": 130, "unit": "mg", "status": "label_rounded"},
+    "vitamin-d": {"value": 0, "unit": "µg", "status": "label_rounded"},
+    "cholesterol": {"value": 20, "unit": "mg", "status": "label_rounded"},
+    "saturated-fat": {"value": 3, "unit": "g", "status": "label_rounded"},
+    "sugars": {"value": 4, "unit": "g", "status": "label_rounded"},
+    "added-sugar": {"value": 0, "unit": "g", "status": "label_rounded"}
+  },
+  "identity": "Manufacturer 16 oz cream-based cottage cheese; photo product on left, not the separate 150 g cup. Cultured skim milk, cream and salt, microbial cultures; contains milk. Targeted vegetarian edition, not a cross-contact or Halal claim.",
+  "panelChoice": "Use the manufacturer's 370 mg version, matched to the actual UPC and label photo. An older circulating 390 mg revision is not used."
+}
