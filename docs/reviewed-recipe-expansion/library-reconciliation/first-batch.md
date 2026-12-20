@@ -123,3 +123,7 @@ One full quesadilla from the publisher’s two-quesadilla card, using the no-ham
 ### Sicilian Eggplant and Pine Nut Caponata (candidate 19)
 
 One of six of the publisher’s appetizer portions. Include the complete measured olive oil and pine nuts; the old record substantially understated both. Exact vegan-certified Florida Crystals raw cane sugar; capers drained, not rinsed, so no unsupported sodium reduction. Keep the original first-party photo of the caponata alone. Vinegar and sugar do not provide separate quantifiable fiber; preserve partial. Contains pine nuts.
+
+### Cheesy Eggplant Gnocchi Caprese (candidate 20)
+
+One quarter of the published Skinnytaste four-portion batch. Verified manufacturer packaging panels for the exact U.S. DeLallo regular gnocchi, 28-ounce crushed tomatoes, and concentrated paste; verified BelGioioso exact vegetarian ciliegine spec. USDA Branded April 2026 confirms protein for exact crushed-tomato UPC, FDC 2679632 (1.59 g/100 g); the package’s nonquantitative fiber declaration is kept partial. No salt added to cooking water; conservative bound includes all measured initial water, not actual finished serving grams. Existing first-party illustration matches. Published 25 minutes.
