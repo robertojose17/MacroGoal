@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { Platform, StyleSheet, Text, TouchableOpacity } from 'react-native';
 import type { PlanningSurfacePalette } from '@/utils/planningSurfaceTheme';
 
 type Props = {
@@ -12,11 +12,23 @@ type Props = {
 
 export default function FoodPreferenceChip({label,selected,disabled=false,palette,onPress}: Props) {
   const checked = selected && !disabled;
+  // React Native Web's press responder handles Enter, but not Space for a checkbox.
+  const webKeyboard = Platform.OS === 'web' ? {
+    onKeyDownCapture: (event: React.KeyboardEvent) => {
+      if (event.key !== ' ' && event.key !== 'Spacebar') return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (!disabled && !event.repeat) onPress();
+    },
+  } : {};
   return (
     <TouchableOpacity
+      {...webKeyboard}
       accessibilityRole="checkbox"
       accessibilityLabel={label}
       accessibilityState={{checked,disabled}}
+      aria-checked={checked}
+      aria-disabled={disabled}
       disabled={disabled}
       onPress={disabled ? undefined : onPress}
       style={[
