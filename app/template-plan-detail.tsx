@@ -540,9 +540,10 @@ export default function TemplatePlanDetailScreen() {
                   const itemCarbs = Math.round(Number(item.carbs_g) || 0);
                   const itemFats = Math.round(Number(item.fats_g) || 0);
                   const itemGrams = Math.round(Number(item.grams) || 0);
-                  const portionText = plan.reviewed_template_contract===1 && typeof item.multiplier==='number'
-                    ? item.multiplier.toLocaleString() + ' ×' : '';
-                  const gramsText = itemGrams > 0 ? itemGrams + 'g' : portionText;
+                  const portionText = plan.reviewed_template_contract===1 && typeof item.multiplier==='number' &&
+                    Number.isFinite(item.multiplier) && item.multiplier>0
+                    ? `${item.multiplier.toLocaleString(getAppLocale(), {maximumFractionDigits:2})} ${t(item.multiplier===1?'common.serving':'common.servings')}` : '';
+                  const gramsText = itemGrams > 0 ? `${itemGrams} g` : portionText;
                   const proteinText = itemProtein + 'g';
                   const carbsText = itemCarbs + 'g';
                   const fatsText = itemFats + 'g';

@@ -1,5 +1,6 @@
 
 import { supabase } from '@/lib/supabase/client';
+import { getAppLocale } from '@/lib/localization';
 
 export interface TemplatePlan {
   id: string;
@@ -103,7 +104,10 @@ export async function getTemplatePlanDetail(
         ...(reviewed ? {reviewed_template_contract:1, protein_option_ids:preferredProteins??{}} :
           {user_id:userId,preferred_protein:preferredProtein,preferred_proteins:preferredProteins}),
       },
-      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      headers: {
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        'Accept-Language': /^es(?:-|$)/i.test(getAppLocale()) ? 'es' : 'en',
+      },
     });
 
     if (error) {
