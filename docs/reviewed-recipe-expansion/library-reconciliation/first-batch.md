@@ -111,3 +111,7 @@ One of four author portions. Plain durum rigatoni is tracked from 75 g dry with 
 ### Crispy Feta Fried Egg (candidate 16)
 
 Original Grace Elkus plate, explicit flour-tortilla variant with one egg, 42.52 g drained vegetarian-enzyme full-fat feta, quarter edible avocado, lime juice and measured peppers. No added oil, brine or garnish. Keep the exact original Macro Goal photograph, which shows the counted single serving and ingredients.
+
+### Feta and Tomato Scrambled Eggs (candidate 17)
+
+Exactly one of the four source portions, with USDA raw inputs and the exact vegetarian feta block label. The original first-party illustration has scrambled egg curds, tomato, feta and chives; weigh the garnish and keep the image. This is distinct from the feta fried egg tortilla. One skillet, 15 published minutes.
