@@ -1,0 +1,1596 @@
+{
+  "id": "e5d7a2e3-3380-4616-8315-025d7b7d5c8f",
+  "existingTitle": "Sicilian Eggplant and Pine Nut Caponata Recipe",
+  "nameEn": "Sicilian Eggplant and Pine Nut Caponata",
+  "nameEs": "Caponata siciliana de berenjena y piñones",
+  "publisher": "J. Kenji López-Alt, Serious Eats",
+  "legacySource": "https://www.seriouseats.com/sicilian-eggplant-pinenut-caponata-vegan-recipe",
+  "source": "https://www.seriouseats.com/sicilian-eggplant-pinenut-caponata-vegan-recipe",
+  "legacyCalories": 300,
+  "legacyServings": 6,
+  "servings": 1,
+  "sourceServings": 6,
+  "revision": "macrogoal-serious-eats-pinenut-caponata-v1-20261220",
+  "status": "draft-only",
+  "edition": "One of six appetizer portions using the upper end of the publisher’s yield range. Use the exact standard full batch proportions of pine nuts, olive oil, eggplant, vegetables, raisins, tomato paste, seasonings, sugar and both vinegars. Define the measured white scallion base and the drained-but-not-rinsed caper variant. No optional bread, pasta, extra olive oil, water or salt.",
+  "boundKind": "cooking",
+  "boundEvidence": "Weigh the six-serving recipe or the standardized single serving as recorded. Toast the nuts in the skillet, reserve them temporarily, then cook the vegetables with the measured olive oil. All measured oil and vinegars go into the served caponata. No unmeasured sauce or side, and no cooked mass claim.",
+  "slots": [
+    "snack"
+  ],
+  "mainSlot": "snack",
+  "proposedDiets": [
+    "vegetarian",
+    "vegan",
+    "dairy-free"
+  ],
+  "proposedStyles": [
+    "easy-recipes",
+    "one-pan-meals"
+  ],
+  "components": [
+    "tree-nut",
+    "pine-nut",
+    "eggplant",
+    "olive-oil",
+    "scallion",
+    "onion",
+    "celery",
+    "bell-pepper",
+    "garlic",
+    "mint",
+    "parsley",
+    "tomato",
+    "cinnamon",
+    "raisin",
+    "caper",
+    "sugar",
+    "red-wine-vinegar",
+    "balsamic-vinegar",
+    "black-pepper"
+  ],
+  "proteins": [],
+  "prepMinutes": null,
+  "totalMinutes": 40,
+  "stepsEn": [
+    "Toast the weighed pine nuts in the skillet with a small part of the measured olive oil. Set the nuts aside. Soften and brown the diced eggplant in the remaining measured oil, then add the scallion whites, celery, pepper and garlic.",
+    "Stir in the measured nuts, mint, parsley, tomato paste, cinnamon, raisins, drained capers, sugar, pepper and both vinegars. Simmer briefly until cohesive; cool and serve as a small appetizer without bread or added oil."
+  ],
+  "stepsEs": [
+    "Tuesta los piñones medidos en una sartén con un poco del aceite medido y resérvalos. Dora la berenjena cortada en cubitos con el resto del aceite. Añade la parte blanca del cebollín, el apio, el pimiento y el ajo.",
+    "Incorpora los piñones, la menta, el perejil, la pasta de tomate, la canela, las pasas, las alcaparras escurridas, el azúcar, la pimienta y los dos vinagres medidos. Cocina brevemente a fuego bajo, deja enfriar y sirve como aperitivo sin pan ni más aceite."
+  ],
+  "inputs": [
+    {
+      "name": "Raw dried pine nuts",
+      "identity": "170591",
+      "source": "https://fdc.nal.usda.gov/food-details/170591/nutrients",
+      "g": 22.5,
+      "basisG": 100,
+      "values": {
+        "calories": 673.0,
+        "protein": 13.7,
+        "carbs": 13.1,
+        "fat": 68.4,
+        "fiber": 3.7
+      },
+      "es": "Piñones secos crudos",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 2.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 16.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 5.53,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 597.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 4.9,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 3.59,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.8,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 1.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 575.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 251.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 6.45,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 9.33,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One sixth of one USDA 135 g cup. Weigh kernels before toasting."
+    },
+    {
+      "name": "Extra-virgin olive oil",
+      "identity": "171413",
+      "source": "https://fdc.nal.usda.gov/food-details/171413/nutrients",
+      "g": 18.0,
+      "basisG": 100,
+      "values": {
+        "calories": 884.0,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 100.0,
+        "fiber": 0.0
+      },
+      "es": "Aceite de oliva virgen extra",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 2.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.56,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 13.8,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 14.4,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One sixth of 1/2 USDA cup (108 g). All the measured oil used for nuts and vegetables is included."
+    },
+    {
+      "name": "Raw globe eggplant, skin on",
+      "identity": "169228",
+      "source": "https://fdc.nal.usda.gov/food-details/169228/nutrients",
+      "g": 75.59872833333333,
+      "basisG": 100,
+      "values": {
+        "calories": 25.0,
+        "protein": 0.98,
+        "carbs": 5.88,
+        "fat": 0.18,
+        "fiber": 3.0
+      },
+      "es": "Berenjena redonda cruda con piel",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 2.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 9.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.23,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 229.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.034,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 3.53,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 2.2,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 1.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 24.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 14.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.16,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.3,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One sixth of a defined 1 pound edible trimmed eggplant, with skin."
+    },
+    {
+      "name": "Raw scallions, white sections",
+      "identity": "170005",
+      "source": "https://fdc.nal.usda.gov/food-details/170005/nutrients",
+      "g": 4.666666666666667,
+      "basisG": 100,
+      "values": {
+        "calories": 32.0,
+        "protein": 1.83,
+        "carbs": 7.34,
+        "fat": 0.19,
+        "fiber": 2.6
+      },
+      "es": "Cebollines crudos, parte blanca",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 16.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 72.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 1.48,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 276.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.032,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 2.33,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 18.8,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 50.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 37.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 20.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.39,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.55,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Use 28 g edible white sections of four medium scallions for the batch; standard USDA scallion panel includes tops and bulb."
+    },
+    {
+      "name": "Raw celery rib",
+      "identity": "169988",
+      "source": "https://fdc.nal.usda.gov/food-details/169988/nutrients",
+      "g": 6.666666666666667,
+      "basisG": 100,
+      "values": {
+        "calories": 14.0,
+        "protein": 0.69,
+        "carbs": 2.97,
+        "fat": 0.17,
+        "fiber": 1.6
+      },
+      "es": "Tallo de apio crudo",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 80.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 40.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.2,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 260.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.042,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 1.34,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 3.1,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 22.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 24.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 11.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.13,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.27,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One standard USDA 40 g medium rib in the batch."
+    },
+    {
+      "name": "Raw red bell pepper",
+      "identity": "170108",
+      "source": "https://fdc.nal.usda.gov/food-details/170108/nutrients",
+      "g": 19.833333333333332,
+      "basisG": 100,
+      "values": {
+        "calories": 26.0,
+        "protein": 0.99,
+        "carbs": 6.03,
+        "fat": 0.3,
+        "fiber": 2.1
+      },
+      "es": "Pimiento rojo crudo",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 4.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 7.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.43,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 211.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.059,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 4.2,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 128.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 157.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 26.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 12.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.25,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 1.58,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One USDA 119 g medium red bell pepper (edible after trimming)."
+    },
+    {
+      "name": "Raw sliced garlic cloves",
+      "identity": "169230",
+      "source": "https://fdc.nal.usda.gov/food-details/169230/nutrients",
+      "g": 2.0,
+      "basisG": 100,
+      "values": {
+        "calories": 149.0,
+        "protein": 6.36,
+        "carbs": 33.1,
+        "fat": 0.5,
+        "fiber": 2.1
+      },
+      "es": "Dientes de ajo crudo laminados",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 17.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 181.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 1.7,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 401.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.089,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 1.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 31.2,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 153.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 25.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.16,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.08,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Four USDA cloves at 3 g each in the batch."
+    },
+    {
+      "name": "Fresh minced spearmint",
+      "identity": "173475",
+      "source": "https://fdc.nal.usda.gov/food-details/173475/nutrients",
+      "g": 3.8,
+      "basisG": 100,
+      "values": {
+        "calories": 44.0,
+        "protein": 3.29,
+        "carbs": 8.41,
+        "fat": 0.73,
+        "fiber": 6.8
+      },
+      "es": "Hierbabuena fresca picada",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 30.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 199.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 11.9,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 458.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.191,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 13.3,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 203.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 60.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 63.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.09,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Two USDA tablespoons at 11.4 g each for the entire original six appetizer portions."
+    },
+    {
+      "name": "Fresh minced parsley",
+      "identity": "170416",
+      "source": "https://fdc.nal.usda.gov/food-details/170416/nutrients",
+      "g": 1.2666666666666666,
+      "basisG": 100,
+      "values": {
+        "calories": 36.0,
+        "protein": 2.97,
+        "carbs": 6.33,
+        "fat": 0.79,
+        "fiber": 3.3
+      },
+      "es": "Perejil fresco picado",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 56.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 138.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 6.2,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 554.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.132,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.85,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 133.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 421.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 58.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 50.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.07,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.75,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Two USDA tablespoons at 3.8 g for the full batch."
+    },
+    {
+      "name": "Unsalted canned tomato paste",
+      "identity": "170459",
+      "source": "https://fdc.nal.usda.gov/food-details/170459/nutrients",
+      "g": 5.333333333333333,
+      "basisG": 100,
+      "values": {
+        "calories": 82.0,
+        "protein": 4.32,
+        "carbs": 18.9,
+        "fat": 0.47,
+        "fiber": 4.1
+      },
+      "es": "Pasta de tomate enlatada sin sal",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 59.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 36.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 2.98,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 1010.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.1,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 12.2,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 21.9,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 76.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 83.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 42.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.63,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 4.3,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Two USDA 16 g tablespoons for the batch."
+    },
+    {
+      "name": "Ground cinnamon",
+      "identity": "171320",
+      "source": "https://fdc.nal.usda.gov/food-details/171320/nutrients",
+      "g": 0.21666666666666667,
+      "basisG": 100,
+      "values": {
+        "calories": 247.0,
+        "protein": 3.99,
+        "carbs": 80.6,
+        "fat": 1.24,
+        "fiber": 53.1
+      },
+      "es": "Canela molida",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 10.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 1000.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 8.32,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 431.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.345,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 2.17,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 3.8,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 15.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 64.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 60.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.83,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 2.32,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Half of one USDA 2.6 g teaspoon for the batch."
+    },
+    {
+      "name": "Dark seedless raisins",
+      "identity": "168165",
+      "source": "https://fdc.nal.usda.gov/food-details/168165/nutrients",
+      "g": 12.083333333333334,
+      "basisG": 100,
+      "values": {
+        "calories": 299.0,
+        "protein": 3.3,
+        "carbs": 79.3,
+        "fat": 0.25,
+        "fiber": 4.5
+      },
+      "es": "Pasas oscuras sin semillas",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 26.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 62.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 1.79,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 744.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.094,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.001,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 65.2,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 2.3,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 98.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 36.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.36,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.12,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Half of one 145 g not-packed USDA cup."
+    },
+    {
+      "name": "Canned capers, drained",
+      "identity": "172238",
+      "source": "https://fdc.nal.usda.gov/food-details/172238/nutrients",
+      "g": 2.8666666666666667,
+      "basisG": 100,
+      "values": {
+        "calories": 23.0,
+        "protein": 2.36,
+        "carbs": 4.89,
+        "fat": 0.86,
+        "fiber": 3.2
+      },
+      "es": "Alcaparras de conserva escurridas",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 2350.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 40.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 1.67,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 40.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.233,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.41,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 4.3,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 7.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 10.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 33.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.32,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.88,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Two 8.6 g USDA drained tablespoons, divided over six. Use the drained-not-rinsed option so no unsupported sodium washout is credited."
+    },
+    {
+      "name": "Red wine vinegar",
+      "identity": "172240",
+      "source": "https://fdc.nal.usda.gov/food-details/172240/nutrients",
+      "g": 4.966666666666667,
+      "basisG": 100,
+      "values": {
+        "calories": 19.0,
+        "protein": 0.04,
+        "carbs": 0.27,
+        "fat": 0.0,
+        "fiber": 0.0
+      },
+      "es": "Vinagre de vino tinto",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 8.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 6.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.45,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 39.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.5,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 8.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 4.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.03,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Two USDA 14.9 g tablespoons for the batch."
+    },
+    {
+      "name": "Balsamic vinegar",
+      "identity": "172241",
+      "source": "https://fdc.nal.usda.gov/food-details/172241/nutrients",
+      "g": 5.333333333333333,
+      "basisG": 100,
+      "values": {
+        "calories": 88.0,
+        "protein": 0.49,
+        "carbs": 17.0,
+        "fat": 0.0,
+        "fiber": null
+      },
+      "es": "Vinagre balsámico",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 23.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 27.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.72,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 112.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 15.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 19.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 12.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.08,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Two USDA 16 g tablespoons for the batch."
+    },
+    {
+      "name": "Ground black pepper",
+      "identity": "170931",
+      "source": "https://fdc.nal.usda.gov/food-details/170931/nutrients",
+      "g": 0.1,
+      "basisG": 100,
+      "values": {
+        "calories": 251.0,
+        "protein": 10.4,
+        "carbs": 64.0,
+        "fat": 3.26,
+        "fiber": 25.3
+      },
+      "es": "Pimienta negra molida",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 20.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 443.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 9.71,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 1330.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 1.39,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.64,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 27.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 158.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 171.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.19,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 1.04,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One USDA 0.1 g dash per serving; no extra salt."
+    },
+    {
+      "name": "Florida Crystals Regenerative Organic Raw Cane Sugar",
+      "identity": "00075779311145",
+      "source": "https://www.floridacrystals.com/product/regenerative-organic-raw-cane-sugar",
+      "g": 4.0,
+      "basisG": 4.0,
+      "values": {
+        "calories": 15,
+        "protein": 0,
+        "carbs": 4,
+        "fat": 0,
+        "fiber": null
+      },
+      "es": "Azúcar de caña orgánica cruda Florida Crystals certificada vegana",
+      "kind": "label",
+      "revision": "florida-crystals-regenerative-organic-raw-cane-2lb-20261220",
+      "brand": "Florida Crystals",
+      "extended": {
+        "sodium": {
+          "value": 0,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "total-sugars": {
+          "value": 4,
+          "unit": "g",
+          "status": "label_rounded"
+        }
+      },
+      "amountEvidence": "Manufacturer-certified vegan cup-for-cup replacement. Two tablespoons are six of the label one-teaspoon (4 g) servings, one assigned to each appetizer. Exact 2 lb UPC 075779311145; separate fiber amount not declared."
+    }
+  ],
+  "nutritionPerServing": {
+    "calories": 404.72101541666666,
+    "protein": 5.184925871,
+    "carbs": 26.07992189266667,
+    "fat": 33.739399377666665,
+    "fiber": null,
+    "sodium": 86.7053079
+  },
+  "illustration": {
+    "kind": "illustration",
+    "author": "Macro Goal",
+    "sha256": "4262e70ebbf3330531acb866eb5abb8821095bafcbe0073dd0ea0a51cd1b7c2b",
+    "notes": "Existing first-party image showing only caponata with eggplant, red pepper, pine nuts and herbs, without side bread or pasta."
+  }
+}

@@ -119,3 +119,7 @@ Exactly one of the four source portions, with USDA raw inputs and the exact vege
 ### Spinach and Cheddar Breakfast Quesadilla (candidate 18)
 
 One full quesadilla from the publisher’s two-quesadilla card, using the no-ham option and listed cheddar substitute. Exact Organic Valley vegetarian mild cheddar label and USDA generic produce, egg, butter and the 49 g 7–8 inch flour tortilla. No unmeasured oil, sauces, or sides. Fixed first-party portrait now shows only the single folded quesadilla cut into two wedges. Source time 20 minutes and confirms freezer storage.
+
+### Sicilian Eggplant and Pine Nut Caponata (candidate 19)
+
+One of six of the publisher’s appetizer portions. Include the complete measured olive oil and pine nuts; the old record substantially understated both. Exact vegan-certified Florida Crystals raw cane sugar; capers drained, not rinsed, so no unsupported sodium reduction. Keep the original first-party photo of the caponata alone. Vinegar and sugar do not provide separate quantifiable fiber; preserve partial. Contains pine nuts.
