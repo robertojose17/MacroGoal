@@ -60,6 +60,8 @@ export async function reviewedDailyRoute({body,owner,goal,reply,readProfile,rech
     return reply({...headers,preview:publicPreview(await reservations.reserve(owner))});
   } catch(e) {
     if(e?.code && typeof e.status==='number') throw e;
+    if(e?.code==='reviewed_search_budget_exhausted')
+      console.warn(JSON.stringify({event:'reviewed_daily_search_budget_exhausted',entrypoint:body.entrypoint}));
     const reasons={premium_required:403,preferences_changed:409,unsupported_saved_restriction:409,
       invalid_saved_food_preferences:409,preview_unavailable:503,verified_plan_unavailable:409,authentication_required:401};
     const code=Object.hasOwn(reasons,e?.message)?e.message:'verified_plan_unavailable';

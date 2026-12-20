@@ -5,6 +5,7 @@ import {createDailyReviewedMaterializer} from './daily-reviewed-materializer.mjs
 const slots=['breakfast','lunch','dinner','snack'];
 const macroKeys=['calories','protein','carbs','fat'];
 const factors=[1,1.25,.75,1.5,.5,1.75,2];
+const MAIN_NODE_LIMIT=70000,FALLBACK_NODE_LIMIT=14000,PLAN_ATTEMPT_LIMIT=16000;
 const safeKeys=a=>Array.isArray(a)&&a.every(x=>typeof x==='string'&&/^[a-z0-9][a-z0-9_-]{0,79}$/.test(x));
 // Inputs are exclusively server-owned. The boundary adapter must evaluate every
 // user restriction against trusted evidence and pass normalized exclusion keys.
@@ -64,8 +65,9 @@ export function selectReviewedDailyPlan({
   },-bonus-optimisticBonus[i]);
   let attempts=0,nodes=0,best=null,bestScore=Infinity;
   const used=new Set(),choices=[];
-  const visit=(i,totals,bonus)=>{
-    if(++nodes>70000||attempts>=16000)return;
+  const visit=(i,totals,bonus,nodeLimit,stopAtFirst=false)=>{
+    if(nodes>=nodeLimit||attempts>=PLAN_ATTEMPT_LIMIT||(stopAtFirst&&best))return;
+    nodes++;
     if(outside(totals,i)||optimisticScore(totals,i,bonus)>bestScore+1e-12)return;
     if(i===slots.length){
       ++attempts;
@@ -77,14 +79,35 @@ export function selectReviewedDailyPlan({
       return;
     }
     for(const choice of options[i]){
-      if(nodes>=70000||attempts>=16000)break;
+      if(nodes>=nodeLimit||attempts>=PLAN_ATTEMPT_LIMIT||(stopAtFirst&&best))break;
       if(used.has(choice.recipeId))continue;
       used.add(choice.recipeId);choices.push(choice);
-      visit(i+1,totals.map((x,j)=>x+choice.vector[j]),bonus+choice.bonus);
+      visit(i+1,totals.map((x,j)=>x+choice.vector[j]),bonus+choice.bonus,nodeLimit,stopAtFirst);
       choices.pop();used.delete(choice.recipeId);
     }
   };
-  visit(0,macroKeys.map(()=>0),0);
-  if(!best)throw Error('verified_plan_unavailable');
+  visit(0,macroKeys.map(()=>0),0,MAIN_NODE_LIMIT);
+  const budgetExhausted=nodes>=MAIN_NODE_LIMIT||attempts>=PLAN_ATTEMPT_LIMIT;
+  if(!best&&budgetExhausted){
+    // A full stack of early decisions can burn the budget without trying a
+    // later breakfast at all. With no result to optimize, reserve a small,
+    // equal slice for every first choice. No hard constraint changes and no
+    // extra work on requests where the main pass already found a valid plan.
+    const fallbackEnd=nodes+FALLBACK_NODE_LIMIT;
+    const nodesPerRoot=Math.floor(FALLBACK_NODE_LIMIT/options[0].length);
+    attempts=0;
+    for(const first of options[0]){
+      if(best||nodes>=fallbackEnd)break;
+      if(outside(first.vector,1))continue;
+      used.add(first.recipeId);choices.push(first);
+      visit(1,first.vector,first.bonus,Math.min(fallbackEnd,nodes+nodesPerRoot),true);
+      choices.pop();used.delete(first.recipeId);
+    }
+  }
+  if(!best){
+    const failure=Error('verified_plan_unavailable');
+    if(budgetExhausted)failure.code='reviewed_search_budget_exhausted';
+    throw failure;
+  }
   return solve({choices:best,currentPreferenceRevision,goal});
 }
