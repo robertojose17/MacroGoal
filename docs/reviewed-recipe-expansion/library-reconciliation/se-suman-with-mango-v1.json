@@ -1,0 +1,564 @@
+{
+  "id": "4c8d0727-e466-4d4f-90ce-8c7516156984",
+  "existingTitle": "Suman (Filipino Steamed Sticky Rice Cakes)",
+  "nameEn": "Suman with Mango and Dark Muscovado",
+  "nameEs": "Suman de arroz glutinoso con mango y azúcar mascabado",
+  "publisher": "Serious Eats, Yana Gilbuena",
+  "source": "https://www.seriouseats.com/suman-filipino-steamed-sticky-rice-cakes-7152847",
+  "legacySource": "https://www.seriouseats.com/suman-filipino-steamed-sticky-rice-cakes-7152847",
+  "legacyCalories": 300,
+  "legacyServings": 8,
+  "servings": 1,
+  "sourceServings": 8,
+  "replacementAsset": "suman-with-mango.webp",
+  "revision": "macrogoal-seriouseats-suman-mango-v1-20261220",
+  "status": "draft-only",
+  "edition": "One of eight banana-leaf packets from the published 455 g exact dry short-grain glutinous rice batch, two small bars per packet. Use weighed unsweetened canned coconut milk, the published table-salt equivalent, and the pictured published optional mango and dark muscovado, measured as 40 g edible mango and 4 g muscovado per packet. Use a reusable nonstick baking liner instead of unmeasured spray. The banana-leaf wrapper and soaking/steaming water are not food servings, and there is no drink. The dry rice alone contributes about 210 kcal per packet, so the publisher 175 kcal display is not used.",
+  "boundKind": "cooking",
+  "boundEvidence": "Weigh dry glutinous rice before soaking under refrigeration. Discard the soaking water before cooking, then include all edible coconut milk, sugar and salt in the pot and divide the entire cooked batch equally into eight packets. Plain steaming water contributes moisture but is not a nutrient ingredient. Add only the specified mango and muscovado per packet; cooked mass was not measured.",
+  "slots": [
+    "snack"
+  ],
+  "mainSlot": "snack",
+  "proposedDiets": [
+    "vegan",
+    "vegetarian",
+    "dairy-free",
+    "gluten-free"
+  ],
+  "proposedStyles": [
+    "meal-prep",
+    "freezer-friendly"
+  ],
+  "components": [
+    "rice",
+    "glutinous-rice",
+    "coconut",
+    "coconut-milk",
+    "sugar",
+    "table-salt",
+    "mango",
+    "muscovado"
+  ],
+  "proteins": [],
+  "prepMinutes": 20,
+  "totalMinutes": 610,
+  "stepsEn": [
+    "Multiply the listed quantities by eight to make the full batch. Cover the weighed dry sticky rice with cold water and soak in the refrigerator for eight hours. Drain well and discard the water. Stir the rice, unsweetened coconut milk, granulated sugar and salt in a pot over medium heat until the mixture thickens and the rice is nearly tender.",
+    "Spread the mixture in a rimmed tray lined with a nonstick silicone mat; cool just enough to handle, cut into sixteen bars, then wrap two in each cleaned, softened banana leaf. Tie with kitchen twine. Steam for about an hour above boiling water, topping up the pot if needed without flooding the packets.",
+    "Remove the twine and banana leaf before eating. Serve each packet with the weighed ripe mango and a measured sprinkle of dark muscovado sugar."
+  ],
+  "stepsEs": [
+    "Multiplica por ocho las cantidades indicadas para preparar la tanda completa. Cubre el arroz glutinoso seco y pesado con agua fría y déjalo en el refrigerador ocho horas. Escúrrelo bien y desecha esa agua. Cocina el arroz con la leche de coco sin azúcar, el azúcar blanco y la sal a fuego medio, revolviendo hasta que la mezcla espese y el arroz esté casi tierno.",
+    "Extiende la mezcla en una bandeja con base de silicona antiadherente y deja que se enfríe lo justo para manipularla. Corta dieciséis barritas y envuelve dos en cada hoja de plátano limpia y ablandada. Ata con hilo de cocina y cocina al vapor alrededor de una hora; repón agua sin sumergir los paquetes si hace falta.",
+    "Quita el hilo y la hoja de plátano antes de comer. Sirve cada paquete con el mango maduro pesado y la cantidad medida de azúcar mascabado."
+  ],
+  "inputs": [
+    {
+      "name": "Dry short-grain white glutinous rice",
+      "es": "Arroz glutinoso blanco de grano corto seco",
+      "kind": "usda",
+      "identity": "168883",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/168883/nutrients",
+      "g": 56.875,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 370.0,
+        "protein": 6.81,
+        "carbs": 81.7,
+        "fat": 0.55,
+        "fiber": 2.8
+      },
+      "extended": {
+        "sodium": {
+          "value": 7.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 11.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 1.6,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 77.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.111,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 71.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 23.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.2,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Exact publisher-specified 455 g dry batch; plain soaking water is discarded. Do not apply a cooked rice panel or convert the contradictory legacy cup measurement."
+    },
+    {
+      "name": "Unsweetened full-fat canned coconut milk",
+      "es": "Leche de coco entera en lata sin azúcar",
+      "kind": "usda",
+      "identity": "170173",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/170173/nutrients",
+      "g": 47.125,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 197.0,
+        "protein": 2.02,
+        "carbs": 2.81,
+        "fat": 21.3,
+        "fiber": null
+      },
+      "extended": {
+        "sodium": {
+          "value": 13.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 18.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 3.3,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 220.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 18.9,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 96.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 46.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.56,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Use 377 g weighed, not beverage or cream: 400 mL is approximately 377 g at the USDA 226 g cup convention of 240 mL; specify mass in directions."
+    },
+    {
+      "name": "Granulated white sugar",
+      "es": "Azúcar blanco granulado",
+      "kind": "usda",
+      "identity": "169655",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/169655/nutrients",
+      "g": 6.25,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 387.0,
+        "protein": 0.0,
+        "carbs": 100.0,
+        "fat": 0.0,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.05,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 2.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 99.8,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.01,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Published measured 50 g in batch."
+    },
+    {
+      "name": "Table salt",
+      "es": "Sal de mesa",
+      "kind": "usda",
+      "identity": "173468",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/173468/nutrients",
+      "g": 0.1875,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 0.0,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 0.0,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 38800.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 24.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.33,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 8.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.1,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Published explicit substitution: 1/4 teaspoon of table salt, USDA 6 g/tsp."
+    },
+    {
+      "name": "Ripe raw mango, edible flesh",
+      "es": "Mango maduro crudo, sin piel ni semilla",
+      "kind": "usda",
+      "identity": "169910",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/169910/nutrients",
+      "g": 40.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 60.0,
+        "protein": 0.82,
+        "carbs": 15.0,
+        "fat": 0.38,
+        "fiber": 1.6
+      },
+      "extended": {
+        "sodium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 11.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.16,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 168.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.092,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 13.7,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 36.4,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 54.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 14.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 10.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.09,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.9,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "40 g weighed edible slices per packet, representing the source serving suggestion."
+    },
+    {
+      "name": "India Tree Dark Muscovado Sugar",
+      "es": "Azúcar mascabado oscuro India Tree",
+      "kind": "label",
+      "identity": "00734865103261",
+      "brand": "India Tree",
+      "source": "https://www.indiatree.com/wp-content/uploads/2022/09/BAKING_SUGARS.pdf#page=4",
+      "g": 4.0,
+      "basisG": 4.0,
+      "revision": "india-tree-10326-official-panel-20261220",
+      "values": {
+        "calories": 15,
+        "protein": 0,
+        "carbs": 4,
+        "fat": 0,
+        "fiber": 0
+      },
+      "extended": {
+        "sodium": {
+          "value": 0,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "total-sugars": {
+          "value": 4,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "cholesterol": {
+          "value": 0,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "saturated-fat": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "trans-fat": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        }
+      },
+      "amountEvidence": "Four measured grams at serving, exact dark unrefined muscovado formula item 10326. No unlabeled vitamins or minerals assumed."
+    }
+  ],
+  "nutritionPerServing": {
+    "calories": 366.46125,
+    "protein": 5.1531125,
+    "carbs": 64.0410875,
+    "fat": 10.5024375,
+    "fiber": null,
+    "sodium": 83.32
+  },
+  "illustration": {
+    "kind": "illustration",
+    "author": "Macro Goal",
+    "file": "suman-with-mango.webp",
+    "sha256": "1f2beb1748054538bd4effd74363102457d301573b04a7f36992b3e3d7683b9d",
+    "notes": "First-party illustration adapted from the library original, retaining banana leaves, sticky rice, dark muscovado and ripe mango, removing the unrelated drink. Multiple packets pictured; one packet with two rice bars is the billed serving."
+  }
+}
