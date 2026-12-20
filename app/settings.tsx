@@ -1,5 +1,7 @@
 import {checkFoodExclusions,foodExclusionMessage} from '@/utils/foodExclusionInput';
 import { compatibleProteins, dietaryOptions, isProteinCompatible, mealPreferenceMatches, recipeStyleOptions, toggleMealPreference } from '@/utils/mealPreferenceCompatibility';
+import FoodPreferenceChip from '@/components/FoodPreferenceChip';
+import {planningSurfacePalette} from '@/utils/planningSurfaceTheme';
 import OnboardingBirthCalendar from '@/components/OnboardingBirthCalendar';
 import { calendarAge, profileCalendarToday } from '@/utils/birthDate';
 import { journeyWeightInput, parseJourneyWeight, resolveGoalWeight, validJourneyWeight } from '@/utils/profileJourneyWeights';
@@ -51,6 +53,7 @@ export default function SettingsScreen() {
   const router = useRouter();
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const preferencePalette = planningSurfacePalette(isDark);
   const { t } = useTranslation();
 
   const { isPremium, loading: premiumLoading, refreshPremiumStatus } = usePremium();
@@ -1839,12 +1842,12 @@ export default function SettingsScreen() {
           onPress={() => setShowFoodPrefsModal(false)}
         >
           <TouchableOpacity
-            style={[styles.foodPrefsModal, { backgroundColor: isDark ? colors.cardDark : colors.card }]}
+            style={[styles.foodPrefsModal, { backgroundColor: preferencePalette.card }]}
             activeOpacity={1}
           >
             {/* Header */}
             <View style={styles.foodPrefsHeader}>
-              <Text style={[styles.modalTitle, { color: isDark ? colors.textDark : colors.text }]}>
+              <Text style={[styles.modalTitle, { color: preferencePalette.text }]}>
                 {t('profile.foodPreferences')}
               </Text>
               <TouchableOpacity onPress={() => setShowFoodPrefsModal(false)}>
@@ -1852,40 +1855,28 @@ export default function SettingsScreen() {
                   ios_icon_name="xmark.circle.fill"
                   android_material_icon_name="cancel"
                   size={24}
-                  color={isDark ? colors.textSecondaryDark : colors.textSecondary}
+                  color={preferencePalette.secondaryText}
                 />
               </TouchableOpacity>
             </View>
 
-            <PremiumCheckpointScrollView showsVerticalScrollIndicator={false} style={styles.foodPrefsScroll}>
+            <PremiumCheckpointScrollView showsVerticalScrollIndicator={false} style={styles.foodPrefsScroll} keyboardShouldPersistTaps="handled">
               {/* Dietary Restrictions */}
-              <Text style={[styles.foodPrefsSectionLabel, { color: isDark ? colors.textDark : colors.text }]}>
+              <Text style={[styles.foodPrefsSectionLabel, { color: preferencePalette.text }]}>
                 {t('profile.dietaryRestrictions')}
               </Text>
               <View style={styles.chipsRow}>
                 {DIETARY_OPTIONS.map((item) => {
                   const isSelected = mealPreferenceMatches(foodPrefs.dietary_restrictions,item);
                   return (
-                    <TouchableOpacity
-                      key={item}
-                      style={[
-                        styles.chip,
-                        isSelected
-                          ? { backgroundColor: colors.primary, borderColor: colors.primary }
-                          : { backgroundColor: 'transparent', borderColor: isDark ? colors.textSecondaryDark : colors.border },
-                      ]}
-                      onPress={() => toggleDietaryRestriction(item)}
-                    >
-                      <Text style={[styles.chipText, { color: isSelected ? '#FFFFFF' : (isDark ? colors.textDark : colors.text) }]}>
-                        {translatePreference(item)}
-                      </Text>
-                    </TouchableOpacity>
+                    <FoodPreferenceChip key={item} label={translatePreference(item)} selected={isSelected}
+                      palette={preferencePalette} onPress={() => toggleDietaryRestriction(item)} />
                   );
                 })}
               </View>
 
               {/* Protein Preferences */}
-              <Text style={[styles.foodPrefsSectionLabel, { color: isDark ? colors.textDark : colors.text }]}>
+              <Text style={[styles.foodPrefsSectionLabel, { color: preferencePalette.text }]}>
                 {t('profile.proteinPreferences')}
               </Text>
               <View style={styles.chipsRow}>
@@ -1893,39 +1884,23 @@ export default function SettingsScreen() {
                   const disabled = !isProteinCompatible(item,foodPrefs.dietary_restrictions);
                   const isSelected = !disabled && mealPreferenceMatches(foodPrefs.protein_preferences,item);
                   return (
-                    <TouchableOpacity
-                      key={item}
-                      disabled={disabled}
-                      accessibilityRole="button"
-                      accessibilityState={{disabled,selected:isSelected}}
-                      style={[
-                        styles.chip,
-                        disabled && {opacity:.4},
-                        isSelected
-                          ? { backgroundColor: colors.primary, borderColor: colors.primary }
-                          : { backgroundColor: 'transparent', borderColor: isDark ? colors.textSecondaryDark : colors.border },
-                      ]}
-                      onPress={() => toggleProteinPreference(item)}
-                    >
-                      <Text style={[styles.chipText, { color: isSelected ? '#FFFFFF' : (isDark ? colors.textDark : colors.text) }]}>
-                        {translatePreference(item)}
-                      </Text>
-                    </TouchableOpacity>
+                    <FoodPreferenceChip key={item} label={translatePreference(item)} selected={isSelected} disabled={disabled}
+                      palette={preferencePalette} onPress={() => toggleProteinPreference(item)} />
                   );
                 })}
               </View>
 
               {/* Disliked Foods */}
-              <Text style={[styles.foodPrefsSectionLabel, { color: isDark ? colors.textDark : colors.text }]}>
+              <Text style={[styles.foodPrefsSectionLabel, { color: preferencePalette.text }]}>
                 {t('profile.dislikedFoods')}
               </Text>
               <TextInput
                 style={[
                   styles.foodPrefsTextInput,
                   {
-                    backgroundColor: isDark ? colors.backgroundDark : colors.background,
-                    color: isDark ? colors.textDark : colors.text,
-                    borderColor: isDark ? colors.textSecondaryDark + '40' : colors.border,
+                    backgroundColor: preferencePalette.background,
+                    color: preferencePalette.text,
+                    borderColor: preferencePalette.border,
                   },
                 ]}
                 value={foodPrefs.disliked_foods}
@@ -1934,32 +1909,20 @@ export default function SettingsScreen() {
                   setFoodPrefs((prev) => ({ ...prev, disliked_foods: text }));
                 }}
                 placeholder={t('profile.dislikedFoodsPlaceholder')}
-                placeholderTextColor={isDark ? colors.textSecondaryDark : colors.textSecondary}
+                placeholderTextColor={preferencePalette.secondaryText}
                 multiline
               />
 
               {/* Recipe Style */}
-              <Text style={[styles.foodPrefsSectionLabel, { color: isDark ? colors.textDark : colors.text }]}>
+              <Text style={[styles.foodPrefsSectionLabel, { color: preferencePalette.text }]}>
                 {t('profile.recipeStyle')}
               </Text>
               <View style={styles.chipsRow}>
                 {recipeStyleOptions.map(([value,key]) => {
                   const isSelected = foodPrefs.recipe_styles.includes(value);
                   return (
-                    <TouchableOpacity
-                      key={value}
-                      style={[
-                        styles.chip,
-                        isSelected
-                          ? { backgroundColor: colors.primary, borderColor: colors.primary }
-                          : { backgroundColor: 'transparent', borderColor: isDark ? colors.textSecondaryDark : colors.border },
-                      ]}
-                      onPress={() => toggleRecipeStyle(value)}
-                    >
-                      <Text style={[styles.chipText, { color: isSelected ? '#FFFFFF' : (isDark ? colors.textDark : colors.text) }]}>
-                        {t(`onboarding.${key}`)}
-                      </Text>
-                    </TouchableOpacity>
+                    <FoodPreferenceChip key={value} label={t(`onboarding.${key}`)} selected={isSelected}
+                      palette={preferencePalette} onPress={() => toggleRecipeStyle(value)} />
                   );
                 })}
               </View>
@@ -1967,14 +1930,15 @@ export default function SettingsScreen() {
 
             {/* Save Button */}
             <TouchableOpacity
-              style={[styles.foodPrefsSaveButton, { backgroundColor: colors.primary }]}
+              style={[styles.foodPrefsSaveButton, { backgroundColor: preferencePalette.action }]}
+              accessibilityRole="button" accessibilityState={{disabled:savingFoodPrefs,busy:savingFoodPrefs}}
               onPress={saveFoodPrefs}
               disabled={savingFoodPrefs}
             >
               {savingFoodPrefs ? (
-                <ActivityIndicator size="small" color="#FFFFFF" />
+                <ActivityIndicator size="small" color={preferencePalette.onAction} />
               ) : (
-                <Text style={styles.foodPrefsSaveButtonText}>{t('profile.savePreferences')}</Text>
+                <Text style={[styles.foodPrefsSaveButtonText,{color:preferencePalette.onAction}]}>{t('profile.savePreferences')}</Text>
               )}
             </TouchableOpacity>
           </TouchableOpacity>
@@ -2482,16 +2446,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.sm,
-  },
-  chip: {
-    borderWidth: 1.5,
-    borderRadius: 20,
-    paddingVertical: 6,
-    paddingHorizontal: spacing.md,
-  },
-  chipText: {
-    fontSize: 13,
-    fontWeight: '500',
   },
   foodPrefsTextInput: {
     borderWidth: 1,

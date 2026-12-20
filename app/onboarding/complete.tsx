@@ -5,6 +5,7 @@ import { reviewedPlanningRoute } from '@/utils/reviewedPlanCalendar';
 import { usePremium } from '@/hooks/usePremium';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { planningSurfacePalette, type PlanningSurfacePalette } from '@/utils/planningSurfaceTheme';
+import FoodPreferenceChip from '@/components/FoodPreferenceChip';
 import OnboardingBirthCalendar from '@/components/OnboardingBirthCalendar';
 import { calendarAge, profileCalendarToday } from '@/utils/birthDate';
 import { OnboardingEntry } from '@/features/onboarding/entryContext';
@@ -1164,7 +1165,7 @@ function Step7({
   onNext: () => void;
 }) {
   const { t } = useTranslation();
-  const {styles} = useOnboardingTheme();
+  const {palette,styles} = useOnboardingTheme();
   const dietaryOptions = [
     { label: t('onboarding.vegetarian'), value: 'vegetarian' },
     { label: t('onboarding.vegan'), value: 'vegan' },
@@ -1209,16 +1210,8 @@ function Step7({
           {dietaryOptions.map((opt) => {
             const selected = dietaryRestrictions.includes(opt.value);
             return (
-              <TouchableOpacity
-                key={opt.value}
-                style={[styles.chip, selected && styles.chipSelected]}
-                onPress={() => {
-                  console.log(`[Onboarding] Dietary restriction toggled: ${opt.value}`);
-                  toggleDietary(opt.value);
-                }}
-              >
-                <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{opt.label}</Text>
-              </TouchableOpacity>
+              <FoodPreferenceChip key={opt.value} label={opt.label} selected={selected}
+                palette={palette} onPress={() => toggleDietary(opt.value)} />
             );
           })}
         </View>
@@ -1230,19 +1223,8 @@ function Step7({
             const disabled = !isProteinCompatible(opt.value,dietaryRestrictions);
             const selected = !disabled && proteinPreferences.includes(opt.value);
             return (
-              <TouchableOpacity
-                key={opt.value}
-                style={[styles.chip, selected && styles.chipSelected, disabled && {opacity:.4}]}
-                disabled={disabled}
-                accessibilityRole="button"
-                accessibilityState={{disabled,selected}}
-                onPress={() => {
-                  console.log(`[Onboarding] Protein preference toggled: ${opt.value}`);
-                  toggleProtein(opt.value);
-                }}
-              >
-                <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{opt.label}</Text>
-              </TouchableOpacity>
+              <FoodPreferenceChip key={opt.value} label={opt.label} selected={selected} disabled={disabled}
+                palette={palette} onPress={() => toggleProtein(opt.value)} />
             );
           })}
         </View>
@@ -1293,16 +1275,8 @@ function Step8({
           {stylesForRecipe.map((opt) => {
             const selected = recipeStyles.includes(opt.value);
             return (
-              <TouchableOpacity
-                key={opt.value}
-                style={[styles.chip, selected && styles.chipSelected]}
-                onPress={() => {
-                  console.log(`[Onboarding] Recipe style toggled: ${opt.value}`);
-                  toggleRecipeStyle(opt.value);
-                }}
-              >
-                <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{opt.label}</Text>
-              </TouchableOpacity>
+              <FoodPreferenceChip key={opt.value} label={opt.label} selected={selected}
+                palette={palette} onPress={() => toggleRecipeStyle(opt.value)} />
             );
           })}
         </View>
@@ -2228,26 +2202,6 @@ function makeOnboardingStyles(palette: PlanningSurfacePalette) {
     flexWrap: 'wrap',
     gap: 10,
     marginBottom: 8,
-  },
-  chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
-    borderWidth: 1,
-    backgroundColor: palette.card,
-    borderColor: palette.border,
-  },
-  chipSelected: {
-    backgroundColor: palette.selected,
-    borderColor: palette.action,
-  },
-  chipText: {
-    fontSize: 14,
-    color: palette.text,
-  },
-  chipTextSelected: {
-    color: palette.action,
-    fontWeight: '600',
   },
 
   // Hope bullets
