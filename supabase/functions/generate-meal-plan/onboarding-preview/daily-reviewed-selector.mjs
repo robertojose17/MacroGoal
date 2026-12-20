@@ -1,3 +1,4 @@
+import {MAX_REVIEWED_DAILY_RECIPES} from './reviewed-catalog-limits.mjs';
 import {matchesRecipeExclusions} from './owner-daily-policy.mjs';
 import {createReviewer} from './reviewed-nutrient-refs.mjs';
 import {createDailyReviewedMaterializer} from './daily-reviewed-materializer.mjs';
@@ -13,7 +14,7 @@ export function selectReviewedDailyPlan({
   if(currentPreferenceRevision!==preferenceRevision) throw Error('preferences_changed');
   const {requiredDietKeys,excludedFoodKeys,preferredProteinKeys,preferredStyleKeys=[]}=policy??{};
   if(![requiredDietKeys,excludedFoodKeys,preferredProteinKeys,preferredStyleKeys].every(safeKeys)||
-    !Array.isArray(catalog)||catalog.length>100||!macroKeys.every(k=>Number.isFinite(goal?.[k])&&goal[k]>0)) {
+    !Array.isArray(catalog)||catalog.length>MAX_REVIEWED_DAILY_RECIPES||!macroKeys.every(k=>Number.isFinite(goal?.[k])&&goal[k]>0)) {
     throw Error('verified_plan_unavailable');
   }
   const eligible = catalog.filter(r=>r?.reviewState==='verified'&&

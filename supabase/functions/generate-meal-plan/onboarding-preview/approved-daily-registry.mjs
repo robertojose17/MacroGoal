@@ -1,3 +1,4 @@
+import {MAX_REVIEWED_DAILY_RECIPES} from './reviewed-catalog-limits.mjs';
 import {createReviewer} from './reviewed-nutrient-refs.mjs';
 import {createSaveEvidence} from './reviewed-save-evidence.mjs';
 const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -28,8 +29,8 @@ const fields='recipe_id,review_revision,available,reviewed_at,canonical_source_u
 
 export async function readApprovedDailyCatalog(serviceDb,language='en'){
  const {data,error}=await serviceDb.from('onboarding_recipe_catalog_v1').select(fields)
-   .eq('available',true).order('recipe_id',{ascending:true}).limit(101);
- if(error||!Array.isArray(data)||data.length>100)throw Error('verified_plan_unavailable');
+   .eq('available',true).order('recipe_id',{ascending:true}).limit(MAX_REVIEWED_DAILY_RECIPES+1);
+ if(error||!Array.isArray(data)||data.length>MAX_REVIEWED_DAILY_RECIPES)throw Error('verified_plan_unavailable');
  const panelMap=new Map(), recipeIds=new Set();
  const catalog=[];
  for(const row of data){
