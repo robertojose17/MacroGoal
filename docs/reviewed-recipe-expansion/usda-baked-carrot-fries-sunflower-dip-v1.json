@@ -1,0 +1,159 @@
+{
+  "schema": "macrogoal.recipe-intake.v1",
+  "readyToPublish": false,
+  "nutritionKeys": [
+    "calories_kcal",
+    "protein_g",
+    "carbs_g",
+    "fat_g",
+    "fiber_g",
+    "sodium_mg"
+  ],
+  "proposedSlots": [
+    "snack"
+  ],
+  "proposedStyles": [],
+  "id": "usda-baked-carrot-fries-sunflower-dip-v1",
+  "publicationStatus": "hold-oil-retention-and-matching-nutrition-panel",
+  "title": {
+    "en": "Baked baby-carrot fries with sunflower-yogurt dip",
+    "es": "Zanahorias baby al horno con dip de yogur y girasol"
+  },
+  "source": {
+    "url": "https://theicn.org/cnrb/cacfp-snack-menu-planner-recipes-age-6-18-25-50-servings/baked-carrot-fries-with-yogurt-sunflower-seed-butter-dip-usda-cacfp-snack-recipe-for-ages-6-18/",
+    "edition": "USDA Team Nutrition, ages 6–18, 25 servings",
+    "recipeBook": "https://hcnp.hawaii.gov/wp-content/uploads/2022/04/USDA-CACFP_SnackPlanner.pdf#page=190",
+    "variant": "Model locks Organic SunButter and the SR Legacy nonfat plain Greek yogurt reference."
+  },
+  "yield": {
+    "units": "¾ cup baked carrot fries and ⅓ cup dip",
+    "totalServingsSource": 25,
+    "finishedAvgGPublishedOriginal": 171.231119675,
+    "measuredServingG": null,
+    "massNote": "Published aggregate finished weight 9 lb 7 oz divided by 25. Not a separately measured serving in the modeled variant."
+  },
+  "components": [
+    "carrot",
+    "milk",
+    "yogurt",
+    "sunflower-seed",
+    "canola-oil",
+    "salt"
+  ],
+  "dietNotes": "Contains milk. Source warns of possible shared nut equipment for some seed butters; use verified SKU-specific labels and handling before any allergy designation.",
+  "ingredients": [
+    {
+      "name": "Raw fresh baby carrots",
+      "refType": "usda",
+      "ref": "168568",
+      "grams": 122.46993990000001,
+      "basisG": 100,
+      "nutrition": [
+        35,
+        0.64,
+        8.24,
+        0.13,
+        2.9,
+        78
+      ],
+      "source": "https://fdc.nal.usda.gov/food-details/168568/nutrients"
+    },
+    {
+      "name": "Plain nonfat Greek yogurt",
+      "refType": "usda",
+      "ref": "170894",
+      "grams": 61.23496995000001,
+      "basisG": 100,
+      "nutrition": [
+        59,
+        10.19,
+        3.6,
+        0.39,
+        0,
+        36
+      ],
+      "source": "https://fdc.nal.usda.gov/food-details/170894/nutrients"
+    },
+    {
+      "name": "Organic SunButter",
+      "refType": "label",
+      "ref": "737539190499",
+      "grams": 15.875732950000002,
+      "basisG": 32,
+      "nutrition": [
+        220,
+        8,
+        4,
+        19,
+        3,
+        5
+      ],
+      "source": "https://sunbutter.com/products/organic-sunbutter-sunflower-butter"
+    },
+    {
+      "name": "Canola oil",
+      "refType": "usda",
+      "ref": "172336",
+      "grams": 1.68,
+      "basisG": 100,
+      "nutrition": [
+        884,
+        0,
+        0,
+        100,
+        0,
+        0
+      ],
+      "source": "https://fdc.nal.usda.gov/food-details/172336/nutrients",
+      "comment": "USDA portion record: 14 g per tbsp; assumes all applied oil"
+    },
+    {
+      "name": "Table salt",
+      "refType": "usda",
+      "ref": "173468",
+      "grams": 0.24,
+      "basisG": 100,
+      "nutrition": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        38758
+      ],
+      "source": "https://fdc.nal.usda.gov/food-details/173468/nutrients",
+      "comment": "USDA portion record: 6 g per tsp; assumes all applied salt"
+    }
+  ],
+  "computedPerServing": null,
+  "knownInputModelPerServing": [
+    202.98997526675004,
+    10.992584290765,
+    14.280448584710001,
+    11.5042437437375,
+    5.0399782211625,
+    213.0709255774375
+  ],
+  "publisherReferencePerServing": [
+    189,
+    11,
+    15,
+    10,
+    6,
+    241
+  ],
+  "directions": {
+    "en": "Whisk the sunflower butter into the yogurt and chill. Toss the baby carrots with canola oil and salt. Spread them over sheet pans and bake at 400 °F until lightly browned, about 30 minutes. Serve the carrots with the cold dip.",
+    "es": "Mezcla la crema de girasol con el yogur y enfría. Mezcla las zanahorias baby con aceite de canola y sal. Repártelas en bandejas y hornéalas a 400 °F hasta que se doren ligeramente, unos 30 minutos. Sírvelas con el dip frío."
+  },
+  "image": {
+    "kind": "original-public-domain",
+    "author": "USDAgov",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/c/c3/Child_Care_Recipes_%28Team_Nutiriton%29_%2820211231-FNS-UNC-0003%29.jpg",
+    "source": "https://www.flickr.com/photos/usdagov/51918632630",
+    "license": "Public Domain Mark",
+    "sha256": "07112e4f6419220750fffb4f7ff5f12f6cd907ecaf8879e3ef43d2fecfd486b8",
+    "width": 3888,
+    "height": 2592
+  }
+}
