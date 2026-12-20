@@ -1,0 +1,946 @@
+{
+  "id": "23997ebc-ebad-467a-9ce1-fad700a0ad5a",
+  "existingTitle": "Chocolate Baked Oats",
+  "nameEn": "Chocolate Baked Oats",
+  "nameEs": "Avena horneada de chocolate",
+  "publisher": "Noah's Nutrition, Noah Quezada RDN",
+  "source": "https://www.noahsnutrition.com/2000-calorie-meal-plan/#:~:text=Breakfast%3A%20Chocolate%20Baked%20Oats",
+  "legacySource": "https://www.noahsnutrition.com/2000-calorie-meal-plan/",
+  "legacyCalories": 517,
+  "legacyServings": 1,
+  "servings": 1,
+  "sourceServings": 1,
+  "replacementAsset": "noah-chocolate-baked-oats.webp",
+  "revision": "macrogoal-noah-day1-chocolate-baked-oats-v1-20261220",
+  "status": "draft-only",
+  "edition": "The ten-ingredient Day One breakfast from the meal-plan page, not the linked separate large-batch formulation. The single nutrition serving is all batter from the listed amounts, whether spread between multiple molds or baked in one shape. Use dry rolled oats, raw egg, and milk chocolate chips. Levels Pure Chocolate is a measured variant of the unspecified whey. No unlisted garnishes, oil, fruit, nuts, or beverage. Nutrient estimates use pre-bake weights; heat-sensitive vitamin retention and finished weight were not measured.",
+  "boundKind": "assembly",
+  "boundEvidence": "One source breakfast portion is all of the ten measured ingredients. Scrape all edible batter into a parchment-lined small ovenproof dish and include all measured chips. If divided between small molds, all molds together equal one serving. Cooked yield in grams is unknown.",
+  "slots": [
+    "breakfast"
+  ],
+  "mainSlot": "breakfast",
+  "proposedDiets": [],
+  "proposedStyles": [
+    "easy-recipes"
+  ],
+  "components": [
+    "oats",
+    "rolled-oats",
+    "egg",
+    "egg-white",
+    "milk",
+    "greek-yogurt",
+    "yogurt",
+    "whey",
+    "whey-protein",
+    "protein-powder",
+    "honey",
+    "vanilla",
+    "ethyl-alcohol",
+    "cinnamon",
+    "baking-powder",
+    "milk-chocolate",
+    "chocolate",
+    "sugar",
+    "cocoa",
+    "sunflower-lecithin",
+    "stevia",
+    "monk-fruit"
+  ],
+  "proteins": [
+    "egg",
+    "whey"
+  ],
+  "prepMinutes": 10,
+  "totalMinutes": 40,
+  "stepsEn": [
+    "Heat the oven to 375°F. Blend the oats, yogurt, milk, honey, whey powder, egg, vanilla, cinnamon and baking powder until smooth.",
+    "Scrape the batter into one parchment-lined small ovenproof dish, or split it among small ovenproof ramekins. Scatter the measured milk chocolate chips on top. Bake for 25–30 minutes until set. Serve the entire measured batch as one breakfast."
+  ],
+  "stepsEs": [
+    "Calienta el horno a 375 °F (190 °C). Licúa la avena, el yogur, la leche, la miel, la proteína de suero, el huevo, la vainilla, la canela y el polvo de hornear hasta integrar.",
+    "Vierte toda la mezcla en un molde pequeño apto para horno cubierto con papel de hornear o repártela en moldes individuales. Añade las chispas de chocolate medidas. Hornea de 25 a 30 minutos hasta que cuaje. Toda la preparación equivale a una porción."
+  ],
+  "inputs": [
+    {
+      "name": "Dry rolled oats",
+      "es": "Avena en hojuelas seca",
+      "kind": "usda",
+      "identity": "173904",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/173904/nutrients",
+      "g": 40.5,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 379.0,
+        "protein": 13.2,
+        "carbs": 67.7,
+        "fat": 6.52,
+        "fiber": 10.1
+      },
+      "extended": {
+        "sodium": {
+          "value": 6.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 52.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 4.25,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 362.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 1.11,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.99,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 410.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 138.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 3.64,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.42,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Half of the USDA 81 g cup of dry rolled oats; recipe blends and bakes the oats, with no separately cooked oatmeal."
+    },
+    {
+      "name": "Honey",
+      "es": "Miel",
+      "kind": "usda",
+      "identity": "169640",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/169640/nutrients",
+      "g": 21.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 304.0,
+        "protein": 0.3,
+        "carbs": 82.4,
+        "fat": 0.0,
+        "fiber": 0.2
+      },
+      "extended": {
+        "sodium": {
+          "value": 4.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 6.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.42,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 52.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 82.1,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.5,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 4.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 2.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.22,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "USDA one tablespoon weighs 21 g."
+    },
+    {
+      "name": "Large whole egg, raw edible portion",
+      "es": "Huevo grande entero crudo, sin cáscara",
+      "kind": "usda",
+      "identity": "171287",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/171287/nutrients",
+      "g": 50.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 143.0,
+        "protein": 12.6,
+        "carbs": 0.72,
+        "fat": 9.51,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 142.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 56.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 1.75,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 138.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 2.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 372.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 3.13,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.038,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.37,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 160.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 198.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 12.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.29,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 1.05,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One USDA large whole egg, edible weight 50 g without shell."
+    },
+    {
+      "name": "Pure vanilla extract",
+      "es": "Extracto puro de vainilla",
+      "kind": "usda",
+      "identity": "173471",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/173471/nutrients",
+      "g": 2.1,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 288.0,
+        "protein": 0.06,
+        "carbs": 12.6,
+        "fat": 0.06,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 9.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 11.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.12,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 148.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.01,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 12.6,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 6.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 12.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.11,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Half USDA teaspoon at 4.2 g per teaspoon as an input. Alcohol retention after baking is unknown."
+    },
+    {
+      "name": "Ground cinnamon",
+      "es": "Canela molida",
+      "kind": "usda",
+      "identity": "171320",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/171320/nutrients",
+      "g": 1.3,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 247.0,
+        "protein": 3.99,
+        "carbs": 80.6,
+        "fat": 1.24,
+        "fiber": 53.1
+      },
+      "extended": {
+        "sodium": {
+          "value": 10.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 1000.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 8.32,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 431.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.345,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 2.17,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 3.8,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 15.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 64.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 60.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.83,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 2.32,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Half of a USDA 2.6 g teaspoon."
+    },
+    {
+      "name": "Double-acting baking powder",
+      "es": "Polvo de hornear de doble acción",
+      "kind": "usda",
+      "identity": "172803",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/172803/nutrients",
+      "g": 2.3,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 53.0,
+        "protein": 0.0,
+        "carbs": 27.7,
+        "fat": 0.0,
+        "fiber": 0.2
+      },
+      "extended": {
+        "sodium": {
+          "value": 10600.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 5880.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 11.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 20.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 2190.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 27.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.01,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Half of the 4.6 g USDA SR Legacy teaspoon for the sodium aluminum sulfate variant; include sodium."
+    },
+    {
+      "name": "Generic milk chocolate chips",
+      "es": "Chispas de chocolate con leche",
+      "kind": "usda",
+      "identity": "167587",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/167587/nutrients",
+      "g": 14.1747615625,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 535.0,
+        "protein": 7.65,
+        "carbs": 59.4,
+        "fat": 29.7,
+        "fiber": 3.4
+      },
+      "extended": {
+        "sodium": {
+          "value": 79.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 189.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 2.35,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 372.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 23.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 18.5,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 51.5,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 59.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 208.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 63.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 2.3,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.51,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Exact mass conversion from half avoirdupois ounce; USDA generic milk chocolate entry explicitly lists chips as a household measure."
+    },
+    {
+      "name": "FAGE Total 2% Plain Greek Yogurt",
+      "es": "Yogur griego FAGE Total natural 2%",
+      "kind": "label",
+      "identity": "00689544083023",
+      "brand": "FAGE",
+      "source": "https://usa.fage/products/yogurt/fage-total-2",
+      "g": 56.666666666666664,
+      "basisG": 170.0,
+      "revision": "fage-total-2-us-32oz-current-mfr-panel-20261220",
+      "values": {
+        "calories": 120,
+        "protein": 17,
+        "carbs": 5,
+        "fat": 3.5,
+        "fiber": 0
+      },
+      "extended": {
+        "sodium": {
+          "value": 55,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "saturated-fat": {
+          "value": 2.5,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "trans-fat": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "cholesterol": {
+          "value": 20,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "total-sugars": {
+          "value": 5,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "added-sugar": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "vitamin-d": {
+          "value": 0,
+          "unit": "µg",
+          "status": "label_rounded"
+        },
+        "calcium": {
+          "value": 200,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "iron": {
+          "value": 0,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "potassium": {
+          "value": 260,
+          "unit": "mg",
+          "status": "label_rounded"
+        }
+      },
+      "amountEvidence": "Manufacturer 32-ounce tub panel has 3/4 cup per 170 g; source 1/4 cup is one third, 56.6667 g. USDA archive serving differs; use exact current manufacturer panel."
+    },
+    {
+      "name": "Fairlife Fat-Free Ultra-Filtered Milk",
+      "es": "Leche ultrafiltrada sin grasa Fairlife",
+      "kind": "label",
+      "identity": "00856312002757",
+      "brand": "Fairlife",
+      "source": "https://fairlife.com/ultra-filtered-milk/fat-free-skim-milk/",
+      "g": 60.0,
+      "basisG": 240.0,
+      "revision": "fairlife-fatfree-us-fdc2756934-mfr-current-20261220",
+      "values": {
+        "calories": 80,
+        "protein": 13,
+        "carbs": 6,
+        "fat": 0,
+        "fiber": 0
+      },
+      "extended": {
+        "sodium": {
+          "value": 120,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "saturated-fat": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "trans-fat": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "total-sugars": {
+          "value": 6,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "added-sugar": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "vitamin-d": {
+          "value": 5,
+          "unit": "µg",
+          "status": "label_rounded"
+        },
+        "vitamin-a": {
+          "value": 120,
+          "unit": "µg",
+          "status": "label_rounded"
+        },
+        "vitamin-b12": {
+          "value": 1.1,
+          "unit": "µg",
+          "status": "label_rounded"
+        },
+        "calcium": {
+          "value": 380,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "potassium": {
+          "value": 400,
+          "unit": "mg",
+          "status": "label_rounded"
+        }
+      },
+      "amountEvidence": "One quarter of the defined 240 g per labeled cup in the matched branded USDA entry."
+    },
+    {
+      "name": "Levels Pure Chocolate Grass Fed Whey Concentrate",
+      "es": "Proteína de suero de chocolate puro Levels",
+      "kind": "label",
+      "identity": "00857965007007",
+      "brand": "Levels",
+      "source": "https://levelsprotein.com/products/grass-fed-whey-protein?variant=39438822932550",
+      "g": 32.0,
+      "basisG": 32.0,
+      "revision": "levels-pure-chocolate-2lb-official-back-panel-20261220",
+      "values": {
+        "calories": 130,
+        "protein": 24,
+        "carbs": 3,
+        "fat": 2.5,
+        "fiber": 0
+      },
+      "extended": {
+        "sodium": {
+          "value": 125,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "saturated-fat": {
+          "value": 1.5,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "trans-fat": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "cholesterol": {
+          "value": 75,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "total-sugars": {
+          "value": 2,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "added-sugar": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "vitamin-d": {
+          "value": 0,
+          "unit": "µg",
+          "status": "label_rounded"
+        },
+        "calcium": {
+          "value": 100,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "iron": {
+          "value": 0.7,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "potassium": {
+          "value": 190,
+          "unit": "mg",
+          "status": "label_rounded"
+        }
+      },
+      "amountEvidence": "One exact 32 g scoop per official manufacturer Pure Chocolate 2 lb back label. Different from Double Chocolate and Unflavored."
+    }
+  ],
+  "nutritionPerServing": {
+    "calories": 565.147974359375,
+    "protein": 45.763165926197914,
+    "carbs": 61.618475034791665,
+    "fat": 15.289550850729167,
+    "fiber": 5.309341893125,
+    "sodium": 502.9203949677083
+  },
+  "illustration": {
+    "kind": "illustration",
+    "author": "Macro Goal",
+    "sha256": "f570c86e1e971411f633f82e3dd1d459be52b3a98c37b0fc143a4b8520a2e5fc",
+    "notes": "First-party illustration of one portion of oven-set oats with only measured chocolate chips; no uncovered toppings or milk drink."
+  }
+}
