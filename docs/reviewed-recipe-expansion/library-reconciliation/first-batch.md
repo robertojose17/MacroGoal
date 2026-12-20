@@ -107,3 +107,7 @@ Original Food Network JJ Johnson recipe, reconciled as one of four burgers. Uses
 ### Creamy Baked Feta Rigatoni (candidate 15)
 
 One of four author portions. Plain durum rigatoni is tracked from 75 g dry with exactly measured cooking water; the source half tablespoon of olive oil scales to 1.6875 g. Athenos imported sheep/goat microbial-enzyme feta and Good Culture 2% no-rennet cottage cheese support the vegetarian label. Optional Parmesan is excluded; measured basil is included. Heat-sensitive micronutrients without a reliable cooked panel stay partial. Corrected illustration shows fully blended sauce and only the listed basil garnish. Vegetarian, meal-prep and freezer-friendly evidence comes from the exact variant and source.
+
+### Crispy Feta Fried Egg (candidate 16)
+
+Original Grace Elkus plate, explicit flour-tortilla variant with one egg, 42.52 g drained vegetarian-enzyme full-fat feta, quarter edible avocado, lime juice and measured peppers. No added oil, brine or garnish. Keep the exact original Macro Goal photograph, which shows the counted single serving and ingredients.

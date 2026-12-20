@@ -1,0 +1,685 @@
+{
+  "id": "8ae1880a-0582-438e-97a2-b7890a89dd13",
+  "existingTitle": "the original feta fried egg",
+  "nameEn": "Crispy Feta Fried Egg and Avocado Tortilla",
+  "nameEs": "Tortilla de huevo con feta crujiente y aguacate",
+  "publisher": "Grace Elkus",
+  "legacySource": "https://graceelkus.com/recipes/feta-fried-egg/",
+  "source": "https://graceelkus.com/recipes/feta-fried-egg/",
+  "legacyCalories": 350,
+  "legacyServings": 1,
+  "servings": 1,
+  "revision": "macrogoal-grace-elkus-crispy-feta-egg-v1-20261220",
+  "status": "draft-only",
+  "edition": "One tortilla, choosing the author’s 6-inch flour variant. One large egg, 1.5 ounces drained full-fat feta from the vegetarian microbial-enzyme block, one quarter of a California avocado, measured fresh lime juice and the two peppers shown in the first-party illustration. No added cooking oil or salt. Do not add the feta brine.",
+  "boundKind": "cooking",
+  "boundEvidence": "Warm the tortilla dry, cook the feta and egg together without added oil or brine, and serve the complete egg and feta crisp. Avocado, lime and peppers are exact edible quantities. The measured raw input ceiling is not a claim for cooked weight.",
+  "slots": [
+    "breakfast"
+  ],
+  "mainSlot": "breakfast",
+  "proposedDiets": [
+    "vegetarian"
+  ],
+  "proposedStyles": [
+    "easy-recipes"
+  ],
+  "components": [
+    "egg",
+    "wheat",
+    "milk",
+    "feta",
+    "avocado",
+    "lime",
+    "black-pepper",
+    "chili-pepper"
+  ],
+  "proteins": [
+    "egg"
+  ],
+  "prepMinutes": null,
+  "totalMinutes": null,
+  "stepsEn": [
+    "Dry-warm the flour tortilla. Mash the measured avocado and lime juice over it.",
+    "Let a small piece of the measured feta start to sizzle in a nonstick skillet, then add the rest in a ring. Once the feta melts, crack the egg into the middle and season with the measured peppers.",
+    "Cover and cook over medium-low heat until the egg is cooked and the cheese has crisped. Transfer the whole egg and feta to the tortilla."
+  ],
+  "stepsEs": [
+    "Calienta la tortilla de harina en seco. Aplasta encima el aguacate con el jugo de lima medidos.",
+    "Calienta un trocito del feta medido en una sartén antiadherente hasta que chisporrotee. Pon el resto en forma de anillo. Cuando el feta empiece a fundirse, abre el huevo en el centro y añade las pimientas medidas.",
+    "Tapa y cocina a fuego medio-bajo hasta que cuaje el huevo y quede crujiente el queso. Pasa todo el huevo con el feta a la tortilla."
+  ],
+  "inputs": [
+    {
+      "name": "Six-inch flour tortilla, dry-warmed",
+      "identity": "175037",
+      "source": "https://fdc.nal.usda.gov/food-details/175037/nutrients",
+      "g": 30.0,
+      "basisG": 100,
+      "values": {
+        "calories": 306.0,
+        "protein": 8.2,
+        "carbs": 49.4,
+        "fat": 7.99,
+        "fiber": 3.5
+      },
+      "es": "Tortilla de harina de 6 pulgadas",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 736.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 146.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 3.63,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 125.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 2.92,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.052,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 3.71,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 206.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 22.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.53,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One medium USDA 30 g six-inch flour tortilla. Do not substitute corn tortilla while retaining these macros."
+    },
+    {
+      "name": "One large whole egg, edible raw input",
+      "identity": "171287",
+      "source": "https://fdc.nal.usda.gov/food-details/171287/nutrients",
+      "g": 50.0,
+      "basisG": 100,
+      "values": {
+        "calories": 143.0,
+        "protein": 12.6,
+        "carbs": 0.72,
+        "fat": 9.51,
+        "fiber": 0.0
+      },
+      "es": "Un huevo grande, peso crudo comestible",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 142.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 56.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 1.75,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 138.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 2.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 372.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 3.13,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.038,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.37,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 198.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 12.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.29,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Fifty grams without shell before cooking. No separate butter or cooking spray."
+    },
+    {
+      "name": "California avocado flesh",
+      "identity": "171706",
+      "source": "https://fdc.nal.usda.gov/food-details/171706/nutrients",
+      "g": 34.0,
+      "basisG": 100,
+      "values": {
+        "calories": 167.0,
+        "protein": 1.96,
+        "carbs": 8.64,
+        "fat": 15.4,
+        "fiber": 6.8
+      },
+      "es": "Pulpa de aguacate de California",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 8.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 13.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.61,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 507.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 2.13,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.3,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 8.8,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 7.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 54.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 29.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.68,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 1.97,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Quarter of the defined 136 g USDA edible fruit, no skin or pit."
+    },
+    {
+      "name": "Fresh lime juice only",
+      "identity": "168156",
+      "source": "https://fdc.nal.usda.gov/food-details/168156/nutrients",
+      "g": 5.5,
+      "basisG": 100,
+      "values": {
+        "calories": 25.0,
+        "protein": 0.42,
+        "carbs": 8.42,
+        "fat": 0.07,
+        "fiber": 0.4
+      },
+      "es": "Jugo de lima fresco",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 2.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 14.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.09,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 117.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.008,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 1.69,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 30.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 2.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 14.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 8.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.08,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.22,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One eighth of the USDA 44 g juice from a lime, as a measured squeeze from a wedge; no peel."
+    },
+    {
+      "name": "Ground black pepper",
+      "identity": "170931",
+      "source": "https://fdc.nal.usda.gov/food-details/170931/nutrients",
+      "g": 0.1,
+      "basisG": 100,
+      "values": {
+        "calories": 251.0,
+        "protein": 10.4,
+        "carbs": 64.0,
+        "fat": 3.26,
+        "fiber": 25.3
+      },
+      "es": "Pimienta negra molida",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 20.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 443.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 9.71,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 1330.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 1.39,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.64,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 27.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 158.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 171.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.19,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 1.04,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One USDA 0.1 g measured dash."
+    },
+    {
+      "name": "Crushed red pepper",
+      "identity": "170932",
+      "source": "https://fdc.nal.usda.gov/food-details/170932/nutrients",
+      "g": 0.1125,
+      "basisG": 100,
+      "values": {
+        "calories": 318.0,
+        "protein": 12.0,
+        "carbs": 56.6,
+        "fat": 17.3,
+        "fiber": 27.2
+      },
+      "es": "Chile rojo machacado",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 30.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 148.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 7.8,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 2010.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 3.26,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 10.3,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 76.4,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 2080.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 293.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 152.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 2.48,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 29.8,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One sixteenth of the USDA 1.8 g teaspoon for a measured small pinch, included as pictured."
+    },
+    {
+      "name": "Athenos imported full-fat feta block in brine, drained",
+      "identity": "00070277105005",
+      "source": "https://www.athenos.com/usa/en/products/chunk-import-feta-cheese",
+      "g": 42.5242846875,
+      "basisG": 28.0,
+      "values": {
+        "calories": 80,
+        "protein": 5,
+        "carbs": 0,
+        "fat": 7,
+        "fiber": 0
+      },
+      "es": "Feta entero Athenos de bloque en salmuera, escurrido",
+      "kind": "label",
+      "revision": "athenos-imported-feta-brine-us-microbial-28g-20261220",
+      "brand": "Athenos",
+      "extended": {
+        "sodium": {
+          "value": 290,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "saturated-fat": {
+          "value": 4,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "trans-fat": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "cholesterol": {
+          "value": 20,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "calcium": {
+          "value": 60,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "iron": {
+          "value": 0.2,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "potassium": {
+          "value": 20,
+          "unit": "mg",
+          "status": "label_rounded"
+        }
+      },
+      "amountEvidence": "The authored 1.5 ounces are 42.524 g edible drained feta, scaled from the exact 28 g U.S. manufacturer panel. This is the full-fat imported microbial-enzyme block, not precrumbled or a reduced-fat feta."
+    }
+  ],
+  "nutritionPerServing": {
+    "calories": 343.56170625,
+    "protein": 17.067022265625,
+    "carbs": 18.708375,
+    "fat": 23.045643671875,
+    "fiber": 3.4399,
+    "sodium": 735.11384140625
+  },
+  "illustration": {
+    "kind": "illustration",
+    "author": "Macro Goal",
+    "sha256": "3206700a51dd0074d06fd09836bb1ff294f00077dec637313c5a127ce41b187d",
+    "notes": "Existing first-party photo shows one pale tortilla, one egg, its feta crisp, avocado, lime wedge and the counted peppers. The wedge depicts the squeezed lime source; its peel is not food."
+  }
+}
