@@ -3,6 +3,7 @@ import { ActivityIndicator, Image, ScrollView, Text, TouchableOpacity, View } fr
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { colors } from '@/styles/commonStyles';
+import { recipeStyleOptions } from '@/utils/mealPreferenceCompatibility';
 import { supabase } from '@/lib/supabase/client';
 import { ReviewedSavedCalendar } from '@/components/ReviewedSavedCalendar';
 import { readReviewedDay, type SetupMeal } from '@/utils/reviewedPlanCalendar';
@@ -21,6 +22,7 @@ export function ReviewedPlanSetupGate({ dark, invalid, previewId, mode, goBack }
   const { t, i18n } = useTranslation();
   const spanish = i18n.language?.toLowerCase().startsWith('es');
   const foreground = dark ? colors.textDark : colors.text;
+  const muted = dark ? colors.textSecondaryDark : colors.textSecondary;
   const [view, setView] = useState<{ id: string; owner: string; meals: SetupMeal[]; saveReady: boolean } | null>(null);
   const [loading, setLoading] = useState(false);
   const [serial, setSerial] = useState(0);
@@ -77,6 +79,11 @@ export function ReviewedPlanSetupGate({ dark, invalid, previewId, mode, goBack }
               <Text style={{ color: foreground }}>{[meal.nutrition.protein, meal.nutrition.carbs, meal.nutrition.fat]
                 .map((amount, index) => `${['P', 'C', spanish ? 'G' : 'F'][index]} ${amount.toLocaleString(language, { maximumFractionDigits: 1 })} g`)
                 .join(' · ')}</Text>
+              {meal.matchedStyleKeys?.length ? <Text style={{ color: muted, fontSize: 13 }}>
+                {spanish ? 'Estilo incluido:' : 'Style included:'} {recipeStyleOptions
+                  .filter(([key]) => meal.matchedStyleKeys?.includes(key))
+                  .map(([, label]) => t(`onboarding.${label}`)).join(' · ')}
+              </Text> : null}
               <Text style={{ color: foreground }}>{meal.multiplier} {spanish ? 'porción(es)' : 'serving(s)'} · {meal.nutrition.calories.toLocaleString(language, { maximumFractionDigits: 0 })} kcal</Text>
             </View>)}
             {view && previewId && <ReviewedSavedCalendar key={view.owner + ':' + previewId}
