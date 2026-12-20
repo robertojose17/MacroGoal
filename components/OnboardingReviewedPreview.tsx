@@ -1,3 +1,4 @@
+import {OnboardingFoodExclusionRecovery} from '@/components/OnboardingFoodExclusionRecovery';
 import React, {useEffect,useState} from 'react';
 import {ActivityIndicator,Image,Pressable,Text,View} from 'react-native';
 import {supabase} from '@/lib/supabase/client';
@@ -51,18 +52,18 @@ export function useOnboardingReviewedPreview(owner:string|null,es:boolean){
  return {loading,preview:scoped?.preview??null,restrictionProblem:!!scoped?.restrictionProblem,
    unavailable:enabled&&!loading&&!scoped?.preview,onRetry:()=>setAttempt(v=>v+1)};
 }
-export function OnboardingReviewedPreview({preview,loading,es,restrictionProblem,unavailable,onRetry}:{
- preview:Preview|null;loading:boolean;es:boolean;restrictionProblem?:boolean;unavailable?:boolean;onRetry:()=>void
+export function OnboardingReviewedPreview({preview,loading,es,restrictionProblem,unavailable,onRetry,owner}:{
+ preview:Preview|null;loading:boolean;es:boolean;restrictionProblem?:boolean;unavailable?:boolean;onRetry:()=>void;owner:string|null
 }){
  if(loading)return <ActivityIndicator accessibilityLabel={es?'Preparando tu plan':'Preparing your plan'} />;
  if(!preview)return unavailable?<View style={{gap:8,paddingVertical:12}}>
    <Text accessibilityLiveRegion="polite" style={{color:'#ddd',fontSize:13}}>{restrictionProblem
-     ? reviewedPlanPreferenceHint(es)
+     ? (owner?(es?'Revisa las preferencias de tu plan o continúa manualmente.':'Review your plan preferences or continue manually.'):reviewedPlanPreferenceHint(es))
      : es?'No pudimos preparar tu plan con tus metas y preferencias. Puedes reintentar o continuar manualmente.'
        :'We couldn’t prepare a plan for your goals and preferences. You can retry or continue manually.'}</Text>
-   <Pressable accessibilityRole="button" onPress={onRetry} style={{paddingVertical:10}}>
+   {restrictionProblem&&owner?<OnboardingFoodExclusionRecovery key={owner} owner={owner} es={es} onSaved={onRetry}/>:<Pressable accessibilityRole="button" onPress={onRetry} style={{paddingVertical:10}}>
      <Text style={{color:'#fff',fontWeight:'700'}}>{es?'Reintentar plan':'Retry plan'}</Text>
-   </Pressable>
+   </Pressable>}
  </View>:null;
  const meal=preview.firstMeal;
  const {calories,protein,carbs,fat}=meal.nutrition;

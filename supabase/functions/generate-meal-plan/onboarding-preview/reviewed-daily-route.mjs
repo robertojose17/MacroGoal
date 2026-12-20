@@ -5,6 +5,7 @@ import { readDailyPolicy } from './owner-daily-policy.mjs';
 // This is a generation-cache version, not a recipe nutrition or snapshot revision.
 // Do not apply it to explicit resume/unlock by preview ID.
 const styleScoringVersion=1;
+const exclusionMatcherVersion=1;
 export function reviewedGenerationRegistry(rows,preferredStyleKeys){
   if(!preferredStyleKeys?.length)return rows.map(r=>[r.recipeId,r.recipeRevision]);
   const requested=new Set(preferredStyleKeys);
@@ -42,7 +43,7 @@ export async function reviewedDailyRoute({body,owner,goal,reply,readProfile,rech
       mayUnlock:hasVerifiedEntitlement,
       getContext:async()=>{
         const context=await readOwnerContext();
-        return {contract:1,language,registry:reviewedGenerationRegistry(catalog.catalog,context.policy.preferredStyleKeys),acceptedGoal:goal,...context};
+        return {contract:1,language,...(context.policy.excludedFoodKeys.length?{exclusionMatcherVersion}:{}),registry:reviewedGenerationRegistry(catalog.catalog,context.policy.preferredStyleKeys),acceptedGoal:goal,...context};
       },
       generate:initial=>makeAPI(async()=>{
         const ctx=await readOwnerContext();

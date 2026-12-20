@@ -1,3 +1,4 @@
+import {checkFoodExclusions,foodExclusionMessage} from '@/utils/foodExclusionInput';
 import { isProteinCompatible, recipeStyleOptions, toggleMealPreference } from '@/utils/mealPreferenceCompatibility';
 import { OnboardingReviewedPreview, onboardingReviewedEnabled, useOnboardingReviewedPreview } from '@/components/OnboardingReviewedPreview';
 import { reviewedPlanningRoute } from '@/utils/reviewedPlanCalendar';
@@ -154,6 +155,8 @@ export default function CompleteOnboardingScreen() {
   // the atomic production RPC can write profile + goal together.
   const previewResult = useMemo(() => {
     if (step < 9 || !onboarding.snapshot) return { prepared: null, error: null };
+    const exclusionError=foodExclusionMessage(checkFoodExclusions(dislikedFoods),spanish);
+    if(exclusionError)return {prepared:null,error:exclusionError};
     try {
       return { prepared: prepareOnboardingNutrition({ dateOfBirth, sex, units, heightFeet, heightInches, heightCm,
         weight, goalWeight, goalType, lossRateLbsPerWeek, activityLevel, dietaryRestrictions,
@@ -162,7 +165,7 @@ export default function CompleteOnboardingScreen() {
       return { prepared: null, error: failure instanceof Error ? failure.message : 'Please review your information.' };
     }
   }, [step, onboarding.snapshot, dateOfBirth, sex, units, heightFeet, heightInches, heightCm, weight, goalWeight,
-    goalType, lossRateLbsPerWeek, activityLevel, dietaryRestrictions, proteinPreferences, recipeStyles, dislikedFoods]);
+    goalType, lossRateLbsPerWeek, activityLevel, dietaryRestrictions, proteinPreferences, recipeStyles, dislikedFoods, spanish]);
   const recoveredPresentation = useMemo(() => {
     try { return { value: recoveredOnboardingPresentation(onboarding.recoveredInput), error: null }; }
     catch { return { value: null, error: 'The saved request needs review before continuing.' }; }
@@ -454,7 +457,7 @@ export default function CompleteOnboardingScreen() {
             onStartTrial={handleStartTrial}
             planCta={reviewed.preview ? (canChooseDays ? (spanish?'Elegir mis días':'Choose my days')
               : (spanish?'Ver el plan completo':'See the full plan')) : undefined}
-            planPreview={<OnboardingReviewedPreview {...reviewed} es={spanish} />}
+            planPreview={<OnboardingReviewedPreview {...reviewed} es={spanish} owner={entry.owner} />}
             canOfferPlan={!onboardingReviewedEnabled || !!reviewed.preview}
             onSkip={handleSkipTrial}
             totalWeeks={calcWeeks}
@@ -1305,7 +1308,8 @@ function Step8({
         <TouchableOpacity
           style={styles.primaryBtn}
           onPress={() => {
-            console.log('[Onboarding] Step 8: Build My Plan pressed');
+            const message=foodExclusionMessage(checkFoodExclusions(dislikedFoods),getAppLocale().startsWith('es'));
+            if(message){Alert.alert(t('onboarding.neverWantInPlan'),message);return;}
             onNext();
           }}
         >

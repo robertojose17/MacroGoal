@@ -1,3 +1,4 @@
+import {checkFoodExclusions,foodExclusionMessage} from '@/utils/foodExclusionInput';
 import { compatibleProteins, dietaryOptions, isProteinCompatible, mealPreferenceMatches, recipeStyleOptions, toggleMealPreference } from '@/utils/mealPreferenceCompatibility';
 import OnboardingBirthCalendar from '@/components/OnboardingBirthCalendar';
 import { calendarAge, profileCalendarToday } from '@/utils/birthDate';
@@ -310,17 +311,20 @@ export default function SettingsScreen() {
 
   const saveFoodPrefs = async () => {
     if (!user) return;
-    console.log('[Profile] Save Food Preferences button pressed', foodPrefs);
+    const exclusions=checkFoodExclusions(foodPrefs.disliked_foods);
+    if(!exclusions.ok){
+      Alert.alert(t('profile.dislikedFoods'),foodExclusionMessage(exclusions,getAppLocale().startsWith('es'))??'');
+      return;
+    }
     setSavingFoodPrefs(true);
     try {
       const updateData = {
         dietary_restrictions: foodPrefs.dietary_restrictions,
         protein_preferences: compatibleProteins(foodPrefs.protein_preferences,foodPrefs.dietary_restrictions),
         recipe_styles: foodPrefs.recipe_styles,
-        disliked_foods: foodPrefs.disliked_foods.trim(),
+        disliked_foods: exclusions.text,
         updated_at: new Date().toISOString(),
       };
-      console.log('[Profile] Saving food preferences to Supabase:', updateData);
       const { error } = await supabase.from('users').update(updateData).eq('id', user.id);
       if (error) throw error;
       console.log('[Profile] Food preferences saved successfully');
