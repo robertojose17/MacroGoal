@@ -33,3 +33,28 @@ test('only confirmed styles from the same unlocked plan enter the client UI',()=
  assert.match(screen,/t\(`onboarding\.\$\{label\}`\)/);
  assert.doesNotMatch(screen,/no feasible style/i);
 });
+
+test('Planning refreshes saved preferences after editing without labeling them applied',()=>{
+ const screen=readFileSync('app/ai-meal-planner.tsx','utf8');
+ const snippet=screen.slice(screen.indexOf('  const openFoodPreferences ='),screen.indexOf('  // ── Generate plan'));
+ assert.ok(snippet);
+ const events=[];
+ let focus;
+ const edit=Function('useCallback','useFocusEffect','reloadAfterPreferences','loadUserGoals','router',
+   snippet+'\nreturn openFoodPreferences;')(
+   fn=>fn, fn=>{focus=fn;}, {current:false},
+   ()=>events.push('refresh'),
+   {push:route=>events.push(route)},
+ );
+ focus();
+ assert.deepEqual(events,[]);
+ edit();
+ focus();
+ focus();
+ assert.deepEqual(events,['/(tabs)/profile','refresh']);
+ assert.match(screen,/onGoToProfile=\{openFoodPreferences\}/);
+ assert.match(screen,/aiMealPlanner\.savedFoodPreferences/);
+ assert.doesNotMatch(screen,/aiMealPlanner\.yourPreferencesApplied/);
+ assert.match(screen,/recipeStyleOptions\.find/);
+ for(const locale of ['en','es'])assert.ok(JSON.parse(readFileSync('locales/'+locale+'.json','utf8')).aiMealPlanner.savedFoodPreferences);
+});

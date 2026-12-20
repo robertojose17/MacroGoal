@@ -1,3 +1,4 @@
+import { recipeStyleOptions } from '@/utils/mealPreferenceCompatibility';
 import { reviewedPlanPreferenceHint } from '@/utils/reviewedPlanPreferenceProblem';
 import { readCreatedReviewedPlan, reviewedPlanningRoute } from '@/utils/reviewedPlanCalendar';
 import { scaleOptionalFiber } from '@/utils/optionalFiber';
@@ -25,7 +26,7 @@ import {
   Keyboard,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { colors, spacing, typography } from '@/styles/commonStyles';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { IconSymbol } from '@/components/IconSymbol';
@@ -450,7 +451,14 @@ function ActivePreferencesSummary({ userPreferences, secondaryColor, cardBg, isD
   }
 
   const optionKeys: Record<string, string> = {"vegetarian": "localization.screens.option0", "vegan": "localization.screens.option1", "gluten-free": "localization.screens.option2", "dairy-free": "localization.screens.option3", "chicken": "localization.screens.option4", "turkey": "localization.screens.option5", "beef": "localization.screens.option6", "pork": "localization.screens.option7", "salmon": "localization.screens.option8", "tuna": "localization.screens.option9", "shrimp": "localization.screens.option10", "cod": "localization.screens.option11", "tilapia": "localization.screens.option12", "eggs": "localization.screens.option13", "greek yogurt": "localization.screens.option14", "cottage cheese": "localization.screens.option15", "whey protein": "localization.screens.option16", "tofu": "localization.screens.option17", "tempeh": "localization.screens.option18", "edamame": "localization.screens.option19", "lentils": "localization.screens.option20", "chickpeas": "localization.screens.option21", "black beans": "localization.screens.option22", "air-fryer": "localization.screens.styleair-fryer", "meal-prep": "localization.screens.stylemeal-prep", "under-30-minutes": "localization.screens.styleunder-30-minutes", "one-pan-meals": "localization.screens.styleone-pan-meals", "slow-cooker": "localization.screens.styleslow-cooker", "instant-pot": "localization.screens.styleinstant-pot", "easy-recipes": "localization.screens.styleeasy-recipes", "freezer-friendly": "localization.screens.stylefreezer-friendly"};
-  const optionLabel = (value: string) => optionKeys[value.toLowerCase()] ? t(optionKeys[value.toLowerCase()]) : value;
+  const optionLabel = (value: string) => {
+    const key = value.trim().toLowerCase().replace(/_/g, '-');
+    const style = recipeStyleOptions.find(([id]) => id === key);
+    if (style) return t(`onboarding.${style[1]}`);
+    if (key === 'halal' || key === 'nut-free') return t(key === 'halal' ? 'onboarding.halal' : 'onboarding.nutFree');
+    const lookup = optionKeys[key] ?? optionKeys[key.replace(/-/g, ' ')];
+    return lookup ? t(lookup) : value;
+  };
   const chips: string[] = [];
   if (hasRestrictions) {
     userPreferences!.dietary_restrictions!.forEach(r => {
@@ -473,7 +481,7 @@ function ActivePreferencesSummary({ userPreferences, secondaryColor, cardBg, isD
   return (
     <View style={[styles.prefsHintCard, { backgroundColor: cardBg }]}>
       <View style={styles.prefsHintHeader}>
-        <Text style={[styles.prefsHintLabel, { color: secondaryColor }]}>{t('aiMealPlanner.yourPreferencesApplied')}</Text>
+        <Text style={[styles.prefsHintLabel, { color: secondaryColor }]}>{t('aiMealPlanner.savedFoodPreferences')}</Text>
         <TouchableOpacity onPress={onGoToProfile} activeOpacity={0.7}>
           <Text style={styles.prefsHintLink}>{t('common.edit')} →</Text>
         </TouchableOpacity>
@@ -552,6 +560,7 @@ export default function AIMealPlannerScreen() {
   const generationEpoch = useRef(0);
   const generationBusy = useRef(false);
   const writeBlocked = useRef(false);
+  const reloadAfterPreferences = useRef(false);
   const [userPreferences, setUserPreferences] = useState<UserPreferences | null>(null);
   const [generatedPlan, setGeneratedPlan] = useState<GeneratedPlan | null>(null);
 
@@ -614,6 +623,16 @@ export default function AIMealPlannerScreen() {
     });
     return()=>{isMounted.current=false;invalidate();unsubscribe();subscription.unsubscribe();};
   }, [loadUserGoals]);
+
+  const openFoodPreferences = useCallback(() => {
+    reloadAfterPreferences.current = true;
+    router.push('/(tabs)/profile');
+  }, [router]);
+  useFocusEffect(useCallback(() => {
+    if (!reloadAfterPreferences.current) return;
+    reloadAfterPreferences.current = false;
+    void loadUserGoals();
+  }, [loadUserGoals]));
 
   // ── Generate plan ───────────────────────────────────────────────────────────
 
@@ -1247,10 +1266,7 @@ export default function AIMealPlannerScreen() {
             secondaryColor={secondaryColor}
             cardBg={cardBg}
             isDark={isDark}
-            onGoToProfile={() => {
-              console.log('[AIMealPlanner] Set food preferences link pressed, navigating to profile tab');
-              router.push('/(tabs)/profile');
-            }}
+            onGoToProfile={openFoodPreferences}
           />
 
           {/* Free-form prompts cannot override reviewed profile constraints. */}
