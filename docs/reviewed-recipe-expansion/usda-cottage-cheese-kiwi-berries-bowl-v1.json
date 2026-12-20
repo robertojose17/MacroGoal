@@ -1,0 +1,166 @@
+{
+  "schema": "macrogoal.recipe-intake.v1",
+  "publicationStatus": "hold-exact-image-and-assembly-review",
+  "id": "usda-cottage-cheese-kiwi-berries-bowl-v1",
+  "title": {
+    "en": "Cottage cheese bowl with kiwi, berries and seed granola",
+    "es": "Tazón de queso cottage con kiwi, frutos del bosque y granola de semillas"
+  },
+  "source": {
+    "url": "https://theicn.org/cnrb/ages-6-18/ages-6-18-25-50-servings/cottage-cheese-and-fruit-bowls-usda-recipe-for-child-care-centers/",
+    "edition": "USDA Team Nutrition, ages 6–18, original 25 bowls",
+    "variant": "Choose exact 2% cottage cheese and cinnamon maple seed granola to prepare the published fruit-and-cottage-cheese assembly. The original states wheat in an unspecified granola; this label-locked variant uses a wheat-free granola, not an assumption about the original."
+  },
+  "yield": {
+    "units": "1 assembled bowl",
+    "macroServingDivisor": 1,
+    "ingredientAmounts": "per bowl",
+    "finishedAvgGPublishedOriginal": 154.2214058,
+    "editorialEdibleIngredientSumG": 156.91994871875,
+    "measuredServingG": null,
+    "massNote": "No cooking. Ingredient amounts are edible ready-to-serve grams. Sum is an editorial assembly reference, not a measured exact serving or the original USDA batch mean."
+  },
+  "proposedSlots": [
+    "breakfast",
+    "snack"
+  ],
+  "proposedStyles": [
+    "easy-recipes"
+  ],
+  "components": [
+    "milk",
+    "cottage-cheese",
+    "kiwi",
+    "blueberry",
+    "strawberry",
+    "oat",
+    "sunflower-seed",
+    "pumpkin-seed",
+    "flax-seed",
+    "maple-syrup",
+    "cinnamon"
+  ],
+  "dietNotes": "Contains dairy. Seed granola manufacturer certifies gluten-free and states a dedicated top 9 allergen-free bakery. Any recipe-level gluten/nut keys need cottage cheese label and all inputs checked; do not certify cross-contact. Publisher reports 1 hour for 25 bowls, no Under 30 claim borrowed.",
+  "ingredients": [
+    {
+      "name": "Kiwifruit, green, raw",
+      "ref": "168153",
+      "refType": "usda",
+      "grams": 39.40583714375,
+      "basisG": 100,
+      "nutrition": [
+        61,
+        1.14,
+        14.66,
+        0.52,
+        3,
+        3
+      ],
+      "amountEvidence": "34.75 oz edible-prep weight distributed among 25 source portions",
+      "source": "https://fdc.nal.usda.gov/food-details/168153/nutrients"
+    },
+    {
+      "name": "Blueberries, raw",
+      "ref": "171711",
+      "refType": "usda",
+      "grams": 24.3805898875,
+      "basisG": 100,
+      "nutrition": [
+        57,
+        0.74,
+        14.49,
+        0.33,
+        2.4,
+        1
+      ],
+      "amountEvidence": "21.5 oz edible-prep weight distributed among 25 source portions",
+      "source": "https://fdc.nal.usda.gov/food-details/171711/nutrients"
+    },
+    {
+      "name": "Strawberries, raw",
+      "ref": "167762",
+      "refType": "usda",
+      "grams": 31.1844754375,
+      "basisG": 100,
+      "nutrition": [
+        32,
+        0.67,
+        7.68,
+        0.3,
+        2,
+        1
+      ],
+      "amountEvidence": "27.5 oz edible-prep weight distributed among 25 source portions",
+      "source": "https://fdc.nal.usda.gov/food-details/167762/nutrients"
+    },
+    {
+      "name": "Good Culture Simply Low-Fat Classic Cottage Cheese 24 oz small curd",
+      "ref": "850011288375",
+      "refType": "label",
+      "grams": 56.69904625,
+      "basisG": 110,
+      "nutrition": [
+        80,
+        14,
+        3,
+        2.5,
+        0,
+        340
+      ],
+      "source": "https://goodculture.com/wp-content/uploads/2025/03/good-culture-products-spec-sheet.pdf",
+      "labelPanel": "https://www.shoprite.com/sm/planning/rsid/288/product/good-culture-simply-lowfat-classic-cottage-cheese-24-oz-id-00850011288375",
+      "amountEvidence": "USDA source lists 3 lb 2 oz divided over 25 bowls. Label 110 g/½ cup, a slightly different household conversion; use the source aggregate weighed-dose revision."
+    },
+    {
+      "name": "88 Acres Cinnamon Maple Seed'nola 10 oz",
+      "ref": "857851005568",
+      "refType": "label",
+      "grams": 5.25,
+      "basisG": 28,
+      "nutrition": [
+        130,
+        4,
+        12,
+        8,
+        2,
+        70
+      ],
+      "source": "https://88acres.com/collections/all/products/cinnamon-and-oats-seednola",
+      "amountEvidence": "Publisher adds 1 tablespoon, and selected product label lists one third US cup at 28 g. Use 16 tbsp/cup."
+    }
+  ],
+  "nutritionKeys": [
+    "calories_kcal",
+    "protein_g",
+    "carbs_g",
+    "fat_g",
+    "fiber_g",
+    "sodium_mg"
+  ],
+  "computedPerServing": [
+    113.5241990335625,
+    8.8048211440375,
+    15.5009485385725,
+    3.16753441358875,
+    2.7659987803624997,
+    190.11442326756253
+  ],
+  "publisherReferencePerServing": [
+    121,
+    7,
+    21,
+    1,
+    3,
+    224
+  ],
+  "directions": {
+    "en": "Toss peeled kiwi with strawberries and blueberries. Divide the fruit between bowls, then add the weighed cottage cheese and seed granola. Serve cold.",
+    "es": "Mezcla el kiwi pelado con las fresas y los arándanos. Reparte la fruta en los tazones, agrega las cantidades indicadas de queso cottage y granola de semillas, y sirve frío."
+  },
+  "image": {
+    "url": null,
+    "license": null,
+    "note": "Original USDA recipe page has a dish photo. Exact asset reuse not separately substantiated; use cleared image or an original labeled illustration of the brand-locked variant."
+  },
+  "readyToPublish": false
+}
