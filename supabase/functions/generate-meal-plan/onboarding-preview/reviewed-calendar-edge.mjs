@@ -3,7 +3,7 @@ const matchesId=x=>typeof x==='string'&&uuid.test(x);
 const calDate=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&
  Number.isFinite(Date.parse(x+'T12:00:00Z'))&&new Date(x+'T12:00:00Z').toISOString().slice(0,10)===x;
 const only=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).every(k=>keys.includes(k));
-export const reviewedCalendarRoutes = new Set(['reviewed_calendar_read','reviewed_calendar_assign','reviewed_calendar_remove']);
+export const reviewedCalendarRoutes = new Set(['reviewed_calendar_read','reviewed_calendar_assign','reviewed_calendar_remove','reviewed_calendar_read_assignment']);
 const known=new Set(['assigned','occupied','stale','out_of_range','operation_conflict']);
 export function localDayAt(now,timeZone) {
  if(typeof timeZone!=='string'||!timeZone.trim()||/^[+-]/.test(timeZone)||!Number.isFinite(+now))return null;
@@ -32,6 +32,30 @@ export async function reviewedCalendarEdge({authOwner,body,serviceDb,verifiedPre
  if(!matchesId(authOwner))return err(401,'unauthorized');
  if(enabled!==true)return err(503,'reviewed_calendar_unavailable');
  const route=body?.entrypoint, read=route==='reviewed_calendar_read', remove=route==='reviewed_calendar_remove';
+ if(route==='reviewed_calendar_read_assignment'){
+   if(!only(body,['entrypoint','reviewed_daily_contract','plan_id','date'])||
+      body.reviewed_daily_contract!==1||!matchesId(body.plan_id)||!calDate(body.date))
+     return err(400,'invalid_reviewed_calendar_request');
+   try {
+     if(await verifiedPremium()!==true)return err(403,'premium_required');
+     const [assignment,saved]=await Promise.all([
+       serviceDb.from('day_plan_assignments').select('id').eq('user_id',authOwner)
+         .eq('meal_plan_id',body.plan_id).eq('date',body.date).maybeSingle(),
+       serviceDb.from('reviewed_daily_save_receipts_v1').select('preview_id').eq('owner_id',authOwner)
+         .eq('plan_id',body.plan_id).maybeSingle(),
+     ]);
+     if(assignment.error||saved.error)return err(503,'reviewed_calendar_unavailable');
+     if(!matchesId(assignment.data?.id)||!matchesId(saved.data?.preview_id))
+       return err(409,'reviewed_plan_not_saved');
+     const current=await reviewedCalendarEdge({authOwner,serviceDb,verifiedPremium:async()=>true,enabled,now,
+       body:{entrypoint:'reviewed_calendar_read',reviewed_daily_contract:1,mode:'planning',preview_id:saved.data.preview_id}});
+     if(current.status!==200)return current;
+     if(!current.body.dates.some(row=>row.date===body.date&&row.state==='assigned'))
+       return err(409,'reviewed_calendar_context_changed');
+     return {status:200,body:{...current.body,plan_id:body.plan_id,date:body.date}};
+   }catch{return err(503,'reviewed_calendar_unavailable');}
+ }
+
  if(!reviewedCalendarRoutes.has(route)||body.reviewed_daily_contract!==1||!matchesId(body.preview_id)||
     !['onboarding','planning'].includes(body.mode))return err(400,'invalid_reviewed_calendar_request');
  if(read ? !only(body,baseKeys) :
