@@ -88,7 +88,7 @@ else {
  ...Object.fromEntries(core.map(k=>[k,x.values[k]===null?null:x.values[k]*x.g/x.basisG])),
  ...(x.kind==='label'?{gtin:x.identity,brand:x.brand,nutrition_status:'label_rounded'}:{usda_fdc_id:Number(x.identity),nutrition_status:'reference'}),
  panel_revision:ingredients[i].revision}));
- const snap={revision:c.revision,sourceUrl:c.source,source_recipe_servings:c.servings,serving_count:c.servings,serving_grams:null,
+ const snap={revision:c.revision,sourceUrl:c.source,source_recipe_servings:c.sourceServings??c.servings,serving_count:c.servings,serving_grams:null,
   prep_minutes:c.prepMinutes,total_minutes:c.totalMinutes,imageIllustrative:true,nutrition_per_serving:snapshotNutrition,
   extended_nutrition:{'added-sugar':{value:null,unit:'g',status:'unknown'},...proof.extendedNutrition}};
  console.log(`with guarded as (

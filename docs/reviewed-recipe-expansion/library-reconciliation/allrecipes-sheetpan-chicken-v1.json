@@ -1,0 +1,527 @@
+{
+  "id": "d8e0ffa6-8787-4bce-a427-627fb40e48b2",
+  "existingTitle": "Sheet Pan Chicken Meal",
+  "nameEn": "Sheet Pan Chicken with Red Potatoes and Green Beans",
+  "nameEs": "Pollo al horno con papas rojas y habichuelas tiernas",
+  "publisher": "Stephanie Crews Thompson, Allrecipes",
+  "legacySource": "https://www.allrecipes.com/recipe/261193/sheet-pan-chicken-meal/",
+  "legacyCalories": 408,
+  "legacyServings": 3,
+  "servings": 1,
+  "source": "https://www.allrecipes.com/recipe/261193/sheet-pan-chicken-meal/",
+  "revision": "macrogoal-allrecipes-sheet-pan-chicken-v1-20261220",
+  "edition": "One serving (one third of the published recipe). Define the author’s unsized poultry as 4 oz raw, unsalted, boneless, skinless chicken breast per portion and each of the original four baby red potatoes at 75 g. Use specified raw fresh trimmed beans, exact current Good Seasons dry mix as the defined 0.7 oz product, and unsalted butter. Each portion receives all allocated dressing, butter and sheet-pan juices.",
+  "boundKind": "cooking",
+  "boundEvidence": "Single sheet pan, baked covered, no butter, oil, water, extras, or cooking spray beyond the measured ingredients. The served meal includes its allocated tray butter and drippings; edible input grams are only an internal portion ceiling.",
+  "slots": [
+    "dinner"
+  ],
+  "mainSlot": "dinner",
+  "proposedDiets": [],
+  "proposedStyles": [
+    "easy-recipes",
+    "one-pan-meals"
+  ],
+  "components": [
+    "chicken",
+    "potato",
+    "red-potato",
+    "green-bean",
+    "milk",
+    "butter",
+    "wheat",
+    "soy",
+    "soy-sauce",
+    "sugar",
+    "table-salt",
+    "garlic",
+    "onion",
+    "bell-pepper",
+    "carrot",
+    "parsley",
+    "natural-flavor"
+  ],
+  "proteins": [
+    "chicken"
+  ],
+  "prepMinutes": 10,
+  "totalMinutes": 70,
+  "stepsEn": [
+    "Heat the oven to 350 °F (175 °C). Put one 4 oz raw chicken breast, measured raw green beans, and quartered red potatoes on a rimmed sheet pan.",
+    "Pour over the measured melted butter and dry dressing mix. Cover and bake until the thickest part of the breast reaches 165 °F (74 °C). The published three-portion tray takes about an hour; use temperature to verify doneness.",
+    "Serve the chicken and sides with the allocated tray butter and juices."
+  ],
+  "stepsEs": [
+    "Precalienta el horno a 350 °F (175 °C). Coloca una pechuga cruda de 4 oz con las habichuelas y las papas rojas medidas en una bandeja con borde.",
+    "Añade la mantequilla derretida y el aderezo seco ya medidos. Tapa y hornea hasta que la parte más gruesa del pollo alcance 165 °F (74 °C). La bandeja original de tres porciones tarda alrededor de una hora; verifica la temperatura.",
+    "Sirve con la mantequilla de la bandeja y los jugos de tu porción."
+  ],
+  "status": "draft-only",
+  "inputs": [
+    {
+      "name": "Skinless boneless raw chicken breast meat",
+      "identity": "171077",
+      "source": "https://fdc.nal.usda.gov/food-details/171077/nutrients",
+      "g": 113.398,
+      "basisG": 100,
+      "values": {
+        "calories": 120.0,
+        "protein": 22.5,
+        "carbs": 0.0,
+        "fat": 2.62,
+        "fiber": 0.0
+      },
+      "es": "Pechuga de pollo cruda, sin piel ni hueso",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 45.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 5.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.37,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 334.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 73.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.563,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.007,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 9.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 213.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 28.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.68,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.56,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One 4 oz raw breast in the defined serving. Source says three breasts without sizing; source normalization uses one explicit raw weight. USDA meat only, no added solution."
+    },
+    {
+      "name": "Trimmed fresh raw green beans",
+      "identity": "169961",
+      "source": "https://fdc.nal.usda.gov/food-details/169961/nutrients",
+      "g": 113.398,
+      "basisG": 100,
+      "values": {
+        "calories": 31.0,
+        "protein": 1.83,
+        "carbs": 6.97,
+        "fat": 0.22,
+        "fiber": 2.7
+      },
+      "es": "Habichuelas tiernas frescas, crudas y recortadas",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 6.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 37.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 1.03,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 211.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.05,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 3.26,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 12.2,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 35.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 38.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 25.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.24,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.41,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One third of author 0.75 lb raw trimmed green beans, 340.194 g per batch."
+    },
+    {
+      "name": "Raw red potatoes with skin",
+      "identity": "170029",
+      "source": "https://fdc.nal.usda.gov/food-details/170029/nutrients",
+      "g": 100.0,
+      "basisG": 100,
+      "values": {
+        "calories": 70.0,
+        "protein": 1.89,
+        "carbs": 15.9,
+        "fat": 0.14,
+        "fiber": 1.7
+      },
+      "es": "Papas rojas crudas con piel",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 18.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 10.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.73,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 455.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.035,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 1.29,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 8.6,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 61.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 22.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.33,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.01,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "The original four potatoes are set at 75 g each for this small-potato edition. One third of the 300 g batch is 100 g of edible raw red potatoes with skin."
+    },
+    {
+      "name": "Unsalted butter",
+      "identity": "173430",
+      "source": "https://fdc.nal.usda.gov/food-details/173430/nutrients",
+      "g": 28.4,
+      "basisG": 100,
+      "values": {
+        "calories": 717.0,
+        "protein": 0.85,
+        "carbs": 0.06,
+        "fat": 81.1,
+        "fiber": 0.0
+      },
+      "es": "Mantequilla sin sal",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 11.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 24.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.02,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 24.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 215.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 50.5,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.06,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 684.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 24.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 2.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.09,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 2.32,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "The source six tablespoons divided across three servings; two USDA 14.2 g tablespoons per serving. All measured butter is allocated to the plate."
+    },
+    {
+      "name": "Good Seasons dry Italian dressing mix, 0.7 oz envelope",
+      "identity": "00043000979402",
+      "source": "https://www.kraftheinz.com/good-seasons/products/00043000979402-italian-dressing-recipe-seasoning-mix",
+      "g": 3.3333333333333335,
+      "basisG": 2.5,
+      "values": {
+        "calories": 5,
+        "protein": 0,
+        "carbs": 1,
+        "fat": 0,
+        "fiber": 0
+      },
+      "es": "Mezcla seca Good Seasons para aderezo italiano",
+      "kind": "label",
+      "revision": "good-seasons-italian-07oz-dry-2026-12-20",
+      "brand": "Good Seasons",
+      "extended": {
+        "sodium": {
+          "value": 320,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "total-sugars": {
+          "value": 1,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "added-sugar": {
+          "value": 1,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "cholesterol": {
+          "value": 0,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "calcium": {
+          "value": 0,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "iron": {
+          "value": 0,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "potassium": {
+          "value": 0,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "vitamin-d": {
+          "value": 0,
+          "unit": "µg",
+          "status": "label_rounded"
+        },
+        "saturated-fat": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "trans-fat": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        }
+      },
+      "amountEvidence": "Manufacturer declares 2.5 g for 1/8 envelope. Half an envelope is 10 g by declared portions; divide over the three original plates. This is dry mix, not prepared with oil or vinegar."
+    }
+  ],
+  "nutritionPerServing": {
+    "calories": 451.52564666666666,
+    "protein": 29.7211334,
+    "carbs": 25.154213933333335,
+    "fat": 26.3929032,
+    "fiber": 4.761746,
+    "sodium": 505.6236466666667
+  },
+  "illustration": {
+    "kind": "illustration",
+    "author": "Macro Goal",
+    "sha256": "24c50ff25ac96064b3f6073518ddb8d606d9960cc1541a440e484bc53f0c37d1",
+    "notes": "Current original illustration shows the exact three foods, dry dressing herbs, and tray butter. Illustrated plating may show multiple pieces; the defined serving is one 4 oz raw-basis breast."
+  },
+  "sourceServings": 3
+}
