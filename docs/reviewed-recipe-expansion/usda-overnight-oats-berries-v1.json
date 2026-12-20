@@ -1,0 +1,186 @@
+{
+  "schema": "macrogoal.recipe-intake.v1",
+  "publicationStatus": "hold-reconcile-published-finished-yield",
+  "id": "usda-overnight-oats-berries-v1",
+  "title": {
+    "en": "Easy overnight oats and berries",
+    "es": "Avena nocturna con frutos del bosque"
+  },
+  "source": {
+    "url": "https://theicn.org/cnrb/ages-6-18/ages-6-18-25-50-servings/easy-overnight-oats-and-berries-usda-recipe-for-child-care-centers/",
+    "edition": "USDA Team Nutrition, 25 portions, age 6–18",
+    "variant": "Exact published core preparations with specified yogurt and frozen berry label selections; no toppings added."
+  },
+  "yield": {
+    "units": "1 cup per serving",
+    "totalServingsSource": 25,
+    "macroServingDivisor": 25,
+    "ingredientAmounts": "full batch inputs",
+    "finishedAvgGPublishedOriginal": 243.80589887500003,
+    "editorialIngredientInputG": 5980.459870625,
+    "measuredServingG": null,
+    "massNote": "Full ingredient input is lower than the historical finished yield for an unheated mixture. Do not present either as a confirmed gram weight of an individual portion until reconciled."
+  },
+  "proposedSlots": [
+    "breakfast"
+  ],
+  "proposedStyles": [
+    "easy-recipes",
+    "meal-prep"
+  ],
+  "components": [
+    "milk",
+    "greek-yogurt",
+    "honey",
+    "vanilla-extract",
+    "oats",
+    "blueberry",
+    "blackberry",
+    "raspberry"
+  ],
+  "dietNotes": "Contains dairy, honey and conventional vanilla extract. Not vegan, and no Halal or gluten-free label inferred.",
+  "ingredients": [
+    {
+      "name": "1% fortified milk",
+      "ref": "170872",
+      "refType": "usda",
+      "grams": 488,
+      "basisG": 100,
+      "nutrition": [
+        42,
+        3.37,
+        4.99,
+        0.97,
+        0,
+        44
+      ],
+      "amountEvidence": "2 cups × 244 g USDA NDB 01082",
+      "source": "https://fdc.nal.usda.gov/food-details/170872/nutrients"
+    },
+    {
+      "name": "Chobani Vanilla nonfat Greek yogurt 32 oz",
+      "ref": "894700010144",
+      "refType": "label",
+      "grams": 1417.47615625,
+      "basisG": 170,
+      "nutrition": [
+        130,
+        14,
+        17,
+        0,
+        0,
+        60
+      ],
+      "source": "https://chobani.com/products/yogurt-greek-vanilla-large-size-tub?view=away-from-home",
+      "amountEvidence": "3 lb 2 oz per source; the matching 32 oz tub panel uses 170 g."
+    },
+    {
+      "name": "Pasteurized honey; generic honey panel",
+      "ref": "169640",
+      "refType": "usda",
+      "grams": 126,
+      "basisG": 100,
+      "nutrition": [
+        304,
+        0.3,
+        82.4,
+        0,
+        0.2,
+        4
+      ],
+      "amountEvidence": "Six tablespoons × 21 g USDA reference",
+      "source": "https://fdc.nal.usda.gov/food-details/169640/nutrients"
+    },
+    {
+      "name": "Pure vanilla extract",
+      "ref": "173471",
+      "refType": "usda",
+      "grams": 8.4,
+      "basisG": 100,
+      "nutrition": [
+        288,
+        0.06,
+        12.65,
+        0.06,
+        0,
+        9
+      ],
+      "amountEvidence": "Two teaspoons × 4.2 g USDA reference; alcohol-based",
+      "source": "https://fdc.nal.usda.gov/food-details/173471/nutrients"
+    },
+    {
+      "name": "Dry regular and quick oats",
+      "ref": "173904",
+      "refType": "usda",
+      "grams": 765.437124375,
+      "basisG": 100,
+      "nutrition": [
+        379,
+        13.15,
+        67.7,
+        6.52,
+        10.1,
+        6
+      ],
+      "amountEvidence": "1 lb 11 oz source dry quick oats; not cooked oats weight",
+      "source": "https://fdc.nal.usda.gov/food-details/173904/nutrients"
+    },
+    {
+      "name": "Wyman’s Triple Berry frozen blend 3 lb",
+      "ref": "079900001219",
+      "refType": "label",
+      "grams": 3175.1465900000003,
+      "basisG": 140,
+      "nutrition": [
+        80,
+        1,
+        19,
+        0.5,
+        7,
+        0
+      ],
+      "amountEvidence": "7 lbs frozen source; selected current 80 kcal/140 g package panel, not older 70 kcal entry",
+      "source": "https://www.wymans.com/products/triple-berry"
+    }
+  ],
+  "nutritionKeys": [
+    "calories_kcal",
+    "protein_g",
+    "carbs_g",
+    "fat_g",
+    "fiber_g",
+    "sodium_mg"
+  ],
+  "computedPerServing": [
+    256.4608214464265,
+    10.275862834800737,
+    48.803964013075,
+    2.63939799037,
+    9.452739162475002,
+    30.669117186735292
+  ],
+  "publisherReferencePerServing": [
+    256,
+    12,
+    45,
+    4,
+    9,
+    29
+  ],
+  "directions": {
+    "en": "Mix the milk, yogurt, honey and vanilla. Fold in oats and berries, cover and refrigerate overnight at 40°F or colder. Stir and portion cold.",
+    "es": "Mezcla la leche, el yogur, la miel y la vainilla. Incorpora la avena y los frutos del bosque, tapa y refrigera toda la noche a 40 °F o menos. Revuelve y sirve fría."
+  },
+  "image": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/8/8c/Child_Care_Recipes_%28Team_Nutiriton%29_%2820230123-FNS-UNK-018%29.jpg",
+    "source": "https://www.flickr.com/photos/usdagov/52644423356",
+    "license": "Public Domain Mark 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "author": "USDAgov",
+    "widthPx": 1280,
+    "heightPx": 853,
+    "sha256": "e4b7ab0ad762aa50c414d10290184a1fb375bd49caacaef0639b26881b2ce8d6",
+    "notes": "USDA photo of original exact dish, read-only checksum verified against Wikimedia derivative."
+  },
+  "readyToPublish": false
+}
