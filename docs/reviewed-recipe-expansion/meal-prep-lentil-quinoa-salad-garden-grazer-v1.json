@@ -1,5 +1,5 @@
 {
-  "publicationStatus": "hold-photo-and-component-review",
+  "publicationStatus": "hold-hosted-image-component-and-fixed-portion-review",
   "id": "meal-prep-lentil-quinoa-salad-garden-grazer-v1",
   "title": {
     "en": "Make-ahead lemon lentil and quinoa salad",
@@ -16,7 +16,7 @@
     "finishedAvgGPublishedOriginal": null,
     "editorialEdibleIngredientSumG": 252.51874999999998,
     "measuredServingG": null,
-    "massNote": "Assembly sum includes foods in their final visible prep states but is not a measured portion."
+    "massNote": "Fixed edible weights apply after cooking and draining quinoa and lentils, followed by unheated assembly. The 252.519 g input total per quarter is an editorial ceiling, not a measured final portion; cucumber, tomatoes and zest must be portioned to the stated gram amounts."
   },
   "proposedSlots": [
     "lunch",
@@ -55,8 +55,14 @@
   },
   "image": {
     "url": null,
-    "license": null,
-    "notes": "Illustrate plain chilled lentils, white quinoa, tomatoes, cucumber, scallions and parsley. No avocado, feta, side, package or logo. Publisher rights unverified."
+    "assetPath": "assets/reviewed-recipe-expansion/meal-prep-lentil-quinoa-salad-garden-grazer-v1.webp",
+    "kind": "illustration",
+    "author": "Macro Goal",
+    "attribution": "Ilustración generada para Macro Goal / Illustration generated for Macro Goal",
+    "sha256": "c114759ab33383a1b459351bb15819af1ad86ea5afaa5ba0f6921e5076337e71",
+    "width": 1254,
+    "height": 1254,
+    "notes": "Original AI illustration visually checked for cooked brown-green lentils, white quinoa, grape tomatoes, cucumber, scallions and parsley. No publisher photo reproduced."
   },
   "schema": "macrogoal.recipe-intake.v1",
   "ingredients": [
@@ -126,7 +132,7 @@
         0.5,
         2
       ],
-      "weightEvidence": "Weighed editorial half hothouse cucumber, with raw peel."
+      "weightEvidence": "Recipe specifies half an English cucumber. Set the edible half to 150 g as an explicit editorial portion, the low end of Auburn Extension's 300–400 g whole cucumber range. Not a measured sample. https://www.aces.edu/blog/topics/crop-production/greenhouse-cucumber-production/"
     },
     {
       "name": "Onions, spring or scallions (includes tops and bulb), raw",
@@ -194,7 +200,7 @@
         10.6,
         6
       ],
-      "weightEvidence": "3 g weighed draft zest for half lemon."
+      "weightEvidence": "Explicit 3 g whole-batch editorial abbreviation for half a lemon's zest; not a measured sample or a USDA per-half claim."
     },
     {
       "name": "Lemon juice, raw",
