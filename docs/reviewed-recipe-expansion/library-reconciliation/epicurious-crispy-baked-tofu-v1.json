@@ -1,0 +1,631 @@
+{
+  "id": "d0722fbf-f190-4b2e-b047-177870405522",
+  "existingTitle": "Crispy Tofu With Scallion-Ginger Sauce",
+  "nameEn": "Crispy Baked Tofu with Scallion-Ginger Sauce",
+  "nameEs": "Tofu crujiente al horno con salsa de cebollín y jengibre",
+  "publisher": "Elyse Inamine and Jessie YuChen, Epicurious / For the Love of Kewpie",
+  "source": "https://www.epicurious.com/recipes/food/views/crispy-tofu-with-scallion-ginger-sauce",
+  "legacySource": "https://www.epicurious.com/meal/main",
+  "legacyCalories": 480,
+  "legacyServings": 2,
+  "servings": 1,
+  "sourceServings": 2,
+  "replacementAsset": "crispy-baked-tofu-scallion-ginger.webp",
+  "revision": "macrogoal-epicurious-crispy-baked-tofu-vegan-v1-20261220",
+  "status": "draft-only",
+  "edition": "Egg-free measured version of published baked tofu, using the Kewpie vegan dressing specifically rather than the original egg-based mayonnaise. The published 400 g drained-weight ambiguity is resolved as four weighed 100 g raw edible portions of calcium-sulfate-set firm tofu, not one package including brine. Weigh exactly 100 g plain panko with only wheat flour, sugar, salt and yeast. The published two large plates are divided into four equal smaller portions; all mayo, crumbs, sauce and measured salt are allocated. The recipe contains wheat, soy, sesame and mustard. No soy sauce, added garnish, or side.",
+  "boundKind": "cooking",
+  "boundEvidence": "Use weighed drained, uncooked tofu and all measured coating and finishing sauce. For the full batch, divide all baked tofu and remaining measured oil and sauce among four servings. The cooked mass and final moisture were not measured.",
+  "slots": [
+    "lunch",
+    "dinner"
+  ],
+  "mainSlot": "dinner",
+  "proposedDiets": [
+    "vegan",
+    "vegetarian",
+    "dairy-free"
+  ],
+  "proposedStyles": [
+    "easy-recipes",
+    "under-30-minutes"
+  ],
+  "components": [
+    "tofu",
+    "soy",
+    "scallion",
+    "onion",
+    "ginger",
+    "sesame",
+    "sesame-oil",
+    "table-salt",
+    "mayonnaise",
+    "canola-oil",
+    "vinegar",
+    "mustard",
+    "wheat",
+    "panko",
+    "breadcrumbs",
+    "sugar",
+    "yeast"
+  ],
+  "proteins": [
+    "tofu"
+  ],
+  "prepMinutes": 8,
+  "totalMinutes": 25,
+  "stepsEn": [
+    "For four of these portions, multiply the listed amounts by four. Heat the oven to 425 °F (220 °C). Pat the weighed, drained tofu dry and slice it into pieces about half an inch thick. Stir the minced scallion and ginger into the measured toasted sesame oil with one quarter of the salt.",
+    "Mix the remaining salt into the measured vegan mayonnaise. Brush it over the tofu, including the last of the mixture, then press the measured panko on top. Put the pieces on a rimmed baking tray and bake approximately 15 minutes, then brown under the broiler for 1–2 minutes, watching closely.",
+    "Divide the tofu, coating and scallion-ginger sauce into four portions. Serve without unmeasured extras."
+  ],
+  "stepsEs": [
+    "Para cuatro porciones como esta, multiplica las cantidades indicadas por cuatro. Precalienta el horno a 425 °F (220 °C). Seca el tofu escurrido y pesado y córtalo en rebanadas de aproximadamente media pulgada. Mezcla el cebollín y jengibre picados con el aceite de sésamo tostado medido y un cuarto de la sal.",
+    "Mezcla la sal restante con la mayonesa vegana medida. Pincela el tofu con toda la mezcla y presiona el panko medido sobre las rebanadas. Hornea en una bandeja con borde unos 15 minutos, luego dora bajo el gratinador durante 1 a 2 minutos vigilándolo.",
+    "Divide el tofu, la cobertura y la salsa de cebollín y jengibre en cuatro porciones. Sirve sin añadir ingredientes que no se hayan medido."
+  ],
+  "inputs": [
+    {
+      "name": "Firm calcium-sulfate tofu, drained",
+      "es": "Tofu firme escurrido, cuajado con sulfato de calcio",
+      "kind": "usda",
+      "identity": "172475",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/172475/nutrients",
+      "g": 100.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 144.0,
+        "protein": 17.3,
+        "carbs": 2.78,
+        "fat": 8.72,
+        "fiber": 2.3
+      },
+      "extended": {
+        "sodium": {
+          "value": 14.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 683.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 2.66,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 237.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 1.26,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.2,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 190.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 58.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.57,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Weighed as 400 g edible raw tofu after draining; package liquid never enters the nutrition model."
+    },
+    {
+      "name": "Finely minced raw scallion",
+      "es": "Cebollín crudo picado fino",
+      "kind": "usda",
+      "identity": "170005",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/170005/nutrients",
+      "g": 6.25,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 32.0,
+        "protein": 1.83,
+        "carbs": 7.34,
+        "fat": 0.19,
+        "fiber": 2.6
+      },
+      "extended": {
+        "sodium": {
+          "value": 16.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 72.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 1.48,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 276.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.032,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 2.33,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 18.8,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 50.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 37.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 20.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.39,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.55,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Source explicit 25 g edible raw weight, green and white."
+    },
+    {
+      "name": "Finely minced raw ginger root",
+      "es": "Jengibre crudo picado fino",
+      "kind": "usda",
+      "identity": "169231",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/169231/nutrients",
+      "g": 10.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 80.0,
+        "protein": 1.82,
+        "carbs": 17.8,
+        "fat": 0.75,
+        "fiber": 2.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 13.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 16.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.6,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 415.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.203,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 1.7,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 5.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 34.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 43.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.34,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.26,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Source explicit 40 g edible raw prepared ginger."
+    },
+    {
+      "name": "Toasted sesame oil",
+      "es": "Aceite de sésamo tostado",
+      "kind": "usda",
+      "identity": "171016",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/171016/nutrients",
+      "g": 18.166666666666668,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 884.0,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 100.0,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 14.2,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 1.4,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "The source one-third cup weighed as 72.6667 g from the USDA generic sesame oil 218 g/cup."
+    },
+    {
+      "name": "Table salt",
+      "es": "Sal de mesa",
+      "kind": "usda",
+      "identity": "173468",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/173468/nutrients",
+      "g": 3.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 0.0,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 0.0,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 38800.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 24.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.33,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 8.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.1,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Two USDA 6 g teaspoons; three grams in sauce and nine grams in coating, no unmeasured additional salt."
+    },
+    {
+      "name": "Kewpie Vegan Mayo Dressing & Spread",
+      "es": "Mayonesa vegana Kewpie",
+      "kind": "label",
+      "identity": "00033357041020",
+      "brand": "Kewpie",
+      "source": "https://www.kewpieshop.com/products/kewpie-vegan-mayonnaise-kosher-plant-based-gluten-free-64oz",
+      "g": 22.5,
+      "basisG": 15.0,
+      "revision": "kewpie-vegan-us-64-4029204-20261220",
+      "values": {
+        "calories": 90,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 11,
+        "fiber": null
+      },
+      "extended": {
+        "sodium": {
+          "value": 90,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "saturated-fat": {
+          "value": 1,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "trans-fat": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "cholesterol": {
+          "value": 0,
+          "unit": "mg",
+          "status": "label_rounded"
+        }
+      },
+      "amountEvidence": "Six measured 15 g tablespoons. The official label says not a significant source, rather than a numeric zero, for fiber, sugar, added sugar, calcium, iron, potassium and vitamin D. The exact current UPC is on the manufacturer product record."
+    },
+    {
+      "name": "Jason plain panko bread crumbs",
+      "es": "Panko natural Jason",
+      "kind": "label",
+      "identity": "00041198004012",
+      "brand": "Jason",
+      "source": "https://fdc.nal.usda.gov/food-details/2280188/nutrients",
+      "g": 25.0,
+      "basisG": 32.0,
+      "revision": "usda-branded-oct2026-fdc2280188",
+      "values": {
+        "calories": 110,
+        "protein": 3.0,
+        "carbs": 24.0,
+        "fat": 0.0,
+        "fiber": 0.992
+      },
+      "extended": {
+        "sodium": {
+          "value": 49.9,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "total-sugars": {
+          "value": 0.998,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "cholesterol": {
+          "value": 0,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "saturated-fat": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "trans-fat": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        }
+      },
+      "amountEvidence": "Source specifies 100 g; do not replace it with this product’s lighter volume-only cup. USDA archived exact four-ingredient panko preparation; select this egg- and dairy-free ingredient formulation to substantiate the dietary classification."
+    }
+  ],
+  "nutritionPerServing": {
+    "calories": 535.5308333333334,
+    "protein": 19.940125,
+    "carbs": 23.76875,
+    "fat": 43.47354166666667,
+    "fiber": null,
+    "sodium": 1354.284375
+  },
+  "illustration": {
+    "kind": "illustration",
+    "author": "Macro Goal",
+    "file": "crispy-baked-tofu-scallion-ginger.webp",
+    "sha256": "d679e969cf9bae7696d58ba3ab167e0b86ce9da8e73e326475694642d318aa6e",
+    "notes": "First-party illustrative replacement for original image showing unspecified dark sauce; baked panko-coated tofu slices and measured minced scallion-ginger sesame oil, no sides or outside garnish."
+  }
+}
