@@ -42,3 +42,44 @@ illustrations before intake.
   involved portion/coherent USDA or verified label nutrition and no old diary edits.
 - Do not start another build until the release gates and physical-device validation
   plan are reviewed. No deployment authorized by this document.
+
+## Reproducible release check
+
+Run the actual approved-registry validator and daily selector against an authorized
+read-only export of the 18 recipe rows, without account data:
+
+\`node scripts/qa-reviewed-style-coverage.mjs CATALOG_EXPORT compare-easy-candidates\`
+
+The input is a JSON array, or a directory with one JSON record per file. Project
+only \`recipe_id, review_revision, available, reviewed_at, canonical_source_url,
+image_url, image_license_reference, title_en, title_es, slots, styles, ingredients,
+evidence\` from the reviewed planner catalog. Do not commit a database export.
+
+This compares a live snapshot to an offline metadata candidate, never writes or
+reads user profiles, and checks the real four-slot contract, photo identity,
+calorie/macro thresholds, recipe restrictions and exclusions, and English/Spanish
+parity across 18 goals. The candidate also proposes \`easy-recipes\` for the existing
+[turkey and romaine wrap](https://raw.githubusercontent.com/robertojose17/MacroGoal/e128e00cda6ccd20dd388b180da73ec75a77df73/assets/reviewed-recipes/turkey-romaine-wrap-v1.md)
+(\`macrogoal-turkey-romaine-wrap-v1\`), using its weighed pre-cooked turkey and an
+unchanged serving and illustration. This is assembly evidence only, not a time,
+appliance, freezing, or dietary claim. The candidate can cover lunch or dinner,
+not two copies in one plan.
+
+Dec 20 QA replay (read only; 18 synthetic goal combinations per profile and
+language, not accounts): all 18 unrestricted goals produced menus, 8 of 18
+Vegetarian, 0 of 18 Vegan, and 4 of 18 Vegetarian with almond excluded. None
+of the Gluten-Free, Dairy-Free, Halal or Nut-Free scenarios produced menus:
+the snapshot contained no approved recipes with those explicit diet keys.
+All eight requested styles had zero matching recipes in the live snapshot.
+With all five Easy candidates in the offline comparison, 18 of 18 unrestricted
+menus matched Easy and 12 changed compared with no selected style; all 8
+feasible Vegetarian menus included a matching Easy item, but none changed.
+Availability, exclusions, portion caps, photos and macro tolerances stayed
+intact. This is not blanket proof that every selected style improves every menu.
+
+Highest priority: two distinct vegetarian mains besides the current two. With
+soy excluded, only one eligible main remains for both lunch and dinner, so four
+unique meals are structurally impossible regardless of goals. Vegan without
+exclusions has only one snack and the same two eligible mains; the latter both
+must appear. Validate additional distinct, appropriately portioned mains and
+snacks before promising coverage. Never loosen hard exclusions to improve fit.
