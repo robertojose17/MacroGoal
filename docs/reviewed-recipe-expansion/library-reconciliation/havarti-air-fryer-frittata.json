@@ -1,0 +1,960 @@
+{
+  "id": "f81daef7-4c4d-4692-8a5c-d0f5c1c4918b",
+  "canonicalSource": "https://www.foodnetwork.com/recipes/food-network-kitchen/air-fryer-spinach-pepper-and-havarti-frittata-8824648",
+  "sourceServings": 4,
+  "totalMinutes": 45,
+  "activeMinutes": 10,
+  "draftOnly": true,
+  "currentLibraryPhotoApproved": false,
+  "portionMethod": "one equal quarter of all cooked pan yield; no unaccounted material added",
+  "components": [
+    "egg",
+    "milk",
+    "havarti",
+    "parmesan",
+    "spinach",
+    "bell-pepper",
+    "scallion",
+    "basil",
+    "parsley",
+    "black-pepper",
+    "canola-oil",
+    "salt"
+  ],
+  "proposedDiets": [
+    "vegetarian"
+  ],
+  "proposedStyles": [
+    "air-fryer",
+    "easy-recipes"
+  ],
+  "proposedSlots": [
+    "breakfast",
+    "lunch",
+    "dinner"
+  ],
+  "ingredients": [
+    {
+      "kind": "usda",
+      "ref": "171287",
+      "revision": "sr-legacy-2018-04",
+      "basisG": 100,
+      "batchGrams": 400,
+      "en": "Large eggs",
+      "es": "Huevos grandes",
+      "brand": null,
+      "amountEvidence": "8 USDA large eggs, 50 g edible each",
+      "values": {
+        "calories": 143,
+        "protein": 12.6,
+        "carbs": 0.72,
+        "fat": 9.51,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 142,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 56.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 1.75,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 138,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 2.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 372,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 3.13,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "sugars": {
+          "value": 0.37,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "folate": {
+          "value": 47.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 12.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.29,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-b12": {
+          "value": 0.89,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "monounsaturated-fat": {
+          "value": 3.66,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "polyunsaturated-fat": {
+          "value": 1.91,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "added-sugar": {
+          "value": null,
+          "unit": "g",
+          "status": "unknown"
+        }
+      }
+    },
+    {
+      "kind": "usda",
+      "ref": "168462",
+      "revision": "sr-legacy-2018-04",
+      "basisG": 100,
+      "batchGrams": 60,
+      "en": "Raw baby spinach",
+      "es": "Espinaca tierna cruda",
+      "brand": null,
+      "amountEvidence": "2 raw cups, 30 g per USDA raw cup; cup proxy for loose young leaves",
+      "values": {
+        "calories": 23.0,
+        "protein": 2.86,
+        "carbs": 3.63,
+        "fat": 0.39,
+        "fiber": 2.2
+      },
+      "extended": {
+        "sodium": {
+          "value": 79.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 99.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 2.71,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 558,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.063,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "sugars": {
+          "value": 0.42,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "folate": {
+          "value": 194,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 79.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.53,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-b12": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 28.1,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "monounsaturated-fat": {
+          "value": 0.01,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "polyunsaturated-fat": {
+          "value": 0.165,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "added-sugar": {
+          "value": null,
+          "unit": "g",
+          "status": "unknown"
+        }
+      }
+    },
+    {
+      "kind": "usda",
+      "ref": "170108",
+      "revision": "sr-legacy-2018-04",
+      "basisG": 100,
+      "batchGrams": 74,
+      "en": "Small red bell pepper",
+      "es": "Pimiento rojo pequeño",
+      "brand": null,
+      "amountEvidence": "Use the published one small pepper alternative, USDA edible 74 g, not the approximate volume",
+      "values": {
+        "calories": 26.0,
+        "protein": 0.99,
+        "carbs": 6.03,
+        "fat": 0.3,
+        "fiber": 2.1
+      },
+      "extended": {
+        "sodium": {
+          "value": 4.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 7.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.43,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 211,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.059,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "sugars": {
+          "value": 4.2,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "folate": {
+          "value": 46.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 12.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.25,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-b12": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 128,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "monounsaturated-fat": {
+          "value": 0.007,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "polyunsaturated-fat": {
+          "value": 0.156,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "added-sugar": {
+          "value": null,
+          "unit": "g",
+          "status": "unknown"
+        }
+      }
+    },
+    {
+      "kind": "usda",
+      "ref": "170005",
+      "revision": "sr-legacy-2018-04",
+      "basisG": 100,
+      "batchGrams": 30,
+      "en": "Scallions",
+      "es": "Cebollines",
+      "brand": null,
+      "amountEvidence": "Two raw medium scallions at 15 g each, size fixed in this edition",
+      "values": {
+        "calories": 32.0,
+        "protein": 1.83,
+        "carbs": 7.34,
+        "fat": 0.19,
+        "fiber": 2.6
+      },
+      "extended": {
+        "sodium": {
+          "value": 16.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 72.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 1.48,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 276,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.032,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "sugars": {
+          "value": 2.33,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "folate": {
+          "value": 64.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 20.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.39,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-b12": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 18.8,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "monounsaturated-fat": {
+          "value": 0.027,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "polyunsaturated-fat": {
+          "value": 0.074,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "added-sugar": {
+          "value": null,
+          "unit": "g",
+          "status": "unknown"
+        }
+      }
+    },
+    {
+      "kind": "usda",
+      "ref": "172232",
+      "revision": "sr-legacy-2018-04",
+      "basisG": 100,
+      "batchGrams": 5.3,
+      "en": "Chopped fresh basil",
+      "es": "Albahaca fresca picada",
+      "brand": null,
+      "amountEvidence": "Two USDA chopped tablespoons",
+      "values": {
+        "calories": 23.0,
+        "protein": 3.15,
+        "carbs": 2.65,
+        "fat": 0.64,
+        "fiber": 1.6
+      },
+      "extended": {
+        "sodium": {
+          "value": 4.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 177,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 3.17,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 295,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.041,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "sugars": {
+          "value": 0.3,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "folate": {
+          "value": 68.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 64.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.81,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-b12": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 18.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "monounsaturated-fat": {
+          "value": 0.088,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "polyunsaturated-fat": {
+          "value": 0.389,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "added-sugar": {
+          "value": null,
+          "unit": "g",
+          "status": "unknown"
+        }
+      }
+    },
+    {
+      "kind": "usda",
+      "ref": "170416",
+      "revision": "sr-legacy-2018-04",
+      "basisG": 100,
+      "batchGrams": 7.6,
+      "en": "Chopped parsley",
+      "es": "Perejil picado",
+      "brand": null,
+      "amountEvidence": "Two USDA raw tablespoons",
+      "values": {
+        "calories": 36.0,
+        "protein": 2.97,
+        "carbs": 6.33,
+        "fat": 0.79,
+        "fiber": 3.3
+      },
+      "extended": {
+        "sodium": {
+          "value": 56.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 138,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 6.2,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 554,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.132,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "sugars": {
+          "value": 0.85,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "folate": {
+          "value": 152,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 50.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.07,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-b12": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 133,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "monounsaturated-fat": {
+          "value": 0.295,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "polyunsaturated-fat": {
+          "value": 0.124,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "added-sugar": {
+          "value": null,
+          "unit": "g",
+          "status": "unknown"
+        }
+      }
+    },
+    {
+      "kind": "usda",
+      "ref": "170931",
+      "revision": "sr-legacy-2018-04",
+      "basisG": 100,
+      "batchGrams": 0.3,
+      "en": "Black pepper",
+      "es": "Pimienta negra",
+      "brand": null,
+      "amountEvidence": "Three 0.1 g USDA dashes for the source’s unquantified seasoning",
+      "values": {
+        "calories": 251,
+        "protein": 10.4,
+        "carbs": 64.0,
+        "fat": 3.26,
+        "fiber": 25.3
+      },
+      "extended": {
+        "sodium": {
+          "value": 20.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 443,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 9.71,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 1330.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 1.39,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "sugars": {
+          "value": 0.64,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "folate": {
+          "value": 17.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 171,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.19,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-b12": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "monounsaturated-fat": {
+          "value": 0.739,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "polyunsaturated-fat": {
+          "value": 0.998,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "added-sugar": {
+          "value": null,
+          "unit": "g",
+          "status": "unknown"
+        }
+      }
+    },
+    {
+      "kind": "usda",
+      "ref": "172336",
+      "revision": "sr-legacy-2018-04",
+      "basisG": 100,
+      "batchGrams": 1,
+      "en": "Plain canola oil in a pump mister",
+      "es": "Aceite de canola puro en atomizador",
+      "brand": null,
+      "amountEvidence": "This edition uses a measured 1 g plain canola pan spray; all counted",
+      "values": {
+        "calories": 884,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 100,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 7.36,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "folate": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-b12": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "monounsaturated-fat": {
+          "value": 63.3,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "polyunsaturated-fat": {
+          "value": 28.1,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "added-sugar": {
+          "value": null,
+          "unit": "g",
+          "status": "unknown"
+        }
+      }
+    },
+    {
+      "kind": "label",
+      "ref": "00093936680019",
+      "revision": "castello-havarti-8oz-2026-04",
+      "basisG": 28.349523125,
+      "batchGrams": 113.3980925,
+      "en": "Creamy Havarti",
+      "es": "Havarti cremoso",
+      "brand": "Castello",
+      "amountEvidence": "Publisher uses about 4 oz grated; this variant fixes 4 oz as four label one-ounce servings. Microbial rennet.",
+      "source": "https://sellsheets.syndigo.com/food/26518f77-1796-427e-9d7a-0506c81f9b4e",
+      "values": {
+        "calories": 120,
+        "protein": 5,
+        "carbs": 0,
+        "fat": 11,
+        "fiber": 0
+      },
+      "extended": {
+        "sodium": {
+          "value": 220,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "cholesterol": {
+          "value": 35,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "saturated-fat": {
+          "value": 7,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "sugars": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "added-sugar": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        }
+      }
+    },
+    {
+      "kind": "label",
+      "ref": "00093966004380",
+      "revision": "organic-valley-parm-grated-2026-12",
+      "basisG": 28,
+      "batchGrams": 28,
+      "en": "Grated Parmesan",
+      "es": "Parmesano rallado",
+      "brand": "Organic Valley",
+      "amountEvidence": "One exact branded quarter-cup FDA serving. Vegetarian enzyme.",
+      "source": "https://www.organicvalley.coop/products/parmesan-cheese-grated",
+      "values": {
+        "calories": 110,
+        "protein": 10,
+        "carbs": 2,
+        "fat": 7,
+        "fiber": 1
+      },
+      "extended": {
+        "sodium": {
+          "value": 370,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "cholesterol": {
+          "value": 20,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "saturated-fat": {
+          "value": 4.5,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "added-sugar": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        }
+      }
+    },
+    {
+      "kind": "label",
+      "ref": "00013600020033",
+      "revision": "diamond-crystal-kosher-dec2026",
+      "basisG": 0.7,
+      "batchGrams": 2.8,
+      "en": "Kosher salt flakes",
+      "es": "Sal kosher en escamas",
+      "brand": "Diamond Crystal",
+      "amountEvidence": "Original procedure states one teaspoon; four quarter-teaspoon manufacturer servings. No second sodium line.",
+      "source": "https://www.cargill.com/doc/1432219691815/doc-central-digital-hub-sheet-diamond-crystal-kosher-salt.pdf#page=1",
+      "values": {
+        "calories": 0,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 0,
+        "fiber": 0
+      },
+      "extended": {
+        "sodium": {
+          "value": 280,
+          "unit": "mg",
+          "status": "label_rounded"
+        }
+      }
+    }
+  ],
+  "modelPerServing": {
+    "calories": 304.547,
+    "protein": 20.9553675,
+    "carbs": 3.6339325,
+    "fat": 22.664185,
+    "fiber": 1.266375,
+    "sodium": 749.422
+  },
+  "inputGPerQuarter": 180.599523125
+}
