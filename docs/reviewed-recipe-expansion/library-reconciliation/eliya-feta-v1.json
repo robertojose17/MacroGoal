@@ -1,0 +1,998 @@
+{
+  "id": "aa3a6d5e-e13a-4110-8071-4c53bb24548d",
+  "existingTitle": "High Protein Baked Feta Pasta with Hidden Veggies (Creamy, Easy & Healthy)",
+  "nameEn": "Creamy Baked Feta Rigatoni",
+  "nameEs": "Rigatoni cremoso con feta al horno",
+  "publisher": "Eliya Eats",
+  "legacySource": "https://eliyaeats.com/high-protein-baked-feta-pasta-with-hidden-veggies-creamy-easy-healthy/",
+  "source": "https://eliyaeats.com/high-protein-baked-feta-pasta-with-hidden-veggies-creamy-easy-healthy/",
+  "legacyCalories": 600,
+  "legacyServings": 1,
+  "servings": 1,
+  "sourceServings": 4,
+  "revision": "macrogoal-eliya-baked-feta-rigatoni-v1-20261220",
+  "status": "draft-only",
+  "edition": "One of four original portions. Use the author’s plain durum rigatoni option, a feta block made with microbial enzyme, 2% no-rennet cottage cheese, fresh cherry tomatoes, red bell pepper, garlic, and olive oil. Normalize the unsized peeled garlic head to 30 g for four. Use measured oregano and crushed red pepper and a small weighed basil garnish; skip optional Parmesan and do not add unmeasured condiments.",
+  "boundKind": "cooking",
+  "boundEvidence": "Dry pasta starts at its stated raw weight. Its complete measured cooking water is included in the portion ceiling; do not add further liquid. Use the small remainder in the sauce; if there is more than needed, simmer briefly to reduce before serving. All roasted vegetable and feta juices and the measured olive oil go into the sauce. This sum is not a measured finished serving weight.",
+  "slots": [
+    "lunch",
+    "dinner"
+  ],
+  "mainSlot": "dinner",
+  "proposedDiets": [
+    "vegetarian"
+  ],
+  "proposedStyles": [
+    "easy-recipes",
+    "meal-prep",
+    "freezer-friendly"
+  ],
+  "components": [
+    "wheat",
+    "milk",
+    "feta",
+    "cottage-cheese",
+    "tomato",
+    "bell-pepper",
+    "garlic",
+    "olive-oil",
+    "oregano",
+    "chili-pepper",
+    "basil",
+    "water"
+  ],
+  "proteins": [
+    "cottage-cheese"
+  ],
+  "prepMinutes": null,
+  "totalMinutes": null,
+  "stepsEn": [
+    "Roast the measured tomatoes, pepper, peeled garlic, feta, olive oil, oregano and crushed red pepper in a small dish at 390 °F (200 °C), until the vegetables are soft and start to brown. Keep all the juices.",
+    "While the vegetables roast, gently simmer the measured dry rigatoni in the measured water in a covered small pot, stirring occasionally. When tender, use any remaining cooking water for the sauce. Blend the roasted vegetables, feta, their juices and the measured cottage cheese until smooth.",
+    "Toss with the rigatoni. If the sauce is thin, reduce it briefly over low heat. Finish with the weighed fresh basil. Do not add optional Parmesan."
+  ],
+  "stepsEs": [
+    "Hornea en una fuente pequeña los tomates, el pimiento, el ajo pelado, el feta, el aceite, el orégano y el chile medidos a 390 °F (200 °C), hasta que los vegetales estén tiernos y empiecen a dorarse. Conserva todos los jugos.",
+    "Mientras se hornean, cocina a fuego suave el rigatoni seco con el agua medida en una olla pequeña tapada, revolviendo de vez en cuando. Usa el agua que quede para la salsa. Tritura los vegetales asados, el feta, sus jugos y el requesón medido hasta que quede una salsa lisa.",
+    "Mezcla el rigatoni con la salsa. Si queda muy líquida, redúcela brevemente a fuego bajo. Termina con la albahaca fresca medida. No añadas el parmesano opcional."
+  ],
+  "replacementAsset": "creamy-baked-feta-rigatoni.webp",
+  "inputs": [
+    {
+      "name": "Dry plain durum rigatoni",
+      "identity": "168927",
+      "source": "https://fdc.nal.usda.gov/food-details/168927/nutrients",
+      "g": 75.0,
+      "basisG": 100,
+      "values": {
+        "calories": 371.0,
+        "protein": 13.0,
+        "carbs": 74.7,
+        "fat": 1.51,
+        "fiber": 3.2
+      },
+      "es": "Rigatoni de trigo duro, seco",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 6.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 21.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 1.3,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 223.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.277,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 2.67,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 189.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 53.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.41,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One quarter of author 300 g of dry pasta, standard unfortified wheat pasta. Weight is dry, not the cooked drained weight."
+    },
+    {
+      "name": "Fresh cherry tomatoes, raw",
+      "identity": "170457",
+      "source": "https://fdc.nal.usda.gov/food-details/170457/nutrients",
+      "g": 125.0,
+      "basisG": 100,
+      "values": {
+        "calories": 18.0,
+        "protein": 0.88,
+        "carbs": 3.89,
+        "fat": 0.2,
+        "fiber": 1.2
+      },
+      "es": "Tomates cherry frescos, crudos",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 5.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 10.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.27,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 237.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.028,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 2.63,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 24.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 11.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.17,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One quarter of the weighed 500 g original batch. USDA SR explicitly lists cherry tomato household servings."
+    },
+    {
+      "name": "Fresh red bell pepper, raw edible portion",
+      "identity": "170108",
+      "source": "https://fdc.nal.usda.gov/food-details/170108/nutrients",
+      "g": 41.0,
+      "basisG": 100,
+      "values": {
+        "calories": 26.0,
+        "protein": 0.99,
+        "carbs": 6.03,
+        "fat": 0.3,
+        "fiber": 2.1
+      },
+      "es": "Pimiento rojo fresco, porción comestible cruda",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 4.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 7.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.43,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 211.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.059,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 4.2,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 26.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 12.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.25,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One quarter of one USDA 164 g large raw red bell pepper. Stems and seeds excluded."
+    },
+    {
+      "name": "Fresh garlic cloves, peeled",
+      "identity": "169230",
+      "source": "https://fdc.nal.usda.gov/food-details/169230/nutrients",
+      "g": 7.5,
+      "basisG": 100,
+      "values": {
+        "calories": 149.0,
+        "protein": 6.36,
+        "carbs": 33.1,
+        "fat": 0.5,
+        "fiber": 2.1
+      },
+      "es": "Dientes de ajo fresco, pelados",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 17.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 181.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 1.7,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 401.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.089,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 1.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 153.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 25.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.16,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Use 30 g edible peeled cloves as one source head for four portions, approximately 10 USDA cloves."
+    },
+    {
+      "name": "Extra-virgin olive oil",
+      "identity": "171413",
+      "source": "https://fdc.nal.usda.gov/food-details/171413/nutrients",
+      "g": 1.6875,
+      "basisG": 100,
+      "values": {
+        "calories": 884.0,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 100.0,
+        "fiber": 0.0
+      },
+      "es": "Aceite de oliva virgen extra",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 2.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.56,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 13.8,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 14.4,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One quarter of half of the USDA 13.5 g tablespoon; include all drippings."
+    },
+    {
+      "name": "Dried oregano leaves",
+      "identity": "171328",
+      "source": "https://fdc.nal.usda.gov/food-details/171328/nutrients",
+      "g": 0.25,
+      "basisG": 100,
+      "values": {
+        "calories": 265.0,
+        "protein": 9.0,
+        "carbs": 68.9,
+        "fat": 4.28,
+        "fiber": 42.5
+      },
+      "es": "Orégano seco",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 25.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 1600.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 36.8,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 1260.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 1.55,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 4.09,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 2.3,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 85.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 148.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 270.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 2.69,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 18.3,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Use a measured 1 g teaspoon in the batch of four to represent the source herb seasoning."
+    },
+    {
+      "name": "Crushed red pepper",
+      "identity": "170932",
+      "source": "https://fdc.nal.usda.gov/food-details/170932/nutrients",
+      "g": 0.1125,
+      "basisG": 100,
+      "values": {
+        "calories": 318.0,
+        "protein": 12.0,
+        "carbs": 56.6,
+        "fat": 17.3,
+        "fiber": 27.2
+      },
+      "es": "Chile rojo machacado",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 30.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 148.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 7.8,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 2010.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 3.26,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 10.3,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 76.4,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 2080.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 293.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 152.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 2.48,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 29.8,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One quarter of a 0.45 g quarter-teaspoon for the batch; USDA red pepper spices proxy for crushed dry flakes."
+    },
+    {
+      "name": "Fresh basil garnish",
+      "identity": "172232",
+      "source": "https://fdc.nal.usda.gov/food-details/172232/nutrients",
+      "g": 1.0,
+      "basisG": 100,
+      "values": {
+        "calories": 23.0,
+        "protein": 3.15,
+        "carbs": 2.65,
+        "fat": 0.64,
+        "fiber": 1.6
+      },
+      "es": "Albahaca fresca",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 4.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 177.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 3.17,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 295.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.041,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.3,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 18.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 264.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 56.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 64.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.81,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.8,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One gram weighed fresh basil for the single serving."
+    },
+    {
+      "name": "Plain unsalted bottled water for cooking",
+      "identity": "174158",
+      "source": "https://fdc.nal.usda.gov/food-details/174158/nutrients",
+      "g": 225.0,
+      "basisG": 100,
+      "values": {
+        "calories": 0.0,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 0.0,
+        "fiber": 0.0
+      },
+      "es": "Agua embotellada sin sal para cocer",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 2.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 10.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 2.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Use 225 g measured already-potable water to cook the dry pasta. Use the remainder in the sauce; simmer to reduce excess. Fully counted as an input, not a measured final water mass."
+    },
+    {
+      "name": "Athenos Imported Feta Chunk in Brine, drained",
+      "identity": "00070277105005",
+      "source": "https://www.athenos.com/usa/en/products/chunk-import-feta-cheese",
+      "g": 50.0,
+      "basisG": 28.0,
+      "values": {
+        "calories": 80,
+        "protein": 5,
+        "carbs": 0,
+        "fat": 7,
+        "fiber": 0
+      },
+      "es": "Feta importado Athenos en bloque, escurrido",
+      "kind": "label",
+      "revision": "athenos-imported-feta-brine-us-microbial-28g-20261220",
+      "brand": "Athenos",
+      "extended": {
+        "sodium": {
+          "value": 290,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "saturated-fat": {
+          "value": 4,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "trans-fat": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "cholesterol": {
+          "value": 20,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "calcium": {
+          "value": 60,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "iron": {
+          "value": 0.2,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "potassium": {
+          "value": 20,
+          "unit": "mg",
+          "status": "label_rounded"
+        }
+      },
+      "amountEvidence": "50 g drained edible block, one quarter of 200 g source input. U.S. imported sheep/goat microbial-enzyme block, not traditional local cow-milk chunk; ambiguous vitamin D units on manufacturer photo omitted."
+    },
+    {
+      "name": "Good Culture 2% Simply Cottage Cheese",
+      "identity": "00859977005279",
+      "source": "https://goodculture.com/product/simply-cottage-cheese-16-oz-lowfat-classic/",
+      "g": 37.5,
+      "basisG": 110.0,
+      "values": {
+        "calories": 90,
+        "protein": 14,
+        "carbs": 4,
+        "fat": 2,
+        "fiber": 0
+      },
+      "es": "Requesón Good Culture Simply al 2 %",
+      "kind": "label",
+      "revision": "good-culture-simply-2pct-16oz-110g-20261220",
+      "brand": "Good Culture",
+      "extended": {
+        "sodium": {
+          "value": 380,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "saturated-fat": {
+          "value": 1.5,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "trans-fat": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "cholesterol": {
+          "value": 10,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "total-sugars": {
+          "value": 4,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "added-sugar": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "vitamin-d": {
+          "value": 0,
+          "unit": "µg",
+          "status": "label_rounded"
+        },
+        "calcium": {
+          "value": 110,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "iron": {
+          "value": 0,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "potassium": {
+          "value": 130,
+          "unit": "mg",
+          "status": "label_rounded"
+        }
+      },
+      "amountEvidence": "One quarter of the original 150 g. Exact 16 oz manufacturer panel, 110 g serving, 90 kcal and 14 g protein. Manufacturer confirms no rennet."
+    }
+  ],
+  "nutritionPerServing": {
+    "calories": 512.291711038961,
+    "protein": 25.5016987012987,
+    "carbs": 67.46836136363636,
+    "fat": 16.44888068181818,
+    "fiber": 5.07135,
+    "sodium": 665.7375974025974
+  },
+  "illustration": {
+    "kind": "illustration",
+    "author": "Macro Goal",
+    "sha256": "ff5b9c68dafaadb7b58d95cad354b0096c30f1d28daf93d25b0447e95fc2662f",
+    "notes": "Corrected trade-ready first-party illustration of rigatoni with the blended orange vegetable and cheese sauce and weighed basil garnish. No separate feta cubes, uncounted toppings or sides."
+  }
+}

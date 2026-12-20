@@ -103,3 +103,7 @@ Verywell Fit Day 3 dinner, exact original library record. USDA dry-heat Atlantic
 ### Vegan Smash Burger (candidate 14)
 
 Original Food Network JJ Johnson recipe, reconciled as one of four burgers. Uses current U.S. Beyond IV avocado-oil patties, Daiya Oat Cream cheddar slices (manufacturer L-00022US 1.01), the identified Dave’s Killer Bread vegan bun (62 g, 8 g protein, 280 mg sodium), and the exact Kimberley champagne vinegar label. Oil all allocated to the onions. Salt is weighed and discretionary quantities are not used. Vinegar fiber is not declared, so whole-recipe fiber stays partial. Contains wheat and sesame; no gluten-free, nut-free, or Under 30 Minutes claim. Replacement first-party illustration shows one patty, one slice, the listed garnishes and no fries.
+
+### Creamy Baked Feta Rigatoni (candidate 15)
+
+One of four author portions. Plain durum rigatoni is tracked from 75 g dry with exactly measured cooking water; the source half tablespoon of olive oil scales to 1.6875 g. Athenos imported sheep/goat microbial-enzyme feta and Good Culture 2% no-rennet cottage cheese support the vegetarian label. Optional Parmesan is excluded; measured basil is included. Heat-sensitive micronutrients without a reliable cooked panel stay partial. Corrected illustration shows fully blended sauce and only the listed basil garnish. Vegetarian, meal-prep and freezer-friendly evidence comes from the exact variant and source.
