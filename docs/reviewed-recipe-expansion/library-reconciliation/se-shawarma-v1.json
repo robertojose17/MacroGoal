@@ -1,0 +1,2147 @@
+{
+  "id": "ae0ddd56-d0c6-4a9a-908c-6d46d8b9d6ee",
+  "existingTitle": "Chicken Shawarma Sheet-Pan Dinner",
+  "nameEn": "Sheet-Pan Chicken Shawarma with Chickpeas and Rice",
+  "nameEs": "Shawarma de pollo al horno con garbanzos y arroz",
+  "publisher": "Serious Eats, Laila Ibrahim",
+  "legacySource": "https://www.seriouseats.com/sheet-pan-chicken-shawarma-recipe-12064429",
+  "source": "https://www.seriouseats.com/sheet-pan-chicken-shawarma-recipe-12064429",
+  "legacyCalories": 807,
+  "legacyServings": 4,
+  "servings": 6,
+  "revision": "macrogoal-seriouseats-chicken-shawarma-v1-20261220",
+  "status": "draft-only",
+  "edition": "Choose six servings within the author’s four-to-six plate range. Standardize the same skin-on thighs to six 130 g boneless raw edible pieces instead of incorrectly applying USDA edible nutrition to a 170 g bone-in purchase weight. Half a measured cooked rice cup on each plate, with measured parsley, black pepper and 30 g water for the yogurt sauce. Table salt at the explicit same-weight substitution; no additional serving lemon, pita or other sides.",
+  "boundKind": "cooking",
+  "boundEvidence": "The six weighed raw edible thighs and all marinade, pan drippings, sauces, measured thinning water and weighed cooked rice are included. Roast remaining raw marinade alongside the chicken, not in the yogurt sauce. Divide all liquids and solids, including sauce and rice, among six plates. No finished scale weight.",
+  "slots": [
+    "lunch",
+    "dinner"
+  ],
+  "mainSlot": "dinner",
+  "proposedDiets": [],
+  "proposedStyles": [
+    "one-pan-meals"
+  ],
+  "components": [
+    "coriander",
+    "cumin",
+    "paprika",
+    "black-pepper",
+    "cardamom",
+    "turmeric",
+    "cinnamon",
+    "olive-oil",
+    "lemon",
+    "table-salt",
+    "garlic",
+    "chicken",
+    "onion",
+    "chickpea",
+    "milk",
+    "greek-yogurt",
+    "yogurt",
+    "sesame",
+    "tahini",
+    "honey",
+    "red-bell-pepper",
+    "rice",
+    "parsley",
+    "water"
+  ],
+  "proteins": [
+    "chicken"
+  ],
+  "prepMinutes": 10,
+  "totalMinutes": 75,
+  "stepsEn": [
+    "Mix the weighed dry spices, reserving a little black pepper for serving. Toss the six raw skin-on thighs with 6 tablespoons of oil, 2 tablespoons of lemon juice, half the garlic, 6 g salt and half the mixed spices. Cover and rest in the refrigerator for 30 minutes while the oven heats to 475 °F (245 °C).",
+    "Put the thighs skin-side up on a rimmed baking sheet. Add the onion and rinsed chickpeas with 2 tablespoons of oil, some of the spices and 1.5 g salt. Add the remaining raw marinade to the sheet to cook along with the chicken. Roast about 18 minutes.",
+    "Whisk the yogurt, tahini, honey, 2 tablespoons of oil, the rest of the garlic and lemon juice, the zest, a pinch of the mixed spices, 1.5 g salt and the measured water into a sauce. Toss the sliced red peppers with the last tablespoon of oil, remaining spices and 1.5 g salt. Add the pepper strips to the sheet and roast until the thighs reach 175 °F (79 °C) in the thickest part and the vegetables brown.",
+    "Divide all roasted ingredients and pan juices among six plates, each with 79 g cooked rice. Divide the yogurt sauce and measured parsley among the plates. Finish with the reserved pepper."
+  ],
+  "stepsEs": [
+    "Mezcla las especias secas medidas y reserva un poco de pimienta para servir. Mezcla los seis muslos crudos con piel con 6 cucharadas de aceite, 2 de jugo de limón, la mitad del ajo, 6 g de sal y la mitad de las especias. Tapa y deja reposar 30 minutos en el refrigerador mientras el horno se calienta a 475 °F (245 °C).",
+    "Pon los muslos con la piel hacia arriba en una bandeja con borde. Añade la cebolla y los garbanzos enjuagados con 2 cucharadas de aceite, parte de las especias y 1.5 g de sal. Vierte el adobo crudo restante en la bandeja para que se cocine junto al pollo. Hornea unos 18 minutos.",
+    "Bate el yogur, el tahini, la miel, 2 cucharadas de aceite, el ajo y el jugo de limón restantes, la ralladura, una pizca de las especias, 1.5 g de sal y el agua medida. Mezcla los pimientos con la última cucharada de aceite, las especias restantes y 1.5 g de sal. Añádelos a la bandeja y hornea hasta que la parte más gruesa de los muslos alcance 175 °F (79 °C) y los vegetales se doren.",
+    "Divide todo lo asado, incluidos los jugos, entre seis platos, con 79 g de arroz cocido en cada uno. Reparte la salsa de yogur y el perejil medido. Termina con la pimienta reservada."
+  ],
+  "inputs": [
+    {
+      "name": "Ground coriander seeds",
+      "es": "Semillas de cilantro molidas",
+      "kind": "usda",
+      "identity": "170922",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/170922/nutrients",
+      "g": 5.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 298.0,
+        "protein": 12.4,
+        "carbs": 55.0,
+        "fat": 17.8,
+        "fiber": 41.9
+      },
+      "extended": {
+        "sodium": {
+          "value": 35.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 709.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 16.3,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 1270.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.99,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 21.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 409.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 330.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 4.7,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Weigh the USDA 5 g tablespoon of dry coriander before grinding."
+    },
+    {
+      "name": "Ground cumin seeds",
+      "es": "Semillas de comino molidas",
+      "kind": "usda",
+      "identity": "170923",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/170923/nutrients",
+      "g": 6.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 375.0,
+        "protein": 17.8,
+        "carbs": 44.2,
+        "fat": 22.3,
+        "fiber": 10.5
+      },
+      "extended": {
+        "sodium": {
+          "value": 168.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 931.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 66.4,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 1790.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 1.54,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 2.25,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 7.7,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 64.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 499.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 366.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 4.8,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 3.33,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Weigh the USDA 6 g tablespoon of dry cumin before grinding."
+    },
+    {
+      "name": "Plain unsalted smoked paprika",
+      "es": "Pimentón ahumado natural sin sal",
+      "kind": "usda",
+      "identity": "171329",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/171329/nutrients",
+      "g": 4.6,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 282.0,
+        "protein": 14.1,
+        "carbs": 54.0,
+        "fat": 12.9,
+        "fiber": 34.9
+      },
+      "extended": {
+        "sodium": {
+          "value": 68.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 229.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 21.1,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 2280.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 2.14,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 10.3,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.9,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 2460.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 314.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 178.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 4.33,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 29.1,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Two USDA 2.3 g teaspoons of unsalted paprika; specify smoked for flavor, without added salt."
+    },
+    {
+      "name": "Freshly ground black pepper",
+      "es": "Pimienta negra recién molida",
+      "kind": "usda",
+      "identity": "170931",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/170931/nutrients",
+      "g": 2.9,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 251.0,
+        "protein": 10.4,
+        "carbs": 64.0,
+        "fat": 3.26,
+        "fiber": 25.3
+      },
+      "extended": {
+        "sodium": {
+          "value": 20.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 443.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 9.71,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 1330.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 1.39,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.64,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 27.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 158.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 171.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.19,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 1.04,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Published teaspoon plus a garnish: use 2.3 g ground in the mix plus 0.6 g divided over all six."
+    },
+    {
+      "name": "Ground cardamom",
+      "es": "Cardamomo molido",
+      "kind": "usda",
+      "identity": "170919",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/170919/nutrients",
+      "g": 1.5,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 311.0,
+        "protein": 10.8,
+        "carbs": 68.5,
+        "fat": 6.7,
+        "fiber": 28.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 18.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 383.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 14.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 1120.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.68,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 21.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 178.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 229.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 7.47,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Three-quarters of the USDA 2 g teaspoon of ground cardamom."
+    },
+    {
+      "name": "Ground turmeric",
+      "es": "Cúrcuma molida",
+      "kind": "usda",
+      "identity": "172231",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/172231/nutrients",
+      "g": 2.25,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 312.0,
+        "protein": 9.68,
+        "carbs": 67.1,
+        "fat": 3.25,
+        "fiber": 22.7
+      },
+      "extended": {
+        "sodium": {
+          "value": 27.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 168.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 55.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 2080.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 1.84,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.056,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 3.21,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.7,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 299.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 208.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 4.5,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 4.43,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Three-quarters of the USDA 3 g teaspoon of ground turmeric."
+    },
+    {
+      "name": "Ground cinnamon",
+      "es": "Canela molida",
+      "kind": "usda",
+      "identity": "171320",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/171320/nutrients",
+      "g": 1.3,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 247.0,
+        "protein": 3.99,
+        "carbs": 80.6,
+        "fat": 1.24,
+        "fiber": 53.1
+      },
+      "extended": {
+        "sodium": {
+          "value": 10.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 1000.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 8.32,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 431.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.345,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 2.17,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 3.8,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 15.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 64.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 60.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.83,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 2.32,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Half of the USDA 2.6 g teaspoon of ground cinnamon."
+    },
+    {
+      "name": "Extra-virgin olive oil",
+      "es": "Aceite de oliva virgen extra",
+      "kind": "usda",
+      "identity": "171413",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/171413/nutrients",
+      "g": 148.5,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 884.0,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 100.0,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 2.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.56,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 13.8,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 14.4,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "All 11 tablespoons at 13.5 g each, including marinade, vegetables and yogurt sauce."
+    },
+    {
+      "name": "Fresh lemon zest",
+      "es": "Ralladura fresca de limón",
+      "kind": "usda",
+      "identity": "167749",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/167749/nutrients",
+      "g": 2.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 47.0,
+        "protein": 1.5,
+        "carbs": 16.0,
+        "fat": 0.3,
+        "fiber": 10.6
+      },
+      "extended": {
+        "sodium": {
+          "value": 6.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 134.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.8,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 160.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.039,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 4.17,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 129.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 3.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 12.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 15.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.25,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.25,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "USDA teaspoon of grated fresh lemon peel."
+    },
+    {
+      "name": "Fresh lemon juice",
+      "es": "Jugo de limón fresco",
+      "kind": "usda",
+      "identity": "167747",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/167747/nutrients",
+      "g": 76.25,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 22.0,
+        "protein": 0.35,
+        "carbs": 6.9,
+        "fat": 0.24,
+        "fiber": 0.3
+      },
+      "extended": {
+        "sodium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 6.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.08,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 103.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.04,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 2.52,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 38.7,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 8.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 6.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.05,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.15,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Five tablespoons at 15.25 g each from the USDA 30.5 g fluid ounce."
+    },
+    {
+      "name": "Table salt",
+      "es": "Sal de mesa",
+      "kind": "usda",
+      "identity": "173468",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/173468/nutrients",
+      "g": 10.5,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 0.0,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 0.0,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 38800.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 24.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.33,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 8.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.1,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Publisher explicitly gives same weight as the specified 10.5 g kosher salt."
+    },
+    {
+      "name": "Raw peeled garlic",
+      "es": "Ajo crudo pelado",
+      "kind": "usda",
+      "identity": "169230",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/169230/nutrients",
+      "g": 9.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 149.0,
+        "protein": 6.36,
+        "carbs": 33.1,
+        "fat": 0.5,
+        "fiber": 2.1
+      },
+      "extended": {
+        "sodium": {
+          "value": 17.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 181.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 1.7,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 401.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.089,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 1.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 31.2,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 153.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 25.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.16,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.08,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Three USDA medium cloves at 3 g edible each."
+    },
+    {
+      "name": "Raw boneless skin-on chicken thighs",
+      "es": "Muslos de pollo crudos sin hueso y con piel",
+      "kind": "usda",
+      "identity": "172385",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/172385/nutrients",
+      "g": 780.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 221.0,
+        "protein": 16.5,
+        "carbs": 0.25,
+        "fat": 16.6,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 81.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 7.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.68,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 204.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.1,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 98.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 4.52,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.085,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 23.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 157.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 18.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.29,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.21,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Six individual thighs at 130 g weighed edible meat and attached skin after deboning. This is defined prep mass, not an assumed bone yield."
+    },
+    {
+      "name": "Raw red onion, peeled",
+      "es": "Cebolla morada cruda, pelada",
+      "kind": "usda",
+      "identity": "170000",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/170000/nutrients",
+      "g": 227.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 40.0,
+        "protein": 1.1,
+        "carbs": 9.34,
+        "fat": 0.1,
+        "fiber": 1.7
+      },
+      "extended": {
+        "sodium": {
+          "value": 4.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 23.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.21,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 146.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.042,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 4.24,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 7.4,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 29.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 10.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.17,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.02,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Use the published 227 g scale weight, as edible sliced onion, USDA generic raw onion nutrient reference."
+    },
+    {
+      "name": "Canned chickpeas, drained and rinsed",
+      "es": "Garbanzos enlatados, enjuagados y escurridos",
+      "kind": "usda",
+      "identity": "173801",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/173801/nutrients",
+      "g": 254.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 138.0,
+        "protein": 7.04,
+        "carbs": 22.9,
+        "fat": 2.47,
+        "fiber": 6.3
+      },
+      "extended": {
+        "sodium": {
+          "value": 212.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 43.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.98,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 109.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.213,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 4.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.1,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 1.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 80.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 24.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.59,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.29,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Use USDA one-can edible measure after rinsing and draining, not full 425 g packaging."
+    },
+    {
+      "name": "Plain whole-milk Greek yogurt",
+      "es": "Yogur griego entero natural",
+      "kind": "usda",
+      "identity": "171304",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/171304/nutrients",
+      "g": 120.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 97.0,
+        "protein": 9.0,
+        "carbs": 3.98,
+        "fat": 5.0,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 35.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 100.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 141.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 13.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 2.4,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 4.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 2.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 135.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 11.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.52,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.01,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Standardize the source half cup to 120 g weighed, plain whole milk strained Greek yogurt."
+    },
+    {
+      "name": "Natural tahini from roasted sesame seeds",
+      "es": "Tahini natural de sésamo tostado",
+      "kind": "usda",
+      "identity": "170189",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/170189/nutrients",
+      "g": 60.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 595.0,
+        "protein": 17.0,
+        "carbs": 21.2,
+        "fat": 53.8,
+        "fiber": 9.3
+      },
+      "extended": {
+        "sodium": {
+          "value": 115.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 426.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 8.95,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 414.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 7.53,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.49,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 3.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 732.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 95.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 4.62,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.25,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Four USDA 15 g tablespoons, unsweetened and unsalted."
+    },
+    {
+      "name": "Honey",
+      "es": "Miel",
+      "kind": "usda",
+      "identity": "169640",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/169640/nutrients",
+      "g": 21.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 304.0,
+        "protein": 0.3,
+        "carbs": 82.4,
+        "fat": 0.0,
+        "fiber": 0.2
+      },
+      "extended": {
+        "sodium": {
+          "value": 4.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 6.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.42,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 52.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 82.1,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.5,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 4.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 2.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.22,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One USDA 21 g tablespoon across all six portions."
+    },
+    {
+      "name": "Raw red bell peppers",
+      "es": "Pimientos rojos crudos",
+      "kind": "usda",
+      "identity": "170108",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/170108/nutrients",
+      "g": 227.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 26.0,
+        "protein": 0.99,
+        "carbs": 6.03,
+        "fat": 0.3,
+        "fiber": 2.1
+      },
+      "extended": {
+        "sodium": {
+          "value": 4.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 7.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.43,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 211.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.059,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 4.2,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 128.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 157.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 26.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 12.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.25,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 1.58,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Use the published 227 g scale weight in edible strips after trimming."
+    },
+    {
+      "name": "Plain cooked long-grain white rice",
+      "es": "Arroz blanco de grano largo cocido",
+      "kind": "usda",
+      "identity": "168878",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/168878/nutrients",
+      "g": 474.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 130.0,
+        "protein": 2.69,
+        "carbs": 28.2,
+        "fat": 0.28,
+        "fiber": 0.4
+      },
+      "extended": {
+        "sodium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 10.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 1.2,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 35.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.077,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.05,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 43.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 12.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.49,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.04,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One USDA 79 g half cup of already-cooked plain rice per person, cooked water accounted for in the prepared panel."
+    },
+    {
+      "name": "Fresh chopped parsley",
+      "es": "Perejil fresco picado",
+      "kind": "usda",
+      "identity": "170416",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/170416/nutrients",
+      "g": 7.6,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 36.0,
+        "protein": 2.97,
+        "carbs": 6.33,
+        "fat": 0.79,
+        "fiber": 3.3
+      },
+      "extended": {
+        "sodium": {
+          "value": 56.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 138.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 6.2,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 554.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.132,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.85,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 133.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 421.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 58.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 50.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.07,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.75,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Two measured USDA 3.8 g tablespoons for serving across six plates."
+    },
+    {
+      "name": "Plain drinking water to thin the sauce",
+      "es": "Agua potable para aligerar la salsa",
+      "kind": "usda",
+      "identity": "174158",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/174158/nutrients",
+      "g": 30.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 0.0,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 0.0,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 2.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 10.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 2.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Weigh 30 g to standardize the recipe’s discretionary thinning water."
+    }
+  ],
+  "nutritionPerServing": {
+    "calories": 799.4546666666666,
+    "protein": 31.5507275,
+    "carbs": 47.64038,
+    "fat": 54.6947875,
+    "fiber": 6.618616666666667,
+    "sodium": 900.9673333333334
+  },
+  "illustration": {
+    "kind": "illustration",
+    "author": "Macro Goal",
+    "sha256": "21003ffdf5174ffdf40df403613a034dfe9d1f2173f35f83952b405f51413f03",
+    "notes": "Reviewed existing first-party illustration from this specific original row shows roast chicken, chickpeas, peppers, red onion and rice with a creamy drizzle and herb flecks. It shows several portions, not a measured single plate. No bread or side included."
+  }
+}

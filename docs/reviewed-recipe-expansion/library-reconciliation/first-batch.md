@@ -143,3 +143,7 @@ The old source pointed to Allrecipes' directory and did not support the ingredie
 ### Pastisetas Mexican Butter Cookies (candidate 24)
 
 Use Ana Frias's exact written grams for flour, cornstarch, powdered sugar and butter, and keep her 48-cookie yield. A U.S. three-stick conversion would conflict with the recipe's stated 270 g butter. An 8 g powdered-sugar dusting over the entire batch accounts for the existing illustration; no jam, added pan fat or other filling. USDA solids and fat use the full measured inputs, divided by 48. This is one cookie (72.71 kcal), a snack, not a main course. The finished cookie was not weighed.
+
+### Sheet-Pan Chicken Shawarma with Chickpeas and Rice (candidate 25)
+
+Use Laila Ibrahim's six-plate serving choice, with 130 g of weighed raw edible skin-on thigh on each plate (not global extrapolation from a 170 g bone-in purchase weight) and 79 g cooked plain rice. Include all 11 tablespoons olive oil in their original allocations; rinse and drain chickpeas to a verified USDA edible amount, and retain all cooked pan drippings and weighed yogurt/tahini sauce. The existing image for this ID matches. Includes milk and sesame; neither a halal nor allergen-free claim. This is one recipe: do not multiply its Planning coverage by rows that point to the same published recipe with slight text differences.
