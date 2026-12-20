@@ -136,15 +136,20 @@ test('first-meal buttons render in both languages and have explicit actions', ()
   }
 });
 
-test('verified new Free exit and onboarding purchase success stage the same offer; recovery does not', () => {
+test('explicit manual paths stage Add Food only after verification; recovery and viewing the plan do not stage it', () => {
   const complete = read('app/onboarding/complete.tsx');
   const subscription = read('app/subscription.tsx');
   const hook = read('hooks/useFirstAppNotificationPrompt.ts');
   assert.match(complete, /const enterSavedAccount = async \(offerFirstMeal = false\) =>/);
-  assert.match(complete, /!entry\.owner \|\| !await entry\.confirmOnboarding\(entry\.owner\)[\s\S]+if \(offerFirstMeal\) firstMealOffer\.stage\(entry\.owner\)/);
+  assert.match(complete, /!entry\.owner \|\| !await entry\.confirmOnboarding\(entry\.owner\)[\s\S]+if \(offerFirstMeal\) firstMealAutoOpen\.stage\(entry\.owner\)/);
   assert.match(complete, /!onboarding\.saved \|\| user\?\.id !== entry\.owner \|\| !await enterSavedAccount\(true\)/);
   assert.match(complete, /onboarding\.priorComplete \? void enterSavedAccount\(\)/);
-  assert.match(subscription, /checkpointFlow\.source === 'onboarding_complete' && user && user\.id === entry\.owner && mayOpenTabs\(user\.id, entry\.gate\)/);
+  assert.match(subscription, /const finishOnboardingWithoutPlan = async[\s\S]+owner !== entry\.owner \|\| !mayOpenTabs\(owner, entry\.gate\)[\s\S]+firstMealAutoOpen\.stage\(owner\)/);
+  const planAction=subscription.slice(subscription.indexOf('const chooseReviewedDays'),subscription.indexOf('const chooseDaysLabel'));
+  assert.match(planAction,/router\.replace\(reviewedPlanningRoute\(reviewedId\)\)/);
+  assert.doesNotMatch(planAction,/firstMealAutoOpen|schedule/i);
+  const home=read('app/(tabs)/(home)/_layout.tsx');
+  assert.match(home,/mayOpenTabs\(owner, entry\.gate\) \|\| !firstMealAutoOpen\.consume\(owner\)[\s\S]+router\.push\(firstMealAddFoodRoute\(\)\)/);
   assert.match(hook, /firstMealPromptShowing \|\| !eligible \|\| loading/);
 });
 
