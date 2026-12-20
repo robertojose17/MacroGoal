@@ -20,7 +20,7 @@ for(const u of [c.source,c.legacySource])exactURL(u);
 assert.equal(c.status,'draft-only');
 assert.match(c.id,/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/);
 assert.match(c.revision,/^macrogoal-[a-z0-9-]{15,80}$/);
-assert.ok(Number.isInteger(c.servings)&&c.servings>0&&c.servings<=24);
+assert.ok(Number.isInteger(c.servings)&&c.servings>0&&c.servings<=48);
 assert.ok(Number.isInteger(c.legacyServings)&&c.legacyServings>0&&Number.isFinite(c.legacyCalories));
 assert.ok(c.slots.includes(c.mainSlot)&&c.slots.every(s=>slots.includes(s)));
 assert.ok(c.edition.length>40&&c.boundEvidence.length>40);

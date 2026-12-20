@@ -1,0 +1,720 @@
+{
+  "id": "afb1b0a6-1953-40de-865b-05f9929b7ddf",
+  "existingTitle": "Pastisetas Butter Cookies",
+  "nameEn": "Pastisetas: Mexican Butter Cookies",
+  "nameEs": "Pastisetas de mantequilla",
+  "publisher": "Muy Delish, Ana Frias",
+  "legacySource": "https://www.muydelish.com/pastisetas-butter-cookies/",
+  "source": "https://www.muydelish.com/pastisetas-butter-cookies/",
+  "legacyCalories": 72.06,
+  "legacyServings": 48,
+  "servings": 48,
+  "revision": "macrogoal-muy-pastisetas-48-cookies-v1-20261220",
+  "status": "draft-only",
+  "edition": "One of the 48 cookies in Ana Frias’s butter version. Use the author’s measured 270 g butter rather than converting the contradictory three sticks to a U.S. weight. Use the printed grams where given. No jam or other filling. Add one measured 8 g tablespoon confectioners sugar across the batch after baking to match the existing illustrative dusting; this is the defined Macro Goal garnish, not part of the publisher base panel.",
+  "boundKind": "cooking",
+  "boundEvidence": "Portion all the measured raw dough into 48 equal cookies and divide the small measured sugar dusting evenly after baking. Use parchment; no spray, pan grease, filling, added water or discarded cooking fat. The entire ingredient load is the raw-mass upper bound, not a finished weight.",
+  "slots": [
+    "snack"
+  ],
+  "mainSlot": "snack",
+  "proposedDiets": [
+    "vegetarian"
+  ],
+  "proposedStyles": [
+    "easy-recipes"
+  ],
+  "components": [
+    "wheat",
+    "flour",
+    "gluten",
+    "cornstarch",
+    "sugar",
+    "milk",
+    "butter",
+    "egg",
+    "vanilla",
+    "table-salt"
+  ],
+  "proteins": [
+    "egg"
+  ],
+  "prepMinutes": 20,
+  "totalMinutes": 32,
+  "stepsEn": [
+    "Heat the oven to 350 °F (175 °C) and line a baking tray with parchment. Sift flour, cornstarch and salt. Cream the weighed butter with the 100 g of powdered sugar, then mix in the egg and vanilla. Fold in the dry mixture.",
+    "Pipe the dough into 48 equal cookies. Bake one tray at a time for about 12–15 minutes, until the bottoms begin to color. Let cool, then divide the separate 8 g sugar dusting evenly across the entire batch. One cookie is one serving; do not add jam."
+  ],
+  "stepsEs": [
+    "Precalienta el horno a 350 °F (175 °C) y cubre una bandeja con papel de hornear. Tamiza la harina, la maicena y la sal. Bate la mantequilla pesada con los 100 g de azúcar en polvo, incorpora el huevo y la vainilla, y agrega la mezcla seca.",
+    "Forma 48 galletas iguales con una manga pastelera. Hornea una bandeja a la vez durante 12 a 15 minutos, hasta que la base empiece a dorarse. Déjalas enfriar y reparte los 8 g adicionales de azúcar en polvo sobre todas las galletas. Una galleta es una porción; no lleva mermelada."
+  ],
+  "inputs": [
+    {
+      "name": "All-purpose unbleached enriched wheat flour",
+      "es": "Harina de trigo común, enriquecida y sin blanquear",
+      "kind": "usda",
+      "identity": "168936",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/168936/nutrients",
+      "g": 270.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 364.0,
+        "protein": 10.3,
+        "carbs": 76.3,
+        "fat": 0.98,
+        "fiber": 2.7
+      },
+      "extended": {
+        "sodium": {
+          "value": 2.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 15.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 4.64,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 107.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.155,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.27,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 108.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 22.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.7,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.23,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Use the source’s 270 g scale weight instead of converting two cups."
+    },
+    {
+      "name": "Cornstarch",
+      "es": "Maicena",
+      "kind": "usda",
+      "identity": "169698",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/169698/nutrients",
+      "g": 20.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 381.0,
+        "protein": 0.26,
+        "carbs": 91.3,
+        "fat": 0.05,
+        "fiber": 0.9
+      },
+      "extended": {
+        "sodium": {
+          "value": 9.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 2.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.47,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 3.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.009,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 13.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 3.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.06,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "The source explicitly specifies 20 g of cornstarch; the scale weight wins."
+    },
+    {
+      "name": "Powdered sugar, including dusting",
+      "es": "Azúcar en polvo, incluida la cobertura",
+      "kind": "usda",
+      "identity": "169656",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/169656/nutrients",
+      "g": 108.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 389.0,
+        "protein": 0.0,
+        "carbs": 99.8,
+        "fat": 0.0,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 2.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.06,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 2.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 97.8,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.01,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "100 g sifted powdered sugar from the source in the dough and 8 g unsifted for the pictured dusting; one USDA tablespoon is 8 g."
+    },
+    {
+      "name": "Unsalted butter",
+      "es": "Mantequilla sin sal",
+      "kind": "usda",
+      "identity": "173430",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/173430/nutrients",
+      "g": 270.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 717.0,
+        "protein": 0.85,
+        "carbs": 0.06,
+        "fat": 81.1,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 11.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 24.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.02,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 24.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 215.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 50.5,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.06,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 684.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 24.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 2.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.09,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 2.32,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Use the source’s explicit 270 g unsalted butter; three standard U.S. sticks would instead weigh 339 g."
+    },
+    {
+      "name": "Medium egg, without shell",
+      "es": "Huevo mediano sin cáscara",
+      "kind": "usda",
+      "identity": "171287",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/171287/nutrients",
+      "g": 44.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 143.0,
+        "protein": 12.6,
+        "carbs": 0.72,
+        "fat": 9.51,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 142.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 56.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 1.75,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 138.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 2.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 372.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 3.13,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.038,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.37,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 160.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 198.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 12.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.29,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 1.05,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One USDA medium edible egg is 44 g, not a large 50 g egg."
+    },
+    {
+      "name": "Pure vanilla extract",
+      "es": "Extracto puro de vainilla",
+      "kind": "usda",
+      "identity": "173471",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/173471/nutrients",
+      "g": 4.2,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 288.0,
+        "protein": 0.06,
+        "carbs": 12.6,
+        "fat": 0.06,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 9.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 11.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.12,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 148.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.01,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 12.6,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 6.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 12.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.11,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "The publisher specifies one teaspoon, 4.2 g in the USDA reference."
+    },
+    {
+      "name": "Table salt",
+      "es": "Sal de mesa",
+      "kind": "usda",
+      "identity": "173468",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/173468/nutrients",
+      "g": 1.5,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 0.0,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 0.0,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 38800.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 24.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.33,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 8.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.1,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "A quarter of the USDA 6 g teaspoon, using standard table salt."
+    }
+  ],
+  "nutritionPerServing": {
+    "calories": 72.70908333333334,
+    "protein": 0.7438233333333333,
+    "carbs": 6.938791666666667,
+    "fat": 4.704435833333333,
+    "fiber": 0.155625,
+    "sodium": 14.248291666666667
+  },
+  "illustration": {
+    "kind": "illustration",
+    "author": "Macro Goal",
+    "sha256": "4bb141e8a0691096e44b1bfe4dcd2d68b7ac6f83d236b9236495010e68231e64",
+    "notes": "The current first-party image shows piped pale butter cookies, without filling. A measured 8 g of powdered sugar matches the visible dusting. The illustration shows multiple cookies; one cookie is one serving."
+  }
+}

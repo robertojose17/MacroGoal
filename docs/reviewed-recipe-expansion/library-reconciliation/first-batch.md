@@ -139,3 +139,7 @@ Noah Quezada Day Two. A three-portion edition, one measured medium sweet potato 
 ### Slow-Cooker Beef and Pearl Barley Soup (candidate 23)
 
 The old source pointed to Allrecipes' directory and did not support the ingredient quantities. Use the closely corresponding Cheryl's Cooking six-serving slow-cooker recipe: four cups ready-to-serve broth, two of water, a full can of diced tomatoes with juice, dry 200 g pearl barley, and weighed raw Select chuck. Seasoning is measured and the whole bay leaf is discarded; no bread. The current illustration matches and its parsley garnish is included. The verified regular-broth edition has approximately 1,004 mg sodium per serving; do not reuse the publisher's 620 mg figure, claim reduced sodium or mark it gluten-free. One covered cooker, source confirms storage and freezing.
+
+### Pastisetas Mexican Butter Cookies (candidate 24)
+
+Use Ana Frias's exact written grams for flour, cornstarch, powdered sugar and butter, and keep her 48-cookie yield. A U.S. three-stick conversion would conflict with the recipe's stated 270 g butter. An 8 g powdered-sugar dusting over the entire batch accounts for the existing illustration; no jam, added pan fat or other filling. USDA solids and fat use the full measured inputs, divided by 48. This is one cookie (72.71 kcal), a snack, not a main course. The finished cookie was not weighed.

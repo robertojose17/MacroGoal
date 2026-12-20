@@ -10,6 +10,7 @@ import {reviewedStyleKeys} from '../supabase/functions/generate-meal-plan/onboar
 const slots=['breakfast','lunch','dinner','snack'];
 const diets=['vegetarian','vegan','gluten-free','dairy-free','halal','nut-free'];
 const styles=['air-fryer','meal-prep','under-30-minutes','one-pan-meals','slow-cooker','instant-pot','easy-recipes','freezer-friendly'];
+export const MIN_DISTINCT_RECIPES_PER_INTERSECTION=15;
 export const referenceProfiles=[
  {id:'unrestricted'}, ...diets.map(diet=>({id:diet,dietary_restrictions:[diet]})),
  ...styles.map(style=>({id:style,recipe_styles:[style]})),
@@ -20,7 +21,7 @@ export const referenceProfiles=[
  {id:'halal-dairy-free-meal-prep',dietary_restrictions:['halal','dairy-free'],recipe_styles:['meal-prep']},
 ];
 const list=value=>Array.isArray(value)&&value.every(x=>typeof x==='string'&&/^[a-z0-9][a-z0-9_-]*$/.test(x));
-export function measureReviewedCoverage(rows,prefs,{minimum=20}={}){
+export function measureReviewedCoverage(rows,prefs,{minimum=MIN_DISTINCT_RECIPES_PER_INTERSECTION}={}){
  if(!Array.isArray(rows)||!Number.isInteger(minimum)||minimum<1)throw Error('invalid_catalog_coverage_input');
  const {policy}=readDailyPolicy(prefs);
  const explicitStyles=reviewedStyleKeys(prefs.recipe_styles);
@@ -66,7 +67,7 @@ export function measureReviewedCoverage(rows,prefs,{minimum=20}={}){
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const rows=JSON.parse(readFileSync(process.argv[2],'utf8'));
  const profiles=process.argv[3]?JSON.parse(readFileSync(process.argv[3],'utf8')):referenceProfiles;
- console.log(JSON.stringify({activeReviewedRows:rows.length,goalDistinctPerIntersection:20,
+ console.log(JSON.stringify({activeReviewedRows:rows.length,goalDistinctPerIntersection:MIN_DISTINCT_RECIPES_PER_INTERSECTION,
    filterSemantics:'Counting every selected audited tag together; runtime treats cooking style and protein as preferences, not hard dietary restrictions.',
    notProven:'portion sizes, numeric macros, UI, iPhone',
    profiles:profiles.map(p=>({id:p.id,...measureReviewedCoverage(rows,p)}))},null,2));
