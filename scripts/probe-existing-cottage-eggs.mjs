@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {contentPinnedPanel} from './library-nutrition-evidence.mjs';
 import {readFileSync} from 'node:fs';
 import {readApprovedDailyCatalog} from '../supabase/functions/generate-meal-plan/onboarding-preview/approved-daily-registry.mjs';
 import {createReviewer} from '../supabase/functions/generate-meal-plan/onboarding-preview/reviewed-nutrient-refs.mjs';
@@ -12,8 +13,8 @@ const revision=daisy?'existing-cottage-eggs-daisy-qa-1':'existing-cottage-eggs-g
 const selected=card.ingredients.map(a=>daisy&&a.ref==='172179'?{...a,ref:brand.gtin,brand:brand.brand,batchGrams:brand.batchGrams,kind:'label',revision:brand.revision,
  panelG:brand.servingG,values:brand.values,extended:brand.extended,
  amountEvidence:'Quarter-cup batch portion uses half of the exact 113 g manufacturer label serving.'}:a);
-const ingredients=selected.map(a=>({kind:a.kind??'usda',ref:a.ref,revision:a.revision??panelRevision,grams:a.batchGrams/card.sourceBatchServings,panelGrams:a.panelG??100}));
-const panels=selected.map((a,i)=>({...ingredients[i],panel_g:ingredients[i].panelGrams,values:a.values,extended:a.extended}));
+const panels=selected.map(a=>contentPinnedPanel({kind:a.kind??'usda',ref:a.ref,revision:a.revision??panelRevision,panel_g:a.panelG??100,values:a.values,extended:a.extended}));
+const ingredients=panels.map((a,i)=>({kind:a.kind,ref:a.ref,revision:a.revision,grams:selected[i].batchGrams/card.sourceBatchServings,panelGrams:a.panel_g}));
 const saveEvidence=lang=>({displayName:lang==='en'?'Creamy cottage cheese scrambled eggs':'Huevos revueltos con requesón',measuredServingG:null,
  releaseReview:'source reconciliation QA only',retail:selected.map((a,i)=>({ingredientIndex:i,ingredientRef:a.ref,ingredientKind:ingredients[i].kind,
  ingredientRevision:ingredients[i].revision,productKey:(a.brand?'gtin:':'catalog:')+a.ref,name:a[lang],brand:a.brand??null,
@@ -25,7 +26,7 @@ const row={recipe_id:card.recipeId,review_revision:revision,available:true,revie
  slots:['breakfast'],styles:['easy-recipes','under-30-minutes'],ingredients,evidence:{
   imageProof:{kind:'illustration'},
   daily_review_v1:{version:1,recipeRevision:revision,dietKeys:daisy?['vegetarian']:[],componentKeys:['egg','milk','butter','cottage-cheese','chives','black-pepper'],
-    proteinKeys:['eggs','cottage-cheese'],componentCoverageVerified:true,panels,saveEvidence:saveEvidence('es'),closedInputCookingPortionBound:{
+    proteinKeys:['egg','cottage-cheese'],componentCoverageVerified:true,panels,saveEvidence:saveEvidence('es'),closedInputCookingPortionBound:{
       kind:'closed-edible-inputs-equal-batch-split-v1',sourceUrl:card.source,fixedEdibleInputsOnly:true,
       allCookingLiquidsAndFatIncluded:true,noExternalAbsorptionOrUnlistedAdditions:true,equalSplitOfEntireCookedYield:true,
       sourceBatchServings:card.sourceBatchServings,totalEdibleInputG:selected.reduce((s,x)=>s+x.batchGrams,0),
@@ -47,5 +48,6 @@ assert.ok(Math.abs(saved.extendedNutrition.sodium.value-(daisy?280.178:276.27175
 assert.equal(saved.extendedNutrition['added-sugar'].value,null);
 assert.equal(saved.grocery.items.length,5);
 if(daisy)assert.equal(saved.grocery.items[2].productKey,'gtin:'+brand.gtin);
+if(process.argv.includes("--emit-staged-row")){ console.log(JSON.stringify(row));process.exit(0); }
 console.log(JSON.stringify({id:r.recipeId,stagedOnly:true,calories:macros.calories,protein:macros.protein,
  carbs:macros.carbs,fat:macros.fat,sodium:saved.extendedNutrition.sodium.value,servingG:saved.measuredServingG,internalBoundG:r.publishedServingReferenceG}));

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {contentPinnedPanel} from './library-nutrition-evidence.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {readApprovedDailyCatalog} from '../supabase/functions/generate-meal-plan/onboarding-preview/approved-daily-registry.mjs';
@@ -15,17 +16,17 @@ assert.equal(card.currentLibraryPhotoApproved,false);
 assert.equal(card.totalMinutes,45);
 assert.ok(!card.proposedStyles.includes('under-30-minutes'));
 const revision='existing-havarti-frittata-qa-1';
-const ingredients=card.ingredients.map(a=>({kind:a.kind,ref:a.ref,revision:a.revision,grams:a.batchGrams/card.sourceServings,panelGrams:a.basisG}));
-const panels=card.ingredients.map(a=>({kind:a.kind,ref:a.ref,revision:a.revision,panel_g:a.basisG,values:a.values,extended:a.extended}));
+const panels=card.ingredients.map(a=>contentPinnedPanel({kind:a.kind,ref:a.ref,revision:a.revision,panel_g:a.basisG,values:a.values,extended:a.extended}));
+const ingredients=panels.map((a,i)=>({kind:a.kind,ref:a.ref,revision:a.revision,grams:card.ingredients[i].batchGrams/card.sourceServings,panelGrams:a.panel_g}));
 const name={en:'Air Fryer Spinach, Pepper and Havarti Frittata',es:'Frittata de espinaca, pimiento y Havarti en freidora de aire'};
-const retail=card.ingredients.map((a,i)=>({ingredientIndex:i,ingredientRef:a.ref,ingredientKind:a.kind,ingredientRevision:a.revision,
+const retail=card.ingredients.map((a,i)=>({ingredientIndex:i,ingredientRef:a.ref,ingredientKind:a.kind,ingredientRevision:ingredients[i].revision,
  productKey:(a.kind==='label'?'gtin:':'catalog:')+a.ref,name:a.es,brand:a.brand,amount:ingredients[i].grams,unit:'g',amountEvidence:a.amountEvidence}));
 const row={recipe_id:card.id,review_revision:revision,available:true,reviewed_at:'2026-12-20T18:39:00Z',canonical_source_url:card.canonicalSource,
  title_es:name.es,title_en:name.en,image_url:'https://fixture.invalid/staged/frittata.webp',
  image_license_reference:'Macro Goal staged AI illustration, SHA-256 '+hash,
  slots:card.proposedSlots,styles:card.proposedStyles,ingredients,evidence:{imageProof:{kind:'illustration'},
  daily_review_v1:{version:1,recipeRevision:revision,dietKeys:card.proposedDiets,componentKeys:card.components,
-  proteinKeys:['eggs'],componentCoverageVerified:true,panels,
+  proteinKeys:['egg'],componentCoverageVerified:true,panels,
   saveEvidence:{measuredServingG:null,releaseReview:'fixture only; illustration not hosted',retail},closedInputCookingPortionBound:{
    kind:'closed-edible-inputs-equal-batch-split-v1',sourceUrl:card.canonicalSource,fixedEdibleInputsOnly:true,
    allCookingLiquidsAndFatIncluded:true,noExternalAbsorptionOrUnlistedAdditions:true,equalSplitOfEntireCookedYield:true,
@@ -49,4 +50,5 @@ for(const lang of ['es','en']){
  assert.deepEqual(proof.grocery.items.filter(i=>i.productKey.startsWith('gtin:')).map(i=>i.productKey),
  ['gtin:00093936680019','gtin:00093966004380','gtin:00013600020033']);
 }
+if(process.argv.includes("--emit-staged-row")){ console.log(JSON.stringify(row));process.exit(0); }
 console.log(JSON.stringify({id:card.id,readyToPublish:false,exactNutrition:card.modelPerServing,portionUpperBoundG:181,illustrationSha256:hash}));
