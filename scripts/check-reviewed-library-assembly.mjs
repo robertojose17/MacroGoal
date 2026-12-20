@@ -22,7 +22,8 @@ assert.ok(!siblings.length||c.source===c.legacySource);
 const slots=['breakfast','lunch','dinner','snack'];
 const core=['calories','protein','carbs','fat','fiber'];
 const exactURL=(s)=>{const u=new URL(s);assert.equal(u.protocol,'https:');assert.ok(u.pathname.length>1&&!u.username&&!u.password);return u};
-for(const u of [c.source,c.legacySource])exactURL(u);
+exactURL(c.source);
+if(c.legacySource!==null)exactURL(c.legacySource);
 assert.equal(c.status,'draft-only');
 assert.match(c.id,/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/);
 assert.match(c.revision,/^macrogoal-[a-z0-9-]{15,80}$/);
@@ -106,7 +107,7 @@ else {
   prep_minutes:c.prepMinutes,total_minutes:c.totalMinutes,imageIllustrative:true,nutrition_per_serving:snapshotNutrition,
   extended_nutrition:{'added-sugar':{value:null,unit:'g',status:'unknown'},...proof.extendedNutrition}};
  console.log(`with guarded as (
- select r.id from public.recipes r where r.id=${id} and r.title=${q(c.existingTitle)} and r.source_url=${q(c.legacySource)} and r.image_url=${q(oldImageUrl)}
+ select r.id from public.recipes r where r.id=${id} and r.title=${q(c.existingTitle)} and r.source_url ${c.legacySource===null?'is null':'='+q(c.legacySource)} and r.image_url=${q(oldImageUrl)}
  and r.servings=${c.legacyServings} and r.calories_per_serving=${c.legacyCalories} and r.nutrition_review_state='pending' and r.verified_nutrition_snapshot is null
  and not exists (select 1 from public.onboarding_recipe_catalog_v1 z where z.recipe_id=r.id or z.canonical_source_url=${src} or z.source_url=${src})
  ${siblingGuard} for update
