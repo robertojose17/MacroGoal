@@ -41,15 +41,19 @@ const catalog={reviewRegistryVersion:1,
  catalog:[recipe('breakfast',1,['garlic-powder']),recipe('breakfast',2,['apple']),recipe('lunch',3,['spinach']),
   recipe('dinner',4,['pinto-bean']),recipe('snack',5,['berries'])]
 };
-test('the actual onboarding and Planning routes generate the same compatible menu after correction',async()=>{
+function fixtures(catalog){
  const rows=[];
  const serviceDb={from(){const where={};return {select(){return this;},eq(k,v){where[k]=v;return this;},
   async maybeSingle(){return {data:rows.find(r=>Object.entries(where).every(([k,v])=>r[k]===v))??null};},
   async upsert(row){rows.push(row);return {};}};}};
- const run=(entrypoint,disliked_foods)=>reviewedDailyRoute({owner,body:{entrypoint,reviewed_daily_contract:1,expected_goal:{},language:'es'},
-  goal:{daily_calories:2000,protein_g:100,carbs_g:240,fats_g:72},readProfile:async()=>({disliked_foods}),
+ const run=(entrypoint,disliked_foods,recipe_styles=[])=>reviewedDailyRoute({owner,body:{entrypoint,reviewed_daily_contract:1,expected_goal:{},language:'es'},
+  goal:{daily_calories:2000,protein_g:100,carbs_g:240,fats_g:72},readProfile:async()=>({disliked_foods,recipe_styles}),
   reply:(body,status=200)=>({body,status}),recheckGoal:async()=>{},readCatalog:async()=>catalog,
   hasVerifiedEntitlement:async()=>true,serviceDb});
+ return {run,rows};
+}
+test('the actual onboarding and Planning routes generate the same compatible menu after correction',async()=>{
+ const {run,rows}=fixtures(catalog);
  for(const route of ['onboarding_preview','planning_create']){
   assert.deepEqual(await run(route,'ajo, imposiblexyz'),{status:409,body:{error:'unsupported_saved_restriction'}});
   assert.equal((await run(route,'ajo, cebollas')).status,200);
@@ -59,6 +63,24 @@ test('the actual onboarding and Planning routes generate the same compatible men
  assert.deepEqual(es,en);
  assert.equal(rows.length,1);
  assert.equal(rows[0].plan.meals[0].recipeId,id(2));
+});
+test('soy in either language excludes verified soy ingredients before style ranking in both routes',async()=>{
+ const edamame={...recipe('dinner',6,['edamame']),styleKeys:['meal-prep']};
+ const {run,rows}=fixtures({...catalog,catalog:[...catalog.catalog,edamame]});
+ for(const route of ['onboarding_preview','planning_create']){
+  for(const word of ['soy','soya','soja','edamame','tofu']){
+   const response=await run(route,word,['meal-prep']);
+   assert.equal(response.status,200);
+   const previewId=response.body.preview?.previewId??response.body.previewId;
+   assert.equal(rows.find(row=>row.preview_id===previewId)?.plan.meals[2].recipeId,word==='tofu'?id(6):id(4));
+  }
+ }
+ assert.equal(rows.length,3,'soy aliases share one cache context; edamame and tofu remain distinct');
+ for(const known of ['soybeans','tofu','tempeh','edamame-spaghetti','soy-sauce','soy-milk'])
+  assert.equal(matchesRecipeExclusions([known],['soy']),true);
+ for(const separate of ['lentils','pinto-bean','peanut','coconut-aminos'])
+  assert.equal(matchesRecipeExclusions([separate],['soy']),false);
+ assert.equal(matchesRecipeExclusions(['edamame'],['tofu']),false);
 });
 test('onboarding and all Settings variants use the same validator; recovery writes only the food list',()=>{
  for(const suffix of ['', '.ios','.android']){

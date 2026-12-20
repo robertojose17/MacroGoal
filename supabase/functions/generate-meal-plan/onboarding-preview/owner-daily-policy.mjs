@@ -1,6 +1,10 @@
 import {checkFoodExclusions,foodKeys,normalizedKey} from './food-exclusions.mjs';
 const dietSet=new Set(['vegetarian','vegan','gluten-free','dairy-free','halal','nut-free']);
 const exclusionFamilies=new Map([
+ // Only canonical ingredient components whose identity establishes soy; not
+ // keyword matching and not an allergen/cross-contact certification.
+ ['soy',['soy','soybean','soybeans','edamame','edamame-bean-flour','edamame-pasta','edamame-spaghetti',
+    'tofu','tempeh','soy-milk','soy-flour','soy-protein','soy-sauce','shoyu']],
  ['peanut',['peanut','peanut-butter','peanut-flour','peanut-oil']],
  ['onion',['onion','red-onion','white-onion','yellow-onion','onion-powder']],
  ['garlic',['garlic','garlic-powder','granulated-garlic']],

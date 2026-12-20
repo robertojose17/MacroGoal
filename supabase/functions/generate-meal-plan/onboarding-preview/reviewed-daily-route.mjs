@@ -5,7 +5,7 @@ import { readDailyPolicy } from './owner-daily-policy.mjs';
 // This is a generation-cache version, not a recipe nutrition or snapshot revision.
 // Do not apply it to explicit resume/unlock by preview ID.
 const styleScoringVersion=1;
-const exclusionMatcherVersion=1;
+const exclusionMatcherVersion=2;
 export function reviewedGenerationRegistry(rows,preferredStyleKeys){
   if(!preferredStyleKeys?.length)return rows.map(r=>[r.recipeId,r.recipeRevision]);
   const requested=new Set(preferredStyleKeys);
