@@ -1,0 +1,207 @@
+{
+  "schema": "macrogoal.recipe-intake.v1",
+  "publicationStatus": "hold-image-finished-yield-and-native-menu-review",
+  "id": "air-fryer-vegetable-frittata-cosori-v1",
+  "title": {
+    "en": "Air fryer spinach and pepper frittata",
+    "es": "Frittata de espinaca y pimiento en freidora de aire"
+  },
+  "source": {
+    "url": "https://cosori.com/blogs/recipes/vegetable-frittata",
+    "edition": "Manufacturer's vegetable frittata, Chef Margaret, 2 servings",
+    "variant": "Select the published mozzarella option (exact non-animal-enzyme product), 2% milk and measured kosher salt/black pepper to replace ambiguous to-taste quantities. No spray; published parchment-lined basket method."
+  },
+  "yield": {
+    "units": "one half of the set egg-and-vegetable frittata",
+    "totalServingsSource": 2,
+    "finishedAvgGPublishedOriginal": null,
+    "editorialEdibleIngredientSumG": 217.61875,
+    "measuredServingG": null,
+    "massNote": "Ingredient inputs totaling 217.62 g per serve are a comparison, not measured finished mass. Manufacturer supplied no panel or per-serving grams."
+  },
+  "proposedSlots": [
+    "breakfast",
+    "lunch"
+  ],
+  "proposedStyles": [
+    "air-fryer"
+  ],
+  "components": [
+    "egg",
+    "spinach",
+    "red-bell-pepper",
+    "scallions",
+    "milk",
+    "mozzarella",
+    "kosher-salt",
+    "black-pepper"
+  ],
+  "dietNotes": "Lacto-ovo vegetarian by exact named ingredient identities and the selected non-animal-enzyme mozzarella; contains egg and dairy. Do not certify vegan, dairy-free or third-party cross-contact. Publisher gives 10 min prep and 17 min cook for one basket, but no guarantee of a 27-minute batch in every fryer; hold Under 30 until method edition and elapsed timing are pinned.",
+  "ingredients": [
+    {
+      "name": "Egg, whole, raw, fresh",
+      "refType": "usda",
+      "ref": "171287",
+      "grams": 150,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/171287/nutrients",
+      "nutrition": [
+        143,
+        12.6,
+        0.72,
+        9.51,
+        0,
+        142
+      ],
+      "weightEvidence": "Six large eggs × 50 g edible egg each."
+    },
+    {
+      "name": "Spinach, raw",
+      "refType": "usda",
+      "ref": "168462",
+      "grams": 15,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/168462/nutrients",
+      "nutrition": [
+        23,
+        2.86,
+        3.63,
+        0.39,
+        2.2,
+        79
+      ],
+      "weightEvidence": "Use 30 g raw spinach for the published 1 cup fresh reference; chop after weighing."
+    },
+    {
+      "name": "Peppers, sweet, red, raw",
+      "refType": "usda",
+      "ref": "170108",
+      "grams": 14.875,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170108/nutrients",
+      "nutrition": [
+        26,
+        0.99,
+        6.03,
+        0.3,
+        2.1,
+        4
+      ],
+      "weightEvidence": "Quarter of one medium 119 g raw sweet red pepper, selected editorial size."
+    },
+    {
+      "name": "Onions, spring or scallions (includes tops and bulb), raw",
+      "refType": "usda",
+      "ref": "170005",
+      "grams": 15,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170005/nutrients",
+      "nutrition": [
+        32,
+        1.83,
+        7.34,
+        0.19,
+        2.6,
+        16
+      ],
+      "weightEvidence": "Two explicitly selected medium scallions × 15 g edible raw portion."
+    },
+    {
+      "name": "Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D",
+      "refType": "usda",
+      "ref": "171267",
+      "grams": 15.25,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/171267/nutrients",
+      "nutrition": [
+        50,
+        3.3,
+        4.8,
+        1.98,
+        0,
+        47
+      ],
+      "weightEvidence": "Use 2% milk. 2 US tbsp × USDA 244 g per US cup / 16 tbsp per cup."
+    },
+    {
+      "name": "Spices, pepper, black",
+      "refType": "usda",
+      "ref": "170931",
+      "grams": 0.14375,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170931/nutrients",
+      "nutrition": [
+        251,
+        10.4,
+        64,
+        3.26,
+        25.3,
+        20
+      ],
+      "weightEvidence": "Choose a measured 1/8 tsp ground black pepper for the source's seasoning to taste (2.3 g/tsp)."
+    },
+    {
+      "name": "Part-skim shredded mozzarella with verified vegetarian enzyme",
+      "refType": "label",
+      "ref": "093966452709",
+      "grams": 7,
+      "basisG": 28,
+      "source": "https://www.organicvalley.coop/products/mozzarella-cheese-finely-shredded",
+      "nutrition": [
+        90,
+        7,
+        1,
+        6,
+        1,
+        190
+      ],
+      "weightEvidence": "Exact chosen label quarter cup = 28 g. Two tablespoons for the full two-portion recipe, or 7 g per serving; vegetarian enzyme declared."
+    },
+    {
+      "name": "Kosher salt flakes, exact label",
+      "refType": "label",
+      "ref": "013600020033",
+      "grams": 0.35,
+      "basisG": 0.7,
+      "source": "https://www.cargill.com/doc/1432219691815/doc-central-digital-hub-sheet-diamond-crystal-kosher-salt.pdf#page=1",
+      "labelPanel": "https://www.shoprite.com/product/diamond-crystal-pure-and-natural-kosher-salt-00013600020033",
+      "nutrition": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        280
+      ],
+      "weightEvidence": "Choose 1/4 tsp for the full recipe's 'to taste': 0.7 g on this label, 0.35 g per serving."
+    }
+  ],
+  "nutritionKeys": [
+    "calories_kcal",
+    "protein_g",
+    "carbs_g",
+    "fat_g",
+    "fiber_g",
+    "sodium_mg"
+  ],
+  "computedPerServing": [
+    257.1033125,
+    22.018962499999997,
+    4.6964625,
+    16.20326125,
+    1.31874375,
+    422.54125
+  ],
+  "nutritionBasis": "Sum of USDA and exact-label weighed inputs divided by two, not a cooked assay or final yield.",
+  "publisherOriginalPerServing": null,
+  "directions": {
+    "en": "Whisk the eggs and mix in the spinach, pepper, scallions, milk, salt and ground black pepper. Line the air fryer basket with parchment up the sides as directed, with no empty parchment-only preheat. Add the mixture and top with the measured mozzarella. Air fry at 350°F/175°C for about 17 minutes or until set, golden and at least 160°F/71°C at the center. Divide into two equal portions.",
+    "es": "Bate los huevos y mezcla la espinaca, el pimiento, el cebollín, la leche, la sal y la pimienta. Forra la cesta con papel de hornear por los lados como indica la receta, sin precalentar con el papel suelto. Vierte la mezcla y añade la mozzarella medida. Cocina a 175 °C/350 °F unos 17 minutos, hasta que cuaje, se dore y el centro llegue a 71 °C/160 °F. Divide en dos porciones iguales."
+  },
+  "image": {
+    "url": null,
+    "license": null,
+    "notes": "Use a labeled first-party illustration of a half portion of golden egg frittata with spinach, red pepper and scallions within, pale mozzarella browned on top, no bacon, bread, sauce, packaging or unrelated garnish. Manufacturer photo rights unverified."
+  },
+  "readyToPublish": false
+}

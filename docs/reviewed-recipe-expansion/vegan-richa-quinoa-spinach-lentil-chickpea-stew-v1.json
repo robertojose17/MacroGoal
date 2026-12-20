@@ -1,0 +1,385 @@
+{
+  "schema": "macrogoal.recipe-intake.v1",
+  "publicationStatus": "hold-weight-label-and-image-review",
+  "sourceDataset": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+  "nutritionKeys": [
+    "calories_kcal",
+    "protein_g",
+    "carbs_g",
+    "fat_g",
+    "fiber_g",
+    "sodium_mg"
+  ],
+  "proposedSlots": [
+    "lunch",
+    "dinner"
+  ],
+  "proposedStyles": [],
+  "readyToPublish": false,
+  "id": "vegan-richa-quinoa-spinach-lentil-chickpea-stew-v1",
+  "title": {
+    "en": "Chickpea, red lentil, quinoa and spinach stew",
+    "es": "Guiso de garbanzos, lentejas, quinoa y espinaca"
+  },
+  "source": {
+    "url": "https://www.veganricha.com/chickpea-lentil-quinoa-spinach-stew/",
+    "edition": "Vegan Richa stovetop recipe, three servings, water and approximately 3 oz frozen spinach explicitly offered.",
+    "variant": "Source allows cooked chickpeas as an alternative to can; choose 1½ cups cooked unsalted. Exclude optional chili/garnish/trimmings, leave cashews as published. Recipe card 22g P; text uses 21g, neither is audit math."
+  },
+  "yield": {
+    "units": "one third of finished stew",
+    "totalServingsSource": 3,
+    "measuredServingG": null,
+    "finishedAvgGPublishedOriginal": null,
+    "editorialKnownInputG": 452.87448979166663,
+    "massNote": "Known input includes recipe liquid, excludes unpinned ingredients, and does not certify cap or measured finished weight; cooked evaporation is unknown."
+  },
+  "publisherReferencePerServing": [
+    435,
+    22,
+    69,
+    9,
+    19,
+    688
+  ],
+  "diets": [
+    "vegan"
+  ],
+  "components": [
+    "chickpea",
+    "red-lentil",
+    "legume",
+    "quinoa",
+    "spinach",
+    "onion",
+    "tomato",
+    "garlic",
+    "ginger",
+    "cashew",
+    "tree-nut",
+    "cumin",
+    "cinnamon",
+    "cardamom",
+    "black-pepper",
+    "raw-sugar",
+    "salt"
+  ],
+  "dietNotes": "Contains cashew. Do not tag nut-free from publisher's separate option. No soy ingredients in intended formula; screen the exact garam masala and no substitutions/garnish before app flag. No allergy-safe guarantee.",
+  "ingredients": [
+    {
+      "name": "Lentils, pink or red, raw",
+      "refType": "usda",
+      "ref": "174284",
+      "grams": 16,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/174284/nutrients",
+      "amountEvidence": "1/4 cup dry red lentils batch ×192g/cup.",
+      "nutrition": [
+        358,
+        23.91,
+        63.1,
+        2.17,
+        10.8,
+        7
+      ]
+    },
+    {
+      "name": "Quinoa, uncooked",
+      "refType": "usda",
+      "ref": "168874",
+      "grams": 14.166666666666666,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/168874/nutrients",
+      "amountEvidence": "1/4 cup dry quinoa; FDC raw 170g/cup.",
+      "nutrition": [
+        368,
+        14.12,
+        64.16,
+        6.07,
+        7,
+        5
+      ]
+    },
+    {
+      "name": "Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, without salt",
+      "refType": "usda",
+      "ref": "173757",
+      "grams": 82,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/173757/nutrients",
+      "amountEvidence": "1.5 cups cooked chickpeas total ×164g/cup.",
+      "nutrition": [
+        164,
+        8.86,
+        27.42,
+        2.59,
+        7.6,
+        7
+      ]
+    },
+    {
+      "name": "Oil, olive, salad or cooking",
+      "refType": "usda",
+      "ref": "171413",
+      "grams": 1.5,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/171413/nutrients",
+      "amountEvidence": "Choice of olive oil from publisher oil branch, 1 tsp batch.",
+      "nutrition": [
+        884,
+        0,
+        0,
+        100,
+        0,
+        2
+      ]
+    },
+    {
+      "name": "Onions, raw",
+      "refType": "usda",
+      "ref": "170000",
+      "grams": 26.666666666666668,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170000/nutrients",
+      "amountEvidence": "1/2 cup chopped onion ×160g/cup. Generic onion nutrition proxy; source says red.",
+      "nutrition": [
+        40,
+        1.1,
+        9.34,
+        0.1,
+        1.7,
+        4
+      ]
+    },
+    {
+      "name": "Garam masala",
+      "refType": null,
+      "ref": null,
+      "grams": null,
+      "basisG": null,
+      "nutrition": null,
+      "amountEvidence": "1 tsp batch; no dose mass/panel. Suggested additive-free blend only as lead, not current source-proof",
+      "source": "https://www.simplyorganic.com/products/simply-organic-garam-masala-3-00-oz"
+    },
+    {
+      "name": "Spices, cinnamon, ground",
+      "refType": "usda",
+      "ref": "171320",
+      "grams": 0.21666666666666667,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/171320/nutrients",
+      "amountEvidence": "1/4 tsp ground cinnamon ×2.6g/tsp batch.",
+      "nutrition": [
+        247,
+        3.99,
+        80.59,
+        1.24,
+        53.1,
+        10
+      ]
+    },
+    {
+      "name": "Spices, cardamom",
+      "refType": "usda",
+      "ref": "170919",
+      "grams": 0.16666666666666666,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170919/nutrients",
+      "amountEvidence": "1/4 tsp ground cardamom ×2g/tsp batch.",
+      "nutrition": [
+        311,
+        10.76,
+        68.47,
+        6.7,
+        28,
+        18
+      ]
+    },
+    {
+      "name": "Spices, cumin seed",
+      "refType": "usda",
+      "ref": "170923",
+      "grams": null,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170923/nutrients",
+      "amountEvidence": "1/2 tsp ground cumin; SR proportion is for whole seeds, unresolved.",
+      "nutrition": [
+        375,
+        17.81,
+        44.24,
+        22.27,
+        10.5,
+        168
+      ],
+      "doseSensitivityG": 0.27999999999999997
+    },
+    {
+      "name": "Tomatoes, red, ripe, raw, year round average",
+      "refType": "usda",
+      "ref": "170457",
+      "grams": 121.33333333333333,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170457/nutrients",
+      "amountEvidence": "2 large raw tomatoes, 182g each.",
+      "nutrition": [
+        18,
+        0.88,
+        3.89,
+        0.2,
+        1.2,
+        5
+      ]
+    },
+    {
+      "name": "Spinach, frozen, chopped or leaf, unprepared (Includes foods for USDA's Food Distribution Program)",
+      "refType": "usda",
+      "ref": "169287",
+      "grams": 28.349523125,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/169287/nutrients",
+      "amountEvidence": "Publisher permits about 3 oz frozen spinach; convert weight, keep unprepared nutrient basis.",
+      "nutrition": [
+        29,
+        3.63,
+        4.21,
+        0.57,
+        2.9,
+        74
+      ]
+    },
+    {
+      "name": "Garlic, raw",
+      "refType": "usda",
+      "ref": "169230",
+      "grams": 3,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/169230/nutrients",
+      "amountEvidence": "3 raw cloves batch ×3g each.",
+      "nutrition": [
+        149,
+        6.36,
+        33.06,
+        0.5,
+        2.1,
+        17
+      ]
+    },
+    {
+      "name": "Ginger root, raw",
+      "refType": "usda",
+      "ref": "169231",
+      "grams": null,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/169231/nutrients",
+      "amountEvidence": "One-inch raw ginger root; archive has slice diameter but no same inch piece geometry.",
+      "nutrition": [
+        80,
+        1.82,
+        17.77,
+        0.75,
+        2,
+        13
+      ]
+    },
+    {
+      "name": "Spices, pepper, black",
+      "refType": "usda",
+      "ref": "170931",
+      "grams": 0.24166666666666667,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170931/nutrients",
+      "amountEvidence": "1/4 tsp whole black peppercorns; 2.9g per tsp.",
+      "nutrition": [
+        251,
+        10.39,
+        63.95,
+        3.26,
+        25.3,
+        20
+      ]
+    },
+    {
+      "name": "Added plain water",
+      "refType": "neutral-preparation-water",
+      "ref": null,
+      "grams": 157.7333,
+      "basisG": null,
+      "amountEvidence": "2 cups plain water for batch (estimated 473.2g), variable evaporation.",
+      "nutrition": null,
+      "countInNutrientModel": false,
+      "notes": "Estimated water input for feasibility only; evaporation and finished mass are not measured. Water minerals not claimed."
+    },
+    {
+      "name": "Salt, table",
+      "refType": "usda",
+      "ref": "173468",
+      "grams": 1.5,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/173468/nutrients",
+      "amountEvidence": "3/4 tsp salt in base batch, 6g/tsp, no added salt-to-taste counted.",
+      "nutrition": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        38758
+      ]
+    },
+    {
+      "name": "Sugars, granulated",
+      "refType": "usda",
+      "ref": "169655",
+      "grams": null,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/169655/nutrients",
+      "amountEvidence": "1/2 tsp sugar; 2.1 g from white granulated archive, RAW requested so this gram and density are not transferable.",
+      "nutrition": [
+        387,
+        0,
+        99.98,
+        0,
+        0,
+        1
+      ],
+      "doseSensitivityG": 0.7,
+      "notes": "Use actual raw sugar reference/label; known subtotal excludes."
+    },
+    {
+      "name": "Nuts, cashew nuts, raw",
+      "refType": "usda",
+      "ref": "170162",
+      "grams": null,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170162/nutrients",
+      "amountEvidence": "2 Tbsp chopped raw cashews; SR raw cashew profile has ounce only; mass unresolved.",
+      "nutrition": [
+        553,
+        18.22,
+        30.19,
+        43.85,
+        3.3,
+        12
+      ],
+      "doseSensitivityG": 5.733333333333333
+    }
+  ],
+  "directions": {
+    "en": "Sauté onion with spices. Blend tomatoes, spinach, garlic, ginger and peppercorns with part of the water. Add the puree, rinsed lentils and quinoa, and cooked chickpeas to the pan. Cook with the remaining liquid until tender, stir in cashews, then divide into three bowls.",
+    "es": "Sofríe la cebolla con las especias. Licúa tomates, espinaca, ajo, jengibre y pimienta con parte del agua. Añade el puré, las lentejas y la quinoa enjuagadas y los garbanzos cocidos. Cocina con el resto del agua hasta que estén tiernos, incorpora los anacardos y divide en tres tazones."
+  },
+  "computedPerServing": null,
+  "knownIngredientContributionPerServing": [
+    304.0114450395833,
+    15.723775189437498,
+    51.508855756895834,
+    5.2985739484791665,
+    11.968994503958333,
+    617.6903137791667
+  ],
+  "image": {
+    "url": null,
+    "license": null,
+    "notes": "Publisher image not licensed for reuse; it may show bread/topping excluded from this revision. Exact first-party illustration or known rights required."
+  }
+}

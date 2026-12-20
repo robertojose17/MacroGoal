@@ -1,0 +1,343 @@
+{
+  "schema": "macrogoal.recipe-intake.v1",
+  "publicationStatus": "hold-weight-label-and-image-review",
+  "sourceDataset": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+  "nutritionKeys": [
+    "calories_kcal",
+    "protein_g",
+    "carbs_g",
+    "fat_g",
+    "fiber_g",
+    "sodium_mg"
+  ],
+  "proposedSlots": [
+    "lunch",
+    "dinner"
+  ],
+  "proposedStyles": [],
+  "readyToPublish": false,
+  "id": "vegan-richa-sundried-tomato-lentil-chickpea-stew-v1",
+  "title": {
+    "en": "Sun-dried tomato, red lentil, and chickpea stew",
+    "es": "Guiso de lentejas rojas, garbanzos y tomates secos"
+  },
+  "source": {
+    "url": "https://www.veganricha.com/lentil-chickpea-stew/",
+    "edition": "Vegan Richa three-serving stovetop recipe; choose source 1½ cups cooked chickpeas, canned coconut milk, water and no optional celery/garnishes.",
+    "variant": "Choose minimum amounts in explicitly published ranges: 1 Tbsp sundried tomato and 2 Tbsp grated soy-free dairy-free Parmesan. No bread, hemp or extra cashews added."
+  },
+  "yield": {
+    "units": "one third of finished stew pot",
+    "totalServingsSource": 3,
+    "measuredServingG": null,
+    "finishedAvgGPublishedOriginal": null,
+    "editorialKnownInputG": 452.73928229166665,
+    "massNote": "Known input includes recipe liquid, excludes unpinned ingredients, and does not certify cap or measured finished weight; cooked evaporation is unknown."
+  },
+  "publisherReferencePerServing": [
+    483,
+    21,
+    66,
+    16,
+    20,
+    662
+  ],
+  "diets": [
+    "vegan"
+  ],
+  "components": [
+    "red-lentil",
+    "chickpea",
+    "legume",
+    "coconut",
+    "spinach",
+    "tomato",
+    "onion",
+    "garlic",
+    "carrot",
+    "oregano",
+    "black-pepper",
+    "salt"
+  ],
+  "dietNotes": "Specify exact Italian blend before asserting no soy. Chosen soy-free graded Parmesan is chickpea-miso based; coconut present. No gluten-free, nut-free, low-sodium, or broad allergy-safe tags.",
+  "ingredients": [
+    {
+      "name": "Oil, olive, salad or cooking",
+      "refType": "usda",
+      "ref": "171413",
+      "grams": 1.5,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/171413/nutrients",
+      "amountEvidence": "1 tsp total olive oil (publisher calls for oil); USDA 4.5g per tsp.",
+      "nutrition": [
+        884,
+        0,
+        0,
+        100,
+        0,
+        2
+      ]
+    },
+    {
+      "name": "Onions, raw",
+      "refType": "usda",
+      "ref": "170000",
+      "grams": 26.666666666666668,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170000/nutrients",
+      "amountEvidence": "1/2 cup batch chopped onion; 160g/cup.",
+      "nutrition": [
+        40,
+        1.1,
+        9.34,
+        0.1,
+        1.7,
+        4
+      ]
+    },
+    {
+      "name": "Garlic, raw",
+      "refType": "usda",
+      "ref": "169230",
+      "grams": 2,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/169230/nutrients",
+      "amountEvidence": "2 batch cloves at 3 g each.",
+      "nutrition": [
+        149,
+        6.36,
+        33.06,
+        0.5,
+        2.1,
+        17
+      ]
+    },
+    {
+      "name": "Carrots, raw",
+      "refType": "usda",
+      "ref": "170393",
+      "grams": 21.333333333333332,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170393/nutrients",
+      "amountEvidence": "1/2 cup batch chopped carrot; 128g/cup.",
+      "nutrition": [
+        41,
+        0.93,
+        9.58,
+        0.24,
+        2.8,
+        69
+      ]
+    },
+    {
+      "name": "Tomatoes, sun-dried",
+      "refType": "usda",
+      "ref": "168567",
+      "grams": null,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/168567/nutrients",
+      "amountEvidence": "1 Tbsp dry chopped sun-dried tomatoes; SR100g density exact but 54g/cup is not documented as chopped; weighed grams unresolved.",
+      "nutrition": [
+        258,
+        14.11,
+        55.76,
+        2.97,
+        12.3,
+        107
+      ],
+      "doseSensitivityG": 1.125
+    },
+    {
+      "name": "Spices, oregano, dried",
+      "refType": "usda",
+      "ref": "171328",
+      "grams": 0.3333333333333333,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/171328/nutrients",
+      "amountEvidence": "1 tsp batch dried leaves (SR 1g per tsp).",
+      "nutrition": [
+        265,
+        9,
+        68.92,
+        4.28,
+        42.5,
+        25
+      ]
+    },
+    {
+      "name": "Italian herb blend",
+      "refType": null,
+      "ref": null,
+      "grams": null,
+      "basisG": null,
+      "nutrition": null,
+      "amountEvidence": "1 tsp batch; exact soy ingredient statement, gram basis and nutrients not selected."
+    },
+    {
+      "name": "Tomato products, canned, paste, without salt added (Includes foods for USDA's Food Distribution Program)",
+      "refType": "usda",
+      "ref": "170459",
+      "grams": 5.333333333333333,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170459/nutrients",
+      "amountEvidence": "1 Tbsp tomato paste (16g) batch; this variant uses salt-free generic.",
+      "nutrition": [
+        82,
+        4.32,
+        18.91,
+        0.47,
+        4.1,
+        59
+      ]
+    },
+    {
+      "name": "Nuts, coconut milk, canned (liquid expressed from grated meat and water)",
+      "refType": "usda",
+      "ref": "170173",
+      "grams": 141.747615625,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170173/nutrients",
+      "amountEvidence": "15 oz batch canned full-fat coconut milk, used whole by net mass. USDA SR omits a fiber amount (do not fabricate).",
+      "nutrition": [
+        197,
+        2.02,
+        2.81,
+        21.33,
+        null,
+        13
+      ]
+    },
+    {
+      "name": "Added plain water",
+      "refType": "neutral-preparation-water",
+      "ref": null,
+      "grams": 118.3,
+      "basisG": null,
+      "amountEvidence": "1 1/2 US cups plain water per batch, estimated ~354.9g.",
+      "nutrition": null,
+      "countInNutrientModel": false,
+      "notes": "Estimated water input for feasibility only; evaporation and finished mass are not measured. Water minerals not claimed."
+    },
+    {
+      "name": "Salt, table",
+      "refType": "usda",
+      "ref": "173468",
+      "grams": 1,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/173468/nutrients",
+      "amountEvidence": "1/2 tsp batch table salt; 6g/tsp.",
+      "nutrition": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        38758
+      ]
+    },
+    {
+      "name": "Lentils, pink or red, raw",
+      "refType": "usda",
+      "ref": "174284",
+      "grams": 21.333333333333332,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/174284/nutrients",
+      "amountEvidence": "1/3 cup dry red lentils; FDC raw pink/red lentils 192g/cup.",
+      "nutrition": [
+        358,
+        23.91,
+        63.1,
+        2.17,
+        10.8,
+        7
+      ]
+    },
+    {
+      "name": "Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, without salt",
+      "refType": "usda",
+      "ref": "173757",
+      "grams": 82,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/173757/nutrients",
+      "amountEvidence": "1.5 US cups batch cooked chickpeas explicitly allowed; FDC cooked without salt 164g/cup, not canned weight.",
+      "nutrition": [
+        164,
+        8.86,
+        27.42,
+        2.59,
+        7.6,
+        7
+      ]
+    },
+    {
+      "name": "Spices, pepper, black",
+      "refType": "usda",
+      "ref": "170931",
+      "grams": 0.19166666666666665,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170931/nutrients",
+      "amountEvidence": "1/4 tsp ground black pepper; 2.3g/tsp.",
+      "nutrition": [
+        251,
+        10.39,
+        63.95,
+        3.26,
+        25.3,
+        20
+      ]
+    },
+    {
+      "name": "Spinach, frozen, chopped or leaf, unprepared (Includes foods for USDA's Food Distribution Program)",
+      "refType": "usda",
+      "ref": "169287",
+      "grams": 26,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/169287/nutrients",
+      "amountEvidence": "1/2 cup batch, 156g/cup frozen unprepared basis; retained thaw liquid as a recipe accounting assumption.",
+      "nutrition": [
+        29,
+        3.63,
+        4.21,
+        0.57,
+        2.9,
+        74
+      ]
+    },
+    {
+      "name": "Follow Your Heart Dairy-Free Parmesan grated 5 oz",
+      "refType": "label",
+      "ref": "049568600055",
+      "grams": 5,
+      "basisG": 5,
+      "source": "https://www.followyourheart.com/vegan-foods/dairy-free-cheese/dairy-free-parmesan-style-grated/",
+      "labelPanel": "https://www.kroger.com/p/follow-your-heart-parmesan-grated-vegan-cheese/0004956860005",
+      "nutrition": [
+        20,
+        0,
+        2,
+        1.5,
+        0,
+        85
+      ],
+      "amountEvidence": "Publisher permits 2–3 Tbsp batch; choose 2 Tbsp=6 tsp=15g total at 5g/2 tsp."
+    }
+  ],
+  "directions": {
+    "en": "Sauté the onion, garlic and carrots in the oil. Stir in the dried tomatoes, herbs and tomato paste, then add the water, coconut milk, lentils and chickpeas. Simmer until the lentils are tender; fold in the spinach and grated topping. Divide the finished pot into three bowls.",
+    "es": "Sofríe la cebolla, el ajo y la zanahoria en el aceite. Agrega los tomates secos, las hierbas y la pasta de tomate. Añade el agua, la leche de coco, las lentejas y los garbanzos. Cocina hasta que las lentejas estén tiernas, incorpora la espinaca y el queso vegetal, y divide en tres tazones."
+  },
+  "computedPerServing": null,
+  "knownIngredientContributionPerServing": [
+    559.0272194479167,
+    17.072349335625,
+    49.579878832395835,
+    36.10314807947917,
+    10.791491666666666,
+    536.9055233645834
+  ],
+  "image": {
+    "url": null,
+    "license": null,
+    "notes": "Publisher image not licensed for reuse; it may show bread/topping excluded from this revision. Exact first-party illustration or known rights required."
+  }
+}

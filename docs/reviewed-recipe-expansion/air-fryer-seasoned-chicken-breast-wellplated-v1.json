@@ -1,0 +1,198 @@
+{
+  "schema": "macrogoal.recipe-intake.v1",
+  "publicationStatus": "hold-image-and-finished-yield-review",
+  "id": "air-fryer-seasoned-chicken-breast-wellplated-v1",
+  "title": {
+    "en": "Air fryer chicken breast with paprika and garlic",
+    "es": "Pechuga de pollo con pimentón y ajo en freidora de aire"
+  },
+  "source": {
+    "url": "https://www.wellplated.com/air-fryer-chicken-breast/",
+    "edition": "Well Plated, two small 6 oz breasts",
+    "variant": "Published option without dry-brining; use recipe’s two 6 oz raw breast option and keep measured oil and seasonings. No spray, breadcrumb or side."
+  },
+  "yield": {
+    "units": "one of two small air-fried chicken breasts",
+    "totalServingsSource": 2,
+    "finishedAvgGPublishedOriginal": null,
+    "editorialEdibleIngredientSumG": 178.10963875,
+    "measuredServingG": null,
+    "massNote": "6 oz is raw chicken only. 178.11 g is the sum of edible inputs per serve, not finished mass. Any seasoning/oil drip and cooled food mass are unmeasured."
+  },
+  "proposedSlots": [
+    "lunch",
+    "dinner"
+  ],
+  "proposedStyles": [
+    "air-fryer",
+    "meal-prep",
+    "freezer-friendly"
+  ],
+  "components": [
+    "chicken",
+    "olive-oil",
+    "paprika",
+    "garlic-powder",
+    "onion-powder",
+    "black-pepper",
+    "kosher-salt"
+  ],
+  "dietNotes": "Plain ingredients only in this variant. No wheat, dairy, egg, soy or nuts specified, but no cross-contact guarantee. Not vegetarian, vegan or Halal-certified. No strict Under 30 label: publisher reports 48 min and rest even outside cook time.",
+  "publisherOriginalPerServing": [
+    237,
+    36,
+    2,
+    9,
+    1,
+    null
+  ],
+  "directions": {
+    "en": "Pound two breasts to even thickness. Let them stand for 15 minutes, then coat with the measured oil and mixed seasonings. Preheat the air fryer to 375°F/190°C. Air fry in one layer, turning halfway, until the thickest part of each reads at least 165°F/74°C. Rest 5–10 minutes. The source describes cooling, freezing for up to three months, thawing in the refrigerator and reheating.",
+    "es": "Aplana las dos pechugas hasta lograr un grosor uniforme. Déjalas reposar 15 minutos y mézclalas con el aceite medido y las especias. Precalienta la freidora de aire a 190 °C/375 °F. Cocina en una sola capa y voltea a mitad de cocción. Comprueba que el centro de cada pechuga alcance al menos 74 °C/165 °F y déjalas reposar 5–10 minutos. La fuente explica cómo enfriar, congelar hasta tres meses, descongelar en la nevera y recalentar."
+  },
+  "image": {
+    "url": null,
+    "license": null,
+    "notes": "Publisher photo rights unverified; use a labeled first-party illustration of one bare, evenly seasoned breast, browned with paprika flecks, no breading, glaze, garnish, sauce, vegetable, sides, logos or cards."
+  },
+  "nutritionKeys": [
+    "calories_kcal",
+    "protein_g",
+    "carbs_g",
+    "fat_g",
+    "fiber_g",
+    "sodium_mg"
+  ],
+  "ingredients": [
+    {
+      "name": "Raw boneless, skinless chicken breast, meat only",
+      "refType": "usda",
+      "ref": "171077",
+      "grams": 170.09713875,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/171077/nutrients",
+      "nutrition": [
+        120,
+        22.5,
+        0,
+        2.62,
+        0,
+        45
+      ],
+      "weightEvidence": "Two small 6 oz raw edible breasts; publisher portion and time reference."
+    },
+    {
+      "name": "Olive oil, plain",
+      "refType": "usda",
+      "ref": "171413",
+      "grams": 4.5,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/171413/nutrients",
+      "nutrition": [
+        884,
+        0,
+        0,
+        100,
+        0,
+        2
+      ],
+      "weightEvidence": "2 US teaspoons via USDA 13.5 g per tablespoon."
+    },
+    {
+      "name": "Spices, paprika",
+      "refType": "usda",
+      "ref": "171329",
+      "grams": 1.15,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/171329/nutrients",
+      "nutrition": [
+        282,
+        14.1,
+        54,
+        12.9,
+        34.9,
+        68
+      ],
+      "weightEvidence": "USDA 1 teaspoon paprika = 2.3 g."
+    },
+    {
+      "name": "Spices, garlic powder",
+      "refType": "usda",
+      "ref": "171325",
+      "grams": 0.775,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/171325/nutrients",
+      "nutrition": [
+        331,
+        16.6,
+        72.7,
+        0.73,
+        9,
+        60
+      ],
+      "weightEvidence": "USDA 0.5 teaspoon garlic powder × 3.1 g per teaspoon."
+    },
+    {
+      "name": "Spices, onion powder",
+      "refType": "usda",
+      "ref": "171327",
+      "grams": 0.6,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/171327/nutrients",
+      "nutrition": [
+        341,
+        10.4,
+        79.1,
+        1.04,
+        15.2,
+        73
+      ],
+      "weightEvidence": "USDA 0.5 teaspoon onion powder × 2.4 g per teaspoon."
+    },
+    {
+      "name": "Spices, pepper, black",
+      "refType": "usda",
+      "ref": "170931",
+      "grams": 0.2875,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170931/nutrients",
+      "nutrition": [
+        251,
+        10.4,
+        64,
+        3.26,
+        25.3,
+        20
+      ],
+      "weightEvidence": "USDA 0.25 teaspoon black pepper × 2.3 g per teaspoon."
+    },
+    {
+      "name": "Kosher salt flakes, chosen label with exact density",
+      "refType": "label",
+      "ref": "013600020033",
+      "grams": 0.7,
+      "basisG": 0.7,
+      "source": "https://www.cargill.com/doc/1432219691815/doc-central-digital-hub-sheet-diamond-crystal-kosher-salt.pdf#page=1",
+      "exactPackPanel": "https://www.shoprite.com/product/diamond-crystal-pure-and-natural-kosher-salt-00013600020033",
+      "nutrition": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        280
+      ],
+      "weightEvidence": "Recipe measures 1/2 teaspoon for two servings. 1/4 tsp of these kosher flakes is 0.7 g from the manufacturer label; don't replace by volume with table salt."
+    }
+  ],
+  "computedPerServing": [
+    252.47244149999997,
+    38.654956218749994,
+    1.843025,
+    9.12616503525,
+    0.6350375,
+    358.37621243750004
+  ],
+  "nutritionBasis": "Calculated USDA and any documented label inputs allocated across two servings; not an analysis of cooked nutrient retention, actual finished portion mass or final panel.",
+  "readyToPublish": false
+}

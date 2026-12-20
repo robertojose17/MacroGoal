@@ -1,0 +1,269 @@
+{
+  "schema": "macrogoal.recipe-intake.v1",
+  "nutritionKeys": [
+    "calories_kcal",
+    "protein_g",
+    "carbs_g",
+    "fat_g",
+    "fiber_g",
+    "sodium_mg"
+  ],
+  "panelSourceArchive": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+  "readyToPublish": false,
+  "publicationStatus": "hold-spray-yield-image-and-diet-review",
+  "id": "aeb-egg-black-bean-breakfast-tacos-v1",
+  "title": {
+    "en": "Corn breakfast tacos with eggs, black beans and avocado",
+    "es": "Tacos de maíz con huevo, frijoles negros y aguacate"
+  },
+  "source": {
+    "url": "https://www.incredibleegg.org/recipe/easy-breakfast-tacos/",
+    "edition": "American Egg Board, 4 adult-sized tacos, 20 minutes",
+    "variant": "Name certified gluten-free Mission corn tortillas; use FDC cooked-no-salt black bean reference at known edible weight instead of mixing unidentified raw and drained-can panels. Use four individual taco portions."
+  },
+  "yield": {
+    "units": "one filled taco",
+    "totalServingsSource": 4,
+    "finishedAvgGPublishedOriginal": null,
+    "editorialEdibleIngredientSumG": null,
+    "knownRawAssemblyInputG": 258.9395833333333,
+    "measuredServingG": null,
+    "massNote": "Eggs and some vegetables are cooked; weighed raw input subtotal and known cooked beans do not establish a finished taco's gram weight."
+  },
+  "proposedSlots": [
+    "breakfast"
+  ],
+  "proposedStyles": [
+    "under-30-minutes",
+    "easy-recipes"
+  ],
+  "styleEvidence": "Source says 20 minutes with already cooked canned beans. If using dry beans, cooking is advance prep and not included; only allow Under 30 for pre-cooked weighed beans, not start-to-finish dry-bean prep.",
+  "components": [
+    "egg",
+    "black-bean",
+    "avocado",
+    "lime",
+    "garlic",
+    "spinach",
+    "tomato",
+    "chili-powder",
+    "corn",
+    "avocado-oil"
+  ],
+  "dietNotes": "Contains egg; no dairy, peanut, or tree nut is called for. The exact corn tortilla is certified gluten-free. Program should not claim nut-free or dairy-free certification or guarantee shared-kitchen and spice equipment. Exact spice and spray exclusions require approval.",
+  "ingredients": [
+    {
+      "name": "Avocados, raw, California",
+      "refType": "usda",
+      "ref": "171706",
+      "grams": 34,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/171706/nutrients",
+      "amountEvidence": "Source 1 edible avocado per 4; choose 136 g edible California avocado standard FDC portion. Never count seed or peel.",
+      "nutrition": [
+        167,
+        1.96,
+        8.64,
+        15.41,
+        6.8,
+        8
+      ]
+    },
+    {
+      "name": "Lime juice, raw",
+      "refType": "usda",
+      "ref": "168156",
+      "grams": 2.5208333333333335,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/168156/nutrients",
+      "amountEvidence": "Source 2 US teaspoons per batch; USDA 242 g/cup and 48 tsp/cup.",
+      "nutrition": [
+        25,
+        0.42,
+        8.42,
+        0.07,
+        0.4,
+        2
+      ]
+    },
+    {
+      "name": "Spices, garlic powder",
+      "refType": "usda",
+      "ref": "171325",
+      "grams": 0.58125,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/171325/nutrients",
+      "amountEvidence": "Source ¾ tsp divided batch, USDA 3.1 g per teaspoon.",
+      "nutrition": [
+        331,
+        16.55,
+        72.73,
+        0.73,
+        9,
+        60
+      ]
+    },
+    {
+      "name": "Spinach, raw",
+      "refType": "usda",
+      "ref": "168462",
+      "grams": 15,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/168462/nutrients",
+      "amountEvidence": "Source two cups raw baby spinach per batch; FDC raw spinach practical one cup/30 g used as editorial reference; measure batch by grams.",
+      "nutrition": [
+        23,
+        2.86,
+        3.63,
+        0.39,
+        2.2,
+        79
+      ]
+    },
+    {
+      "name": "Tomatoes, red, ripe, raw, year round average",
+      "refType": "usda",
+      "ref": "170457",
+      "grams": 37.25,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170457/nutrients",
+      "amountEvidence": "Source one cup cherry tomatoes per 4; FDC records 149 g per cup cherry tomatoes.",
+      "nutrition": [
+        18,
+        0.88,
+        3.89,
+        0.2,
+        1.2,
+        5
+      ]
+    },
+    {
+      "name": "Egg, whole, raw, fresh",
+      "refType": "usda",
+      "ref": "171287",
+      "grams": 75,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/171287/nutrients",
+      "amountEvidence": "Source 6 large whole eggs per batch; FDC 50 g edible raw/egg. Cook fully; modeled using raw nutritive input, not cooked portion weight.",
+      "nutrition": [
+        143,
+        12.56,
+        0.72,
+        9.51,
+        0,
+        142
+      ]
+    },
+    {
+      "name": "Beans, black, mature seeds, cooked, boiled, without salt",
+      "refType": "usda",
+      "ref": "173735",
+      "grams": 75.25,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/173735/nutrients",
+      "amountEvidence": "Source gives a drained can and reference ~1¾ cups cooked; use USDA no-salt boiled-from-dry black beans weighed to the equivalent cooked volume (75.25 g edible/taco); actual drained-can yield and sodium need separate SKU-specific model.",
+      "nutrition": [
+        132,
+        8.86,
+        23.71,
+        0.54,
+        8.7,
+        1
+      ],
+      "sourceState": "Cooked, drained, without salt",
+      "publishedAlternativeBasis": "1¾ cups cooked stated as volume equivalent; boiling dry beans is a declared weighed equivalent, not original can."
+    },
+    {
+      "name": "Spices, chili powder",
+      "refType": "usda",
+      "ref": "171319",
+      "grams": 0.3375,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/171319/nutrients",
+      "amountEvidence": "Source ½ tsp batch chili powder; FDC 2.7 g/tsp. Exact GF packaged blend and ingredient exclusions still need certification.",
+      "nutrition": [
+        282,
+        13.46,
+        49.7,
+        14.28,
+        34.8,
+        2867
+      ]
+    },
+    {
+      "name": "Mission Extra Thin Yellow Corn Tortillas, 6-inch",
+      "refType": "label",
+      "ref": "073731003282",
+      "grams": 19,
+      "basisG": 57,
+      "source": "https://www.missionfoods.com/products/extra-thin-yellow-corn-tortillas/",
+      "labelPanel": "https://www.target.com/p/-/A-14770818",
+      "nutrition": [
+        120,
+        3,
+        25,
+        1,
+        3,
+        25
+      ],
+      "amountEvidence": "Source four 6-inch corn tortillas, one per taco. This exact certified GF pack panel gives 3 tortillas weighing 57 g."
+    },
+    {
+      "name": "Oil, avocado",
+      "refType": "usda",
+      "ref": "173573",
+      "grams": null,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/173573/nutrients",
+      "amountEvidence": "American Egg Board requires nonstick cooking spray but specifies no amount. If using single-ingredient avocado oil spray, serving duration on a package is not evidence of the amount retained by this cooked batch. Do not silently omit.",
+      "nutrition": [
+        884,
+        0,
+        0,
+        100,
+        0,
+        0
+      ],
+      "productReference": "https://chosenfoods.com/products/avocado-oil-spray-2"
+    }
+  ],
+  "computedPerServing": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  "computedKnownIngredientsSubtotal": [
+    317.0208958333333,
+    18.662561874999998,
+    32.448968125,
+    13.298786041666668,
+    10.815595833333333,
+    142.093625
+  ],
+  "publishedOriginalPerServing": [
+    330,
+    19,
+    35,
+    14,
+    9,
+    150
+  ],
+  "directions": {
+    "en": "Mash the avocado with lime and part of the garlic powder. Cook spinach, tomatoes and fully set scrambled eggs in a nonstick skillet using the source spray method. Toss the prepared beans with the remaining garlic and chili powder. Spread the avocado over the four tortillas and divide the bean and egg fillings among them.",
+    "es": "Machaca el aguacate con limón verde y parte del ajo en polvo. Saltea la espinaca y el tomate y añade el huevo, cocinándolo hasta que cuaje por completo. Mezcla los frijoles preparados con el resto del ajo y el chile en polvo. Reparte el aguacate, los frijoles y el huevo entre las cuatro tortillas de maíz."
+  },
+  "image": {
+    "url": null,
+    "license": null,
+    "source": "https://www.incredibleegg.org/recipe/easy-breakfast-tacos/",
+    "notes": "Original AEB page is copyrighted; no commercial image rights established. Use permission or newly generated labeled illustration showing one yellow corn taco with actual specified ingredients, no cheese or unlisted toppings."
+  },
+  "requiresBeforePublication": [
+    "Verify actual input oil amount and control retained portion basis; label macros cannot be copied from recipe source",
+    "Verify spice and product exposure, meal slot and candidate portions",
+    "Clear original exact photo or make labeled original exact-ingredient illustration"
+  ]
+}

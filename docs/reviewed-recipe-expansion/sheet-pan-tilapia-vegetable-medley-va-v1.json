@@ -1,0 +1,271 @@
+{
+  "schema": "macrogoal.recipe-intake.v1",
+  "publicationStatus": "hold-image-and-finished-yield-review",
+  "id": "sheet-pan-tilapia-vegetable-medley-va-v1",
+  "title": {
+    "en": "Sheet pan tilapia with potatoes and vegetables",
+    "es": "Tilapia con papas y verduras en una sola bandeja"
+  },
+  "source": {
+    "url": "https://www.nutrition.va.gov/NUTRITION/docs/Cookbooks/OnePotMealsCookbookNOV2022.pdf#page=76",
+    "edition": "VA Nutrition and Food Services One-Pot Meals Cookbook, printed p. 71, serves two",
+    "variant": "Select plain 4 oz tilapia, 4 oz red potatoes, tarragon and parchment where the publisher offers choices. Omit the optional lemon wedges. Do not merge the separate June 2020 tilapia-and-sugar-snap-pea card."
+  },
+  "yield": {
+    "units": "1 fish fillet plus one half of the vegetables",
+    "totalServingsSource": 2,
+    "finishedAvgGPublishedOriginal": null,
+    "editorialEdibleIngredientSumG": 423.896185,
+    "measuredServingG": null,
+    "massNote": "Source gives approximately two cups vegetables but no verified finished grams. Per-serving edible-input sum is distinct from cooked mass. This source is for two servings. Do not allow multipliers that would exceed the actual capped serving when yield is validated."
+  },
+  "proposedSlots": [
+    "lunch",
+    "dinner"
+  ],
+  "proposedStyles": [
+    "one-pan-meals"
+  ],
+  "components": [
+    "tilapia",
+    "fish",
+    "red-potato",
+    "brussels-sprout",
+    "radish",
+    "carrot",
+    "olive-oil",
+    "garlic-powder",
+    "black-pepper",
+    "tarragon",
+    "salt",
+    "butter",
+    "milk"
+  ],
+  "dietNotes": "Contains fish and dairy. No other major food allergens are specified for the plain fillet and exact single-ingredient seasoning variant, but no cross-contact or Halal certification. No freezer or Under 30 method claim; publisher gives 45 min including prep. One sheet pan does the actual cooking; mixing bowls don't change that.",
+  "publisherOriginalPerServing": [
+    450,
+    28.5,
+    48,
+    18,
+    8.5,
+    415
+  ],
+  "directions": {
+    "en": "Line one sheet pan with parchment; no spray is needed for this published option. Toss the potatoes and vegetables with measured oil, garlic powder and pepper and bake at 450°F/230°C until the potatoes begin to soften, about 14–16 minutes. Mix tarragon and salt into the butter and split between the two fillets. Move the vegetables aside on the same pan, add the fish and return to the oven about 8–12 minutes until the thickest portions read 145°F/63°C. Serve each fillet with half the vegetables.",
+    "es": "Forra una bandeja con papel de hornear sin aerosol, como permite la receta. Mezcla las papas y verduras con el aceite medido, el ajo en polvo y la pimienta y hornea a 230 °C/450 °F hasta que las papas empiecen a ablandarse, unos 14–16 minutos. Mezcla la mantequilla con estragón y sal y repártela sobre los dos filetes. Aparta las verduras en esa misma bandeja, añade el pescado y hornea otros 8–12 minutos, hasta que el centro llegue a 63 °C/145 °F. Sirve cada filete con la mitad de las verduras."
+  },
+  "image": {
+    "url": null,
+    "license": null,
+    "notes": "VA page image exists but independent photographer/rights not confirmed. A labeled first-party illustration can show plain white fish with herb butter and red potatoes, Brussels sprouts, radishes and carrots; no lemon, peas, side, unrelated garnish, brand or text."
+  },
+  "nutritionKeys": [
+    "calories_kcal",
+    "protein_g",
+    "carbs_g",
+    "fat_g",
+    "fiber_g",
+    "sodium_mg"
+  ],
+  "ingredients": [
+    {
+      "name": "Raw plain tilapia fillet",
+      "refType": "usda",
+      "ref": "175176",
+      "grams": 113.3980925,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/175176/nutrients",
+      "nutrition": [
+        96,
+        20.1,
+        0,
+        1.7,
+        0,
+        52
+      ],
+      "weightEvidence": "Two 4 oz raw edible tilapia fillets; published smallest option and about 0.5 lb total. No added brine or glaze."
+    },
+    {
+      "name": "Potatoes, red, flesh and skin, raw",
+      "refType": "usda",
+      "ref": "170029",
+      "grams": 113.3980925,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170029/nutrients",
+      "nutrition": [
+        70,
+        1.89,
+        15.9,
+        0.14,
+        1.7,
+        18
+      ],
+      "weightEvidence": "Two 4 oz red potatoes weighed with edible skin, exactly 0.5 lb total; matches published 4–6 oz range at low end."
+    },
+    {
+      "name": "Brussels sprouts, raw",
+      "refType": "usda",
+      "ref": "170383",
+      "grams": 88,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170383/nutrients",
+      "nutrition": [
+        43,
+        3.38,
+        8.95,
+        0.3,
+        3.8,
+        25
+      ],
+      "weightEvidence": "Editorial scale target of 176 g fresh trimmed Brussels sprouts for the publisher's rough 2-cup reference (88 g x 2 standard reference cups)."
+    },
+    {
+      "name": "Radishes, raw",
+      "refType": "usda",
+      "ref": "169276",
+      "grams": 29,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/169276/nutrients",
+      "nutrition": [
+        16,
+        0.68,
+        3.4,
+        0.1,
+        1.6,
+        39
+      ],
+      "weightEvidence": "Editorial scale target of 58 g for the stated rough 1/2 cup radishes from the 116 g standard sliced cup; quarter after weighing."
+    },
+    {
+      "name": "Carrots, raw",
+      "refType": "usda",
+      "ref": "170393",
+      "grams": 64,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170393/nutrients",
+      "nutrition": [
+        41,
+        0.93,
+        9.58,
+        0.24,
+        2.8,
+        69
+      ],
+      "weightEvidence": "Editorial 128 g target for approximately 1 cup chopped carrots in this variant; cut after weighing rather than treat 'medium' as calibrated."
+    },
+    {
+      "name": "Olive oil, plain",
+      "refType": "usda",
+      "ref": "171413",
+      "grams": 6.75,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/171413/nutrients",
+      "nutrition": [
+        884,
+        0,
+        0,
+        100,
+        0,
+        2
+      ],
+      "weightEvidence": "USDA 1 tablespoon olive oil = 13.5 g."
+    },
+    {
+      "name": "Spices, garlic powder",
+      "refType": "usda",
+      "ref": "171325",
+      "grams": 0.775,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/171325/nutrients",
+      "nutrition": [
+        331,
+        16.6,
+        72.7,
+        0.73,
+        9,
+        60
+      ],
+      "weightEvidence": "USDA 0.5 teaspoon garlic powder × 3.1 g per teaspoon."
+    },
+    {
+      "name": "Spices, pepper, black",
+      "refType": "usda",
+      "ref": "170931",
+      "grams": 0.575,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170931/nutrients",
+      "nutrition": [
+        251,
+        10.4,
+        64,
+        3.26,
+        25.3,
+        20
+      ],
+      "weightEvidence": "USDA 0.5 teaspoon ground black pepper × 2.3 g per teaspoon."
+    },
+    {
+      "name": "Spices, tarragon, dried",
+      "refType": "usda",
+      "ref": "170937",
+      "grams": 0.15,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170937/nutrients",
+      "nutrition": [
+        295,
+        22.8,
+        50.2,
+        7.24,
+        7.4,
+        62
+      ],
+      "weightEvidence": "0.5 teaspoon dried leaf tarragon × USDA 0.6 g per teaspoon.",
+      "portionSource": "https://www.ars.usda.gov/ARSUserFiles/80400525/Data/SR27/reports/sr27fg02.pdf#page=133"
+    },
+    {
+      "name": "Table salt",
+      "refType": "usda",
+      "ref": "173468",
+      "grams": 0.75,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/173468/nutrients",
+      "nutrition": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        38758
+      ],
+      "weightEvidence": "0.25 teaspoon table salt × USDA 6 g per teaspoon.",
+      "sodiumSource": "https://www.ars.usda.gov/ARSUserFiles/80400535/Data/SR/SR28/reports/sr28fg02.pdf#page=22"
+    },
+    {
+      "name": "Butter, without salt",
+      "refType": "usda",
+      "ref": "173430",
+      "grams": 7.1,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/173430/nutrients",
+      "nutrition": [
+        717,
+        0.85,
+        0.06,
+        81.1,
+        0,
+        11
+      ],
+      "weightEvidence": "USDA 1 tablespoon unsalted butter = 14.2 g."
+    }
+  ],
+  "computedPerServing": [
+    371.98883355,
+    28.98604054075,
+    34.03448170750001,
+    15.076487401999998,
+    7.7540925725,
+    449.12266475
+  ],
+  "nutritionBasis": "Calculated USDA and any documented label inputs allocated across two servings; not an analysis of cooked nutrient retention, actual finished portion mass or final panel.",
+  "readyToPublish": false
+}

@@ -1,0 +1,199 @@
+{
+  "schema": "macrogoal.recipe-intake.v1",
+  "nutritionKeys": [
+    "calories_kcal",
+    "protein_g",
+    "carbs_g",
+    "fat_g",
+    "fiber_g",
+    "sodium_mg"
+  ],
+  "panelSourceArchive": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+  "readyToPublish": false,
+  "publicationStatus": "hold-image-portions-and-packaging-review",
+  "id": "hab-black-bean-corn-stuffed-avocado-v1",
+  "title": {
+    "en": "Stuffed avocado with black bean and corn salsa",
+    "es": "Aguacate relleno de frijoles negros y maíz"
+  },
+  "source": {
+    "url": "https://loveonetoday.com/recipe/stuffed-avocado-with-black-bean-and-corn-salsa/",
+    "edition": "Hass Avocado Board Love One Today, six avocado halves",
+    "variant": "No optional salt or cilantro. Uses drained unsalted cooked black beans by edible grams, cooled prepared frozen corn, and explicit Marzetti distilled-vinegar lemon dressing."
+  },
+  "yield": {
+    "units": "one avocado half with bean-corn salsa",
+    "totalServingsSource": 6,
+    "finishedAvgGPublishedOriginal": 118,
+    "editorialEdibleIngredientSumG": 104.70833333333333,
+    "measuredServingG": null,
+    "massNote": "All amounts are edible weighed assembly targets, including fully prepared corn and cooked beans. Separate 118 g publisher value applies to the publisher version, not an independently weighed finished half from this variant."
+  },
+  "proposedSlots": [
+    "snack"
+  ],
+  "proposedStyles": [
+    "easy-recipes",
+    "under-30-minutes"
+  ],
+  "styleEvidence": "Original published assembly is 10 minutes. Offer as a 10-minute cold assembly only when beans and corn are already fully cooked and chilled; frozen corn must be prepared according to its package.",
+  "components": [
+    "avocado",
+    "black-bean",
+    "corn",
+    "red-bell-pepper",
+    "scallion",
+    "canola-oil",
+    "olive-oil",
+    "distilled-vinegar",
+    "lemon",
+    "garlic",
+    "sugar",
+    "xanthan-gum"
+  ],
+  "dietNotes": "The original publisher lists dairy-free and gluten-free; exact modeled dressing matches manufacturer gluten-free and dairy-free declared formulation. No nut ingredient specified; do not imply certified allergy-safe or shared-kitchen claims. Do not assert soy-free for this natural-flavor retail SKU without supplier check if a soy exclusion requires absolute proof.",
+  "ingredients": [
+    {
+      "name": "Avocados, raw, California",
+      "refType": "usda",
+      "ref": "171706",
+      "grams": 68,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/171706/nutrients",
+      "amountEvidence": "Three edible avocados/6 portions, half each; pin 68 g edible California avocado per portion (USDA 136 g per whole without peel/pit).",
+      "nutrition": [
+        167,
+        1.96,
+        8.64,
+        15.41,
+        6.8,
+        8
+      ]
+    },
+    {
+      "name": "Beans, black, mature seeds, cooked, boiled, without salt",
+      "refType": "usda",
+      "ref": "173735",
+      "grams": 14.333333333333334,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/173735/nutrients",
+      "amountEvidence": "Source ½ cup cooked black beans across six, stated canned; the exact reference variant uses boiled, cooled and drained unsalted black beans as the weighed equivalent instead of an unspecified canned formulation.",
+      "nutrition": [
+        132,
+        8.86,
+        23.71,
+        0.54,
+        8.7,
+        1
+      ]
+    },
+    {
+      "name": "Corn, sweet, yellow, frozen, kernels cut off cob, boiled, drained, without salt",
+      "refType": "usda",
+      "ref": "168399",
+      "grams": 9.166666666666666,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/168399/nutrients",
+      "amountEvidence": "Source one-third cup frozen corn across six. Use package-cooked, drained, and chilled corn, measured after cooking; USDA 165 g per cup cooked. Frozen NOT assumed ready to eat.",
+      "nutrition": [
+        81,
+        2.55,
+        19.3,
+        0.67,
+        2.4,
+        1
+      ]
+    },
+    {
+      "name": "Peppers, sweet, red, raw",
+      "refType": "usda",
+      "ref": "170108",
+      "grams": 6.208333333333333,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170108/nutrients",
+      "amountEvidence": "¼ cup chopped raw red bell pepper per six; USDA 149 g/cup chopped.",
+      "nutrition": [
+        26,
+        0.99,
+        6.03,
+        0.3,
+        2.1,
+        4
+      ]
+    },
+    {
+      "name": "Onions, spring or scallions (includes tops and bulb), raw",
+      "refType": "usda",
+      "ref": "170005",
+      "grams": 2,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170005/nutrients",
+      "amountEvidence": "2 tablespoons sliced scallions across six. FDC 6 g/tbsp chopped used for weighed format (not a raw 'one scallion' claim).",
+      "nutrition": [
+        32,
+        1.83,
+        7.34,
+        0.19,
+        2.6,
+        16
+      ]
+    },
+    {
+      "name": "Marzetti Simply Dressed Lemon Vinaigrette, distilled-vinegar revision",
+      "refType": "label",
+      "ref": "070200551640",
+      "grams": 5,
+      "basisG": 30,
+      "source": "https://marzetti.com/products/simply-dressed-lemon-vinaigrette-2/",
+      "labelPanel": "https://www.shoprite.com/sm/pickup/rsid/141/product/marzetti-simply-dressed-lemon-vinaigrette-12-fl-oz-id-00070200551640",
+      "nutrition": [
+        80,
+        0,
+        2,
+        8,
+        0,
+        230
+      ],
+      "amountEvidence": "Source 2 tablespoons dressing per six. Exact 30 g/batch label amount. Do not substitute a white-wine-vinegar 070200554689 label or foodservice without recalculating."
+    }
+  ],
+  "computedPerServing": [
+    155.49250000000004,
+    2.9345458333333334,
+    11.897295833333335,
+    11.973375000000003,
+    6.273374999999999,
+    44.57666666666667
+  ],
+  "publishedOriginalPerServing": [
+    160,
+    3,
+    12,
+    12,
+    7,
+    80
+  ],
+  "editorialDoubleServingMathematicalOnly": [
+    310.98500000000007,
+    5.869091666666667,
+    23.79459166666667,
+    23.946750000000005,
+    12.546749999999998,
+    89.15333333333334
+  ],
+  "directions": {
+    "en": "Mix thoroughly cooled cooked black beans and corn with the diced red pepper, scallions and lemon vinaigrette. Halve and pit the avocados and divide the filling among the six halves. No salt or cilantro is added in this version.",
+    "es": "Mezcla los frijoles y el maíz ya cocidos y fríos con el pimiento, la cebollita y la vinagreta de limón. Parte y deshuesa los aguacates. Reparte la mezcla entre las seis mitades, sin añadir sal ni cilantro."
+  },
+  "image": {
+    "url": null,
+    "license": null,
+    "source": "https://loveonetoday.com/recipe/stuffed-avocado-with-black-bean-and-corn-salsa/",
+    "notes": "No public reuse license confirmed for the Hass Avocado Board photo. Require permission or original labeled illustration of avocado half with beans, corn, red pepper and scallions."
+  },
+  "requiresBeforePublication": [
+    "Approve actual serving weight and total validation for portion limits; modeled sum is not indisputable",
+    "Recheck packaged dressing against exact current retail UPC, recipe exclusions and cross-contact language",
+    "Clear an image and replay full-day planning goals"
+  ]
+}
