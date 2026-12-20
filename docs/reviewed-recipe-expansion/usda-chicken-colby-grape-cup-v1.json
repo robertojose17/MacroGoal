@@ -1,0 +1,130 @@
+{
+  "schema": "macrogoal.recipe-intake.v1",
+  "readyToPublish": false,
+  "id": "usda-chicken-colby-grape-cup-v1",
+  "publicationStatus": "hold-modeled-versus-publisher-nutrition-and-seasoning-review",
+  "title": {
+    "en": "Chicken and Colby snack cup with red grapes",
+    "es": "Vasito de pollo y queso Colby con uvas rojas"
+  },
+  "source": {
+    "url": "https://theicn.org/cnrb/pdfs/CACFP_Snack_Menu_Planner-Quantity_Recipes_Ages6-18/usdacacfp_snack-recipe_quantity_Chicken_and_Cheese_Snack_Cup_with_Grapes_ages6-18.pdf",
+    "edition": "USDA Team Nutrition ages 6–18, 25 servings",
+    "variant": "Use cooked rotisserie breast without skin, diced Colby, and raw seedless red grapes, matching the three published ingredients."
+  },
+  "proposedSlots": [
+    "snack"
+  ],
+  "proposedStyles": [
+    "easy-recipes",
+    "meal-prep"
+  ],
+  "components": [
+    "chicken",
+    "milk",
+    "cheese",
+    "grape",
+    "rotisserie-seasoning"
+  ],
+  "dietNotes": "Contains milk and poultry; no allergen-free, gluten-free or halal claim until exact rotisserie seasoning is resolved.",
+  "yield": {
+    "units": "One 8 fl oz snack cup of layered ingredients",
+    "totalServingsSource": 25,
+    "finishedAvgGPublishedOriginal": 185.97287169999998,
+    "editorialEdibleIngredientSumG": 185.9728717,
+    "measuredServingG": null,
+    "massNote": "USDA published batch final weight is 10 lb 4 oz, identical to the specified edible ingredient aggregate. Use as published mean, not individual measured weight."
+  },
+  "ingredients": [
+    {
+      "name": "Rotisserie chicken breast, original seasoning, cooked, meat only",
+      "refType": "usda",
+      "ref": "171518",
+      "grams": 20.41165665,
+      "basisG": 100,
+      "nutrition": [
+        137,
+        28,
+        0,
+        2.79,
+        0,
+        313
+      ],
+      "source": "https://fdc.nal.usda.gov/food-details/171518/nutrients",
+      "amountEvidence": "Published 25-serving edible batch: 18 oz; divide by 25."
+    },
+    {
+      "name": "Colby cheese",
+      "refType": "usda",
+      "ref": "173416",
+      "grams": 14.1747615625,
+      "basisG": 100,
+      "nutrition": [
+        394,
+        23.76,
+        2.57,
+        32.11,
+        0,
+        604
+      ],
+      "source": "https://fdc.nal.usda.gov/food-details/173416/nutrients",
+      "amountEvidence": "Published 25-serving edible batch: 12.5 oz; divide by 25."
+    },
+    {
+      "name": "Red seedless grapes, raw edible",
+      "refType": "usda",
+      "ref": "174683",
+      "grams": 151.3864534875,
+      "basisG": 100,
+      "nutrition": [
+        69,
+        0.72,
+        18.1,
+        0.16,
+        0.9,
+        2
+      ],
+      "source": "https://fdc.nal.usda.gov/food-details/174683/nutrients",
+      "amountEvidence": "Published 25-serving edible batch: 133.5 oz; divide by 25."
+    }
+  ],
+  "nutritionKeys": [
+    "calories_kcal",
+    "protein_g",
+    "carbs_g",
+    "fat_g",
+    "fiber_g",
+    "sodium_mg"
+  ],
+  "computedPerServing": [
+    188.26918307312502,
+    10.17316967436,
+    27.76523945339375,
+    5.36321948383375,
+    1.3624780813875,
+    152.53177422175
+  ],
+  "publisherReferencePerServing": [
+    180,
+    8,
+    28,
+    5,
+    1,
+    299
+  ],
+  "nutritionBasis": "Full recomputation specific to frozen SR Legacy panels selected, not the original's institutional product label totals. Do not claim the original's 299 mg of sodium for this generic composition; do not claim model as exact for an unspecified cooked retail rotisserie.",
+  "directions": {
+    "en": "Dice the prepared chicken breast and Colby, then cut the red grapes in half. Layer the chicken and cheese in each cup and add the grapes. Keep chilled until serving.",
+    "es": "Corta en cubitos la pechuga de pollo ya cocida y el Colby. Parte las uvas por la mitad. Reparte el pollo y el queso en los vasos, añade las uvas y mantén refrigerado hasta servir."
+  },
+  "image": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/2/2e/Child_Care_Recipes_%28Team_Nutiriton%29_%2820211231-FNS-UNC-0007%29.jpg",
+    "kind": "original-public-domain",
+    "author": "USDAgov",
+    "license": "Public Domain Mark",
+    "rightsPage": "https://commons.wikimedia.org/wiki/File:Child_Care_Recipes_(Team_Nutiriton)_(20211231-FNS-UNC-0007).jpg",
+    "sha256": "5faf17d5c349cadfdea03aeb6e283d660a7a2bab399af2fd8ff41cba391b9b5c",
+    "width": 3888,
+    "height": 2592
+  }
+}
