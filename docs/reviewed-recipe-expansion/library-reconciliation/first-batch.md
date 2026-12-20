@@ -37,3 +37,33 @@ Four library entries appear as Easy 5-Ingredient Salmon, with different original
 - Use exact **Castello Creamy Havarti 8 oz** retail UPC 093936680019, four one-ounce portions from the April 2026 exact supplier panel (120 kcal, 11 g fat, 5 g protein, 220 mg sodium per ounce), superseding the earlier Roth option with conflicted variants. Manufacturer confirms microbial rennet. Organic Valley grated Parmesan is the existing vegetarian-enzyme choice; the cottage-eggs package is unrelated.
 - Model per quarter: **304.547 kcal, 20.955 g protein, 3.634 g carbohydrate, 22.664 g fat, 1.266 g fiber, 749.422 mg sodium**. Review bands use the conservative 181 g upper input bound; measured cooked mass remains unknown. Contains eggs and milk. Only vegetarian; no GF, Halal or allergy claim. Bilingual eligibility and correct retail items replay in the planner and Grocery fixture.
 - Approved as draft art: new Macro Goal original illustration (not publisher photography). Visually confirmed crustless, finely chopped red pepper/greens, no added sides; SHA-256 `ca74c6e6800e1763009f5b522d56fc467abfe84821229795f6fee3311ddb262c`; not yet hosted or available in the app. Old pastry-looking asset left unchanged in production.
+
+### Existing library first: audit and NC Extension berry oats
+
+The pending-library queue is read only. Run
+`node scripts/qa-recipe-reconciliation-queue.mjs pending-*.json` with the library export.
+The 234-row starting export flagged 28 implausibly low main-ingredient entries,
+136 stored-calorie vs legacy ingredient-sum disagreements (overlapping), and 51
+with no checkable legacy sum. A disagreement is a triage signal, not replacement
+nutrition; some old ingredients mix portion and batch values. Twenty source
+families are shared; only six families had identical legacy ingredient measures.
+Do not merge or count these as distinct alternatives before source review.
+
+The existing Greek-yogurt oats were remapped to the
+[NC Cooperative Extension publication](https://cookingessentials.cals.ncsu.edu/berry-overnight-oats/).
+The defined version uses dry unfortified rolled oats, unsweetened almond drink,
+plain nonfat Greek yogurt, whole chia, maple syrup, vanilla extract, blueberries,
+and sliced strawberries. Its independently reconciled USDA calculation is
+401.018 kcal, 21.07111 g protein, 61.2344 g carbs, 8.62681 g fat, 10.5425 g
+fiber, and 146.304 mg sodium per jar. Do not reuse the publisher's aggregate
+label as if it were the same ingredient weights and exact USDA entries. Current
+variant input mass is an internal bound, not a weighed finished serving.
+USDA [cup equivalents](https://www.ars.usda.gov/ARSUserFiles/80400530/pdf/fped/Amended%20FPED%202017-2018%20documentation%20for%20Use%20with%20WWEIA%20NHANES%202017-March%202020%20Prepandemic.pdf)
+and the [whole-chia serving measure](https://www.bobsredmill.com/product/organic-chia-seed)
+support the two household measures not enumerated in the corresponding SR
+record. All eight nutrient panels are generic USDA, not branded estimates.
+This is Vegetarian + Easy + Meal Prep, not Vegan, Nut-Free, Gluten-Free,
+Halal, or Under 30 Minutes. It contains milk, almond, and vanilla extract
+and requires at least two refrigerated hours. The updated first-party
+illustration uses only the recipe's blueberry and strawberry toppings; the
+previous art showed unlisted walnuts and pumpkin seeds.
