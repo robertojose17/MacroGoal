@@ -1,0 +1,1592 @@
+{
+  "id": "bf722412-480c-4ea2-b929-149163cf4487",
+  "existingTitle": "Stuffed Roasted Poblano Peppers With Cashew-Chipotle Sauce",
+  "nameEn": "Vegan Stuffed Poblanos with Cashew Chipotle Sauce",
+  "nameEs": "Poblanos veganos rellenos con salsa de marañón y chipotle",
+  "publisher": "Serious Eats, J. Kenji López-Alt",
+  "source": "https://www.seriouseats.com/stuffed-poblano-pepper-cashew-chipotle-sauce-recipe",
+  "legacySource": "https://www.seriouseats.com/stuffed-poblano-pepper-cashew-chipotle-sauce-recipe",
+  "legacyCalories": 550,
+  "legacyServings": 5,
+  "servings": 1,
+  "sourceServings": 6,
+  "replacementAsset": "vegan-cashew-poblano.webp",
+  "revision": "macrogoal-seriouseats-vegan-cashew-poblano-v1-20261220",
+  "status": "draft-only",
+  "edition": "The publisher explicitly supports low-sodium vegetable broth and omitting all cheese. One of six peppers with one sixth of the measured sauce and filling. Use unsalted dry-roasted cashews, dry unenriched long-grain rice, roasted poblano flesh, and measured drained capers without a separate rinse so the drained sodium panel applies. The chosen chipotles contain soybean oil and the sauce has cashews. No garnish beyond the measured cilantro in the filling. Pre-roast edible seeded pepper input provides a raw panel; cooked micronutrient retention is not assumed.",
+  "boundKind": "assembly",
+  "boundEvidence": "One measured pepper with one sixth of both filling and sauce. All stock, rice, oil, sweetener and seasonings from the measured ingredients are retained; count the edible pepper and omit stems, seeds and papery char. No added oil, water or salt during final roasting. Finished serving mass not measured.",
+  "slots": [
+    "lunch",
+    "dinner"
+  ],
+  "mainSlot": "dinner",
+  "proposedDiets": [
+    "vegetarian",
+    "vegan",
+    "dairy-free"
+  ],
+  "proposedStyles": [
+    "meal-prep"
+  ],
+  "components": [
+    "poblano",
+    "bell-pepper",
+    "pepper",
+    "rice",
+    "white-rice",
+    "cashew",
+    "cashews",
+    "tree-nut",
+    "olive-oil",
+    "vegetable-broth",
+    "stock",
+    "carrot",
+    "celery",
+    "onion",
+    "garlic",
+    "cumin",
+    "chipotle",
+    "adobo",
+    "vinegar",
+    "tomato",
+    "soy",
+    "soybean-oil",
+    "sugar",
+    "capers",
+    "raisins",
+    "cilantro",
+    "black-pepper"
+  ],
+  "proteins": [
+    "cashew"
+  ],
+  "prepMinutes": 15,
+  "totalMinutes": 95,
+  "stepsEn": [
+    "Use the whole six-pepper batch by multiplying the portions by six. Broil the seeded poblanos until their skins blister, steam them briefly under cover, and rub off the papery char. Warm half of the oil with the already roasted cashews, garlic and cumin. Blend with the sauce share of broth, weighed chipotles, vinegar and sugar.",
+    "Soften both bell peppers and the onion in the remaining oil. Add the weighed dry rice, raisins, drained capers and remaining broth. Simmer covered until the rice absorbs the stock; fold in the cilantro and pepper. Divide the rice among six poblanos. Spoon the measured sauce under and lightly over them and roast at 400°F until hot, without cheese."
+  ],
+  "stepsEs": [
+    "Multiplica las cantidades por seis para preparar seis poblanos. Asa los poblanos sin semillas hasta que la piel se ampolle, tápalos brevemente y retira la piel carbonizada. Calienta la mitad del aceite con los marañones ya tostados, el ajo y el comino. Licúa con la parte del caldo destinada a la salsa, los chipotles pesados, el vinagre y el azúcar.",
+    "Ablanda los pimientos dulces y la cebolla en el aceite restante. Incorpora el arroz seco pesado, las pasas, las alcaparras escurridas y el resto del caldo. Tapa y cocina hasta que el arroz absorba el caldo. Añade el cilantro y la pimienta. Rellena los seis poblanos por igual, añade la salsa medida por debajo y por encima, y hornea a 400 °F (200 °C) sin queso."
+  ],
+  "inputs": [
+    {
+      "name": "Olive oil",
+      "es": "Aceite de oliva",
+      "kind": "usda",
+      "identity": "171413",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/171413/nutrients",
+      "g": 9.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 884.0,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 100.0,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 2.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.56,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 13.8,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 14.4,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Four USDA tablespoons at 13.5 g each, full batch; half for each preparation. Retain all oil."
+    },
+    {
+      "name": "Dry-roasted unsalted cashews",
+      "es": "Marañones tostados en seco, sin sal",
+      "kind": "usda",
+      "identity": "170571",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/170571/nutrients",
+      "g": 22.833333333333332,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 574.0,
+        "protein": 15.3,
+        "carbs": 32.7,
+        "fat": 46.4,
+        "fiber": 3.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 16.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 45.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 6.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 565.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 9.16,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 5.01,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 490.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 260.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 5.6,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.92,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One USDA 137 g cup of dry-roasted unsalted whole/halved cashews; warm them briefly in oil instead of separately adding more oil."
+    },
+    {
+      "name": "Fresh raw garlic",
+      "es": "Ajo fresco crudo",
+      "kind": "usda",
+      "identity": "169230",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/169230/nutrients",
+      "g": 1.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 149.0,
+        "protein": 6.36,
+        "carbs": 33.1,
+        "fat": 0.5,
+        "fiber": 2.1
+      },
+      "extended": {
+        "sodium": {
+          "value": 17.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 181.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 1.7,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 401.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.089,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 1.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 31.2,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 153.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 25.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.16,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.08,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Two USDA 3 g cloves per batch."
+    },
+    {
+      "name": "Cumin seed, ground",
+      "es": "Semilla de comino molida",
+      "kind": "usda",
+      "identity": "170923",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/170923/nutrients",
+      "g": 0.175,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 375.0,
+        "protein": 17.8,
+        "carbs": 44.2,
+        "fat": 22.3,
+        "fiber": 10.5
+      },
+      "extended": {
+        "sodium": {
+          "value": 168.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 931.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 66.4,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 1790.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 1.54,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 2.25,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 7.7,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 64.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 499.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 366.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 4.8,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 3.33,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Fix 1.05 g per full batch, from half of a 2.1 g USDA whole cumin seed teaspoon. Grind after weighing."
+    },
+    {
+      "name": "Red wine vinegar",
+      "es": "Vinagre de vino tinto",
+      "kind": "usda",
+      "identity": "172240",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/172240/nutrients",
+      "g": 0.8333333333333334,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 19.0,
+        "protein": 0.04,
+        "carbs": 0.27,
+        "fat": 0.0,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 8.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 6.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.45,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 39.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.5,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 8.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 4.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.03,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One 5 g USDA teaspoon in the sauce batch."
+    },
+    {
+      "name": "Granulated sugar",
+      "es": "Azúcar granulada",
+      "kind": "usda",
+      "identity": "169655",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/169655/nutrients",
+      "g": 0.7,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 387.0,
+        "protein": 0.0,
+        "carbs": 100.0,
+        "fat": 0.0,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.05,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 2.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 99.8,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.01,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One 4.2 g USDA teaspoon in the sauce batch."
+    },
+    {
+      "name": "Poblano pepper, seeded edible input",
+      "es": "Chile poblano sin semillas",
+      "kind": "usda",
+      "identity": "2747662",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/2747662/nutrients",
+      "g": 64.0,
+      "basisG": 100,
+      "revision": "usda-foundation-oct2026-fdc2747662-acceptable-kcal-2047",
+      "values": {
+        "calories": 28.0,
+        "protein": 1.43,
+        "carbs": 5.14,
+        "fat": 0.191,
+        "fiber": 2.07
+      },
+      "extended": {
+        "sodium": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 8.37,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.117,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 192.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 128.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 22.4,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 10.7,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.128,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Six peppers with a fixed target of 64 g seeded edible input each. Use the cultivar-specific USDA Foundation panel at raw input, not a different green bell or hot chile."
+    },
+    {
+      "name": "Chopped onion",
+      "es": "Cebolla picada",
+      "kind": "usda",
+      "identity": "170000",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/170000/nutrients",
+      "g": 26.666666666666668,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 40.0,
+        "protein": 1.1,
+        "carbs": 9.34,
+        "fat": 0.1,
+        "fiber": 1.7
+      },
+      "extended": {
+        "sodium": {
+          "value": 4.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 23.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.21,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 146.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.042,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 4.24,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 7.4,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 29.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 10.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.17,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.02,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Publisher gives one cup chopped; USDA chopped cup weighs 160 g."
+    },
+    {
+      "name": "Chopped green bell pepper",
+      "es": "Pimiento verde picado",
+      "kind": "usda",
+      "identity": "170427",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/170427/nutrients",
+      "g": 24.833333333333332,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 20.0,
+        "protein": 0.86,
+        "carbs": 4.64,
+        "fat": 0.17,
+        "fiber": 1.7
+      },
+      "extended": {
+        "sodium": {
+          "value": 3.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 10.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.34,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 175.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.058,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 2.4,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 80.4,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 18.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 20.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 10.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.13,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.37,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One 149 g USDA chopped cup of raw seeded green bell pepper per batch."
+    },
+    {
+      "name": "Chopped red bell pepper",
+      "es": "Pimiento rojo picado",
+      "kind": "usda",
+      "identity": "170108",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/170108/nutrients",
+      "g": 24.833333333333332,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 26.0,
+        "protein": 0.99,
+        "carbs": 6.03,
+        "fat": 0.3,
+        "fiber": 2.1
+      },
+      "extended": {
+        "sodium": {
+          "value": 4.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 7.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.43,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 211.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.059,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 4.2,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 128.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 157.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 26.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 12.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.25,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 1.58,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One 149 g USDA chopped cup of raw seeded red bell pepper per batch."
+    },
+    {
+      "name": "Dry long-grain white rice, unenriched",
+      "es": "Arroz blanco de grano largo seco, sin enriquecer",
+      "kind": "usda",
+      "identity": "169756",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/169756/nutrients",
+      "g": 46.25,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 365.0,
+        "protein": 7.13,
+        "carbs": 80.0,
+        "fat": 0.66,
+        "fiber": 1.3
+      },
+      "extended": {
+        "sodium": {
+          "value": 5.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 28.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.8,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 115.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.18,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.12,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 115.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 25.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.09,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.11,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "1.5 cups US measured USDA dry white long-grain rice at 185 g/cup. All measured broth absorbed; no finished rice weight substitution."
+    },
+    {
+      "name": "Dark seedless raisins",
+      "es": "Pasas oscuras sin semillas",
+      "kind": "usda",
+      "identity": "168165",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/168165/nutrients",
+      "g": 12.083333333333334,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 299.0,
+        "protein": 3.3,
+        "carbs": 79.3,
+        "fat": 0.25,
+        "fiber": 4.5
+      },
+      "extended": {
+        "sodium": {
+          "value": 26.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 62.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 1.79,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 744.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.094,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.001,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 65.2,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 2.3,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 98.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 36.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.36,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.12,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Half of a USDA loose 145 g cup of dark seedless raisins."
+    },
+    {
+      "name": "Drained canned capers",
+      "es": "Alcaparras en conserva escurridas",
+      "kind": "usda",
+      "identity": "172238",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/172238/nutrients",
+      "g": 11.466666666666667,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 23.0,
+        "protein": 2.36,
+        "carbs": 4.89,
+        "fat": 0.86,
+        "fiber": 3.2
+      },
+      "extended": {
+        "sodium": {
+          "value": 2350.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 40.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 1.67,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 40.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.233,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.41,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 4.3,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 7.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 10.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 33.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.32,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.88,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Half cup equals eight 8.6 g drained tablespoons. Select and weigh drained capers without additional rinsing to match the sodium basis."
+    },
+    {
+      "name": "Fresh chopped cilantro",
+      "es": "Cilantro fresco picado",
+      "kind": "usda",
+      "identity": "169997",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/169997/nutrients",
+      "g": 1.3333333333333333,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 23.0,
+        "protein": 2.13,
+        "carbs": 3.67,
+        "fat": 0.52,
+        "fiber": 2.8
+      },
+      "extended": {
+        "sodium": {
+          "value": 46.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 67.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 1.77,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 521.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.014,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.87,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 27.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 337.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 48.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 26.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.5,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 2.5,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Half cup is two USDA 4 g quarter-cup measures."
+    },
+    {
+      "name": "Black pepper, ground",
+      "es": "Pimienta negra molida",
+      "kind": "usda",
+      "identity": "170931",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/170931/nutrients",
+      "g": 0.2,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 251.0,
+        "protein": 10.4,
+        "carbs": 64.0,
+        "fat": 3.26,
+        "fiber": 25.3
+      },
+      "extended": {
+        "sodium": {
+          "value": 20.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 443.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 9.71,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 1330.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 1.39,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.64,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 27.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 158.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 171.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.19,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 1.04,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Fixed 0.2 g per portion; no further salt is added, and broth, chipotle and caper sodium are included."
+    },
+    {
+      "name": "Brad's Organic Fat Free Low Sodium Vegetable Broth",
+      "es": "Caldo vegetal bajo en sodio Brad’s Organic",
+      "kind": "label",
+      "identity": "00681170530308",
+      "brand": "Brad's Organic",
+      "source": "https://www.bradsorganic.com/Product/soups-broths/brads-organic-fat-free-low-sodium-vegetable-broth-32oz",
+      "g": 140.0,
+      "basisG": 240.0,
+      "revision": "brad-organic-low-sodium-fdc2578787-mfr-20261220",
+      "values": {
+        "calories": 10,
+        "protein": 0,
+        "carbs": 2,
+        "fat": 0,
+        "fiber": 0
+      },
+      "extended": {
+        "sodium": {
+          "value": 130,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "saturated-fat": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "trans-fat": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "cholesterol": {
+          "value": 0,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "total-sugars": {
+          "value": 2,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "added-sugar": {
+          "value": 2,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "vitamin-d": {
+          "value": 0,
+          "unit": "µg",
+          "status": "label_rounded"
+        },
+        "calcium": {
+          "value": 8,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "iron": {
+          "value": 0,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "potassium": {
+          "value": 25,
+          "unit": "mg",
+          "status": "label_rounded"
+        }
+      },
+      "amountEvidence": "The selected published vegan broth variant requires 3.5 cups total at exact manufacturer 240 g per cup. One sixth is 140 g, split 20 g sauce and 120 g filling per portion."
+    },
+    {
+      "name": "La Costeña Chipotle Peppers in Adobo",
+      "es": "Chiles chipotles en adobo La Costeña",
+      "kind": "label",
+      "identity": "00076397004129",
+      "brand": "La Costeña",
+      "source": "https://fdc.nal.usda.gov/food-details/2676978/nutrients",
+      "g": 7.5,
+      "basisG": 30.0,
+      "revision": "usda-branded-oct2026-fdc2676978",
+      "values": {
+        "calories": 20.1,
+        "protein": 0.999,
+        "carbs": 3.99,
+        "fat": 0,
+        "fiber": 0.99
+      },
+      "extended": {
+        "sodium": {
+          "value": 240,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "saturated-fat": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "trans-fat": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "cholesterol": {
+          "value": 0,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "total-sugars": {
+          "value": 2,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "vitamin-d": {
+          "value": 0,
+          "unit": "µg",
+          "status": "label_rounded"
+        },
+        "calcium": {
+          "value": 0,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "iron": {
+          "value": 0.72,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "potassium": {
+          "value": 140,
+          "unit": "mg",
+          "status": "label_rounded"
+        }
+      },
+      "amountEvidence": "Exact 7 oz retail panel is two pieces at 30 g as packed, including adhering sauce. Three pieces fixed at 45 g for six peppers. Added sugar breakdown not inferred from the rounded zero because the ingredient statement lists sugar."
+    }
+  ],
+  "nutritionPerServing": {
+    "calories": 474.8929166666667,
+    "protein": 9.522471666666666,
+    "carbs": 66.49098666666667,
+    "fat": 20.35184,
+    "fiber": 5.293541666666667,
+    "sodium": 418.5835
+  },
+  "illustration": {
+    "kind": "illustration",
+    "author": "Macro Goal",
+    "sha256": "baa29f7b313aad340887b5dd067fdacde62cc7558b34e3312be7e76fbcb7597a",
+    "notes": "First-party revised illustration depicts a shared plate with the rice-filled dark roasted poblanos and orange cashew-chipotle sauce. All cheese was removed; no garnish or meat."
+  }
+}
