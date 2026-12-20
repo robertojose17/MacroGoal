@@ -1,0 +1,641 @@
+{
+  "id": "34440b2f-6089-4c92-b681-bc6ddb246566",
+  "existingTitle": "Easy 5-Ingredient Salmon",
+  "nameEn": "Easy Garlic-Basil Salmon",
+  "nameEs": "Salmón fácil con ajo y albahaca",
+  "publisher": "Allrecipes, Angela",
+  "source": "https://www.allrecipes.com/recipe/189058/super-simple-salmon/",
+  "legacySource": "https://www.allrecipes.com/recipe/228293/easy-5-ingredient-salmon/",
+  "legacyCalories": 350,
+  "legacyServings": 4,
+  "servings": 4,
+  "sourceServings": 4,
+  "replacementAsset": "garlic-basil-salmon.webp",
+  "revision": "macrogoal-allrecipes-simple-garlic-basil-salmon-v1-20261220",
+  "status": "draft-only",
+  "edition": "Use the actual publisher card of the same title, whose dry seasoning is garlic powder, dried basil and salt, not the mislinked generic dill recipe. Specify four weighed skinless raw farmed Atlantic salmon portions, unsalted butter for searing, and the defined amount of lemon juice consumed from the four wedges. Count all butter and drippings retained; nothing else on the plate.",
+  "boundKind": "cooking",
+  "boundEvidence": "Weigh the four raw edible fillets and season and sear in measured unsalted butter. Divide pan drippings between the four portions. Squeeze one wedge per portion and count the measured raw juice, not rind or seed refuse. Do not add a side dish or unmeasured fat. Finished portion mass unmeasured.",
+  "slots": [
+    "lunch",
+    "dinner"
+  ],
+  "mainSlot": "dinner",
+  "proposedDiets": [
+    "gluten-free"
+  ],
+  "proposedStyles": [
+    "easy-recipes",
+    "under-30-minutes",
+    "one-pan-meals"
+  ],
+  "components": [
+    "fish",
+    "seafood",
+    "salmon",
+    "garlic",
+    "garlic-powder",
+    "basil",
+    "butter",
+    "milk",
+    "dairy",
+    "lemon",
+    "citrus",
+    "salt"
+  ],
+  "proteins": [
+    "salmon"
+  ],
+  "prepMinutes": 5,
+  "totalMinutes": 15,
+  "stepsEn": [
+    "Portion the raw edible salmon evenly and rub with measured garlic powder, dried basil and salt. Melt the unsalted butter in a skillet. Brown the fillets on both sides until cooked through.",
+    "Divide the butter and pan juices between the four portions. Serve each with one wedge of lemon and squeeze the measured juice onto the salmon; discard rind and seeds."
+  ],
+  "stepsEs": [
+    "Divide el salmón crudo en porciones iguales y sazona con el ajo en polvo, la albahaca seca y la sal medidos. Derrite la mantequilla sin sal en una sartén. Dora los filetes por ambos lados hasta que estén cocidos.",
+    "Reparte la mantequilla y los jugos de la sartén entre los cuatro platos. Sirve cada uno con un gajo de limón y exprime el jugo medido sobre el salmón; desecha las semillas y la cáscara."
+  ],
+  "inputs": [
+    {
+      "name": "Farmed Atlantic salmon, raw fillet",
+      "es": "Filete de salmón atlántico de cultivo, crudo",
+      "kind": "usda",
+      "identity": "175167",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/175167/nutrients",
+      "g": 680.388555,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 208.0,
+        "protein": 20.4,
+        "carbs": 0.0,
+        "fat": 13.4,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 59.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 9.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.34,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 363.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 11.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 55.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 3.05,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 3.9,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 58.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 240.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 27.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.36,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 3.55,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Four 6-ounce by-weight edible fillets (skinless measured edition). USDA exact Atlantic farmed raw panel; retain all pan drippings."
+    },
+    {
+      "name": "Garlic powder",
+      "es": "Ajo en polvo",
+      "kind": "usda",
+      "identity": "171325",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/171325/nutrients",
+      "g": 9.7,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 331.0,
+        "protein": 16.6,
+        "carbs": 72.7,
+        "fat": 0.73,
+        "fiber": 9.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 60.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 79.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 5.65,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 1190.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.249,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 2.43,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 1.2,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 414.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 77.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 2.99,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.67,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One 9.7 g level USDA tablespoon."
+    },
+    {
+      "name": "Dried basil leaves",
+      "es": "Hojas de albahaca seca",
+      "kind": "usda",
+      "identity": "171317",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/171317/nutrients",
+      "g": 2.1,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 233.0,
+        "protein": 23.0,
+        "carbs": 47.8,
+        "fat": 4.07,
+        "fiber": 37.7
+      },
+      "extended": {
+        "sodium": {
+          "value": 76.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 2240.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 89.8,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 2630.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 2.16,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 1.71,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.8,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 37.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 274.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 711.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 7.1,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 10.7,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One USDA 2.1 g tablespoon of dried leaves, distinct from ground basil and dill."
+    },
+    {
+      "name": "Table salt",
+      "es": "Sal de mesa",
+      "kind": "usda",
+      "identity": "173468",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/173468/nutrients",
+      "g": 3.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 0.0,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 0.0,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 38800.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 24.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.33,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 8.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.1,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Half of one 6 g USDA teaspoon of table salt for the batch."
+    },
+    {
+      "name": "Unsalted butter",
+      "es": "Mantequilla sin sal",
+      "kind": "usda",
+      "identity": "173430",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/173430/nutrients",
+      "g": 28.4,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 717.0,
+        "protein": 0.85,
+        "carbs": 0.06,
+        "fat": 81.1,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 11.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 24.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.02,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 24.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 215.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 50.5,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.06,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 684.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 24.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 2.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.09,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 2.32,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Two 14.2 g USDA tablespoons. Include all retained butter; unsalted variant fixes added salt separately."
+    },
+    {
+      "name": "Fresh lemon juice squeezed from wedges",
+      "es": "Jugo de limón fresco exprimido",
+      "kind": "usda",
+      "identity": "167747",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/167747/nutrients",
+      "g": 23.6,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 22.0,
+        "protein": 0.35,
+        "carbs": 6.9,
+        "fat": 0.24,
+        "fiber": 0.3
+      },
+      "extended": {
+        "sodium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 6.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.08,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 103.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.04,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 2.52,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 38.7,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 8.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 6.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.05,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.15,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Four wedges yield 4 x USDA 5.9 g raw juice. Include juice only, not peel, pulp left on wedge, or seeds."
+    }
+  ],
+  "nutritionPerServing": {
+    "calories": 415.2570486,
+    "protein": 35.304116305,
+    "carbs": 2.425285,
+    "fat": 28.6043465925,
+    "fiber": 0.433875,
+    "sodium": 394.0513118625
+  },
+  "illustration": {
+    "kind": "illustration",
+    "author": "Macro Goal",
+    "sha256": "5901508b07bca57436364178dd8960e8f9fa4ddae9a5f6c45ca5a00580a2a11a",
+    "notes": "Corrected first-party illustration: one seared Atlantic salmon fillet with dried basil specks and one lemon wedge, no other garnish or sides."
+  }
+}
