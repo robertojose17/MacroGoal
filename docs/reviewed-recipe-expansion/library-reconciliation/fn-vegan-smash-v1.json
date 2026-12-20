@@ -1,0 +1,1102 @@
+{
+  "id": "cad97ed6-2817-4174-ab44-2e6c63fccac5",
+  "existingTitle": "Vegan Smash Burgers",
+  "nameEn": "Vegan Smash Burger with Avocado Spread",
+  "nameEs": "Smash burger vegana con crema de aguacate",
+  "publisher": "JJ Johnson, Food Network",
+  "legacySource": "https://www.foodnetwork.com/fnk/recipes/vegan-double-smash-burgers-11310927",
+  "source": "https://www.foodnetwork.com/fnk/recipes/vegan-double-smash-burgers-11310927",
+  "legacyCalories": 680,
+  "legacyServings": 4,
+  "servings": 1,
+  "sourceServings": 4,
+  "revision": "macrogoal-foodnetwork-vegan-smash-burger-v1-20261220",
+  "status": "draft-only",
+  "edition": "One single burger from the original four, with the named U.S. Beyond IV avocado-oil patty, Daiya U.S. Oat Cream cheddar-style slice, and the manufacturer-confirmed vegan Dave’s Killer Bread bun. One measured tomato slice and some shredded iceberg are included. The original pan oil is allocated and served in full with the caramelized onions; the patty is smashed in a nonstick skillet. Use the measured salt in the avocado spread only.",
+  "boundKind": "cooking",
+  "boundEvidence": "All measured canola oil is cooked with the onions and transferred to the burger. Use a dry nonstick skillet for the patty and add no extra oil, sauces, salt, or sides. Weigh ingredients in the defined edible states; the internal maximum is not a finished measured weight.",
+  "slots": [
+    "lunch",
+    "dinner"
+  ],
+  "mainSlot": "dinner",
+  "proposedDiets": [
+    "vegetarian",
+    "vegan",
+    "dairy-free"
+  ],
+  "proposedStyles": [
+    "easy-recipes"
+  ],
+  "components": [
+    "pea-protein",
+    "rice-protein",
+    "lentil",
+    "fava-bean",
+    "avocado",
+    "coconut",
+    "oat",
+    "potato",
+    "corn",
+    "wheat",
+    "barley",
+    "rye",
+    "spelt",
+    "millet",
+    "quinoa",
+    "sesame",
+    "onion",
+    "tomato",
+    "lettuce",
+    "cilantro",
+    "champagne-vinegar",
+    "black-pepper",
+    "table-salt",
+    "canola-oil",
+    "avocado-oil"
+  ],
+  "proteins": [
+    "pea-protein"
+  ],
+  "prepMinutes": null,
+  "totalMinutes": 30,
+  "stepsEn": [
+    "Thinly slice the measured onion. Cook it gently in the measured canola oil until browned, about 20 minutes. Keep all the measured oil and onions for the burger.",
+    "Warm a nonstick skillet. Add one Beyond IV patty without extra oil; flatten to a thin patty, sear both sides and cook to 165 °F (74 °C). Melt one Daiya slice on it.",
+    "Mash the measured avocado with cilantro, champagne vinegar, salt and pepper. Spread it on a toasted bun. Add the patty, onions, tomato and shredded iceberg."
+  ],
+  "stepsEs": [
+    "Corta la cebolla medida en láminas finas. Cocínala a fuego medio-bajo en el aceite medido hasta dorarla, unos 20 minutos. Usa toda la cebolla y el aceite en la hamburguesa.",
+    "Calienta una sartén antiadherente. Añade una tortita Beyond IV sin aceite adicional, aplástala para que quede fina y cocínala por ambos lados hasta alcanzar 165 °F (74 °C). Derrite encima una lámina de Daiya.",
+    "Aplasta el aguacate medido con el cilantro, el vinagre de champaña, la sal y la pimienta. Úntalo en el pan tostado y pon la tortita, la cebolla, el tomate y la lechuga."
+  ],
+  "replacementAsset": "vegan-smash-burger-single-with-avocado.webp",
+  "inputs": [
+    {
+      "name": "Canola oil, all allocated to the onions",
+      "identity": "172336",
+      "source": "https://fdc.nal.usda.gov/food-details/172336/nutrients",
+      "g": 10.5,
+      "basisG": 100,
+      "values": {
+        "calories": 884.0,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 100.0,
+        "fiber": 0.0
+      },
+      "es": "Aceite de canola, todo medido para la cebolla",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 7.36,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.395,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 17.5,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One quarter of three USDA 14 g tablespoons. Caramelize onions in this measure and transfer all the oil and onions."
+    },
+    {
+      "name": "Raw onion, sliced for caramelizing",
+      "identity": "170000",
+      "source": "https://fdc.nal.usda.gov/food-details/170000/nutrients",
+      "g": 55.0,
+      "basisG": 100,
+      "values": {
+        "calories": 40.0,
+        "protein": 1.1,
+        "carbs": 9.34,
+        "fat": 0.1,
+        "fiber": 1.7
+      },
+      "es": "Cebolla cruda, para caramelizar",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 4.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 23.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.21,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 146.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.042,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 4.24,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 7.4,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 29.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 10.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.17,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.02,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One quarter of two USDA medium onions at 110 g each, measured before cooking."
+    },
+    {
+      "name": "Raw ripe California avocado flesh",
+      "identity": "171706",
+      "source": "https://fdc.nal.usda.gov/food-details/171706/nutrients",
+      "g": 34.0,
+      "basisG": 100,
+      "values": {
+        "calories": 167.0,
+        "protein": 1.96,
+        "carbs": 8.64,
+        "fat": 15.4,
+        "fiber": 6.8
+      },
+      "es": "Pulpa de aguacate de California maduro",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 8.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 13.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.61,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 507.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 2.13,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.3,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 8.8,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 7.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 54.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 29.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.68,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 1.97,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One quarter of USDA 136 g edible avocado without peel or pit."
+    },
+    {
+      "name": "Fresh cilantro leaves and tender stems",
+      "identity": "169997",
+      "source": "https://fdc.nal.usda.gov/food-details/169997/nutrients",
+      "g": 5.0,
+      "basisG": 100,
+      "values": {
+        "calories": 23.0,
+        "protein": 2.13,
+        "carbs": 3.67,
+        "fat": 0.52,
+        "fiber": 2.8
+      },
+      "es": "Cilantro fresco",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 46.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 67.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 1.77,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 521.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.014,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.87,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 27.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 337.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 48.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 26.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.5,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 2.5,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Set the unsized original bunch to 20 g edible sprigs, divided among four burgers."
+    },
+    {
+      "name": "Salt, measured for avocado spread",
+      "identity": "173468",
+      "source": "https://fdc.nal.usda.gov/food-details/173468/nutrients",
+      "g": 0.7,
+      "basisG": 100,
+      "values": {
+        "calories": 0.0,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 0.0,
+        "fiber": 0.0
+      },
+      "es": "Sal medida para el aguacate",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 38800.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 24.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.33,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 8.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.1,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Define the recipe teaspoon of kosher salt as 2.8 g by weight per four servings. No discretionary salt for patty or onions."
+    },
+    {
+      "name": "Ground black pepper",
+      "identity": "170931",
+      "source": "https://fdc.nal.usda.gov/food-details/170931/nutrients",
+      "g": 0.2875,
+      "basisG": 100,
+      "values": {
+        "calories": 251.0,
+        "protein": 10.4,
+        "carbs": 64.0,
+        "fat": 3.26,
+        "fiber": 25.3
+      },
+      "es": "Pimienta negra molida",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 20.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 443.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 9.71,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 1330.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 1.39,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.64,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 27.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 158.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 171.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.19,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 1.04,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One quarter of original half teaspoon using USDA 2.3 g per ground teaspoon."
+    },
+    {
+      "name": "One raw red tomato slice",
+      "identity": "170457",
+      "source": "https://fdc.nal.usda.gov/food-details/170457/nutrients",
+      "g": 20.0,
+      "basisG": 100,
+      "values": {
+        "calories": 18.0,
+        "protein": 0.88,
+        "carbs": 3.89,
+        "fat": 0.2,
+        "fiber": 1.2
+      },
+      "es": "Una rodaja de tomate rojo crudo",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 5.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 10.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.27,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 237.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.028,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 2.63,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 13.7,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 42.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 24.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 11.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.17,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.54,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One USDA medium 1/4-inch slice at 20 g."
+    },
+    {
+      "name": "Shredded iceberg lettuce",
+      "identity": "169248",
+      "source": "https://fdc.nal.usda.gov/food-details/169248/nutrients",
+      "g": 9.0,
+      "basisG": 100,
+      "values": {
+        "calories": 14.0,
+        "protein": 0.9,
+        "carbs": 2.97,
+        "fat": 0.14,
+        "fiber": 1.2
+      },
+      "es": "Lechuga iceberg en tiras",
+      "kind": "usda",
+      "revision": "sr-legacy-2018-04",
+      "brand": null,
+      "extended": {
+        "sodium": {
+          "value": 10.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 18.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.41,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 141.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.018,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 1.97,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 2.8,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 25.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 20.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 7.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.15,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.18,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Two tablespoons scaled from USDA 72 g shredded cup."
+    },
+    {
+      "name": "Beyond Burger IV patty with avocado oil",
+      "identity": "00852629004583",
+      "source": "https://www.beyondmeat.com/en-US/products/the-beyond-burger?variant=beyond-burger%2A",
+      "g": 113.0,
+      "basisG": 113.0,
+      "values": {
+        "calories": 230,
+        "protein": 21,
+        "carbs": 8,
+        "fat": 14,
+        "fiber": 2
+      },
+      "es": "Tortita Beyond Burger IV con aceite de aguacate",
+      "kind": "label",
+      "revision": "beyond-iv-usa-avocado-oil-2-count-2026-12-20",
+      "brand": "Beyond Meat",
+      "extended": {
+        "sodium": {
+          "value": 310,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "saturated-fat": {
+          "value": 2,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "trans-fat": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "polyunsaturated-fat": {
+          "value": 2.5,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "monounsaturated-fat": {
+          "value": 8,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "cholesterol": {
+          "value": 0,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "total-sugars": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "added-sugar": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "vitamin-d": {
+          "value": 0,
+          "unit": "µg",
+          "status": "label_rounded"
+        },
+        "calcium": {
+          "value": 120,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "iron": {
+          "value": 4,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "potassium": {
+          "value": 370,
+          "unit": "mg",
+          "status": "label_rounded"
+        }
+      },
+      "amountEvidence": "One 113 g patty from the U.S. two-count avocado oil revision, 8 oz pack, 21 g protein. Not the older canola or Canadian SKU panel."
+    },
+    {
+      "name": "Daiya dairy-free cheddar-style slice",
+      "identity": "00871459000220",
+      "source": "https://daiyafoods.com/products/dairy-free-cheddar-slices",
+      "g": 22.0,
+      "basisG": 22.0,
+      "values": {
+        "calories": 70,
+        "protein": 1,
+        "carbs": 5,
+        "fat": 5,
+        "fiber": 0
+      },
+      "es": "Lámina Daiya estilo cheddar sin lácteos",
+      "kind": "label",
+      "revision": "daiya-l-00022us-1-01-22g-oat-cream",
+      "brand": "Daiya",
+      "extended": {
+        "sodium": {
+          "value": 190,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "saturated-fat": {
+          "value": 5,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "trans-fat": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "cholesterol": {
+          "value": 0,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "total-sugars": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "added-sugar": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        }
+      },
+      "amountEvidence": "One 22 g oat-cream slice, U.S. manufacturer actual label L-00022US 1.01. Amounts absent from a percent-only micronutrient panel remain unknown."
+    },
+    {
+      "name": "Dave’s Killer Bread Burger Buns Done Right",
+      "identity": "00013764028241",
+      "source": "https://www.daveskillerbread.com/burger-buns-done-right",
+      "g": 62.0,
+      "basisG": 62.0,
+      "values": {
+        "calories": 160,
+        "protein": 8,
+        "carbs": 30,
+        "fat": 1.5,
+        "fiber": 3
+      },
+      "es": "Pan de hamburguesa Dave’s Killer Bread Burger Buns Done Right",
+      "kind": "label",
+      "revision": "dkb-buns-done-right-62g-8g-protein-2026-12-20",
+      "brand": "Dave’s Killer Bread",
+      "extended": {
+        "sodium": {
+          "value": 280,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "saturated-fat": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "trans-fat": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "polyunsaturated-fat": {
+          "value": 0.5,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "monounsaturated-fat": {
+          "value": 0.5,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "cholesterol": {
+          "value": 0,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "total-sugars": {
+          "value": 8,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "added-sugar": {
+          "value": 8,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "vitamin-d": {
+          "value": 0,
+          "unit": "µg",
+          "status": "label_rounded"
+        },
+        "calcium": {
+          "value": 50,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "iron": {
+          "value": 0.9,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "potassium": {
+          "value": 100,
+          "unit": "mg",
+          "status": "label_rounded"
+        }
+      },
+      "amountEvidence": "One 62 g bun using the exact current manufacturer label photo (8 g protein, not older 6 g); manufacturer FAQ confirms the bread products are vegan."
+    },
+    {
+      "name": "Kimberley Organic Champagne Wine Vinegar",
+      "identity": "00012599127082",
+      "source": "https://kimberleywinevinegars.com/product/organic-champagne-wine-vinegar/",
+      "g": 7.5,
+      "basisG": 15.0,
+      "values": {
+        "calories": 7,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 0,
+        "fiber": null
+      },
+      "es": "Vinagre orgánico de champaña Kimberley",
+      "kind": "label",
+      "revision": "kimberley-champagne-15g-2026-12-20",
+      "brand": "Kimberley",
+      "extended": {
+        "sodium": {
+          "value": 0,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "total-sugars": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        }
+      },
+      "amountEvidence": "Half of the manufacturer 15 g tablespoon. Current primary panel is 7 kcal and total carbohydrate 0, but fiber not separately declared; never imputing a fiber value."
+    }
+  ],
+  "nutritionPerServing": {
+    "calories": 641.831625,
+    "protein": 31.6648,
+    "carbs": 52.4874,
+    "fat": 36.3789725,
+    "fiber": null,
+    "sodium": 1060.7775
+  },
+  "illustration": {
+    "kind": "illustration",
+    "author": "Macro Goal",
+    "sha256": "a3d55beeb618d651d22b405426846d576f2de1820f165ad7e381369e36e4071e",
+    "notes": "First-party corrected illustration shows a single patty and single vegan slice, tomato, shredded lettuce, cooked onions and avocado spread; no fries or extra sauces."
+  }
+}

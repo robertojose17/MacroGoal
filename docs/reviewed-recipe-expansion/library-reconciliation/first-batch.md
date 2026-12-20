@@ -99,3 +99,7 @@ Reconcile one original library UUID with the published Day One lunch; its duplic
 ### Grilled Salmon with Sweet Potato and Roasted Broccoli (candidate 13)
 
 Verywell Fit Day 3 dinner, exact original library record. USDA dry-heat Atlantic salmon is 4 cooked ounces; the baked sweet potato is 114 g flesh and the broccoli is standardised to 79.38 g edible raw florets using the published Georgia School Nutrition 50-serving recipe as the half-cup calibration. Broccoli micronutrients that cannot be assumed after roasting remain partial. The original 13.5 g tablespoon of oil is applied after cooking and counted in full. Original replacement illustration shows only the three plate items. No inferred finished mass.
+
+### Vegan Smash Burger (candidate 14)
+
+Original Food Network JJ Johnson recipe, reconciled as one of four burgers. Uses current U.S. Beyond IV avocado-oil patties, Daiya Oat Cream cheddar slices (manufacturer L-00022US 1.01), the identified Dave’s Killer Bread vegan bun (62 g, 8 g protein, 280 mg sodium), and the exact Kimberley champagne vinegar label. Oil all allocated to the onions. Salt is weighed and discretionary quantities are not used. Vinegar fiber is not declared, so whole-recipe fiber stays partial. Contains wheat and sesame; no gluten-free, nut-free, or Under 30 Minutes claim. Replacement first-party illustration shows one patty, one slice, the listed garnishes and no fries.
