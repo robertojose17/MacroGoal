@@ -1,0 +1,757 @@
+{
+  "id": "58075b22-98de-43d8-a9f5-af2952fc854a",
+  "existingTitle": "Easy High Protein Pasta",
+  "nameEn": "Chicken Sausage and Chickpea Rotini",
+  "nameEs": "Rotini de garbanzos con salchicha de pollo",
+  "publisher": "Slender Kitchen, Kristen McCaffrey",
+  "source": "https://www.slenderkitchen.com/recipe/easy-high-protein-pasta",
+  "legacySource": "https://www.slenderkitchen.com/recipe/easy-high-protein-pasta",
+  "legacyCalories": 547,
+  "legacyServings": 4,
+  "servings": 1,
+  "sourceServings": 4,
+  "image": "https://esgptfiofoaeguslgvcq.supabase.co/storage/v1/object/public/recipe-images/recipes/58075b22-98de-43d8-a9f5-af2952fc854a.png",
+  "revision": "macrogoal-slender-chickpea-rotini-sausage-v1-20261220",
+  "status": "draft-only",
+  "edition": "One of four equal plated portions of the source. Exact chicken sausage, chickpea rotini, and pesto have composition-specific label data. Generic USDA for marinara, cottage cheese, spinach, basil and black pepper. The source optional basil is specified as 1 g per plate; no extra salt, cheese, oil or stock. Reserve 1/4 each of the measured pesto and cottage cheese for the pictured topping rather than adding additional ingredients. The pesto contains cashews, milk and egg; no restrictive claims are assigned.",
+  "boundKind": "assembly",
+  "boundEvidence": "Weigh all edible inputs. Cook pasta in unsalted water, drain and retain all pasta; only cooking water is discarded. Brown the fully cooked sausage without oil; retain all sauce and pan juices. Divide the cooked pasta and toppings evenly among four servings. No finished plate weight was measured.",
+  "slots": [
+    "lunch",
+    "dinner"
+  ],
+  "mainSlot": "dinner",
+  "proposedDiets": [],
+  "proposedStyles": [
+    "easy-recipes",
+    "under-30-minutes",
+    "meal-prep"
+  ],
+  "components": [
+    "chicken",
+    "sausage",
+    "legumes",
+    "chickpea",
+    "chickpea-pasta",
+    "spinach",
+    "marinara",
+    "tomato",
+    "garlic",
+    "onion",
+    "cottage-cheese",
+    "cheese",
+    "milk",
+    "egg",
+    "cashew",
+    "cashews",
+    "tree-nut",
+    "basil",
+    "black-pepper",
+    "pesto",
+    "olive-oil",
+    "sunflower-oil",
+    "fennel"
+  ],
+  "proteins": [
+    "chicken"
+  ],
+  "prepMinutes": 10,
+  "totalMinutes": 20,
+  "stepsEn": [
+    "Cook and drain the dry chickpea rotini in unsalted water. Slice the precooked sausage and brown it in a nonstick skillet without adding oil. Fold in the spinach to wilt it.",
+    "Blend most of the cottage cheese and pesto with black pepper, reserving a quarter of each for serving. Stir the blend and marinara into the skillet and heat through. Mix in the pasta and divide into four equal bowls, then top with the reserved cottage cheese, pesto and measured basil."
+  ],
+  "stepsEs": [
+    "Cuece el rotini de garbanzo en agua sin sal y escúrrelo. Corta la salchicha ya cocida y dórala en una sartén antiadherente sin añadir aceite. Incorpora la espinaca hasta que se ablande.",
+    "Mezcla la mayor parte del queso cottage y del pesto con pimienta, reservando un cuarto de cada uno. Añade la mezcla y la marinara a la sartén y calienta. Incorpora la pasta y reparte en cuatro platos iguales. Termina con el queso, el pesto reservados y la albahaca medida."
+  ],
+  "inputs": [
+    {
+      "name": "Ready-to-serve spaghetti marinara sauce",
+      "es": "Salsa marinara lista para usar",
+      "kind": "usda",
+      "identity": "171192",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/171192/nutrients",
+      "g": 113.3980925,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 50.0,
+        "protein": 1.39,
+        "carbs": 7.43,
+        "fat": 1.61,
+        "fiber": 1.8
+      },
+      "extended": {
+        "sodium": {
+          "value": 437.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 26.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.73,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 320.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 2.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.218,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.007,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 4.91,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 2.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 31.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 34.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 18.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.2,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 2.4,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One quarter of the published 16 ounces by weight. This is generic USDA ready-to-serve marinara, not concentrated tomato paste."
+    },
+    {
+      "name": "Raw spinach leaves",
+      "es": "Hojas de espinaca crudas",
+      "kind": "usda",
+      "identity": "168462",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/168462/nutrients",
+      "g": 30.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 23.0,
+        "protein": 2.86,
+        "carbs": 3.63,
+        "fat": 0.39,
+        "fiber": 2.2
+      },
+      "extended": {
+        "sodium": {
+          "value": 79.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 99.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 2.71,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 558.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.063,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.42,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 28.1,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 469.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 49.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 79.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.53,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 2.03,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Source four measured cups in the batch; one USDA SR cup of raw leaves per portion is 30 g."
+    },
+    {
+      "name": "Plain low-fat 2% cottage cheese",
+      "es": "Queso cottage natural bajo en grasa al 2%",
+      "kind": "usda",
+      "identity": "172182",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/172182/nutrients",
+      "g": 56.5,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 81.0,
+        "protein": 10.4,
+        "carbs": 4.76,
+        "fat": 2.27,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 308.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 111.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.13,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 125.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 12.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 1.24,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.067,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 4.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 68.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 150.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 9.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.51,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.08,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One quarter of USDA 226 g loosely measured cup, source one cup for four plates."
+    },
+    {
+      "name": "Fresh basil",
+      "es": "Albahaca fresca",
+      "kind": "usda",
+      "identity": "172232",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/172232/nutrients",
+      "g": 1.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 23.0,
+        "protein": 3.15,
+        "carbs": 2.65,
+        "fat": 0.64,
+        "fiber": 1.6
+      },
+      "extended": {
+        "sodium": {
+          "value": 4.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 177.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 3.17,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 295.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.041,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.3,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 18.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 264.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 56.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 64.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.81,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.8,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Published optional herb adopted as an explicit 1 g weighed garnish per plate, included in totals."
+    },
+    {
+      "name": "Ground black pepper",
+      "es": "Pimienta negra molida",
+      "kind": "usda",
+      "identity": "170931",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/170931/nutrients",
+      "g": 0.2,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 251.0,
+        "protein": 10.4,
+        "carbs": 64.0,
+        "fat": 3.26,
+        "fiber": 25.3
+      },
+      "extended": {
+        "sodium": {
+          "value": 20.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 443.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 9.71,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 1330.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 1.39,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.64,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 27.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 158.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 171.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.19,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 1.04,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Fixed 0.2 g per plate for the otherwise unspecified pepper seasoning. No extra salt added; ingredient salt remains included."
+    },
+    {
+      "name": "Applegate Organics Sweet Italian Chicken Sausage",
+      "es": "Salchicha de pollo italiana dulce Applegate Organics",
+      "kind": "label",
+      "identity": "00025317322003",
+      "brand": "Applegate",
+      "source": "https://www.applegate.com/products/organic-sweet-italian-sausage/",
+      "g": 85.0,
+      "basisG": 85.0,
+      "revision": "applegate-exact-us-fdc2675272-mfr-20261220",
+      "values": {
+        "calories": 160,
+        "protein": 13,
+        "carbs": 0,
+        "fat": 9,
+        "fiber": 0
+      },
+      "extended": {
+        "sodium": {
+          "value": 790,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "saturated-fat": {
+          "value": 3.0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "cholesterol": {
+          "value": 75,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "added-sugar": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "label_rounded"
+        },
+        "calcium": {
+          "value": 20,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "iron": {
+          "value": 2,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "potassium": {
+          "value": 340,
+          "unit": "mg",
+          "status": "label_rounded"
+        }
+      },
+      "amountEvidence": "One manufacturer current labeled 85 g fully cooked link per plate, four links in source. The current 00025317322003 panel supersedes archive precision."
+    },
+    {
+      "name": "Barilla Chickpea Rotini Pasta, dry",
+      "es": "Pasta rotini Barilla de garbanzos, seca",
+      "kind": "label",
+      "identity": "00076808008487",
+      "brand": "Barilla",
+      "source": "https://fdc.nal.usda.gov/food-details/2598841/nutrients",
+      "g": 70.8738078125,
+      "basisG": 56.0,
+      "revision": "usda-branded-oct2026-fdc2598841",
+      "values": {
+        "calories": 190,
+        "protein": 12.0,
+        "carbs": 34.0,
+        "fat": 3.5,
+        "fiber": 8.01
+      },
+      "extended": {
+        "sodium": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "saturated-fat": {
+          "value": 0.498,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "total-sugars": {
+          "value": 2.0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "added-sugar": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "label_rounded"
+        },
+        "calcium": {
+          "value": 29.1,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "iron": {
+          "value": 3.0,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "potassium": {
+          "value": 622,
+          "unit": "mg",
+          "status": "label_rounded"
+        }
+      },
+      "amountEvidence": "Dry 10 ounces divided by four; source calls for dry weight. Exact 8.8 oz retail chickpea-flour-only rotini, USDA archived branded 56 g serving; cook and drain without added salt."
+    },
+    {
+      "name": "Barilla Rustic Basil Pesto",
+      "es": "Pesto rústico de albahaca Barilla",
+      "kind": "label",
+      "identity": "00076808007879",
+      "brand": "Barilla",
+      "source": "https://fdc.nal.usda.gov/food-details/2598837/nutrients",
+      "g": 7.5,
+      "basisG": 60.0,
+      "revision": "usda-branded-oct2026-fdc2598837",
+      "values": {
+        "calories": 190,
+        "protein": 3.0,
+        "carbs": 4.0,
+        "fat": 19.0,
+        "fiber": 1.02
+      },
+      "extended": {
+        "sodium": {
+          "value": 600,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "saturated-fat": {
+          "value": 3.0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "cholesterol": {
+          "value": 4.8,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "added-sugar": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "label_rounded"
+        }
+      },
+      "amountEvidence": "Exact 6.5 oz pesto label serving 60 g per 1/4 cup (four tablespoons); two tablespoons divided by four servings = 7.5 g per plate."
+    }
+  ],
+  "nutritionPerServing": {
+    "calories": 534.310751328125,
+    "protein": 36.924778017,
+    "carbs": 55.888904444625,
+    "fat": 19.04279227753125,
+    "fiber": 13.032751389609375,
+    "sodium": 1558.349664225
+  },
+  "illustration": {
+    "kind": "illustration",
+    "author": "Macro Goal",
+    "sha256": "9b2de0d0f880f9a97059608714dc9e01ce9d4f64c48ad27a42f7e365f6cd3161",
+    "notes": "Existing app photo rechecked for matching chickpea rotini, chicken sausage rounds, wilted spinach, red marinara, visible pesto, cottage cheese and optional weighed basil garnish. No extra cheese or oil."
+  }
+}
