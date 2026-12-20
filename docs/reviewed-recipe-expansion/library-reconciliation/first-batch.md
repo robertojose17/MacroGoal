@@ -159,3 +159,7 @@ Use Laila Ibrahim's four-plate recipe, with 150 g measured edible raw meat and s
 ### Chocolate–Peanut Butter Cottage Cheese Ice Cream (candidate 28)
 
 Leah Colins's six-serving published recipe contradicts itself, stating both 1¾ cups and 180 mL for maple syrup. This explicitly defined edition follows the 180 mL metric amount, weighing ¾ of the USDA 315 g cup (236.25 g). All cream, chocolate, cottage cheese and peanut butter are counted; the retained image's measured cream, peanut butter, peanut pieces and chocolate-curl garnish are included. This is a dessert/snack, not a high-protein main; it contains milk and peanuts.
+
+### Breakfast Taco with Egg, Chorizo and Cottage Cheese Tortilla (candidate 29)
+
+The legacy title linked to a roundup, omitted pork and displayed scrambled eggs on two shells. Young Sun Huh's original Food Network four-taco recipe specifies a baked cottage-cheese tortilla, one skillet-cooked egg, fresh Mexican pork chorizo, black beans and mashed avocado, with pico, cilantro and hot sauce. The fixed edition replaces unspecified spray with measured oil and divides measured pico and all pan drippings. The new Macro Goal illustration shows the exact reviewed one-taco plate. Contains pork, milk and eggs; no vegetarian claim.
