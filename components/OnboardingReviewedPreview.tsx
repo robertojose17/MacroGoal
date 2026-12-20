@@ -1,5 +1,5 @@
 import React, {useEffect,useState} from 'react';
-import {ActivityIndicator,Image,Text,View} from 'react-native';
+import {ActivityIndicator,Image,Pressable,Text,View} from 'react-native';
 import {supabase} from '@/lib/supabase/client';
 import {acceptedGoalSnapshot,readActiveGoal} from '@/utils/activeGoal';
 import {readReviewedPreview,type SetupMeal} from '@/utils/reviewedPlanCalendar';
@@ -9,11 +9,17 @@ import {hasReviewedPlanPreferenceProblem,reviewedPlanPreferenceHint} from '@/uti
 export const onboardingReviewedEnabled=process.env.EXPO_PUBLIC_REVIEWED_ONBOARDING_PLAN==='true';
 type Preview={id:string;firstMeal:SetupMeal;owner:string};
 export function useOnboardingReviewedPreview(owner:string|null,es:boolean){
- const [state,set]=useState<{loading:boolean;preview:Preview|null;restrictionOwner?:string}>({loading:false,preview:null});
+ const [attempt,setAttempt]=useState(0);
+ type Result={owner:string;es:boolean;attempt:number;loading:boolean;preview:Preview|null;restrictionProblem?:boolean};
+ const [state,set]=useState<Result|null>(null);
  useEffect(()=>{
-   if(!owner||!onboardingReviewedEnabled){set({loading:false,preview:null});return;}
+   if(!owner||!onboardingReviewedEnabled)return;
    let current=true;
-   set({loading:true,preview:null});
+   const request={owner,es,attempt};
+   const write=(value:Pick<Result,'loading'|'preview'|'restrictionProblem'>)=>{
+     if(current)set({...request,...value});
+   };
+   write({loading:true,preview:null});
    void (async()=>{
      try{
        const before=await supabase.auth.getUser();
@@ -26,22 +32,38 @@ export function useOnboardingReviewedPreview(owner:string|null,es:boolean){
        const after=await supabase.auth.getUser();
        if(!current||after.error||after.data.user?.id!==owner)return;
        if(result.error){
-         const hint=await hasReviewedPlanPreferenceProblem(result.error);
-         if(current&&hint)set({loading:false,preview:null,restrictionOwner:owner});
+         write({loading:false,preview:null,restrictionProblem:await hasReviewedPlanPreferenceProblem(result.error)});
          return;
        }
        const preview=readReviewedPreview(result.data);
-       if(preview)set({loading:false,preview:{...preview,owner}});
-     }catch{/* No guessed plan or generic meal fallback. */}
-     finally{if(current)set(prev=>({...prev,loading:false}));}
+       if(preview)write({loading:false,preview:{...preview,owner}});
+     }catch{/* Keep manual mode available without substituting an unverified meal. */}
+     finally{
+       if(current)set(prev=>prev?.owner===owner&&prev.es===es&&prev.attempt===attempt&&prev.loading
+         ? {...prev,loading:false} : prev);
+     }
    })();
    return ()=>{current=false;};
- },[owner,es]);
- return {loading:state.loading,preview:state.preview?.owner===owner?state.preview:null,restrictionProblem:!!owner&&state.restrictionOwner===owner};
+ },[owner,es,attempt]);
+ const enabled=!!owner&&onboardingReviewedEnabled;
+ const scoped=enabled&&state?.owner===owner&&state.es===es&&state.attempt===attempt?state:null;
+ const loading=enabled&&(!scoped||scoped.loading);
+ return {loading,preview:scoped?.preview??null,restrictionProblem:!!scoped?.restrictionProblem,
+   unavailable:enabled&&!loading&&!scoped?.preview,onRetry:()=>setAttempt(v=>v+1)};
 }
-export function OnboardingReviewedPreview({preview,loading,es,restrictionProblem}:{preview:Preview|null;loading:boolean;es:boolean;restrictionProblem?:boolean}){
+export function OnboardingReviewedPreview({preview,loading,es,restrictionProblem,unavailable,onRetry}:{
+ preview:Preview|null;loading:boolean;es:boolean;restrictionProblem?:boolean;unavailable?:boolean;onRetry:()=>void
+}){
  if(loading)return <ActivityIndicator accessibilityLabel={es?'Preparando tu plan':'Preparing your plan'} />;
- if(!preview)return restrictionProblem?<Text style={{color:'#ddd',fontSize:13}}>{reviewedPlanPreferenceHint(es)}</Text>:null;
+ if(!preview)return unavailable?<View style={{gap:8,paddingVertical:12}}>
+   <Text accessibilityLiveRegion="polite" style={{color:'#ddd',fontSize:13}}>{restrictionProblem
+     ? reviewedPlanPreferenceHint(es)
+     : es?'No pudimos preparar tu plan con tus metas y preferencias. Puedes reintentar o continuar manualmente.'
+       :'We couldn’t prepare a plan for your goals and preferences. You can retry or continue manually.'}</Text>
+   <Pressable accessibilityRole="button" onPress={onRetry} style={{paddingVertical:10}}>
+     <Text style={{color:'#fff',fontWeight:'700'}}>{es?'Reintentar plan':'Retry plan'}</Text>
+   </Pressable>
+ </View>:null;
  const meal=preview.firstMeal;
  const {calories,protein,carbs,fat}=meal.nutrition;
  const macros=[protein,carbs,fat].map((n,i)=>`${['P','C',es?'G':'F'][i]} ${n.toLocaleString(es?'es':'en',{maximumFractionDigits:1})} g`).join(' · ');
