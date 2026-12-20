@@ -1,0 +1,189 @@
+{
+  "schema": "macrogoal.recipe-intake.v1",
+  "readyToPublish": false,
+  "nutritionKeys": [
+    "calories_kcal",
+    "protein_g",
+    "carbs_g",
+    "fat_g",
+    "fiber_g",
+    "sodium_mg"
+  ],
+  "id": "air-fryer-falafel-herbs-flour-v1",
+  "title": {
+    "en": "Air-fryer chickpea falafel",
+    "es": "Falafel de garbanzos en freidora de aire"
+  },
+  "source": {
+    "url": "https://herbsandflour.com/air-fryer-falafel/",
+    "edition": "Herbs & Flour, 14 falafel",
+    "variant": "Cooked-from-dry chickpeas, chickpea flour, and omit optional oil; original permits all three.",
+    "conversionReference": "https://www.mccormick.com/blogs/how-to/how-to-grind-your-own-spices-plus-spice-conversions-for-your-favorite-seasonings"
+  },
+  "publicationStatus": "hold-image-finished-mass-and-basket-performance-no-oil",
+  "proposedSlots": [
+    "lunch",
+    "dinner"
+  ],
+  "proposedStyles": [
+    "air-fryer"
+  ],
+  "diets": [
+    "vegan"
+  ],
+  "components": [
+    "chickpea",
+    "onion",
+    "salt",
+    "cumin",
+    "coriander",
+    "parsley"
+  ],
+  "dietNotes": "No listed animal or soy ingredients in this exact source variant; not a cross-contact guarantee.",
+  "yield": {
+    "units": "Seven of the 14 falafel balls, without sides",
+    "ingredientAmounts": "full batch inputs",
+    "macroServingDivisor": 2,
+    "totalServingsSource": 2,
+    "measuredServingG": null,
+    "editorialRawMassPerServingG": 213.56,
+    "massNote": "Fixed test portion is seven balls, not seven multiplied rounded nutrition panels. Finished cooked weight not confirmed."
+  },
+  "ingredients": [
+    {
+      "name": "Cooked chickpeas, boiled without salt",
+      "refType": "usda",
+      "ref": "173757",
+      "grams": 328,
+      "basisG": 100,
+      "nutrition": [
+        164,
+        8.86,
+        27.42,
+        2.59,
+        7.6,
+        7
+      ],
+      "source": "https://fdc.nal.usda.gov/food-details/173757/nutrients",
+      "amountEvidence": "USDA 164 g per cooked cup; two cups"
+    },
+    {
+      "name": "Raw onion",
+      "refType": "usda",
+      "ref": "170000",
+      "grams": 55,
+      "basisG": 100,
+      "nutrition": [
+        40,
+        1.1,
+        9.34,
+        0.1,
+        1.7,
+        4
+      ],
+      "source": "https://fdc.nal.usda.gov/food-details/170000/nutrients",
+      "amountEvidence": "USDA 110 g per medium raw onion; one half"
+    },
+    {
+      "name": "Table salt",
+      "refType": "usda",
+      "ref": "173468",
+      "grams": 3,
+      "basisG": 100,
+      "nutrition": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        38758
+      ],
+      "source": "https://fdc.nal.usda.gov/food-details/173468/nutrients",
+      "amountEvidence": "USDA 6 g per tsp; half tsp"
+    },
+    {
+      "name": "Cumin seed ground to powder",
+      "refType": "usda",
+      "ref": "170923",
+      "grams": 1.68,
+      "basisG": 100,
+      "nutrition": [
+        375,
+        17.81,
+        44.24,
+        22.27,
+        10.5,
+        168
+      ],
+      "source": "https://fdc.nal.usda.gov/food-details/170923/nutrients",
+      "amountEvidence": "USDA 2.1 g per whole tsp divided by McCormick's 1.25 ground tsp equivalent"
+    },
+    {
+      "name": "Coriander seed ground to powder",
+      "refType": "usda",
+      "ref": "170922",
+      "grams": 1.44,
+      "basisG": 100,
+      "nutrition": [
+        298,
+        12.37,
+        54.99,
+        17.77,
+        41.9,
+        35
+      ],
+      "source": "https://fdc.nal.usda.gov/food-details/170922/nutrients",
+      "amountEvidence": "USDA 1.8 g per tsp whole divided by McCormick's 1.25 ground tsp equivalent"
+    },
+    {
+      "name": "Generic besan",
+      "refType": "usda",
+      "ref": "174288",
+      "grams": 23,
+      "basisG": 100,
+      "nutrition": [
+        387,
+        22.39,
+        57.82,
+        6.69,
+        10.8,
+        64
+      ],
+      "source": "https://fdc.nal.usda.gov/food-details/174288/nutrients",
+      "amountEvidence": "USDA 92 g per cup; quarter cup"
+    },
+    {
+      "name": "Chopped parsley",
+      "refType": "usda",
+      "ref": "170416",
+      "grams": 15,
+      "basisG": 100,
+      "nutrition": [
+        36,
+        2.97,
+        6.33,
+        0.79,
+        3.3,
+        56
+      ],
+      "source": "https://fdc.nal.usda.gov/food-details/170416/nutrients",
+      "amountEvidence": "USDA 60 g per chopped cup; quarter cup"
+    }
+  ],
+  "computedPerServing": [
+    332.46059999999994,
+    17.869168000000002,
+    55.428894,
+    5.418711999999999,
+    14.81088,
+    607.1732000000001
+  ],
+  "directions": {
+    "en": "Pulse the cooked chickpeas with onion, herbs, spices, salt and chickpea flour. Roll into about 14 balls. Air-fry at 375 °F in a single layer, about 15 minutes per batch, turning halfway through; omit optional oil in this variant.",
+    "es": "Tritura los garbanzos cocidos con la cebolla, las hierbas, las especias, la sal y la harina. Forma unas 14 bolitas. Cocínalas en la freidora de aire a 375 °F en una sola capa, unos 15 minutos por tanda. Voltéalas a mitad del tiempo; esta versión no añade aceite."
+  },
+  "image": {
+    "url": null,
+    "status": "Publisher photo not cleared; exact variant art pending."
+  }
+}

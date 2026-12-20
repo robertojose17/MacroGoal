@@ -1,0 +1,270 @@
+{
+  "schema": "macrogoal.recipe-intake.v1",
+  "readyToPublish": false,
+  "nutritionKeys": [
+    "calories_kcal",
+    "protein_g",
+    "carbs_g",
+    "fat_g",
+    "fiber_g",
+    "sodium_mg"
+  ],
+  "id": "seitan-chickpea-patties-nutrition-well-v1",
+  "publicationStatus": "hold-exact-macros-finished-mass-and-photo",
+  "title": {
+    "en": "Chickpea and beet seitan patties",
+    "es": "Tortitas de seitán con garbanzo y remolacha"
+  },
+  "source": {
+    "url": "https://nutritionwell.ca/blog/7563-3/",
+    "edition": "Nutrition Well / Annie Tsang, eight patties",
+    "variant": "Author options: chickpeas and coconut aminos rather than soy sauce or tamari. The patties alone are modeled, not the suggested bun and toppings."
+  },
+  "proposedSlots": [
+    "lunch",
+    "dinner"
+  ],
+  "proposedStyles": [],
+  "diets": [
+    "vegan"
+  ],
+  "components": [
+    "wheat",
+    "gluten",
+    "chickpea",
+    "beet",
+    "coconut",
+    "nut-butter",
+    "vegetable-broth",
+    "balsamic-vinegar",
+    "onion",
+    "garlic",
+    "paprika",
+    "liquid-smoke",
+    "black-pepper",
+    "pan-oil"
+  ],
+  "dietNotes": "Contains wheat and proposed nut butter. Soy exclusion is not approved; broth and table-ready ingredients must be locked first.",
+  "yield": {
+    "units": "One of eight patties, without bun or toppings",
+    "ingredientAmounts": "full batch inputs",
+    "macroServingDivisor": 8,
+    "totalServingsSource": 8,
+    "measuredServingG": null
+  },
+  "ingredients": [
+    {
+      "name": "Bob’s Red Mill Vital Wheat Gluten",
+      "refType": "label",
+      "ref": "manufacturer-vital-wheat-gluten-30g",
+      "grams": 180,
+      "basisG": 30,
+      "nutrition": [
+        120,
+        23,
+        4,
+        1,
+        0,
+        20
+      ],
+      "source": "https://www.bobsredmill.com/product/vital-wheat-gluten",
+      "amountEvidence": "Publisher 1½ cups; six exact 30 g label quarter-cup measures. Retail SKU not locked."
+    },
+    {
+      "name": "Cooked chickpeas, boiled without salt",
+      "refType": "usda",
+      "ref": "173757",
+      "grams": 82,
+      "basisG": 100,
+      "nutrition": [
+        164,
+        8.86,
+        27.42,
+        2.59,
+        7.6,
+        7
+      ],
+      "source": "https://fdc.nal.usda.gov/food-details/173757/nutrients",
+      "amountEvidence": "USDA 164 g per cooked cup; one half cup"
+    },
+    {
+      "name": "Peeled raw beet",
+      "sourceQuantity": "one large",
+      "grams": null,
+      "basisG": null,
+      "nutrition": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "name": "Coconut aminos",
+      "sourceQuantity": "¼ cup",
+      "grams": null,
+      "basisG": null,
+      "nutrition": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "name": "Vegetable broth",
+      "sourceQuantity": "¼ cup",
+      "grams": null,
+      "basisG": null,
+      "nutrition": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "name": "Balsamic vinegar",
+      "sourceQuantity": "1 tbsp",
+      "grams": null,
+      "basisG": null,
+      "nutrition": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "name": "Nut butter",
+      "sourceQuantity": "1 tbsp",
+      "grams": null,
+      "basisG": null,
+      "nutrition": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "name": "Onion powder",
+      "sourceQuantity": "2 tsp",
+      "grams": null,
+      "basisG": null,
+      "nutrition": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "name": "Garlic powder",
+      "sourceQuantity": "2 tsp",
+      "grams": null,
+      "basisG": null,
+      "nutrition": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "name": "Paprika",
+      "sourceQuantity": "1 tsp",
+      "grams": null,
+      "basisG": null,
+      "nutrition": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "name": "Liquid smoke",
+      "sourceQuantity": "1 tsp",
+      "grams": null,
+      "basisG": null,
+      "nutrition": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "name": "Black pepper",
+      "sourceQuantity": "to taste",
+      "grams": null,
+      "basisG": null,
+      "nutrition": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "name": "Pan oil",
+      "sourceQuantity": "amount not stated",
+      "grams": null,
+      "basisG": null,
+      "nutrition": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    }
+  ],
+  "knownIngredientContributionPerServing": [
+    106.81,
+    18.15815,
+    5.81055,
+    1.015475,
+    0.7789999999999999,
+    15.7175
+  ],
+  "publisherReferencePerServing": [
+    140,
+    23,
+    15,
+    2,
+    4,
+    620
+  ],
+  "computedPerServing": null,
+  "directions": {
+    "en": "Pulse the beet, chickpeas and seasonings. Mix in the vital wheat gluten briefly. Shape eight patties, steam them and sear them in a pan as directed by the original recipe.",
+    "es": "Tritura la remolacha, los garbanzos y los condimentos. Incorpora el gluten de trigo sin mezclar de más. Forma ocho tortitas, cocínalas al vapor y dóralas en sartén como indica la receta original."
+  },
+  "image": {
+    "url": null,
+    "status": "No approved photo."
+  }
+}
