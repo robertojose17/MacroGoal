@@ -3,6 +3,8 @@ import { isProteinCompatible, recipeStyleOptions, toggleMealPreference } from '@
 import { OnboardingReviewedPreview, onboardingReviewedEnabled, useOnboardingReviewedPreview } from '@/components/OnboardingReviewedPreview';
 import { reviewedPlanningRoute } from '@/utils/reviewedPlanCalendar';
 import { usePremium } from '@/hooks/usePremium';
+import { useColorScheme } from '@/hooks/useColorScheme';
+import { planningSurfacePalette, type PlanningSurfacePalette } from '@/utils/planningSurfaceTheme';
 import OnboardingBirthCalendar from '@/components/OnboardingBirthCalendar';
 import { calendarAge, profileCalendarToday } from '@/utils/birthDate';
 import { OnboardingEntry } from '@/features/onboarding/entryContext';
@@ -96,6 +98,7 @@ export default function CompleteOnboardingScreen() {
   const router = useRouter();
   const { t } = useTranslation();
   const { width } = Dimensions.get('window');
+  const finalPalette = planningSurfacePalette(useColorScheme() === 'dark');
 
   const [step, setStep] = useState(0);
   const slideAnim = useRef(new Animated.Value(0)).current;
@@ -337,11 +340,11 @@ export default function CompleteOnboardingScreen() {
   }
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, step === 10 && {backgroundColor:finalPalette.background}]}>
       {/* Progress bar — steps 1–10 */}
       {step > 0 && (
-        <View style={styles.progressTrack}>
-          <View style={[styles.progressFill, { width: `${progress * 100}%` }]} />
+        <View style={[styles.progressTrack, step === 10 && {backgroundColor:finalPalette.border}]}>
+          <View style={[styles.progressFill, { width: `${progress * 100}%` }, step === 10 && {backgroundColor:finalPalette.action}]} />
         </View>
       )}
 
@@ -454,10 +457,11 @@ export default function CompleteOnboardingScreen() {
         )}
         {step === 10 && (
           <Step10
+            palette={finalPalette}
             onStartTrial={handleStartTrial}
             planCta={reviewed.preview ? (canChooseDays ? (spanish?'Elegir mis días':'Choose my days')
               : (spanish?'Ver el plan completo':'See the full plan')) : undefined}
-            planPreview={<OnboardingReviewedPreview {...reviewed} es={spanish} owner={entry.owner} />}
+            planPreview={<OnboardingReviewedPreview {...reviewed} es={spanish} owner={entry.owner} palette={finalPalette} />}
             canOfferPlan={!onboardingReviewedEnabled || !!reviewed.preview}
             onSkip={handleSkipTrial}
             totalWeeks={calcWeeks}
@@ -1442,6 +1446,7 @@ function computeMilestoneWeeks(totalWeeks: number): number[] {
 }
 
 function Step10({
+  palette,
   canOfferPlan,
   planPreview,
   planCta,
@@ -1455,6 +1460,7 @@ function Step10({
   units,
   goalType,
 }: {
+  palette: PlanningSurfacePalette;
   canOfferPlan: boolean;
   planPreview?: React.ReactNode;
   planCta?: string;
@@ -1562,28 +1568,31 @@ function Step10({
   ];
 
   return (
-    <View style={[styles.fullScreen, { backgroundColor: '#000000' }]}>
+    <View style={[styles.fullScreen, {backgroundColor:palette.background}]}>
       <SafeAreaView style={styles.step10Safe} edges={['top', 'bottom']}>
-        <PremiumCheckpointScrollView
+        <KeyboardAvoidingView style={styles.flex1} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+          <PremiumCheckpointScrollView
             contentContainerStyle={styles.step10Scroll}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
             showsVerticalScrollIndicator={false}
           >
             {/* Header */}
-            <Text style={styles.step10Title}>{t('onboarding.step10Title')}</Text>
-            <Text style={styles.step10Sub}>
+            <Text accessibilityRole="header" style={[styles.step10Title,{color:palette.text}]}>{t('onboarding.step10Title')}</Text>
+            <Text style={[styles.step10Sub,{color:palette.secondaryText}]}>
               {t('onboarding.step10Sub')}
             </Text>
 
             {/* Timeline or fallback */}
             {totalWeeks <= 0 ? (
               <View style={styles.timelineFallback}>
-                <Text style={styles.timelineFallbackTitle}>{t('onboarding.alreadyAtGoal')}</Text>
-                <Text style={styles.timelineFallbackSub}>{t('onboarding.keepYouThere')}</Text>
+                <Text style={[styles.timelineFallbackTitle,{color:palette.text}]}>{t('onboarding.alreadyAtGoal')}</Text>
+                <Text style={[styles.timelineFallbackSub,{color:palette.secondaryText}]}>{t('onboarding.keepYouThere')}</Text>
               </View>
             ) : (
               <View style={styles.timelineContainer}>
                 {/* Vertical connecting line */}
-                <View style={styles.timelineLineTrack} />
+                <View style={[styles.timelineLineTrack,{backgroundColor:palette.border}]} />
 
                 {TIMELINE_NODES.map((node, idx) => {
                   const isToday = node.isToday;
@@ -1593,9 +1602,7 @@ function Step10({
                     : node.pctIndex >= 0 && milestoneWeeks[node.pctIndex] !== undefined
                       ? t('onboarding.weekNum', { num: milestoneWeeks[node.pctIndex] })
                       : '';
-                  const weekLabelColor = isToday || isFinal
-                    ? PRIMARY
-                    : 'rgba(255,255,255,0.55)';
+                  const weekLabelColor = isToday || isFinal ? palette.action : palette.secondaryText;
                   const titleStyle = node.title.startsWith('"')
                     ? [styles.timelineTitle, styles.timelineTitleItalic]
                     : [styles.timelineTitle];
@@ -1605,11 +1612,11 @@ function Step10({
                       {/* Dot column */}
                       <View style={styles.timelineDotCol}>
                         {isToday ? (
-                          <View style={styles.timelineDotToday} />
+                          <View style={[styles.timelineDotToday,{backgroundColor:palette.action,shadowColor:palette.action}]} />
                         ) : isFinal ? (
-                          <View style={styles.timelineDotFinal} />
+                          <View style={[styles.timelineDotFinal,{backgroundColor:palette.action,shadowColor:palette.action}]} />
                         ) : (
-                          <View style={styles.timelineDotMid} />
+                          <View style={[styles.timelineDotMid,{borderColor:palette.secondaryText}]} />
                         )}
                       </View>
 
@@ -1620,14 +1627,14 @@ function Step10({
                             {weekLabel}
                           </Text>
                           {isFinal && (
-                            <View style={styles.timelineGoalPill}>
-                              <Text style={styles.timelineGoalPillText}>{t('onboarding.goalPill')}</Text>
+                            <View style={[styles.timelineGoalPill,{backgroundColor:palette.action}]}>
+                              <Text style={[styles.timelineGoalPillText,{color:palette.onAction}]}>{t('onboarding.goalPill')}</Text>
                             </View>
                           )}
                         </View>
-                        <Text style={titleStyle}>{node.title}</Text>
+                        <Text style={[titleStyle,{color:palette.text}]}>{node.title}</Text>
                         {node.lines.map((line, li) => (
-                          <Text key={li} style={styles.timelineSubLine}>{line}</Text>
+                          <Text key={li} style={[styles.timelineSubLine,{color:palette.secondaryText}]}>{line}</Text>
                         ))}
                       </View>
                     </View>
@@ -1639,13 +1646,14 @@ function Step10({
             {planPreview}
             {/* CTA */}
             {canOfferPlan && <PremiumCheckpointInline source="onboarding_complete" enabled={true}>{premiumFlow => (<TouchableOpacity
-              style={styles.purchaseBtn}
+              accessibilityRole="button"
+              style={[styles.purchaseBtn,{backgroundColor:palette.action,shadowColor:palette.action}]}
               onPress={() => {
                 console.log('[Onboarding] Step 10: Start My Personalized Plan pressed');
                 onStartTrial(premiumFlow);
               }}
             >
-              <Text style={styles.purchaseBtnText}>{planCta ?? t('onboarding.startPersonalizedPlan')}</Text>
+              <Text style={[styles.purchaseBtnText,{color:palette.onAction}]}>{planCta ?? t('onboarding.startPersonalizedPlan')}</Text>
             </TouchableOpacity>)}</PremiumCheckpointInline>}
 
             {/* Skip */}
@@ -1654,11 +1662,13 @@ function Step10({
                 console.log('[Onboarding] Step 10: I\'ll do everything manually pressed');
                 onSkip();
               }}
+              accessibilityRole="button"
               style={styles.skipLink}
             >
-              <Text style={styles.skipLinkText}>{t('onboarding.doEverythingManually')}</Text>
+              <Text style={[styles.skipLinkText,{color:palette.action}]}>{t('onboarding.doEverythingManually')}</Text>
             </TouchableOpacity>
-        </PremiumCheckpointScrollView>
+          </PremiumCheckpointScrollView>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </View>
   );
@@ -1818,61 +1828,51 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 32,
   },
-  step10Label: {
-    fontSize: 11,
-    letterSpacing: 2,
-    color: 'rgba(255,255,255,0.5)',
-    textAlign: 'center',
-    textTransform: 'uppercase',
-    marginBottom: 8,
-  },
   step10Title: {
     fontSize: 26,
     fontWeight: '800',
-    color: '#FFFFFF',
+
     textAlign: 'center',
     lineHeight: 34,
     marginBottom: 6,
   },
   step10Sub: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.7)',
+
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: 20,
   },
   skipLink: {
-    paddingVertical: 16,
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingVertical: 12,
     alignItems: 'center',
   },
   skipLinkText: {
-    color: 'rgba(255,255,255,0.45)',
+
     fontSize: 14,
     textAlign: 'center',
   },
   purchaseBtn: {
-    backgroundColor: PRIMARY,
+
     borderRadius: 16,
-    height: 60,
+    minHeight: 60,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: PRIMARY,
+
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.45,
     shadowRadius: 12,
     elevation: 8,
   },
   purchaseBtnText: {
-    color: '#FFFFFF',
+    textAlign: 'center',
+
     fontSize: 18,
     fontWeight: '700',
-  },
-  trialNote: {
-    color: 'rgba(255,255,255,0.5)',
-    fontSize: 13,
-    textAlign: 'center',
-    marginTop: 10,
-    marginBottom: 4,
   },
 
   // Timeline
@@ -1887,7 +1887,7 @@ const styles = StyleSheet.create({
     top: 14,
     bottom: 14,
     width: 1.5,
-    backgroundColor: 'rgba(255,255,255,0.18)',
+
   },
   timelineRow: {
     flexDirection: 'row',
@@ -1902,8 +1902,8 @@ const styles = StyleSheet.create({
     width: 14,
     height: 14,
     borderRadius: 7,
-    backgroundColor: PRIMARY,
-    shadowColor: PRIMARY,
+
+
     shadowOpacity: 0.5,
     shadowRadius: 6,
     shadowOffset: { width: 0, height: 0 },
@@ -1915,14 +1915,14 @@ const styles = StyleSheet.create({
     borderRadius: 5,
     backgroundColor: 'transparent',
     borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.4)',
+
   },
   timelineDotFinal: {
     width: 16,
     height: 16,
     borderRadius: 8,
-    backgroundColor: PRIMARY,
-    shadowColor: PRIMARY,
+
+
     shadowOpacity: 0.55,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 0 },
@@ -1934,6 +1934,7 @@ const styles = StyleSheet.create({
   },
   timelineWeekRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 8,
     marginBottom: 3,
@@ -1945,7 +1946,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   timelineGoalPill: {
-    backgroundColor: PRIMARY,
+
     borderRadius: 6,
     paddingHorizontal: 6,
     paddingVertical: 2,
@@ -1953,13 +1954,13 @@ const styles = StyleSheet.create({
   timelineGoalPillText: {
     fontSize: 9,
     fontWeight: '800',
-    color: '#FFFFFF',
+
     letterSpacing: 1,
   },
   timelineTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#FFFFFF',
+
     lineHeight: 22,
     marginBottom: 4,
   },
@@ -1968,7 +1969,7 @@ const styles = StyleSheet.create({
   },
   timelineSubLine: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.65)',
+
     lineHeight: 18,
     marginBottom: 2,
   },
@@ -1981,14 +1982,14 @@ const styles = StyleSheet.create({
   timelineFallbackTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#FFFFFF',
+
     textAlign: 'center',
     marginBottom: 10,
     lineHeight: 26,
   },
   timelineFallbackSub: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.65)',
+
     textAlign: 'center',
     lineHeight: 20,
   },

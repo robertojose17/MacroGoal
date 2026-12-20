@@ -14,6 +14,7 @@ export const colors = {
   primaryText: '#2B2D42',            // Dark Gray - strong contrast for readability
   text: '#2B2D42',                   // Alias for primaryText
   textDark: '#F1F5F9',               // Light text for dark mode (unchanged)
+  textSecondaryStrong: '#626978',     // For small muted text on both light page and light card
   textSecondary: '#6B7280',          // Muted text
   textSecondaryDark: '#A0A2B8',      // Muted text for dark mode (unchanged)
   
@@ -21,6 +22,9 @@ export const colors = {
   accent: '#5B9AA8',                 // Light Blue - for progress accents, primary actions
   primary: '#5B9AA8',                // Alias for accent
   primaryDark: '#4A8A98',            // Darker version of accent
+  actionStrong: '#32636D',           // Branded actions and links with readable normal-size labels
+  actionStrongDark: '#89B8C4',
+  onAction: '#FFFFFF',
   
   // 5. Success / Brand Color (positive actions, buttons, check marks)
   success: '#5CB97B',                // Emerald Green - for success states, goal met

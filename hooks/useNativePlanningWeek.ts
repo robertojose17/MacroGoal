@@ -1,6 +1,8 @@
+import {randomUUID} from 'expo-crypto';
+import {assignWeeklyPlanningDay} from '@/utils/assignWeeklyPlanningDay';
 import {Alert} from 'react-native';
 import {removeWeeklyPlanningAssignment} from '@/utils/removeWeeklyPlanningAssignment';
-import {parseWindow,parseRemoval} from '@/utils/reviewedSavedCalendar';
+import {parseWindow,parseRemoval,beginAssignment,parseAssignment} from '@/utils/reviewedSavedCalendar';
 import {canonicalTimezone} from '@/utils/profileTimezoneReconcile';
 import {getAppLocale} from '@/lib/localization';
 import {assertFreeAssignment,rememberFreeScheduledDate} from '@/utils/weeklyPremiumAccess';
@@ -113,9 +115,7 @@ export function useNativePlanningWeek(){
   }
   async function choose(owner:string,date:string,newPlan:string|null,priorPlan:string|null,premium:boolean){
     return transact(owner,async()=>{
-      if(newPlan===null)return removeWeeklyPlanningAssignment({
-        legacyRemove:()=>commitPlanningDay(owner,date,null,priorPlan,'remove',rpc),
-        reviewedRequest:async(body:Record<string,unknown>)=>{
+      const reviewedRequest=async(body:Record<string,unknown>)=>{
           const checkOwner=async()=>{
             const auth=await supabase.auth.getUser();
             if(!lifetime.current||scope.current!==start||auth.error||auth.data.user?.id!==owner)
@@ -126,12 +126,14 @@ export function useNativePlanningWeek(){
           await checkOwner();
           if(error)throw error;
           return data;
-        },
-        parseWindow,parseRemoval,planId:priorPlan,date,
-        matchesTimezone:(zone:string)=>{
-          const local=canonicalTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone);
-          return !!local&&canonicalTimezone(zone)===local;
-        },
+      };
+      const matchesTimezone=(zone:string)=>{
+        const local=canonicalTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone);
+        return !!local&&canonicalTimezone(zone)===local;
+      };
+      if(newPlan===null)return removeWeeklyPlanningAssignment({
+        legacyRemove:()=>commitPlanningDay(owner,date,null,priorPlan,'remove',rpc),
+        reviewedRequest,parseWindow,parseRemoval,planId:priorPlan,date,matchesTimezone,
         confirm:()=>new Promise<boolean>(resolve=>{
           const es=getAppLocale().startsWith('es');
           Alert.alert(es?'¿Quitar este día?':'Remove this day?',
@@ -143,7 +145,11 @@ export function useNativePlanningWeek(){
         }),
       });
       if(!premium)await assertFreeAssignment(owner,date);
-      const receipt=await assignAndSchedulePlanningDay(owner,date,newPlan,priorPlan,rpc);
+      const receipt=await assignWeeklyPlanningDay({
+        legacyAssign:()=>assignAndSchedulePlanningDay(owner,date,newPlan,priorPlan,rpc),
+        reviewedRequest,parseWindow,beginAssignment,parseAssignment,planId:newPlan,priorPlanId:priorPlan,
+        date,allowReviewed:premium,matchesTimezone,newOperationId:randomUUID,
+      });
       // A memo write failure cannot invalidate a confirmed server transaction.
       if(!premium)await rememberFreeScheduledDate(owner,date).catch(()=>{});
       return receipt;

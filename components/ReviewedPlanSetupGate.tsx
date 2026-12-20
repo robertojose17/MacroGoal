@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import { colors } from '@/styles/commonStyles';
+import { planningSurfacePalette } from '@/utils/planningSurfaceTheme';
 import { recipeStyleOptions } from '@/utils/mealPreferenceCompatibility';
 import { supabase } from '@/lib/supabase/client';
 import { ReviewedSavedCalendar } from '@/components/ReviewedSavedCalendar';
@@ -21,8 +21,9 @@ export function ReviewedPlanSetupGate({ dark, invalid, previewId, mode, goBack }
 }) {
   const { t, i18n } = useTranslation();
   const spanish = i18n.language?.toLowerCase().startsWith('es');
-  const foreground = dark ? colors.textDark : colors.text;
-  const muted = dark ? colors.textSecondaryDark : colors.textSecondary;
+  const palette = planningSurfacePalette(dark);
+  const foreground = palette.text;
+  const muted = palette.secondaryText;
   const [view, setView] = useState<{ id: string; owner: string; meals: SetupMeal[]; saveReady: boolean } | null>(null);
   const [loading, setLoading] = useState(false);
   const [serial, setSerial] = useState(0);
@@ -65,14 +66,14 @@ export function ReviewedPlanSetupGate({ dark, invalid, previewId, mode, goBack }
   const labels = spanish ? { breakfast:'Desayuno',lunch:'Almuerzo',dinner:'Cena',snack:'Merienda' } :
     { breakfast:'Breakfast',lunch:'Lunch',dinner:'Dinner',snack:'Snack' };
   return (
-    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: dark ? colors.backgroundDark : colors.background }}>
+    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: palette.background }}>
       <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }}>
         <Text accessibilityRole="header" style={{ color: foreground, fontWeight: '700', fontSize: 22 }}>
           {spanish ? 'Mi plan' : 'My plan'}
         </Text>
-        {loading && enabled && !invalid ? <ActivityIndicator color={colors.primary} /> :
+        {loading && enabled && !invalid ? <ActivityIndicator color={palette.action} /> :
           plan ? <>
-            {plan.map(meal => <View key={meal.recipeId} style={{ gap: 5 }}>
+            {plan.map(meal => <View key={meal.recipeId} style={{gap:6,padding:14,borderRadius:16,backgroundColor:palette.card,borderColor:palette.border,borderWidth:1}}>
               <Image accessibilityLabel={meal.displayName} source={{ uri: meal.imageUrl }} style={{ width: '100%', height: 130, borderRadius: 10 }} />
               {meal.imageIllustrative===true && <Text style={{ color: foreground, fontSize:12 }}>{spanish?'Imagen ilustrativa':'Illustrative image'}</Text>}
               <Text style={{ color: foreground, fontWeight: '700' }}>{labels[meal.slot]} · {meal.displayName}</Text>
@@ -92,11 +93,11 @@ export function ReviewedPlanSetupGate({ dark, invalid, previewId, mode, goBack }
             {invalid ? (spanish ? 'Este enlace no es válido.' : 'This link is invalid.')
               : (spanish ? 'No se pudo verificar este plan. No se asignó ningún día.' : 'This plan could not be verified. No days were assigned.')}
           </Text>}
-        {!plan && !loading && !invalid && enabled && <TouchableOpacity accessibilityRole="button" onPress={() => setSerial(x => x + 1)}>
-          <Text style={{ color: colors.primary }}>{spanish ? 'Intentar de nuevo' : 'Try again'}</Text>
+        {!plan && !loading && !invalid && enabled && <TouchableOpacity accessibilityRole="button" onPress={() => setSerial(x => x + 1)} style={{minHeight:44,justifyContent:'center'}}>
+          <Text style={{ color: palette.action }}>{spanish ? 'Intentar de nuevo' : 'Try again'}</Text>
         </TouchableOpacity>}
-        <TouchableOpacity accessibilityRole="button" onPress={goBack}>
-          <Text style={{ color: colors.primary }}>{t('common.back', { defaultValue: spanish ? 'Volver' : 'Go back' })}</Text>
+        <TouchableOpacity accessibilityRole="button" onPress={goBack} style={{minHeight:44,justifyContent:'center'}}>
+          <Text style={{ color: palette.action }}>{t('common.back', { defaultValue: spanish ? 'Volver' : 'Go back' })}</Text>
         </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>

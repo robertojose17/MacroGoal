@@ -1,9 +1,10 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {Pressable,Text,TextInput,View} from 'react-native';
 import {supabase} from '@/lib/supabase/client';
+import type {PlanningSurfacePalette} from '@/utils/planningSurfaceTheme';
 import {checkFoodExclusions,foodExclusionMessage} from '@/utils/foodExclusionInput';
 
-export function OnboardingFoodExclusionRecovery({owner,es,onSaved}:{owner:string;es:boolean;onSaved:()=>void}){
+export function OnboardingFoodExclusionRecovery({owner,es,onSaved,palette}:{owner:string;es:boolean;onSaved:()=>void;palette:PlanningSurfacePalette}){
  const [original,setOriginal]=useState<string|null|undefined>(undefined);
  const [draft,setDraft]=useState('');
  const [message,setMessage]=useState('');
@@ -57,15 +58,16 @@ export function OnboardingFoodExclusionRecovery({owner,es,onSaved}:{owner:string
  return <View style={{gap:8}}>
    {editing?<><TextInput accessibilityLabel={es?'Alimentos excluidos':'Excluded foods'} multiline
      value={draft} onChangeText={text=>{setDraft(text);setMessage('');}} editable={!busy}
-     style={{color:'#fff',borderWidth:1,borderColor:'#777',borderRadius:8,padding:10,minHeight:54}}/>
-     <Pressable accessibilityRole="button" disabled={busy} onPress={save} style={{paddingVertical:8}}>
-       <Text style={{color:'#fff',fontWeight:'700'}}>{es?'Guardar y volver a generar':'Save and regenerate'}</Text>
+     style={{color:palette.text,backgroundColor:palette.background,borderWidth:1,borderColor:palette.secondaryText,borderRadius:8,padding:10,minHeight:54}}/>
+     <Pressable accessibilityRole="button" disabled={busy} accessibilityState={{busy,disabled:busy}} onPress={save}
+        style={{minHeight:44,justifyContent:'center',alignItems:'center',paddingHorizontal:12,backgroundColor:palette.action,borderRadius:10,opacity:busy ? .65 : 1}}>
+       <Text style={{color:palette.onAction,fontWeight:'700'}}>{es?'Guardar y volver a generar':'Save and regenerate'}</Text>
      </Pressable>
-     <Pressable accessibilityRole="button" disabled={busy} onPress={()=>{setEditing(false);setMessage('');}}>
-       <Text style={{color:'#ddd'}}>{es?'Cancelar':'Cancel'}</Text>
-     </Pressable></>:<Pressable accessibilityRole="button" disabled={busy} onPress={()=>void open()} style={{paddingVertical:10}}>
-       <Text style={{color:'#fff',fontWeight:'700'}}>{es?'Editar alimentos excluidos':'Edit excluded foods'}</Text>
+     <Pressable accessibilityRole="button" disabled={busy} onPress={()=>{setEditing(false);setMessage('');}} style={{minHeight:44,justifyContent:'center'}}>
+       <Text style={{color:palette.action}}>{es?'Cancelar':'Cancel'}</Text>
+     </Pressable></>:<Pressable accessibilityRole="button" disabled={busy} accessibilityState={{busy,disabled:busy}} onPress={()=>void open()} style={{minHeight:44,justifyContent:'center'}}>
+       <Text style={{color:palette.action,fontWeight:'700'}}>{es?'Editar alimentos excluidos':'Edit excluded foods'}</Text>
      </Pressable>}
-   {!!message&&<Text accessibilityLiveRegion="polite" style={{color:'#eee'}}>{message}</Text>}
+   {!!message&&<Text accessibilityLiveRegion="polite" style={{color:palette.text}}>{message}</Text>}
  </View>;
 }

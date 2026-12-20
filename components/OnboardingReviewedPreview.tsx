@@ -1,6 +1,9 @@
 import {OnboardingFoodExclusionRecovery} from '@/components/OnboardingFoodExclusionRecovery';
 import React, {useEffect,useState} from 'react';
 import {ActivityIndicator,Image,Pressable,Text,View} from 'react-native';
+import {useTranslation} from 'react-i18next';
+import {recipeStyleOptions} from '@/utils/mealPreferenceCompatibility';
+import type {PlanningSurfacePalette} from '@/utils/planningSurfaceTheme';
 import {supabase} from '@/lib/supabase/client';
 import {acceptedGoalSnapshot,readActiveGoal} from '@/utils/activeGoal';
 import {readReviewedPreview,type SetupMeal} from '@/utils/reviewedPlanCalendar';
@@ -52,28 +55,34 @@ export function useOnboardingReviewedPreview(owner:string|null,es:boolean){
  return {loading,preview:scoped?.preview??null,restrictionProblem:!!scoped?.restrictionProblem,
    unavailable:enabled&&!loading&&!scoped?.preview,onRetry:()=>setAttempt(v=>v+1)};
 }
-export function OnboardingReviewedPreview({preview,loading,es,restrictionProblem,unavailable,onRetry,owner}:{
- preview:Preview|null;loading:boolean;es:boolean;restrictionProblem?:boolean;unavailable?:boolean;onRetry:()=>void;owner:string|null
+export function OnboardingReviewedPreview({preview,loading,es,restrictionProblem,unavailable,onRetry,owner,palette}:{
+ preview:Preview|null;loading:boolean;es:boolean;restrictionProblem?:boolean;unavailable?:boolean;onRetry:()=>void;owner:string|null;palette:PlanningSurfacePalette
 }){
- if(loading)return <ActivityIndicator accessibilityLabel={es?'Preparando tu plan':'Preparing your plan'} />;
+ const {t}=useTranslation();
+ if(loading)return <ActivityIndicator color={palette.action} accessibilityRole="progressbar" accessibilityLabel={es?'Preparando tu plan':'Preparing your plan'} />;
  if(!preview)return unavailable?<View style={{gap:8,paddingVertical:12}}>
-   <Text accessibilityLiveRegion="polite" style={{color:'#ddd',fontSize:13}}>{restrictionProblem
+   <Text accessibilityLiveRegion="polite" style={{color:palette.secondaryText,fontSize:13}}>{restrictionProblem
      ? (owner?(es?'Revisa las preferencias de tu plan o continúa manualmente.':'Review your plan preferences or continue manually.'):reviewedPlanPreferenceHint(es))
      : es?'No pudimos preparar tu plan con tus metas y preferencias. Puedes reintentar o continuar manualmente.'
        :'We couldn’t prepare a plan for your goals and preferences. You can retry or continue manually.'}</Text>
-   {restrictionProblem&&owner?<OnboardingFoodExclusionRecovery key={owner} owner={owner} es={es} onSaved={onRetry}/>:<Pressable accessibilityRole="button" onPress={onRetry} style={{paddingVertical:10}}>
-     <Text style={{color:'#fff',fontWeight:'700'}}>{es?'Reintentar plan':'Retry plan'}</Text>
+   {restrictionProblem&&owner?<OnboardingFoodExclusionRecovery key={owner} owner={owner} es={es} palette={palette} onSaved={onRetry}/>:<Pressable accessibilityRole="button" onPress={onRetry} style={{minHeight:44,justifyContent:'center'}}>
+     <Text style={{color:palette.action,fontWeight:'700'}}>{es?'Reintentar plan':'Retry plan'}</Text>
    </Pressable>}
  </View>:null;
  const meal=preview.firstMeal;
  const {calories,protein,carbs,fat}=meal.nutrition;
  const macros=[protein,carbs,fat].map((n,i)=>`${['P','C',es?'G':'F'][i]} ${n.toLocaleString(es?'es':'en',{maximumFractionDigits:1})} g`).join(' · ');
- return <View style={{gap:6,paddingVertical:14}}>
-  <Text style={{color:'#fff',fontWeight:'700'}}>{es?'La primera comida de tu plan':'The first meal in your plan'}</Text>
+ return <View style={{gap:6,padding:14,borderRadius:16,backgroundColor:palette.card,borderColor:palette.border,borderWidth:1}}>
+  <Text style={{color:palette.text,fontWeight:'700'}}>{es?'La primera comida de tu plan':'The first meal in your plan'}</Text>
   <Image accessibilityLabel={meal.displayName} source={{uri:meal.imageUrl}} style={{width:'100%',height:130,borderRadius:12}} />
-  {meal.imageIllustrative===true && <Text style={{color:'#ccc',fontSize:12}}>{es?'Imagen ilustrativa':'Illustrative image'}</Text>}
-  <Text style={{color:'#fff'}}>{meal.displayName}</Text>
-  <Text style={{color:'#fff'}}>{meal.multiplier} {es?'porciones':'servings'} · {Math.round(calories)} kcal · {macros}</Text>
-  <Text style={{color:'#ccc'}}>{es?'3 comidas más en el plan completo':'3 more meals in the full plan'}</Text>
+  {meal.imageIllustrative===true && <Text style={{color:palette.secondaryText,fontSize:12}}>{es?'Imagen ilustrativa':'Illustrative image'}</Text>}
+  <Text style={{color:palette.text}}>{meal.displayName}</Text>
+  <Text style={{color:palette.text}}>{meal.multiplier} {es?'porciones':'servings'} · {Math.round(calories)} kcal · {macros}</Text>
+  {meal.matchedStyleKeys?.length ? <Text style={{color:palette.secondaryText,fontSize:13}}>
+    {es?'Estilo incluido:':'Style included:'} {recipeStyleOptions
+      .filter(([key])=>meal.matchedStyleKeys?.includes(key))
+      .map(([,label])=>t(`onboarding.${label}`)).join(' · ')}
+  </Text> : null}
+  <Text style={{color:palette.secondaryText}}>{es?'3 comidas más en el plan completo':'3 more meals in the full plan'}</Text>
  </View>;
 }
