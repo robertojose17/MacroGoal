@@ -4,7 +4,12 @@ const exclusionFamilies=new Map([
  // Only canonical ingredient components whose identity establishes soy; not
  // keyword matching and not an allergen/cross-contact certification.
  ['soy',['soy','soybean','soybeans','edamame','edamame-bean-flour','edamame-pasta','edamame-spaghetti',
-    'tofu','tempeh','soy-milk','soy-flour','soy-protein','soy-sauce','shoyu']],
+    'tofu','soy-tofu','tempeh','soy-milk','soy-flour','soy-protein','soy-sauce','shoyu']],
+ // Legacy plain 'tofu' in reviewed rows denotes soybean tofu. An explicitly
+ // reviewed fava tofu is separately typed, not a substring exception.
+ ['tofu',['tofu','soy-tofu','fava-tofu']],
+ ['fava-bean',['fava-bean','fava-tofu']],
+ ['soy-tofu',['soy-tofu','tofu']],
  ['peanut',['peanut','peanut-butter','peanut-flour','peanut-oil']],
  ['onion',['onion','red-onion','white-onion','yellow-onion','onion-powder']],
  ['garlic',['garlic','garlic-powder','granulated-garlic']],

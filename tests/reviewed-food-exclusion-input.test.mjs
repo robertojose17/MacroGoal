@@ -82,6 +82,23 @@ test('soy in either language excludes verified soy ingredients before style rank
   assert.equal(matchesRecipeExclusions([separate],['soy']),false);
  assert.equal(matchesRecipeExclusions(['edamame'],['tofu']),false);
 });
+test('fava tofu stays distinct from soy but a plain tofu ban includes both in onboarding and Planning', async()=>{
+ const soy={...recipe('dinner',6,['soy-tofu']),styleKeys:['meal-prep','easy-recipes']};
+ const fava={...recipe('dinner',7,['fava-tofu','fava-bean']),styleKeys:['meal-prep']};
+ const {run,rows}=fixtures({...catalog,catalog:[...catalog.catalog,soy,fava]});
+ for(const route of ['onboarding_preview','planning_create']){
+  for(const [input,expected] of [['',6],['soja',7],['soy',7],['tofu',4],['tofu de habas',6],['habas',6],['tofu de soya',7]]){
+   const response=await run(route,input,['meal-prep','easy-recipes']);
+   assert.equal(response.status,200,input);
+   const previewId=response.body.preview?.previewId??response.body.previewId;
+   assert.equal(rows.find(row=>row.preview_id===previewId)?.plan.meals[2].recipeId,id(expected),input);
+  }
+ }
+ assert.equal(matchesRecipeExclusions(['fava-tofu'],['soy']),false);
+ assert.equal(matchesRecipeExclusions(['fava-tofu','shoyu'],['soy']),true);
+ assert.equal(matchesRecipeExclusions(['tofu'],['soy-tofu']),true);
+ assert.equal(matchesRecipeExclusions(['fava-tofu'],['fava-bean']),true);
+});
 test('style changes the menu and only confirmed visible meals expose matched styles',async()=>{
  const fryer={...recipe('dinner',6,['edamame']),styleKeys:['air-fryer','meal-prep','unknown-style']};
  const {run}=fixtures({...catalog,catalog:[...catalog.catalog,fryer]});

@@ -9,6 +9,9 @@ const aliases=new Map(Object.entries({
   pollo:'chicken', pavo:'turkey', huevo:'egg', huevos:'egg', eggs:'egg', leche:'milk',
   salmon:'salmon', atun:'tuna', camaron:'shrimp', camarones:'shrimp',
   soya:'soy', soja:'soy', sesamo:'sesame', trigo:'wheat',
+  fava:'fava-bean', 'fava-beans':'fava-bean', 'broad-bean':'fava-bean', 'broad-beans':'fava-bean', haba:'fava-bean', habas:'fava-bean',
+  'fava-bean-tofu':'fava-tofu', 'tofu-de-habas':'fava-tofu', 'tofu-de-haba':'fava-tofu',
+  'soybean-tofu':'soy-tofu', 'tofu-de-soya':'soy-tofu', 'tofu-de-soja':'soy-tofu',
   'frijol-pinto':'pinto-bean', 'frijoles-pintos':'pinto-bean',
   quinua:'quinoa', espinaca:'spinach', espinacas:'spinach', cebollin:'scallions', cebollines:'scallions',
   almendra:'almond', almendras:'almond', almonds:'almond', manzana:'apple', manzanas:'apple', apples:'apple',
@@ -25,7 +28,7 @@ const aliases=new Map(Object.entries({
 
 }));
 export const foodKeys=new Set(['chicken','turkey','beef','pork','salmon','tuna','shrimp','cod','tilapia','egg','greek-yogurt',
- 'cottage-cheese','whey-protein','tofu','tempeh','edamame','lentils','chickpeas','black-beans',
+ 'cottage-cheese','whey-protein','tofu','fava-tofu','fava-bean','soy-tofu','tempeh','edamame','lentils','chickpeas','black-beans',
  'soy','wheat','sesame','pinto-bean','milk','yogurt','cheddar','berries','blueberries',
  'broccoli','peanut','banana','onion','tomato','garlic','apple','almond','tree-nut','quinoa','spinach','scallions','mushroom','cilantro','shellfish','crustacean','mollusk',
  'crab','lobster','crayfish','krill','clam','mussel','oyster','scallop','squid','octopus',
