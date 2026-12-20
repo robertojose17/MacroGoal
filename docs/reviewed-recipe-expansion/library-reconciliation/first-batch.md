@@ -67,3 +67,7 @@ Halal, or Under 30 Minutes. It contains milk, almond, and vanilla extract
 and requires at least two refrigerated hours. The updated first-party
 illustration uses only the recipe's blueberry and strawberry toppings; the
 previous art showed unlisted walnuts and pumpkin seeds.
+
+### Existing black bean and corn quesadilla
+
+[Verywell Fit, Day 1 lunch](https://www.verywellfit.com/1-week-2000-calorie-meal-plan-ideas-recipes-and-prep-6362068#mntl-sc-block_29-0) is the exact plate, including salsa and guacamole. USDA generic panels are used for the cooked beans, cooked and drained corn, medium 45 g whole-wheat tortilla, ready-to-serve tomato salsa, and guacamole. The nutrition label for **Cabot Vermont Sharp Yellow Shredded, 8 oz, UPC 078354707494** was matched to the manufacturer's product variant and verified against the ingredient serving measure. This specific cheddar is used to establish microbial rennet; the tortilla is specified with vegetable oil and no lard. The modeled plate has no uncounted added oil and yields 522.4775 kcal, 22.859433 g protein, 61.8364 g carbs, 23.231475 g fat, 18.21425 g fiber, and 1145.779167 mg sodium. Lunch and Vegetarian; no timed or appliance-style claim was made. The first-party illustration has been visually and digitally reconfirmed and is reused.
