@@ -1,0 +1,258 @@
+{
+  "schema": "macrogoal.recipe-intake.v1",
+  "publicationStatus": "hold-finished-yield-and-image-review",
+  "id": "clean-green-split-pea-soup-water-olive-oil-v1",
+  "title": {
+    "en": "Green split pea and vegetable soup",
+    "es": "Sopa de arvejas partidas y vegetales"
+  },
+  "source": {
+    "url": "https://cleangreensimple.com/recipe/split-pea-soup/",
+    "edition": "Kirsten Nunez four-serving recipe; choose water alternate and olive oil as directions permit. Use unadorned soup; no optional croutons/extra sides.",
+    "variant": "Explicit medium vegetable assumptions, minimal published garlic, plain-water option. Includes the two Tbsp oil stated in directions even though not listed in ingredient card. No use of published unrelated nutrient assumption."
+  },
+  "sourceDataset": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+  "yield": {
+    "units": "one fourth of finished pot",
+    "totalServingsSource": 4,
+    "finishedAvgGPublishedOriginal": null,
+    "editorialEdibleIngredientSumG": 601.316913875,
+    "measuredServingG": null,
+    "massNote": "Approximate raw input sum assumes water 1g/mL and all measured USDA input weights; not finished. At least 101.3g/package portion would have to evaporate to meet 500g ceiling; source partially covered simmer ~1 hour and final weight not established. Avoid holding back arbitrary broth in final record."
+  },
+  "proposedSlots": [
+    "lunch",
+    "dinner"
+  ],
+  "proposedStyles": [],
+  "components": [
+    "green-split-pea",
+    "legume",
+    "onion",
+    "carrot",
+    "celery",
+    "garlic",
+    "thyme",
+    "oregano",
+    "black-pepper",
+    "olive-oil",
+    "salt"
+  ],
+  "dietNotes": "Plant-based water/oil USDA ingredient formulation, no soy-derived ingredient chosen. Celery present. Source broth/butter alternatives not equivalent to this reviewed candidate. This is not a cross-contact guarantee or medical nutrition statement.",
+  "ingredients": [
+    {
+      "name": "Peas, green, split, mature seeds, raw",
+      "refType": "usda",
+      "ref": "172428",
+      "grams": 98,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/172428/nutrients",
+      "amountEvidence": "2 cups dry split peas batch ×196g/cup; green choice",
+      "nutrition": [
+        364,
+        23.12,
+        61.63,
+        3.89,
+        22.2,
+        5
+      ]
+    },
+    {
+      "name": "Carrots, raw",
+      "refType": "usda",
+      "ref": "170393",
+      "grams": 30.5,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170393/nutrients",
+      "amountEvidence": "Two medium carrots batch (61g edible each), source doesn't specify size: chose medium explicitly",
+      "nutrition": [
+        41,
+        0.93,
+        9.58,
+        0.24,
+        2.8,
+        69
+      ]
+    },
+    {
+      "name": "Celery, raw",
+      "refType": "usda",
+      "ref": "169988",
+      "grams": 20,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/169988/nutrients",
+      "amountEvidence": "Two medium edible stalks batch at 40g each",
+      "nutrition": [
+        14,
+        0.69,
+        2.97,
+        0.17,
+        1.6,
+        80
+      ]
+    },
+    {
+      "name": "Onions, raw",
+      "refType": "usda",
+      "ref": "170000",
+      "grams": 27.5,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170000/nutrients",
+      "amountEvidence": "One yellow onion batch, chose SR medium 110g edible; generic onion panel",
+      "nutrition": [
+        40,
+        1.1,
+        9.34,
+        0.1,
+        1.7,
+        4
+      ]
+    },
+    {
+      "name": "Garlic, raw",
+      "refType": "usda",
+      "ref": "169230",
+      "grams": 2.25,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/169230/nutrients",
+      "amountEvidence": "Three cloves from published 3–4, at 3g/clove",
+      "nutrition": [
+        149,
+        6.36,
+        33.06,
+        0.5,
+        2.1,
+        17
+      ]
+    },
+    {
+      "name": "Spices, thyme, dried",
+      "refType": "usda",
+      "ref": "170938",
+      "grams": 0.25,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170938/nutrients",
+      "amountEvidence": "One tsp dried thyme leaves batch, 1g/tsp",
+      "nutrition": [
+        276,
+        9.11,
+        63.94,
+        7.43,
+        37,
+        55
+      ]
+    },
+    {
+      "name": "Spices, oregano, dried",
+      "refType": "usda",
+      "ref": "171328",
+      "grams": 0.25,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/171328/nutrients",
+      "amountEvidence": "One tsp dried oregano leaves batch, 1g/tsp",
+      "nutrition": [
+        265,
+        9,
+        68.92,
+        4.28,
+        42.5,
+        25
+      ]
+    },
+    {
+      "name": "Salt, table",
+      "refType": "usda",
+      "ref": "173468",
+      "grams": 1.5,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/173468/nutrients",
+      "amountEvidence": "One teaspoon table salt batch, 6g/tsp",
+      "nutrition": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        38758
+      ]
+    },
+    {
+      "name": "Spices, pepper, black",
+      "refType": "usda",
+      "ref": "170931",
+      "grams": 0.2875,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/170931/nutrients",
+      "amountEvidence": "Half tsp ground pepper batch ×2.3g/tsp",
+      "nutrition": [
+        251,
+        10.39,
+        63.95,
+        3.26,
+        25.3,
+        20
+      ]
+    },
+    {
+      "name": "Oil, olive, salad or cooking",
+      "refType": "usda",
+      "ref": "171413",
+      "grams": 6.75,
+      "basisG": 100,
+      "source": "https://fdc.nal.usda.gov/food-details/171413/nutrients",
+      "amountEvidence": "Two tablespoons oil specified in directions but omitted by source ingredient list, each Tbsp 13.5g. Choose olive oil rather than optional vegan butter.",
+      "nutrition": [
+        884,
+        0,
+        0,
+        100,
+        0,
+        2
+      ]
+    },
+    {
+      "name": "Added plain water (source allows instead of broth)",
+      "refType": "neutral-preparation-water",
+      "ref": null,
+      "grams": null,
+      "ml": 414.029413875,
+      "basisG": null,
+      "amountEvidence": "Recipe 7 US cups per batch; this is only added-liquid volume, not the finished soup mass. Mineral sodium omitted from plain water. None drained after cooking.",
+      "nutrition": null
+    }
+  ],
+  "nutritionKeys": [
+    "calories_kcal",
+    "protein_g",
+    "carbs_g",
+    "fat_g",
+    "fiber_g",
+    "sodium_mg"
+  ],
+  "computedPerServing": [
+    448.1216250000001,
+    23.599996250000004,
+    67.74165625000002,
+    10.7467975,
+    23.7162375,
+    625.19
+  ],
+  "publisherReferencePerServing": [
+    388,
+    25,
+    72,
+    1,
+    27,
+    2280
+  ],
+  "directions": {
+    "en": "Cook the chopped onion, carrot and celery in olive oil. Stir in garlic and dried seasonings, then add the rinsed split peas and plain water. Simmer partly covered, stirring occasionally, until thick and the peas break down. Divide into four equal servings; do not count optional bread.",
+    "es": "Sofríe la cebolla, zanahoria y apio en aceite de oliva. Añade el ajo y los condimentos, luego las arvejas partidas enjuagadas y el agua. Cocina con la olla parcialmente tapada, removiendo de vez en cuando, hasta que espese. Divide en cuatro porciones iguales sin añadir el pan opcional."
+  },
+  "image": {
+    "url": null,
+    "license": null,
+    "notes": "Source photographer credited Kirsten Nunez; no commercial reuse permission found. A matching generated original illustration would omit the optional bread and croutons."
+  },
+  "readyToPublish": false
+}
