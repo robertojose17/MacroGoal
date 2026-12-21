@@ -1,3 +1,9 @@
+import {useReviewedStyleEligibility} from '@/hooks/useReviewedStyleEligibility';
+import {checkFoodExclusions,foodExclusionMessage} from '@/utils/foodExclusionInput';
+import { dietaryOptions, eligibleRecipeStyle, recipeStyleForSave, isProteinCompatible, mealPreferenceMatches, selectableRecipeStyleOptions, toggleMealPreference } from '@/utils/mealPreferenceCompatibility';
+import FoodPreferenceChip from '@/components/FoodPreferenceChip';
+import {saveFoodPreferences} from '@/utils/saveFoodPreferences';
+import {planningSurfacePalette} from '@/utils/planningSurfaceTheme';
 import OnboardingBirthCalendar from '@/components/OnboardingBirthCalendar';
 import { calendarAge, profileCalendarToday } from '@/utils/birthDate';
 import { journeyWeightInput, parseJourneyWeight, resolveGoalWeight, validJourneyWeight } from '@/utils/profileJourneyWeights';
@@ -40,16 +46,6 @@ function resolveImageSource(source: string | number | ImageSourcePropType | unde
 
 const PROTEIN_OPTIONS = ['Chicken', 'Turkey', 'Beef', 'Pork', 'Salmon', 'Tuna', 'Shrimp', 'Cod', 'Tilapia', 'Eggs', 'Greek Yogurt', 'Cottage Cheese', 'Whey Protein', 'Tofu', 'Tempeh', 'Edamame', 'Lentils', 'Chickpeas', 'Black Beans'];
 
-const RECIPE_STYLE_OPTIONS = [
-  { label: 'Air Fryer', value: 'air-fryer' },
-  { label: 'Meal Prep', value: 'meal-prep' },
-  { label: 'Under 30 Minutes', value: 'under-30-minutes' },
-  { label: 'One Pan Meals', value: 'one-pan-meals' },
-  { label: 'Slow Cooker', value: 'slow-cooker' },
-  { label: 'Instant Pot', value: 'instant-pot' },
-  { label: 'Easy Recipes', value: 'easy-recipes' },
-  { label: 'Freezer Friendly', value: 'freezer-friendly' },
-];
 
 type EditField = 'name' | 'height' | 'weight' | 'goalWeight' | 'sex' | 'activity' | 'lossRate' | 'startDate' | null;
 type AccordionSection = 'profile' | 'goal' | null;
@@ -58,6 +54,7 @@ export default function SettingsScreen() {
   const router = useRouter();
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const preferencePalette = planningSurfacePalette(isDark);
   const { t, i18n: i18nInstance } = useTranslation();
 
   const { isPremium, loading: premiumLoading, refreshPremiumStatus } = usePremium();
@@ -119,7 +116,15 @@ export default function SettingsScreen() {
     recipe_styles: [],
     disliked_foods: '',
   });
+  const preferenceLanguageIsSpanish=getAppLocale().toLowerCase().startsWith('es');
+  const preferenceStyleEligibility=useReviewedStyleEligibility(showFoodPrefsModal?user?.id??null:null,preferenceLanguageIsSpanish,
+    foodPrefs,goal&&goal.user_id===user?.id?{calories:goal.daily_calories,protein:goal.protein_g,carbs:goal.carbs_g,fat:goal.fats_g}:null);
+  const availablePreferenceStyles=preferenceStyleEligibility.availableStyles;
+  const chosenRecipeStyle=eligibleRecipeStyle(foodPrefs.recipe_styles,availablePreferenceStyles);
+  const draftFoodExclusions=checkFoodExclusions(foodPrefs.disliked_foods);
+  const styleToSave=recipeStyleForSave(foodPrefs.recipe_styles,availablePreferenceStyles);
   const [savingFoodPrefs, setSavingFoodPrefs] = useState(false);
+  const foodPrefsWriteInFlight = useRef(false);
 
   const handleAvatarPress = () => {
     console.log('[Profile iOS] Avatar tapped — showing photo picker options');
@@ -297,63 +302,32 @@ export default function SettingsScreen() {
   };
 
   const saveFoodPrefs = async () => {
-    if (!user) return;
-    console.log('[Profile iOS] Save Food Preferences button pressed', foodPrefs);
+    if (typeof user?.id !== 'string' || foodPrefsWriteInFlight.current) return;
+    const exclusions = checkFoodExclusions(foodPrefs.disliked_foods);
+    if (!exclusions.ok) {
+      Alert.alert(t('profile.dislikedFoods'), foodExclusionMessage(exclusions,getAppLocale().startsWith('es')) ?? '');
+      return;
+    }
+    foodPrefsWriteInFlight.current = true;
     setSavingFoodPrefs(true);
     try {
-      const updateData = {
-        dietary_restrictions: foodPrefs.dietary_restrictions,
-        protein_preferences: foodPrefs.protein_preferences,
-        recipe_styles: foodPrefs.recipe_styles,
-        disliked_foods: foodPrefs.disliked_foods.trim(),
-        updated_at: new Date().toISOString(),
-      };
-      console.log('[Profile iOS] Saving food preferences to Supabase:', updateData);
-      const { error } = await supabase.from('users').update(updateData).eq('id', user.id);
-      if (error) throw error;
-      console.log('[Profile iOS] Food preferences saved successfully');
+      await saveFoodPreferences(user.id,{...foodPrefs,recipe_styles:styleToSave});
       setShowFoodPrefsModal(false);
       await loadUserData();
-    } catch (error: any) {
-      console.error('[Profile iOS] Error saving food preferences:', error);
+    } catch {
       Alert.alert(t('common.error'), t('profile.failedToSavePreferences'));
     } finally {
+      foodPrefsWriteInFlight.current = false;
       setSavingFoodPrefs(false);
     }
   };
 
-  const toggleDietaryRestriction = (item: string) => {
-    console.log('[Profile iOS] Dietary restriction toggled:', item);
-    setFoodPrefs((prev) => {
-      const exists = prev.dietary_restrictions.includes(item);
-      return {
-        ...prev,
-        dietary_restrictions: exists
-          ? prev.dietary_restrictions.filter((r) => r !== item)
-          : [...prev.dietary_restrictions, item],
-      };
-    });
-  };
+  const toggleDietaryRestriction = (item: string) => setFoodPrefs(prev=>toggleMealPreference(prev,'diet',item));
+  const toggleProteinPreference = (item: string) => setFoodPrefs(prev=>toggleMealPreference(prev,'protein',item));
 
-  const toggleProteinPreference = (item: string) => {
-    console.log('[Profile iOS] Protein preference toggled:', item);
-    setFoodPrefs((prev) => ({
-      ...prev,
-      protein_preferences: prev.protein_preferences.includes(item)
-        ? prev.protein_preferences.filter((i) => i !== item)
-        : [...prev.protein_preferences, item],
-    }));
-  };
-
-  const toggleRecipeStyle = (item: string) => {
-    console.log('[Profile iOS] Recipe style toggled:', item);
-    setFoodPrefs((prev) => ({
-      ...prev,
-      recipe_styles: prev.recipe_styles.includes(item)
-        ? prev.recipe_styles.filter((i) => i !== item)
-        : [...prev.recipe_styles, item],
-    }));
-  };
+  const toggleRecipeStyle=(item:string|null)=>setFoodPrefs(prev=>({...prev,
+    recipe_styles:item&&availablePreferenceStyles.includes(item)?[item]:[],
+  }));
 
   const handleLogout = async () => {
     console.log('[Profile iOS] Log Out button pressed');
@@ -664,7 +638,7 @@ export default function SettingsScreen() {
   const subscriptionStatusText = isPremium ? t('profile.premium') : t('profile.free');
   console.log('[Profile iOS] Displaying subscription status:', subscriptionStatusText, '(isPremium:', isPremium, ')');
 
-  const DIETARY_OPTIONS = ['Vegetarian', 'Vegan', 'Gluten-Free', 'Dairy-Free'];
+  const DIETARY_OPTIONS = dietaryOptions;
 
   const proteinCount = foodPrefs.protein_preferences.length;
   const recipeStyleCount = foodPrefs.recipe_styles.length;
@@ -1612,12 +1586,12 @@ export default function SettingsScreen() {
           onPress={() => setShowFoodPrefsModal(false)}
         >
           <TouchableOpacity
-            style={[styles.foodPrefsModal, { backgroundColor: isDark ? colors.cardDark : colors.card }]}
+            style={[styles.foodPrefsModal, { backgroundColor: preferencePalette.card }]}
             activeOpacity={1}
           >
             {/* Header */}
             <View style={styles.foodPrefsHeader}>
-              <Text style={[styles.modalTitle, { color: isDark ? colors.textDark : colors.text }]}>
+              <Text style={[styles.modalTitle, { color: preferencePalette.text }]}>
                 {t('profile.foodPreferences')}
               </Text>
               <TouchableOpacity onPress={() => setShowFoodPrefsModal(false)}>
@@ -1625,75 +1599,51 @@ export default function SettingsScreen() {
                   ios_icon_name="xmark.circle.fill"
                   android_material_icon_name="cancel"
                   size={24}
-                  color={isDark ? colors.textSecondaryDark : colors.textSecondary}
+                  color={preferencePalette.secondaryText}
                 />
               </TouchableOpacity>
             </View>
 
-            <PremiumCheckpointScrollView showsVerticalScrollIndicator={false} style={styles.foodPrefsScroll}>
+            <PremiumCheckpointScrollView showsVerticalScrollIndicator={false} style={styles.foodPrefsScroll} keyboardShouldPersistTaps="handled">
               {/* Dietary Restrictions */}
-              <Text style={[styles.foodPrefsSectionLabel, { color: isDark ? colors.textDark : colors.text }]}>
+              <Text style={[styles.foodPrefsSectionLabel, { color: preferencePalette.text }]}>
                 {t('profile.dietaryRestrictions')}
               </Text>
               <View style={styles.chipsRow}>
                 {DIETARY_OPTIONS.map((item) => {
-                  const isSelected = foodPrefs.dietary_restrictions.includes(item);
+                  const isSelected = mealPreferenceMatches(foodPrefs.dietary_restrictions,item);
                   return (
-                    <TouchableOpacity
-                      key={item}
-                      style={[
-                        styles.chip,
-                        isSelected
-                          ? { backgroundColor: colors.primary, borderColor: colors.primary }
-                          : { backgroundColor: 'transparent', borderColor: isDark ? colors.textSecondaryDark : colors.border },
-                      ]}
-                      onPress={() => toggleDietaryRestriction(item)}
-                    >
-                      <Text style={[styles.chipText, { color: isSelected ? '#FFFFFF' : (isDark ? colors.textDark : colors.text) }]}>
-                        {translatePreference(item)}
-                      </Text>
-                    </TouchableOpacity>
+                    <FoodPreferenceChip key={item} label={translatePreference(item)} selected={isSelected}
+                      palette={preferencePalette} onPress={() => toggleDietaryRestriction(item)} />
                   );
                 })}
               </View>
 
               {/* Protein Preferences */}
-              <Text style={[styles.foodPrefsSectionLabel, { color: isDark ? colors.textDark : colors.text }]}>
+              <Text style={[styles.foodPrefsSectionLabel, { color: preferencePalette.text }]}>
                 {t('profile.proteinPreferences')}
               </Text>
               <View style={styles.chipsRow}>
-                {PROTEIN_OPTIONS.map((item) => {
-                  const isSelected = foodPrefs.protein_preferences.includes(item);
+                {PROTEIN_OPTIONS.filter(item=>isProteinCompatible(item,foodPrefs.dietary_restrictions,draftFoodExclusions.ok?draftFoodExclusions.keys:[])).map((item) => {
+                  const isSelected = mealPreferenceMatches(foodPrefs.protein_preferences,item);
                   return (
-                    <TouchableOpacity
-                      key={item}
-                      style={[
-                        styles.chip,
-                        isSelected
-                          ? { backgroundColor: colors.primary, borderColor: colors.primary }
-                          : { backgroundColor: 'transparent', borderColor: isDark ? colors.textSecondaryDark : colors.border },
-                      ]}
-                      onPress={() => toggleProteinPreference(item)}
-                    >
-                      <Text style={[styles.chipText, { color: isSelected ? '#FFFFFF' : (isDark ? colors.textDark : colors.text) }]}>
-                        {translatePreference(item)}
-                      </Text>
-                    </TouchableOpacity>
+                    <FoodPreferenceChip key={item} label={translatePreference(item)} selected={isSelected}
+                      palette={preferencePalette} onPress={() => toggleProteinPreference(item)} />
                   );
                 })}
               </View>
 
               {/* Disliked Foods */}
-              <Text style={[styles.foodPrefsSectionLabel, { color: isDark ? colors.textDark : colors.text }]}>
+              <Text style={[styles.foodPrefsSectionLabel, { color: preferencePalette.text }]}>
                 {t('profile.dislikedFoods')}
               </Text>
               <TextInput
                 style={[
                   styles.foodPrefsTextInput,
                   {
-                    backgroundColor: isDark ? colors.backgroundDark : colors.background,
-                    color: isDark ? colors.textDark : colors.text,
-                    borderColor: isDark ? colors.textSecondaryDark + '40' : colors.border,
+                    backgroundColor: preferencePalette.background,
+                    color: preferencePalette.text,
+                    borderColor: preferencePalette.border,
                   },
                 ]}
                 value={foodPrefs.disliked_foods}
@@ -1702,47 +1652,47 @@ export default function SettingsScreen() {
                   setFoodPrefs((prev) => ({ ...prev, disliked_foods: text }));
                 }}
                 placeholder={t('profile.dislikedFoodsPlaceholder')}
-                placeholderTextColor={isDark ? colors.textSecondaryDark : colors.textSecondary}
+                placeholderTextColor={preferencePalette.secondaryText}
                 multiline
               />
 
               {/* Recipe Style */}
-              <Text style={[styles.foodPrefsSectionLabel, { color: isDark ? colors.textDark : colors.text }]}>
+              <Text style={[styles.foodPrefsSectionLabel, { color: preferencePalette.text }]}>
                 {t('profile.recipeStyle')}
               </Text>
               <View style={styles.chipsRow}>
-                {RECIPE_STYLE_OPTIONS.map((opt) => {
-                  const isSelected = foodPrefs.recipe_styles.includes(opt.value);
+                <FoodPreferenceChip label={preferenceLanguageIsSpanish?'Sin preferencia':'No preference'}
+                  selected={!foodPrefs.recipe_styles.length} palette={preferencePalette} onPress={()=>toggleRecipeStyle(null)} />
+                {selectableRecipeStyleOptions.filter(([value])=>availablePreferenceStyles.includes(value)).map(([value,key]) => {
+                  const isSelected = chosenRecipeStyle.includes(value);
                   return (
-                    <TouchableOpacity
-                      key={opt.value}
-                      style={[
-                        styles.chip,
-                        isSelected
-                          ? { backgroundColor: colors.primary, borderColor: colors.primary }
-                          : { backgroundColor: 'transparent', borderColor: isDark ? colors.textSecondaryDark : colors.border },
-                      ]}
-                      onPress={() => toggleRecipeStyle(opt.value)}
-                    >
-                      <Text style={[styles.chipText, { color: isSelected ? '#FFFFFF' : (isDark ? colors.textDark : colors.text) }]}>
-                        {translatePreference(opt.label)}
-                      </Text>
-                    </TouchableOpacity>
+                    <FoodPreferenceChip key={value} label={t(`onboarding.${key}`)} selected={isSelected}
+                      palette={preferencePalette} onPress={() => toggleRecipeStyle(value)} />
                   );
                 })}
               </View>
+              {preferenceStyleEligibility.loading?<Text accessibilityLiveRegion="polite" style={{color:preferencePalette.secondaryText}}>
+                {preferenceLanguageIsSpanish?'Verificando estilos para tu meta…':'Checking cooking styles for your goal…'}
+              </Text>:styleToSave===undefined?<Text accessibilityLiveRegion="polite" style={{color:preferencePalette.secondaryText}}>
+                {preferenceStyleEligibility.standardPlanAvailable===null
+                  ? (preferenceLanguageIsSpanish?'No pudimos verificar tu estilo. Si no eliges otro, se conservará.':'We couldn’t check your style. Unless you choose another, it will be kept.')
+                  : (preferenceLanguageIsSpanish?'Tu estilo no está disponible con esta meta y restricciones. Puedes conservarlo o elegir Sin preferencia.':'Your style isn’t available for this goal and restrictions. You can keep it or choose No preference.')}
+              </Text>:preferenceStyleEligibility.standardPlanAvailable===false?<Text accessibilityLiveRegion="polite" style={{color:preferencePalette.secondaryText}}>
+                {preferenceLanguageIsSpanish?'Puedes guardar tus restricciones y crear tu plan manualmente.':'You can save your restrictions and create your plan manually.'}
+              </Text>:null}
             </PremiumCheckpointScrollView>
 
             {/* Save Button */}
             <TouchableOpacity
-              style={[styles.foodPrefsSaveButton, { backgroundColor: colors.primary }]}
+              style={[styles.foodPrefsSaveButton, { backgroundColor: preferencePalette.action }]}
+              accessibilityRole="button" accessibilityState={{disabled:savingFoodPrefs,busy:savingFoodPrefs}}
               onPress={saveFoodPrefs}
               disabled={savingFoodPrefs}
             >
               {savingFoodPrefs ? (
-                <ActivityIndicator size="small" color="#FFFFFF" />
+                <ActivityIndicator size="small" color={preferencePalette.onAction} />
               ) : (
-                <Text style={styles.foodPrefsSaveButtonText}>{t('profile.savePreferences')}</Text>
+                <Text style={[styles.foodPrefsSaveButtonText,{color:preferencePalette.onAction}]}>{t('profile.savePreferences')}</Text>
               )}
             </TouchableOpacity>
           </TouchableOpacity>
@@ -2256,16 +2206,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.sm,
-  },
-  chip: {
-    borderWidth: 1.5,
-    borderRadius: 20,
-    paddingVertical: 6,
-    paddingHorizontal: spacing.md,
-  },
-  chipText: {
-    fontSize: 13,
-    fontWeight: '500',
   },
   foodPrefsTextInput: {
     borderWidth: 1,

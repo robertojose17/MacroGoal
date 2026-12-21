@@ -1,3 +1,10 @@
+import {randomUUID} from 'expo-crypto';
+import {assignWeeklyPlanningDay} from '@/utils/assignWeeklyPlanningDay';
+import {Alert} from 'react-native';
+import {removeWeeklyPlanningAssignment} from '@/utils/removeWeeklyPlanningAssignment';
+import {parseWindow,parseRemoval,beginAssignment,parseAssignment} from '@/utils/reviewedSavedCalendar';
+import {canonicalTimezone} from '@/utils/profileTimezoneReconcile';
+import {getAppLocale} from '@/lib/localization';
 import {assertFreeAssignment,rememberFreeScheduledDate} from '@/utils/weeklyPremiumAccess';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useFocusEffect} from 'expo-router';
@@ -108,9 +115,41 @@ export function useNativePlanningWeek(){
   }
   async function choose(owner:string,date:string,newPlan:string|null,priorPlan:string|null,premium:boolean){
     return transact(owner,async()=>{
-      if(newPlan===null)return commitPlanningDay(owner,date,null,priorPlan,'remove',rpc);
+      const reviewedRequest=async(body:Record<string,unknown>)=>{
+          const checkOwner=async()=>{
+            const auth=await supabase.auth.getUser();
+            if(!lifetime.current||scope.current!==start||auth.error||auth.data.user?.id!==owner)
+              throw Error('planning_owner_changed');
+          };
+          await checkOwner();
+          const {data,error}=await supabase.functions.invoke('generate-meal-plan',{body});
+          await checkOwner();
+          if(error)throw error;
+          return data;
+      };
+      const matchesTimezone=(zone:string)=>{
+        const local=canonicalTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone);
+        return !!local&&canonicalTimezone(zone)===local;
+      };
+      if(newPlan===null)return removeWeeklyPlanningAssignment({
+        legacyRemove:()=>commitPlanningDay(owner,date,null,priorPlan,'remove',rpc),
+        reviewedRequest,parseWindow,parseRemoval,planId:priorPlan,date,matchesTimezone,
+        confirm:()=>new Promise<boolean>(resolve=>{
+          const es=getAppLocale().startsWith('es');
+          Alert.alert(es?'¿Quitar este día?':'Remove this day?',
+            es?'Se quitarán las comidas pendientes de este día. Las que ya registraste se conservan.'
+              :'Pending meals for this day will be removed. Meals you already logged are kept.',
+            [{text:es?'Cancelar':'Cancel',style:'cancel',onPress:()=>resolve(false)},
+             {text:es?'Quitar día':'Remove day',style:'destructive',onPress:()=>resolve(true)}],
+            {cancelable:true,onDismiss:()=>resolve(false)});
+        }),
+      });
       if(!premium)await assertFreeAssignment(owner,date);
-      const receipt=await assignAndSchedulePlanningDay(owner,date,newPlan,priorPlan,rpc);
+      const receipt=await assignWeeklyPlanningDay({
+        legacyAssign:()=>assignAndSchedulePlanningDay(owner,date,newPlan,priorPlan,rpc),
+        reviewedRequest,parseWindow,beginAssignment,parseAssignment,planId:newPlan,priorPlanId:priorPlan,
+        date,allowReviewed:premium,matchesTimezone,newOperationId:randomUUID,
+      });
       // A memo write failure cannot invalidate a confirmed server transaction.
       if(!premium)await rememberFreeScheduledDate(owner,date).catch(()=>{});
       return receipt;

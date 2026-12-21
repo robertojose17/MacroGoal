@@ -46,3 +46,12 @@ export function showDate(date:string,lang:string) {
  return new Date(date+'T12:00Z').toLocaleDateString(lang,{timeZone:'UTC',weekday:'long',month:'short',day:'numeric'});
 }
 
+
+export function parseRemoval(raw:any,window:Window,operation:{date:string;expected_version:number}) {
+ const receipt=raw?.result;
+ if(raw?.reviewed_daily_contract!==1||raw.preview_id!==window.preview_id||raw.mode!==window.mode||
+   raw.calendar_context?.today!==window.calendar_context.today||raw.calendar_context?.timezone!==window.calendar_context.timezone||
+   receipt?.date!==operation.date||!window.dates.some(row=>row.date===operation.date&&row.state==='assigned'&&row.version===operation.expected_version)||
+   receipt.state!=='removed'||!version(receipt.version)||receipt.version<operation.expected_version||receipt.version>operation.expected_version+1)return null;
+ return {date:operation.date,version:receipt.version};
+}

@@ -1060,6 +1060,7 @@
     "yourDailyGoals": "Your Daily Goals",
     "yourMealPlan": "Your Meal Plan",
     "yourPreferencesApplied": "Your preferences applied",
+    "savedFoodPreferences": "Saved food preferences",
     "addedToMealToast": "Added to {{meal}}",
     "allAddedToMealToast": "All items added to {{meal}}",
     "replaceMealTitle": "Replace {{meal}}"

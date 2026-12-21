@@ -35,9 +35,78 @@ test('completed account is blocked, never reset to initial onboarding', async ()
 test('signout clears snapshot and blocks a stale submit callback', async () => { const h = harness(); await flush(); const old = h.render(); h.changeActor(null); assert.equal(await old.run({ goal: {}, profile: {} }), false); const s = h.render(); assert.equal(s.snapshot, null); assert.equal(s.blocked, true); assert.equal(s.saving, false); assert.equal(h.calls.length, 0); });
 test('blurred submitted request remains pending; focus never retries, explicit retry uses same payload', async () => { const h = harness({ slowSave: true }); await flush(); const saving = h.render().run({ goal: { daily_calories: 2000 }, profile: { current_weight: 80 } }); await flush(); h.blur(); h.focus(); await flush(); h.resolve(); assert.equal(await saving, false); let s = h.render(); assert.equal(s.saving, false); assert.equal(s.pending, true); assert.equal(h.calls.length, 1); assert.equal(await s.run(), true); assert.strictEqual(h.calls[0], h.calls[1]); assert.equal(h.render().saved, true); });
 test('UI contains no legacy writes/backfill and requires explicit acceptance', () => { const src = fs.readFileSync('app/onboarding/complete.tsx', 'utf8'); assert.doesNotMatch(src, /backfill-tdee-estimates|is_active:\s*false|from\('goals'\)\.insert|birthYear|\$\{.*\}-01-01/); assert.match(src, /onNext=\{acceptPreparedGoal\}/); assert.match(src, /dateOfBirth=\{dateOfBirth\}/); assert.match(src, /disabled=\{onboarding.saving \|\| onboarding.pending \|\| onboarding.saved\}/); assert.match(src, /Retry original request/); });
-test('paywall Step10 implementation is unchanged from production source base', () => {
-  // SHA-256 of Step10 through EOF in source base 44d23e2. Works in shallow CI checkouts.
-  const crypto = require('node:crypto');
-  const now = fs.readFileSync('app/onboarding/complete.tsx', 'utf8');
-  assert.equal(crypto.createHash('sha256').update(now.slice(now.indexOf('function Step10('))).digest('hex'), '202b42d92275fa8ecb1306155d31bd3e3ec2a43a5e23cfb94da1b7d599b9be47');
+
+function screenActions({saved=true,confirmed=true,premium=false,previewOwner='owner',actor='owner'}={}){
+  const vm=require('node:vm');
+  const src=fs.readFileSync('app/onboarding/complete.tsx','utf8');
+  const section=(start,end)=>{
+    const i=src.indexOf(start),j=src.indexOf(end,i+1);
+    assert.ok(i>=0&&j>i,'screen action source must exist');
+    return src.slice(i,j);
+  };
+  const code=section('  const enterSavedAccount =','  // Preview is read-only')+
+    section('  const handleChoosePlanDays =','  // ─── Helpers')+
+    '\n;globalThis.actions={handleChoosePlanDays,handleStartTrial,handleSkipTrial};';
+  const events=[];
+  const context={
+    entry:{owner:'owner',confirmOnboarding:async owner=>{events.push(['verify',owner]);return confirmed;}},
+    onboarding:{saved},canChooseDays:premium,reviewed:{preview:previewOwner?{owner:previewOwner,id:'pinned-plan'}:null},
+    onboardingReviewedEnabled:true,trackPaywallActionOnce:async action=>{if(action==='trial')events.push(['legacy-trial',action]);},sessionIdRef:{},console:{log(){}},t:key=>key,
+    Alert:{alert:()=>events.push(['alert'])},supabase:{auth:{getUser:async()=>({data:{user:{id:actor}}})}},
+    AsyncStorage:{setItem:async()=>{}},firstMealAutoOpen:{stage:owner=>events.push(['stage-food',owner])},
+    premiumEntry:()=>{events.push(['paywall-entry']);return {pathname:'/subscription',params:{source:'onboarding_complete'}};},
+    reviewedPlanningRoute:preview=>({pathname:'/(tabs)/(home)/reviewed-plan',params:{preview}}),
+    router:{push:route=>events.push(['push',route]),replace:route=>events.push(['replace',route])},
+  };
+  vm.runInNewContext(ts.transpileModule(code,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,context);
+  return { ...context.actions, result:()=>JSON.parse(JSON.stringify(events)) };
+}
+test('verified Premium opens the original reviewed plan, while Free opens entitlement flow with the same preview',async()=>{
+  const paid=screenActions({premium:true});
+  await paid.handleChoosePlanDays();
+  assert.deepEqual(paid.result(),[['verify','owner'],['replace',{pathname:'/(tabs)/(home)/reviewed-plan',params:{preview:'pinned-plan'}}]]);
+  const forbidden=screenActions({premium:true,previewOwner:'other'});
+  await forbidden.handleChoosePlanDays();
+  assert.deepEqual(forbidden.result(),[]);
+  const free=screenActions();
+  await free.handleStartTrial({});
+  assert.deepEqual(free.result(),[['verify','owner'],['paywall-entry'],['push',{pathname:'/subscription',params:{source:'onboarding_complete',reviewedPreview:'pinned-plan',reviewedOwner:'owner'}}]]);
+});
+test('manual exit stages first meal only for the verified signed-in owner; blocked onboarding never opens Planning',async()=>{
+  const manual=screenActions({premium:true});
+  await manual.handleSkipTrial();
+  assert.deepEqual(manual.result(),[['verify','owner'],['stage-food','owner'],['replace','/(tabs)/(home)']]);
+  const other=screenActions({actor:'another-owner'});
+  await other.handleSkipTrial();
+  assert.deepEqual(other.result(),[]);
+  const denied=screenActions({confirmed:false,premium:true});
+  await denied.handleStartTrial({});
+  assert.deepEqual(denied.result(),[['verify','owner'],['alert']]);
+  const source=fs.readFileSync('app/onboarding/complete.tsx','utf8');
+  assert.match(source,/onViewPlan=\{onboardingReviewedEnabled \? goNext : undefined\}/);
+  assert.match(fs.readFileSync('components/OnboardingPlanOffer.tsx','utf8'),/reviewed\.preview\.owner === owner/);
+  assert.match(source,/onSkip=\{handleSkipTrial\}/);
+});
+test('iOS consumes the reviewed-Planning return; normal entry remains Food',()=>{
+ const vm=require('node:vm');
+ const gate=fs.readFileSync('app/(tabs)/(home)/reviewed-plan.tsx','utf8');
+ assert.match(gate,/params:\{tab:'planning'\}/);
+ assert.match(gate,/router\.dismissTo\(planning\)/);
+ for(const os of ['ios']){
+  const src=fs.readFileSync('app/(tabs)/(home)/index.'+os+'.tsx','utf8');
+  const snippet=src.slice(src.indexOf('  // Reviewed plan exits request'),src.indexOf('  // ── Tracking state'));
+  assert.ok(snippet);
+  const compiled=ts.transpileModule(snippet,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+  for(const tab of ['planning',undefined,'unrecognized']){
+   const events=[];
+   const context={useLocalSearchParams:()=>({tab}),Dimensions:{get:()=>({width:375})},
+    Animated:{Value:class {constructor(value){events.push(['initial-offset',value]);}setValue(value){events.push(['offset',value]);}}},
+    useRef:value=>({current:value}),useState:init=>{const initial=init();events.push(['initial-tab',initial]);return [initial,next=>events.push(['tab',next])];},
+    useFocusEffect:fn=>fn(),useCallback:fn=>fn,router:{setParams:params=>events.push(['consume',params.tab])}};
+   vm.runInNewContext(compiled,context);
+   assert.deepEqual(events,tab==='planning'?
+    [['initial-tab','planning'],['initial-offset',-375],['tab','planning'],['offset',-375],['consume',undefined]]:
+    [['initial-tab','tracking'],['initial-offset',0]],os);
+  }
+ }
 });

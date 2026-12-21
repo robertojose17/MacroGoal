@@ -1,3 +1,4 @@
+import {PlanningDayPicker,type PlanningDaySelection} from '@/components/PlanningDayPicker';
 import { foodFiberCompleteness } from '@/utils/foodFiberCompleteness';
 import {WeeklyPlanningCard} from '@/components/WeeklyPlanningCard';
 import {planningAccessFor,planningUpgrade} from '@/utils/weeklyPremiumAccess';
@@ -17,7 +18,7 @@ import { getAppLocale } from '@/lib/localization';
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import {
   View, Text, StyleSheet, FlatList, TouchableOpacity,
-  RefreshControl, Alert, ActivityIndicator, ScrollView, ActionSheetIOS,
+  RefreshControl, Alert, ActivityIndicator, ScrollView,
   Modal, TextInput, KeyboardAvoidingView, Animated, Dimensions,
   Pressable, Image, Platform,
 } from 'react-native';
@@ -27,7 +28,7 @@ import { ChefHat, Clock, Bookmark, BookmarkCheck, Search } from 'lucide-react-na
 import { useTranslation } from 'react-i18next';
 import { useStreakRescue } from '@/hooks/useStreakRescue';
 import StreakRescueModal from '@/components/StreakRescueModal';
-import { useRouter, useFocusEffect } from 'expo-router';
+import { useRouter, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, spacing, borderRadius, typography } from '@/styles/commonStyles';
 import { useColorScheme } from '@/hooks/useColorScheme';
@@ -145,10 +146,20 @@ export default function HomeScreen() {
   const [adaptiveBannerDismissed, setAdaptiveBannerDismissed] = useState(false);
   const [latestTdeeEstimate, setLatestTdeeEstimate] = useState<any>(null);
 
-  // Segmented control
-  const [activeTab, setActiveTab] = useState<'tracking' | 'planning' | 'recipes'>('tracking');
-  const slideAnim = useRef(new Animated.Value(0)).current;
+  // Reviewed plan exits request the Planning segment on the shared Food tab.
+  const { tab: requestedTab } = useLocalSearchParams<{ tab?: string }>();
   const screenWidth = Dimensions.get('window').width;
+  const [activeTab, setActiveTab] = useState<'tracking' | 'planning' | 'recipes'>(
+    () => requestedTab === 'planning' ? 'planning' : 'tracking',
+  );
+  const slideAnim = useRef(new Animated.Value(requestedTab === 'planning' ? -screenWidth : 0)).current;
+  useFocusEffect(useCallback(() => {
+    if (requestedTab !== 'planning') return;
+    setActiveTab('planning');
+    slideAnim.setValue(-screenWidth);
+    // Consume the request so reopening another plan can select Planning again.
+    router.setParams({ tab: undefined });
+  }, [requestedTab, router, screenWidth, slideAnim]));
 
   // ── Tracking state ──
   const [goal, setGoal] = useState<ActiveGoal | null>(null);
@@ -750,29 +761,14 @@ export default function HomeScreen() {
     }
   };
 
+  const [planPickerDay,setPlanPickerDay]=useState<PlanningDaySelection|null>(null);
   const handleDayPlanPress = (day: DayKey, date: string) => {
     try {
       const paid=planningAccessFor(premiumAccess,planning.owner);
       if(!paid&&addingAnotherDate(date,Object.keys(planning.assignments))) {showPlanningUpgrade('week');return;}
     } catch {return;}
-
-    const owner=planning.owner;
-    if(!owner||planning.busy)return;
-    const currentPlanId=planning.assignments[date]??null;
-    const planOptions=plans.map(p=>p.name);
-    const hasAssigned=currentPlanId!==null;
-    const options=[...planOptions,hasAssigned?t('home.removeAssignment'):null,t('common.cancel')].filter(Boolean) as string[];
-    const cancelIndex=options.length-1;
-    const destructiveIndex=hasAssigned?options.length-2:undefined;
-    ActionSheetIOS.showActionSheetWithOptions({
-      options,cancelButtonIndex:cancelIndex,destructiveButtonIndex:destructiveIndex,title:day,
-      message:hasAssigned?t('home.currentPlan',{name:plans.find(p=>p.id===currentPlanId)?.name||''})+'\n'+t('home.assignSchedulesDay'):t('home.assignSchedulesDay'),
-    },buttonIndex=>{
-      if(buttonIndex===cancelIndex)return;
-      if(buttonIndex===destructiveIndex){void changePlanningDay(owner,date,currentPlanId,null);return;}
-      const selected=plans[buttonIndex];
-      if(selected)void changePlanningDay(owner,date,currentPlanId,selected.id);
-    });
+    if(!planning.owner||planning.busy)return;
+    setPlanPickerDay({day,date,owner:planning.owner,previous:planning.assignments[date]??null});
   };
 
   // ── Mark scheduled item as eaten ──
@@ -1833,6 +1829,10 @@ export default function HomeScreen() {
         }}
       />
 
+      <PlanningDayPicker dark={isDark} target={activeTab==='planning'?planPickerDay:null} owner={planning.owner}
+        previous={planPickerDay?(planning.assignments[planPickerDay.date]??null):null} plans={plans} busy={planning.busy}
+        onDismiss={()=>setPlanPickerDay(null)}
+        onChoose={(target,id)=>void changePlanningDay(target.owner,target.date,target.previous,id)} />
       {/* New Plan Modal */}
       <Modal
         visible={newPlanModalVisible}

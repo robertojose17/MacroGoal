@@ -1,6 +1,13 @@
-import { OnboardingReviewedPreview, onboardingReviewedEnabled, useOnboardingReviewedPreview } from '@/components/OnboardingReviewedPreview';
+import {OnboardingPlanOffer} from '@/components/OnboardingPlanOffer';
+import {useReviewedStyleEligibility} from '@/hooks/useReviewedStyleEligibility';
+import {checkFoodExclusions,foodExclusionMessage} from '@/utils/foodExclusionInput';
+import { compatibleProteins, recipeStyleForSave, isProteinCompatible, selectableRecipeStyleOptions, toggleMealPreference } from '@/utils/mealPreferenceCompatibility';
+import { onboardingReviewedEnabled, useOnboardingReviewedPreview } from '@/components/OnboardingReviewedPreview';
 import { reviewedPlanningRoute } from '@/utils/reviewedPlanCalendar';
 import { usePremium } from '@/hooks/usePremium';
+import { useColorScheme } from '@/hooks/useColorScheme';
+import { planningSurfacePalette, type PlanningSurfacePalette } from '@/utils/planningSurfaceTheme';
+import FoodPreferenceChip from '@/components/FoodPreferenceChip';
 import OnboardingBirthCalendar from '@/components/OnboardingBirthCalendar';
 import { calendarAge, profileCalendarToday } from '@/utils/birthDate';
 import { OnboardingEntry } from '@/features/onboarding/entryContext';
@@ -45,55 +52,13 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 
 const BG_IMAGE = require('../../assets/images/3ce4e800-3062-4acc-9a7a-16575bc5185c.jpeg');
-const PRIMARY = '#4CAF50';
-const DARK_BG = '#0A0A0A';
-
-const DIETARY_OPTIONS = [
-  { label: 'Vegetarian', value: 'vegetarian' },
-  { label: 'Vegan', value: 'vegan' },
-  { label: 'Gluten-Free', value: 'gluten-free' },
-  { label: 'Dairy-Free', value: 'dairy-free' },
-  { label: 'Halal', value: 'halal' },
-  { label: 'Nut-Free', value: 'nut-free' },
-];
-
-const PROTEIN_OPTIONS = [
-  { label: 'Chicken', value: 'chicken' },
-  { label: 'Turkey', value: 'turkey' },
-  { label: 'Beef', value: 'beef' },
-  { label: 'Pork', value: 'pork' },
-  { label: 'Salmon', value: 'salmon' },
-  { label: 'Tuna', value: 'tuna' },
-  { label: 'Shrimp', value: 'shrimp' },
-  { label: 'Cod', value: 'cod' },
-  { label: 'Tilapia', value: 'tilapia' },
-  { label: 'Eggs', value: 'eggs' },
-  { label: 'Greek Yogurt', value: 'greek-yogurt' },
-  { label: 'Cottage Cheese', value: 'cottage-cheese' },
-  { label: 'Whey Protein', value: 'whey-protein' },
-  { label: 'Tofu', value: 'tofu' },
-  { label: 'Tempeh', value: 'tempeh' },
-  { label: 'Edamame', value: 'edamame' },
-  { label: 'Lentils', value: 'lentils' },
-  { label: 'Chickpeas', value: 'chickpeas' },
-  { label: 'Black Beans', value: 'black-beans' },
-];
-
-const RECIPE_STYLE_OPTIONS = [
-  { label: 'Air Fryer', value: 'air-fryer' },
-  { label: 'Meal Prep', value: 'meal-prep' },
-  { label: 'Under 30 Minutes', value: 'under-30-minutes' },
-  { label: 'One Pan Meals', value: 'one-pan-meals' },
-  { label: 'Slow Cooker', value: 'slow-cooker' },
-  { label: 'Instant Pot', value: 'instant-pot' },
-  { label: 'Easy Recipes', value: 'easy-recipes' },
-  { label: 'Freezer Friendly', value: 'freezer-friendly' },
-];
 
 export default function CompleteOnboardingScreen() {
   const router = useRouter();
   const { t } = useTranslation();
   const { width } = Dimensions.get('window');
+  const finalPalette = planningSurfacePalette(useColorScheme() === 'dark');
+  const {styles} = useOnboardingTheme();
 
   const [step, setStep] = useState(0);
   const slideAnim = useRef(new Animated.Value(0)).current;
@@ -124,8 +89,8 @@ export default function CompleteOnboardingScreen() {
   const [painPoint, setPainPoint] = useState<number | null>(null);
 
   // Food preferences
-  const [dietaryRestrictions, setDietaryRestrictions] = useState<string[]>([]);
-  const [proteinPreferences, setProteinPreferences] = useState<string[]>([]);
+  const [dietChoices, setDietChoices] = useState<{dietary_restrictions:string[];protein_preferences:string[]}>({dietary_restrictions:[],protein_preferences:[]});
+  const {dietary_restrictions:dietaryRestrictions,protein_preferences:proteinPreferences}=dietChoices;
   const [recipeStyles, setRecipeStyles] = useState<string[]>([]);
   const [dislikedFoods, setDislikedFoods] = useState('');
 
@@ -133,7 +98,7 @@ export default function CompleteOnboardingScreen() {
   const entry = React.useContext(OnboardingEntry);
   const premium = usePremium();
   const spanish = getAppLocale().toLowerCase().startsWith('es');
-  const reviewed = useOnboardingReviewedPreview(onboarding.saved && step === 10 ? entry.owner : null, spanish);
+  const reviewed = useOnboardingReviewedPreview(onboarding.saved && step >= 10 ? entry.owner : null, spanish);
   const canChooseDays = premium.isPremium && !premium.loading && !premium.error && premium.ownerId===entry.owner;
 
   const birthToday = () => {
@@ -152,16 +117,22 @@ export default function CompleteOnboardingScreen() {
   // Preview is read-only. The user must explicitly accept these targets before
   // the atomic production RPC can write profile + goal together.
   const previewResult = useMemo(() => {
-    if (step < 9 || !onboarding.snapshot) return { prepared: null, error: null };
+    if (step < 8 || !onboarding.snapshot) return { prepared: null, error: null };
+    const exclusions=checkFoodExclusions(dislikedFoods);
+    if(!exclusions.ok)return {prepared:null,error:foodExclusionMessage(exclusions,spanish)};
     try {
       return { prepared: prepareOnboardingNutrition({ dateOfBirth, sex, units, heightFeet, heightInches, heightCm,
         weight, goalWeight, goalType, lossRateLbsPerWeek, activityLevel, dietaryRestrictions,
-        proteinPreferences, recipeStyles, dislikedFoods }, onboarding.snapshot, new Date()), error: null };
+        proteinPreferences:compatibleProteins(proteinPreferences,dietaryRestrictions,exclusions.keys), recipeStyles, dislikedFoods }, onboarding.snapshot, new Date()), error: null };
     } catch (failure) {
       return { prepared: null, error: failure instanceof Error ? failure.message : 'Please review your information.' };
     }
   }, [step, onboarding.snapshot, dateOfBirth, sex, units, heightFeet, heightInches, heightCm, weight, goalWeight,
-    goalType, lossRateLbsPerWeek, activityLevel, dietaryRestrictions, proteinPreferences, recipeStyles, dislikedFoods]);
+    goalType, lossRateLbsPerWeek, activityLevel, dietaryRestrictions, proteinPreferences, recipeStyles, dislikedFoods, spanish]);
+  const draftGoal=previewResult.prepared?.preview;
+  const styleEligibility=useReviewedStyleEligibility(step===8||step===9?entry.owner:null,spanish,{
+    dietary_restrictions:dietaryRestrictions,protein_preferences:proteinPreferences,disliked_foods:dislikedFoods,
+  },draftGoal?{calories:draftGoal.calories,protein:draftGoal.protein,carbs:draftGoal.carbs,fat:draftGoal.fats}:null);
   const recoveredPresentation = useMemo(() => {
     try { return { value: recoveredOnboardingPresentation(onboarding.recoveredInput), error: null }; }
     catch { return { value: null, error: 'The saved request needs review before continuing.' }; }
@@ -246,7 +217,14 @@ export default function CompleteOnboardingScreen() {
 
   const acceptPreparedGoal = async () => {
     if (!previewResult.prepared || onboarding.pending || onboarding.saving) return;
-    if (await onboarding.run({ goal: previewResult.prepared.goal, profile: previewResult.prepared.profile })) goNext();
+    const validStyle=recipeStyleForSave(recipeStyles,styleEligibility.availableStyles);
+    if(validStyle===undefined){
+      Alert.alert(spanish?'Estilo no verificado':'Cooking style not verified',spanish?'Reintenta o elige Sin preferencia.':'Retry or choose No preference.');
+      goToStep(8);
+      return;
+    }
+    const profile={...previewResult.prepared.profile,recipe_styles:validStyle};
+    if (await onboarding.run({ goal: previewResult.prepared.goal, profile })) goNext();
   };
   const retryOriginalRequest = async () => {
     if (!onboarding.canRetry || onboarding.saving || recoveredPresentation.error) return;
@@ -258,28 +236,34 @@ export default function CompleteOnboardingScreen() {
     // A newly read CAS must not silently legitimize an old form. Review begins
     // with explicit inputs again, never an automatic recalculation/retry.
     setSex(null); setDateOfBirth(''); setHeightFeet(''); setHeightInches(''); setHeightCm('');
-    setWeight(''); setGoalWeight(''); setActivityLevel(null); setDietaryRestrictions([]);
-    setProteinPreferences([]); setRecipeStyles([]); setDislikedFoods('');
+    setWeight(''); setGoalWeight(''); setActivityLevel(null); setDietChoices({dietary_restrictions:[],protein_preferences:[]}); setRecipeStyles([]); setDislikedFoods('');
     goToStep(3);
     await onboarding.review();
   };
 
   // ─── Purchase / finish ─────────────────────────────────────────────────────
 
+  const handleChoosePlanDays = async () => {
+    const preview = reviewed.preview;
+    if (!onboarding.saved || !canChooseDays || !preview || preview.owner !== entry.owner ||
+        !await entry.confirmOnboarding(preview.owner)) return;
+    router.replace(reviewedPlanningRoute(preview.id));
+  };
+
   const handleStartTrial = async (premiumFlow: PremiumFlow) => {
-    console.log('[Onboarding] Start Free Trial pressed');
-    await trackPaywallActionOnce('trial', sessionIdRef.current ?? undefined);
     if (!onboarding.saved || !entry.owner || !await entry.confirmOnboarding(entry.owner)) {
       Alert.alert(t('common.error'),t('onboarding.entryNotVerified',{defaultValue:'We could not verify your setup. Please try again.'}));
       return;
     }
-    const route = premiumEntry('onboarding_complete', false, premiumFlow);
-    if (reviewed.preview?.owner === entry.owner) {
-      if (canChooseDays) router.replace(reviewedPlanningRoute(reviewed.preview.id));
-      else router.push({...route,params:{...route.params,reviewedPreview:reviewed.preview.id,reviewedOwner:entry.owner}});
+    if (onboardingReviewedEnabled) {
+      const preview = reviewed.preview;
+      if (!preview || preview.owner !== entry.owner || canChooseDays) return;
+      const route = premiumEntry('onboarding_complete', false, premiumFlow);
+      router.push({...route,params:{...route.params,reviewedPreview:preview.id,reviewedOwner:preview.owner}});
       return;
     }
-    router.push(route);
+    await trackPaywallActionOnce('trial', sessionIdRef.current ?? undefined);
+    router.push(premiumEntry('onboarding_complete', false, premiumFlow));
   };
 
   const handleSkipTrial = async () => {
@@ -292,10 +276,6 @@ export default function CompleteOnboardingScreen() {
   };
 
   // ─── Helpers ───────────────────────────────────────────────────────────────
-
-  const toggleItem = (item: string, list: string[], setList: (v: string[]) => void) => {
-    setList(list.includes(item) ? list.filter(i => i !== item) : [...list, item]);
-  };
 
   const weightUnit = units === 'metric' ? 'kg' : 'lbs';
 
@@ -318,13 +298,13 @@ export default function CompleteOnboardingScreen() {
 
   // ─── Progress bar ──────────────────────────────────────────────────────────
 
-  const progress = step / 10;
+  const progress = Math.min(step / 10, 1);
 
   // ─── Render ────────────────────────────────────────────────────────────────
 
   if (onboarding.loading || onboarding.blocked || (!onboarding.snapshot && onboarding.error)) {
-    return <View style={[styles.fullScreen, { backgroundColor: DARK_BG, justifyContent: 'center', padding: 24 }]}>
-      {onboarding.loading ? <ActivityIndicator size="large" color={PRIMARY} /> : <>
+    return <View style={[styles.root, { justifyContent: 'center', padding: 24 }]}>
+      {onboarding.loading ? <ActivityIndicator size="large" color={finalPalette.action} /> : <>
         <Text style={styles.s9ErrorText}>{onboarding.priorComplete ? t('onboarding.setupAlreadyVerified',{defaultValue:'Your setup was already saved.'}) : onboarding.error}</Text>
         <TouchableOpacity style={styles.primaryBtn} onPress={() => onboarding.priorComplete ? void enterSavedAccount() : void onboarding.review()}>
           <Text style={styles.primaryBtnText}>{onboarding.priorComplete ? t('onboarding.continueArrow') : t('onboarding.retryProfile',{defaultValue:'Verify account again'})}</Text>
@@ -338,13 +318,13 @@ export default function CompleteOnboardingScreen() {
       {/* Progress bar — steps 1–10 */}
       {step > 0 && (
         <View style={styles.progressTrack}>
-          <View style={[styles.progressFill, { width: `${progress * 100}%` }]} />
+          <View style={[styles.progressFill, {width: `${progress * 100}%`}]} />
         </View>
       )}
 
       {/* Back button — steps 1–9 */}
       {step > 0 && step < 10 && (
-        <TouchableOpacity style={styles.backBtn} onPress={goBack} disabled={onboarding.saving || onboarding.pending || onboarding.saved}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={spanish?'Atrás':'Back'} style={styles.backBtn} onPress={goBack} disabled={onboarding.saving || onboarding.pending || onboarding.saved}>
           <Text style={styles.backBtnText}>‹</Text>
         </TouchableOpacity>
       )}
@@ -419,23 +399,33 @@ export default function CompleteOnboardingScreen() {
           <Step7
             dietaryRestrictions={dietaryRestrictions}
             proteinPreferences={proteinPreferences}
-            toggleDietary={(item) => toggleItem(item, dietaryRestrictions, setDietaryRestrictions)}
-            toggleProtein={(item) => toggleItem(item, proteinPreferences, setProteinPreferences)}
+            dislikedFoods={dislikedFoods}
+            toggleDietary={(item) => setDietChoices(prev=>toggleMealPreference(prev,'diet',item))}
+            toggleProtein={(item) => setDietChoices(prev=>toggleMealPreference(prev,'protein',item))}
             onNext={goNext}
           />
         )}
         {step === 8 && (
           <Step8
             recipeStyles={recipeStyles}
-            toggleRecipeStyle={(item) => toggleItem(item, recipeStyles, setRecipeStyles)}
+            availableStyles={styleEligibility.availableStyles}
+            checkingStyles={styleEligibility.loading}
+            standardPlanAvailable={styleEligibility.standardPlanAvailable}
+            setRecipeStyle={(item) => setRecipeStyles(item?[item]:[])}
             dislikedFoods={dislikedFoods}
             setDislikedFoods={setDislikedFoods}
-            onNext={goNext}
+            onNext={()=>{
+              if(recipeStyleForSave(recipeStyles,styleEligibility.availableStyles)===undefined){
+                Alert.alert(spanish?'Estilo no verificado':'Cooking style not verified',spanish?'Reintenta o elige Sin preferencia.':'Retry or choose No preference.');
+                return;
+              }
+              goNext();
+            }}
           />
         )}
         {step === 9 && (
           <Step9
-            saving={onboarding.saving}
+            saving={onboarding.saving||(!onboarding.pending&&styleEligibility.loading&&recipeStyles.length>0)}
             saveError={onboarding.error ?? recoveredPresentation.error ?? (onboarding.pending ? null : previewResult.error)}
             calories={previewResult.prepared?.preview.calories ?? null}
             protein={previewResult.prepared?.preview.protein ?? null}
@@ -451,11 +441,10 @@ export default function CompleteOnboardingScreen() {
         )}
         {step === 10 && (
           <Step10
+            palette={finalPalette}
             onStartTrial={handleStartTrial}
-            planCta={reviewed.preview ? (canChooseDays ? (spanish?'Elegir mis días':'Choose my days')
-              : (spanish?'Ver el plan completo':'See the full plan')) : undefined}
-            planPreview={<OnboardingReviewedPreview {...reviewed} es={spanish} />}
-            canOfferPlan={!onboardingReviewedEnabled || !!reviewed.preview}
+            onViewPlan={onboardingReviewedEnabled ? goNext : undefined}
+            viewPlanLabel={spanish ? 'Ver mi plan' : 'See my plan'}
             onSkip={handleSkipTrial}
             totalWeeks={calcWeeks}
             goalWeight={recoveredPresentation.value?.goalWeight ?? goalWeight}
@@ -466,6 +455,11 @@ export default function CompleteOnboardingScreen() {
             goalType={recoveredPresentation.value?.goalType ?? goalType}
           />
         )}
+        {onboardingReviewedEnabled && step === 11 && <OnboardingPlanOffer
+          reviewed={reviewed} owner={entry.owner} es={spanish} canChooseDays={canChooseDays}
+          premiumReady={!premium.loading} manualLabel={t('onboarding.doEverythingManually')}
+          onBack={() => goToStep(10)} onChooseDays={handleChoosePlanDays} onPlan={handleStartTrial} onManual={handleSkipTrial}
+        />}
       </Animated.View>
     </View>
   );
@@ -475,6 +469,7 @@ export default function CompleteOnboardingScreen() {
 
 function Step0({ onNext }: { onNext: () => void }) {
   const { t } = useTranslation();
+  const {styles} = useOnboardingTheme();
   return (
     <ImageBackground source={BG_IMAGE} style={styles.fullScreen} resizeMode="cover">
       <LinearGradient
@@ -506,23 +501,23 @@ function Step0({ onNext }: { onNext: () => void }) {
 
 // ─── ICON HELPER ─────────────────────────────────────────────────────────────
 
-const renderOnboardingIcon = (iconValue: string, size = 24) => {
+const renderOnboardingIcon = (iconValue: string, action: string, size = 24) => {
   const iconMap: Record<string, { ios: string; android: React.ComponentProps<typeof IconSymbol>['android_material_icon_name']; color: string }> = {
-    '📊': { ios: 'chart.bar.fill', android: 'bar_chart', color: PRIMARY },
-    '🔄': { ios: 'arrow.clockwise', android: 'refresh', color: PRIMARY },
+    '📊': { ios: 'chart.bar.fill', android: 'bar_chart', color: action },
+    '🔄': { ios: 'arrow.clockwise', android: 'refresh', color: action },
     '⚡': { ios: 'bolt.fill', android: 'bolt', color: '#F59E0B' },
     '❤️': { ios: 'heart.fill', android: 'favorite', color: '#EF4444' },
     '📉': { ios: 'arrow.down.circle.fill', android: 'trending_down', color: '#EF4444' },
-    '⚖️': { ios: 'scalemass.fill', android: 'balance', color: PRIMARY },
+    '⚖️': { ios: 'scalemass.fill', android: 'balance', color: action },
     '📈': { ios: 'arrow.up.circle.fill', android: 'trending_up', color: '#22C55E' },
-    '🚶': { ios: 'figure.walk', android: 'directions_walk', color: PRIMARY },
-    '🏃': { ios: 'figure.run', android: 'directions_run', color: PRIMARY },
-    '💪': { ios: 'bolt.fill', android: 'bolt', color: PRIMARY },
-    '🪑': { ios: 'chair.fill', android: 'chair', color: PRIMARY },
-    '😩': { ios: 'face.dashed', android: 'sentiment_dissatisfied', color: PRIMARY },
-    '😍': { ios: 'face.smiling', android: 'sentiment_very_satisfied', color: PRIMARY },
-    '👕': { ios: 'tshirt.fill', android: 'checkroom', color: PRIMARY },
-    '🧒': { ios: 'figure.child', android: 'child_care', color: PRIMARY },
+    '🚶': { ios: 'figure.walk', android: 'directions_walk', color: action },
+    '🏃': { ios: 'figure.run', android: 'directions_run', color: action },
+    '💪': { ios: 'bolt.fill', android: 'bolt', color: action },
+    '🪑': { ios: 'chair.fill', android: 'chair', color: action },
+    '😩': { ios: 'face.dashed', android: 'sentiment_dissatisfied', color: action },
+    '😍': { ios: 'face.smiling', android: 'sentiment_very_satisfied', color: action },
+    '👕': { ios: 'tshirt.fill', android: 'checkroom', color: action },
+    '🧒': { ios: 'figure.child', android: 'child_care', color: action },
   };
   const icon = iconMap[iconValue];
   if (!icon) return null;
@@ -559,6 +554,7 @@ function Step1({
   onNext: () => void;
 }) {
   const { t } = useTranslation();
+  const {palette,styles} = useOnboardingTheme();
   const ctaDisabled = painPoint === null;
   const painCards = [
     {
@@ -600,7 +596,7 @@ function Step1({
                   setPainPoint(idx);
                 }}
               >
-                {renderOnboardingIcon(card.emoji)}
+                {renderOnboardingIcon(card.emoji, palette.action)}
                 <View style={styles.cardTextBlock}>
                   <Text style={[styles.cardTitle, selected && styles.cardTitleSelected]}>{card.title}</Text>
                   <Text style={[styles.cardSubtitle, selected && styles.cardSubtitleSelected]}>{card.subtitle}</Text>
@@ -651,6 +647,7 @@ function Step2({
   onNext: () => void;
 }) {
   const { t } = useTranslation();
+  const {palette,styles} = useOnboardingTheme();
   const anims = [bullet1Anim, bullet2Anim, bullet3Anim, bullet4Anim, bullet5Anim];
   const hopeBullets = [
     { icon: '😍', title: t('onboarding.hope0') },
@@ -680,7 +677,7 @@ function Step2({
                 key={idx}
                 style={[styles.hopeBullet, { opacity, transform: [{ translateY }] }]}
               >
-                {renderOnboardingIcon(bullet.icon)}
+                {renderOnboardingIcon(bullet.icon, palette.action)}
                 <View style={styles.hopeBulletText}>
                   <Text style={styles.hopeBulletTitle}>{bullet.title}</Text>
                 </View>
@@ -725,6 +722,7 @@ function Step3({
   onNext: () => void;
 }) {
   const { t } = useTranslation();
+  const {styles} = useOnboardingTheme();
   const age = calendarAge(dateOfBirth,today);
   const ctaDisabled = !sex || age === null || age < 18 || age > 120;
   return (
@@ -832,6 +830,7 @@ function Step4({
   onNext: () => void;
 }) {
   const { t } = useTranslation();
+  const {palette,styles} = useOnboardingTheme();
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.flex1}>
       <PremiumCheckpointScrollView
@@ -851,7 +850,7 @@ function Step4({
               <TextInput
                 style={styles.bigInput}
                 placeholder="5"
-                placeholderTextColor="rgba(255,255,255,0.3)"
+                placeholderTextColor={palette.secondaryText}
                 keyboardType="number-pad"
                 value={heightFeet}
                 onChangeText={setHeightFeet}
@@ -863,7 +862,7 @@ function Step4({
               <TextInput
                 style={styles.bigInput}
                 placeholder="9"
-                placeholderTextColor="rgba(255,255,255,0.3)"
+                placeholderTextColor={palette.secondaryText}
                 keyboardType="number-pad"
                 value={heightInches}
                 onChangeText={setHeightInches}
@@ -877,7 +876,7 @@ function Step4({
             <TextInput
               style={[styles.bigInput, styles.flex1]}
               placeholder={t('localization.screens.exampleHeight')}
-              placeholderTextColor="rgba(255,255,255,0.3)"
+              placeholderTextColor={palette.secondaryText}
               keyboardType="number-pad"
               value={heightCm}
               onChangeText={setHeightCm}
@@ -893,7 +892,7 @@ function Step4({
           <TextInput
             style={[styles.bigInput, styles.flex1]}
             placeholder={units === 'metric' ? 'e.g. 75' : 'e.g. 165'}
-            placeholderTextColor="rgba(255,255,255,0.3)"
+            placeholderTextColor={palette.secondaryText}
             keyboardType="decimal-pad"
             value={weight}
             onChangeText={setWeight}
@@ -909,7 +908,7 @@ function Step4({
           <TextInput
             style={[styles.bigInput, styles.flex1]}
             placeholder={units === 'metric' ? 'e.g. 70' : 'e.g. 155'}
-            placeholderTextColor="rgba(255,255,255,0.3)"
+            placeholderTextColor={palette.secondaryText}
             keyboardType="decimal-pad"
             value={goalWeight}
             onChangeText={setGoalWeight}
@@ -974,6 +973,7 @@ function Step5({
   onNext: () => void;
 }) {
   const { t } = useTranslation();
+  const {palette,styles} = useOnboardingTheme();
   const goalCards = [
     { value: 'lose' as GoalType, emoji: '📉', title: t('onboarding.loseWeight'), subtitle: t('onboarding.loseWeightSub') },
     { value: 'maintain' as GoalType, emoji: '⚖️', title: t('onboarding.maintain'), subtitle: t('onboarding.maintainSub') },
@@ -1014,7 +1014,7 @@ function Step5({
                   setGoalType(card.value);
                 }}
               >
-                {renderOnboardingIcon(card.emoji)}
+                {renderOnboardingIcon(card.emoji, palette.action)}
                 <View style={styles.cardTextBlock}>
                   <Text style={[styles.cardTitle, selected && styles.cardTitleSelected]}>{card.title}</Text>
                   <Text style={[styles.cardSubtitle, selected && styles.cardSubtitleSelected]}>{card.subtitle}</Text>
@@ -1081,6 +1081,7 @@ function Step6({
   onNext: () => void;
 }) {
   const { t } = useTranslation();
+  const {palette,styles} = useOnboardingTheme();
   const activityCards = [
     { value: 'sedentary' as ActivityLevel, emoji: '🪑', title: t('onboarding.sedentary'), subtitle: t('onboarding.sedentarySub') },
     { value: 'light' as ActivityLevel, emoji: '🚶', title: t('onboarding.lightlyActive'), subtitle: t('onboarding.lightlyActiveSub') },
@@ -1110,7 +1111,7 @@ function Step6({
                   setActivityLevel(card.value);
                 }}
               >
-                {renderOnboardingIcon(card.emoji)}
+                {renderOnboardingIcon(card.emoji, palette.action)}
                 <View style={styles.cardTextBlock}>
                   <Text style={[styles.cardTitle, selected && styles.cardTitleSelected]}>{card.title}</Text>
                   <Text style={[styles.cardSubtitle, selected && styles.cardSubtitleSelected]}>{card.subtitle}</Text>
@@ -1140,17 +1141,21 @@ function Step6({
 function Step7({
   dietaryRestrictions,
   proteinPreferences,
+  dislikedFoods,
   toggleDietary,
   toggleProtein,
   onNext,
 }: {
   dietaryRestrictions: string[];
   proteinPreferences: string[];
+  dislikedFoods: string;
   toggleDietary: (item: string) => void;
   toggleProtein: (item: string) => void;
   onNext: () => void;
 }) {
   const { t } = useTranslation();
+  const {palette,styles} = useOnboardingTheme();
+  const exclusions=checkFoodExclusions(dislikedFoods);
   const dietaryOptions = [
     { label: t('onboarding.vegetarian'), value: 'vegetarian' },
     { label: t('onboarding.vegan'), value: 'vegan' },
@@ -1195,16 +1200,8 @@ function Step7({
           {dietaryOptions.map((opt) => {
             const selected = dietaryRestrictions.includes(opt.value);
             return (
-              <TouchableOpacity
-                key={opt.value}
-                style={[styles.chip, selected && styles.chipSelected]}
-                onPress={() => {
-                  console.log(`[Onboarding] Dietary restriction toggled: ${opt.value}`);
-                  toggleDietary(opt.value);
-                }}
-              >
-                <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{opt.label}</Text>
-              </TouchableOpacity>
+              <FoodPreferenceChip key={opt.value} label={opt.label} selected={selected}
+                palette={palette} onPress={() => toggleDietary(opt.value)} />
             );
           })}
         </View>
@@ -1212,19 +1209,11 @@ function Step7({
         <Text style={styles.sectionTitle}>{t('onboarding.chooseProteins')}</Text>
 
         <View style={styles.chipWrap}>
-          {proteinOptions.map((opt) => {
+          {proteinOptions.filter(opt=>isProteinCompatible(opt.value,dietaryRestrictions,exclusions.ok?exclusions.keys:[])).map((opt) => {
             const selected = proteinPreferences.includes(opt.value);
             return (
-              <TouchableOpacity
-                key={opt.value}
-                style={[styles.chip, selected && styles.chipSelected]}
-                onPress={() => {
-                  console.log(`[Onboarding] Protein preference toggled: ${opt.value}`);
-                  toggleProtein(opt.value);
-                }}
-              >
-                <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{opt.label}</Text>
-              </TouchableOpacity>
+              <FoodPreferenceChip key={opt.value} label={opt.label} selected={selected}
+                palette={palette} onPress={() => toggleProtein(opt.value)} />
             );
           })}
         </View>
@@ -1247,28 +1236,28 @@ function Step7({
 
 function Step8({
   recipeStyles,
-  toggleRecipeStyle,
+  availableStyles,
+  checkingStyles,
+  standardPlanAvailable,
+  setRecipeStyle,
   dislikedFoods,
   setDislikedFoods,
   onNext,
 }: {
   recipeStyles: string[];
-  toggleRecipeStyle: (item: string) => void;
+  availableStyles: string[];
+  checkingStyles: boolean;
+  standardPlanAvailable: boolean|null;
+  setRecipeStyle: (item: string|null) => void;
   dislikedFoods: string;
   setDislikedFoods: (v: string) => void;
   onNext: () => void;
 }) {
   const { t } = useTranslation();
-  const recipeStyleOptions = [
-    { label: t('onboarding.airFryer'), value: 'air-fryer' },
-    { label: t('onboarding.mealPrep'), value: 'meal-prep' },
-    { label: t('onboarding.under30Minutes'), value: 'under-30-minutes' },
-    { label: t('onboarding.onePanMeals'), value: 'one-pan-meals' },
-    { label: t('onboarding.slowCooker'), value: 'slow-cooker' },
-    { label: t('onboarding.instantPot'), value: 'instant-pot' },
-    { label: t('onboarding.easyRecipes'), value: 'easy-recipes' },
-    { label: t('onboarding.freezerFriendly'), value: 'freezer-friendly' },
-  ];
+  const {palette,styles} = useOnboardingTheme();
+  const es=getAppLocale().toLowerCase().startsWith('es');
+  const stylesForRecipe = selectableRecipeStyleOptions.filter(([value])=>availableStyles.includes(value))
+    .map(([value,key])=>({value,label:t(`onboarding.${key}`)}));
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.flex1}>
       <PremiumCheckpointScrollView
@@ -1279,38 +1268,39 @@ function Step8({
         <SafeAreaView edges={['top']} style={styles.safeTop} />
         <Text style={styles.stepTitle}>{t('onboarding.step8Title')}</Text>
 
-        <View style={styles.chipWrap}>
-          {recipeStyleOptions.map((opt) => {
-            const selected = recipeStyles.includes(opt.value);
-            return (
-              <TouchableOpacity
-                key={opt.value}
-                style={[styles.chip, selected && styles.chipSelected]}
-                onPress={() => {
-                  console.log(`[Onboarding] Recipe style toggled: ${opt.value}`);
-                  toggleRecipeStyle(opt.value);
-                }}
-              >
-                <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{opt.label}</Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-
         <Text style={styles.fieldLabel}>{t('onboarding.neverWantInPlan')}</Text>
         <TextInput
           style={styles.multilineInput}
           placeholder={t('onboarding.dislikedFoodsPlaceholder')}
-          placeholderTextColor="rgba(255,255,255,0.3)"
+          placeholderTextColor={palette.secondaryText}
           multiline
           value={dislikedFoods}
           onChangeText={setDislikedFoods}
         />
 
+        <View style={styles.chipWrap}>
+          <FoodPreferenceChip label={es?'Sin preferencia':'No preference'} selected={!recipeStyles.length}
+            palette={palette} onPress={()=>setRecipeStyle(null)} />
+          {stylesForRecipe.map((opt) => {
+            const selected = recipeStyles.includes(opt.value);
+            return (
+              <FoodPreferenceChip key={opt.value} label={opt.label} selected={selected}
+                palette={palette} onPress={() => setRecipeStyle(opt.value)} />
+            );
+          })}
+        </View>
+
+        {checkingStyles ? <Text style={styles.stepSubtitle} accessibilityLiveRegion="polite">
+          {es?'Verificando estilos para tu meta…':'Checking cooking styles for your goal…'}
+        </Text> : standardPlanAvailable===false ? <Text style={styles.stepSubtitle} accessibilityLiveRegion="polite">
+          {es?'Si no encontramos un plan para tus restricciones, puedes continuar manualmente.':'If no plan matches your restrictions, you can continue manually.'}
+        </Text> : null}
+
         <TouchableOpacity
           style={styles.primaryBtn}
           onPress={() => {
-            console.log('[Onboarding] Step 8: Build My Plan pressed');
+            const message=foodExclusionMessage(checkFoodExclusions(dislikedFoods),getAppLocale().startsWith('es'));
+            if(message){Alert.alert(t('onboarding.neverWantInPlan'),message);return;}
             onNext();
           }}
         >
@@ -1351,8 +1341,9 @@ function Step9({
   onNext: () => void;
 }) {
   const { t } = useTranslation();
+  const {palette,styles} = useOnboardingTheme();
   return (
-    <View style={[styles.fullScreen, { backgroundColor: '#000000' }]}>
+    <View style={styles.fullScreen}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.flex1}>
         <PremiumCheckpointScrollView
           contentContainerStyle={styles.stepScroll}
@@ -1363,7 +1354,7 @@ function Step9({
 
           {saving ? (
             <View style={styles.s9LoadingBlock}>
-              <ActivityIndicator size="large" color={PRIMARY} />
+              <ActivityIndicator size="large" color={palette.action} />
               <Text style={styles.s9LoadingText}>{t('onboarding.buildingPlan')}</Text>
             </View>
           ) : saveError || pending ? (
@@ -1382,13 +1373,13 @@ function Step9({
 
               <View style={styles.s9Grid}>
                 <View style={styles.s9StatCard}>
-                  <IconSymbol ios_icon_name="flame.fill" android_material_icon_name="local_fire_department" size={24} color={PRIMARY} />
+                  <IconSymbol ios_icon_name="flame.fill" android_material_icon_name="local_fire_department" size={24} color={palette.action} />
                   <Text style={styles.s9StatValue}>{calories?.toLocaleString(getAppLocale()) ?? '--'}</Text>
                   <Text style={styles.s9StatUnit}>kcal</Text>
                   <Text style={styles.s9StatLabel}>{t('onboarding.dailyCalories')}</Text>
                 </View>
                 <View style={styles.s9StatCard}>
-                  <IconSymbol ios_icon_name="fork.knife" android_material_icon_name="restaurant" size={24} color={PRIMARY} />
+                  <IconSymbol ios_icon_name="fork.knife" android_material_icon_name="restaurant" size={24} color={palette.action} />
                   <Text style={styles.s9StatValue}>{protein ?? '--'}g</Text>
                   <Text style={styles.s9StatUnit}> </Text>
                   <Text style={styles.s9StatLabel}>{t('common.protein')}</Text>
@@ -1443,9 +1434,9 @@ function computeMilestoneWeeks(totalWeeks: number): number[] {
 }
 
 function Step10({
-  canOfferPlan,
-  planPreview,
-  planCta,
+  palette,
+  onViewPlan,
+  viewPlanLabel,
   onStartTrial,
   onSkip,
   totalWeeks,
@@ -1456,9 +1447,9 @@ function Step10({
   units,
   goalType,
 }: {
-  canOfferPlan: boolean;
-  planPreview?: React.ReactNode;
-  planCta?: string;
+  palette: PlanningSurfacePalette;
+  onViewPlan?: () => void;
+  viewPlanLabel: string;
   onStartTrial: (premiumFlow: PremiumFlow) => void;
   onSkip: () => void;
   totalWeeks: number;
@@ -1472,6 +1463,7 @@ function Step10({
   const milestoneWeeks = totalWeeks > 0 ? computeMilestoneWeeks(totalWeeks) : [];
 
   const { t } = useTranslation();
+  const {styles} = useOnboardingTheme();
 
   useEffect(() => {
     console.log('[Onboarding] Step 10: timeline rendered with weeks', milestoneWeeks);
@@ -1563,28 +1555,31 @@ function Step10({
   ];
 
   return (
-    <View style={[styles.fullScreen, { backgroundColor: '#000000' }]}>
+    <View style={[styles.fullScreen, {backgroundColor:palette.background}]}>
       <SafeAreaView style={styles.step10Safe} edges={['top', 'bottom']}>
-        <PremiumCheckpointScrollView
+        <KeyboardAvoidingView style={styles.flex1} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+          <PremiumCheckpointScrollView
             contentContainerStyle={styles.step10Scroll}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
             showsVerticalScrollIndicator={false}
           >
             {/* Header */}
-            <Text style={styles.step10Title}>{t('onboarding.step10Title')}</Text>
-            <Text style={styles.step10Sub}>
+            <Text accessibilityRole="header" style={[styles.step10Title,{color:palette.text}]}>{t('onboarding.step10Title')}</Text>
+            <Text style={[styles.step10Sub,{color:palette.secondaryText}]}>
               {t('onboarding.step10Sub')}
             </Text>
 
             {/* Timeline or fallback */}
             {totalWeeks <= 0 ? (
               <View style={styles.timelineFallback}>
-                <Text style={styles.timelineFallbackTitle}>{t('onboarding.alreadyAtGoal')}</Text>
-                <Text style={styles.timelineFallbackSub}>{t('onboarding.keepYouThere')}</Text>
+                <Text style={[styles.timelineFallbackTitle,{color:palette.text}]}>{t('onboarding.alreadyAtGoal')}</Text>
+                <Text style={[styles.timelineFallbackSub,{color:palette.secondaryText}]}>{t('onboarding.keepYouThere')}</Text>
               </View>
             ) : (
               <View style={styles.timelineContainer}>
                 {/* Vertical connecting line */}
-                <View style={styles.timelineLineTrack} />
+                <View style={[styles.timelineLineTrack,{backgroundColor:palette.border}]} />
 
                 {TIMELINE_NODES.map((node, idx) => {
                   const isToday = node.isToday;
@@ -1594,9 +1589,7 @@ function Step10({
                     : node.pctIndex >= 0 && milestoneWeeks[node.pctIndex] !== undefined
                       ? t('onboarding.weekNum', { num: milestoneWeeks[node.pctIndex] })
                       : '';
-                  const weekLabelColor = isToday || isFinal
-                    ? PRIMARY
-                    : 'rgba(255,255,255,0.55)';
+                  const weekLabelColor = isToday || isFinal ? palette.action : palette.secondaryText;
                   const titleStyle = node.title.startsWith('"')
                     ? [styles.timelineTitle, styles.timelineTitleItalic]
                     : [styles.timelineTitle];
@@ -1606,11 +1599,11 @@ function Step10({
                       {/* Dot column */}
                       <View style={styles.timelineDotCol}>
                         {isToday ? (
-                          <View style={styles.timelineDotToday} />
+                          <View style={[styles.timelineDotToday,{backgroundColor:palette.action,shadowColor:palette.action}]} />
                         ) : isFinal ? (
-                          <View style={styles.timelineDotFinal} />
+                          <View style={[styles.timelineDotFinal,{backgroundColor:palette.action,shadowColor:palette.action}]} />
                         ) : (
-                          <View style={styles.timelineDotMid} />
+                          <View style={[styles.timelineDotMid,{borderColor:palette.secondaryText}]} />
                         )}
                       </View>
 
@@ -1621,14 +1614,14 @@ function Step10({
                             {weekLabel}
                           </Text>
                           {isFinal && (
-                            <View style={styles.timelineGoalPill}>
-                              <Text style={styles.timelineGoalPillText}>{t('onboarding.goalPill')}</Text>
+                            <View style={[styles.timelineGoalPill,{backgroundColor:palette.action}]}>
+                              <Text style={[styles.timelineGoalPillText,{color:palette.onAction}]}>{t('onboarding.goalPill')}</Text>
                             </View>
                           )}
                         </View>
-                        <Text style={titleStyle}>{node.title}</Text>
+                        <Text style={[titleStyle,{color:palette.text}]}>{node.title}</Text>
                         {node.lines.map((line, li) => (
-                          <Text key={li} style={styles.timelineSubLine}>{line}</Text>
+                          <Text key={li} style={[styles.timelineSubLine,{color:palette.secondaryText}]}>{line}</Text>
                         ))}
                       </View>
                     </View>
@@ -1637,16 +1630,20 @@ function Step10({
               </View>
             )}
 
-            {planPreview}
-            {/* CTA */}
-            {canOfferPlan && <PremiumCheckpointInline source="onboarding_complete" enabled={true}>{premiumFlow => (<TouchableOpacity
-              style={styles.purchaseBtn}
+            {onViewPlan
+              ? <TouchableOpacity accessibilityRole="button"
+                  style={[styles.purchaseBtn,{backgroundColor:palette.action,shadowColor:palette.action}]} onPress={onViewPlan}>
+                  <Text style={[styles.purchaseBtnText,{color:palette.onAction}]}>{viewPlanLabel}</Text>
+                </TouchableOpacity>
+              : <PremiumCheckpointInline source="onboarding_complete" enabled={true}>{premiumFlow => (<TouchableOpacity
+              accessibilityRole="button"
+              style={[styles.purchaseBtn,{backgroundColor:palette.action,shadowColor:palette.action}]}
               onPress={() => {
                 console.log('[Onboarding] Step 10: Start My Personalized Plan pressed');
                 onStartTrial(premiumFlow);
               }}
             >
-              <Text style={styles.purchaseBtnText}>{planCta ?? t('onboarding.startPersonalizedPlan')}</Text>
+              <Text style={[styles.purchaseBtnText,{color:palette.onAction}]}>{t('onboarding.startPersonalizedPlan')}</Text>
             </TouchableOpacity>)}</PremiumCheckpointInline>}
 
             {/* Skip */}
@@ -1655,11 +1652,13 @@ function Step10({
                 console.log('[Onboarding] Step 10: I\'ll do everything manually pressed');
                 onSkip();
               }}
+              accessibilityRole="button"
               style={styles.skipLink}
             >
-              <Text style={styles.skipLinkText}>{t('onboarding.doEverythingManually')}</Text>
+              <Text style={[styles.skipLinkText,{color:palette.action}]}>{t('onboarding.doEverythingManually')}</Text>
             </TouchableOpacity>
-        </PremiumCheckpointScrollView>
+          </PremiumCheckpointScrollView>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </View>
   );
@@ -1667,10 +1666,11 @@ function Step10({
 
 // ─── STYLES ───────────────────────────────────────────────────────────────────
 
-const styles = StyleSheet.create({
+function makeOnboardingStyles(palette: PlanningSurfacePalette) {
+  return StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: DARK_BG,
+    backgroundColor: palette.background,
   },
   flex1: {
     flex: 1,
@@ -1689,12 +1689,12 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: 3,
-    backgroundColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: palette.border,
     zIndex: 10,
   },
   progressFill: {
     height: 3,
-    backgroundColor: PRIMARY,
+    backgroundColor: palette.action,
   },
 
   // Back button
@@ -1706,7 +1706,7 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   backBtnText: {
-    color: '#FFFFFF',
+    color: palette.text,
     fontSize: 28,
     lineHeight: 32,
   },
@@ -1756,7 +1756,7 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   s9LoadingText: {
-    color: 'rgba(255,255,255,0.6)',
+    color: palette.secondaryText,
     fontSize: 16,
   },
   s9ErrorBlock: {
@@ -1767,7 +1767,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   s9ErrorText: {
-    color: '#FF6B6B',
+    color: palette.error,
     fontSize: 15,
     textAlign: 'center',
     lineHeight: 22,
@@ -1781,10 +1781,10 @@ const styles = StyleSheet.create({
   s9StatCard: {
     flex: 1,
     minWidth: '45%',
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: palette.card,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
+    borderColor: palette.border,
     padding: 16,
     alignItems: 'center',
   },
@@ -1795,16 +1795,16 @@ const styles = StyleSheet.create({
   s9StatValue: {
     fontSize: 28,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: palette.text,
   },
   s9StatUnit: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.5)',
+    color: palette.secondaryText,
     marginTop: 1,
   },
   s9StatLabel: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.45)',
+    color: palette.secondaryText,
     marginTop: 4,
     textAlign: 'center',
   },
@@ -1819,61 +1819,51 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 32,
   },
-  step10Label: {
-    fontSize: 11,
-    letterSpacing: 2,
-    color: 'rgba(255,255,255,0.5)',
-    textAlign: 'center',
-    textTransform: 'uppercase',
-    marginBottom: 8,
-  },
   step10Title: {
     fontSize: 26,
     fontWeight: '800',
-    color: '#FFFFFF',
+
     textAlign: 'center',
     lineHeight: 34,
     marginBottom: 6,
   },
   step10Sub: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.7)',
+
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: 20,
   },
   skipLink: {
-    paddingVertical: 16,
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingVertical: 12,
     alignItems: 'center',
   },
   skipLinkText: {
-    color: 'rgba(255,255,255,0.45)',
+
     fontSize: 14,
     textAlign: 'center',
   },
   purchaseBtn: {
-    backgroundColor: PRIMARY,
+
     borderRadius: 16,
-    height: 60,
+    minHeight: 60,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: PRIMARY,
+
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.45,
     shadowRadius: 12,
     elevation: 8,
   },
   purchaseBtnText: {
-    color: '#FFFFFF',
+    textAlign: 'center',
+
     fontSize: 18,
     fontWeight: '700',
-  },
-  trialNote: {
-    color: 'rgba(255,255,255,0.5)',
-    fontSize: 13,
-    textAlign: 'center',
-    marginTop: 10,
-    marginBottom: 4,
   },
 
   // Timeline
@@ -1888,7 +1878,7 @@ const styles = StyleSheet.create({
     top: 14,
     bottom: 14,
     width: 1.5,
-    backgroundColor: 'rgba(255,255,255,0.18)',
+
   },
   timelineRow: {
     flexDirection: 'row',
@@ -1903,8 +1893,8 @@ const styles = StyleSheet.create({
     width: 14,
     height: 14,
     borderRadius: 7,
-    backgroundColor: PRIMARY,
-    shadowColor: PRIMARY,
+
+
     shadowOpacity: 0.5,
     shadowRadius: 6,
     shadowOffset: { width: 0, height: 0 },
@@ -1916,14 +1906,14 @@ const styles = StyleSheet.create({
     borderRadius: 5,
     backgroundColor: 'transparent',
     borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.4)',
+
   },
   timelineDotFinal: {
     width: 16,
     height: 16,
     borderRadius: 8,
-    backgroundColor: PRIMARY,
-    shadowColor: PRIMARY,
+
+
     shadowOpacity: 0.55,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 0 },
@@ -1935,6 +1925,7 @@ const styles = StyleSheet.create({
   },
   timelineWeekRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 8,
     marginBottom: 3,
@@ -1946,7 +1937,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   timelineGoalPill: {
-    backgroundColor: PRIMARY,
+
     borderRadius: 6,
     paddingHorizontal: 6,
     paddingVertical: 2,
@@ -1954,13 +1945,13 @@ const styles = StyleSheet.create({
   timelineGoalPillText: {
     fontSize: 9,
     fontWeight: '800',
-    color: '#FFFFFF',
+
     letterSpacing: 1,
   },
   timelineTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#FFFFFF',
+
     lineHeight: 22,
     marginBottom: 4,
   },
@@ -1969,7 +1960,7 @@ const styles = StyleSheet.create({
   },
   timelineSubLine: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.65)',
+
     lineHeight: 18,
     marginBottom: 2,
   },
@@ -1982,14 +1973,14 @@ const styles = StyleSheet.create({
   timelineFallbackTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#FFFFFF',
+
     textAlign: 'center',
     marginBottom: 10,
     lineHeight: 26,
   },
   timelineFallbackSub: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.65)',
+
     textAlign: 'center',
     lineHeight: 20,
   },
@@ -1998,40 +1989,40 @@ const styles = StyleSheet.create({
   stepTitle: {
     fontSize: 26,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: palette.text,
     marginBottom: 8,
     marginTop: 8,
   },
   stepSubtitle: {
     fontSize: 15,
-    color: 'rgba(255,255,255,0.55)',
+    color: palette.secondaryText,
     marginBottom: 28,
     lineHeight: 22,
   },
   sectionTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: palette.text,
     marginTop: 28,
     marginBottom: 16,
   },
   fieldLabel: {
     fontSize: 15,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.7)',
+    color: palette.secondaryText,
     marginBottom: 10,
     marginTop: 20,
   },
   fieldHelper: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.4)',
+    color: palette.secondaryText,
     marginBottom: 8,
     marginTop: -6,
   },
 
   // Primary button
   primaryBtn: {
-    backgroundColor: PRIMARY,
+    backgroundColor: palette.action,
     borderRadius: 16,
     height: 60,
     alignItems: 'center',
@@ -2042,7 +2033,7 @@ const styles = StyleSheet.create({
     opacity: 0.4,
   },
   primaryBtnText: {
-    color: '#FFFFFF',
+    color: palette.onAction,
     fontSize: 18,
     fontWeight: '700',
   },
@@ -2058,13 +2049,13 @@ const styles = StyleSheet.create({
     padding: 20,
     borderRadius: 16,
     borderWidth: 1.5,
-    backgroundColor: 'rgba(255,255,255,0.06)',
-    borderColor: 'rgba(255,255,255,0.12)',
+    backgroundColor: palette.card,
+    borderColor: palette.border,
     gap: 16,
   },
   selectionCardSelected: {
-    backgroundColor: 'rgba(76,175,80,0.15)',
-    borderColor: PRIMARY,
+    backgroundColor: palette.selected,
+    borderColor: palette.action,
   },
   cardEmoji: {
     fontSize: 28,
@@ -2075,18 +2066,18 @@ const styles = StyleSheet.create({
   cardTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: palette.text,
     marginBottom: 3,
   },
   cardTitleSelected: {
-    color: '#FFFFFF',
+    color: palette.text,
   },
   cardSubtitle: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.5)',
+    color: palette.secondaryText,
   },
   cardSubtitleSelected: {
-    color: 'rgba(255,255,255,0.7)',
+    color: palette.secondaryText,
   },
 
   // Two-card row (sex, units)
@@ -2102,13 +2093,13 @@ const styles = StyleSheet.create({
     padding: 20,
     borderRadius: 16,
     borderWidth: 1.5,
-    backgroundColor: 'rgba(255,255,255,0.06)',
-    borderColor: 'rgba(255,255,255,0.12)',
+    backgroundColor: palette.card,
+    borderColor: palette.border,
     gap: 6,
   },
   twoCardSelected: {
-    backgroundColor: 'rgba(76,175,80,0.15)',
-    borderColor: PRIMARY,
+    backgroundColor: palette.selected,
+    borderColor: palette.action,
   },
   twoCardEmoji: {
     fontSize: 28,
@@ -2116,27 +2107,27 @@ const styles = StyleSheet.create({
   twoCardLabel: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: palette.text,
   },
   twoCardLabelSelected: {
-    color: PRIMARY,
+    color: palette.action,
   },
   twoCardSub: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.45)',
+    color: palette.secondaryText,
   },
   twoCardSubSelected: {
-    color: 'rgba(76,175,80,0.8)',
+    color: palette.action,
   },
 
   // Inputs
   bigInput: {
     height: 56,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: palette.card,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.15)',
-    color: '#FFFFFF',
+    borderColor: palette.border,
+    color: palette.text,
     fontSize: 20,
     textAlign: 'center',
     paddingHorizontal: 16,
@@ -2147,7 +2138,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   inputSuffix: {
-    color: 'rgba(255,255,255,0.5)',
+    color: palette.secondaryText,
     fontSize: 16,
     fontWeight: '600',
     minWidth: 32,
@@ -2162,11 +2153,11 @@ const styles = StyleSheet.create({
   },
   multilineInput: {
     height: 80,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: palette.card,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.15)',
-    color: '#FFFFFF',
+    borderColor: palette.border,
+    color: palette.text,
     fontSize: 15,
     padding: 14,
     textAlignVertical: 'top',
@@ -2186,29 +2177,29 @@ const styles = StyleSheet.create({
     padding: 14,
     borderRadius: 12,
     borderWidth: 1.5,
-    backgroundColor: 'rgba(255,255,255,0.06)',
-    borderColor: 'rgba(255,255,255,0.12)',
+    backgroundColor: palette.card,
+    borderColor: palette.border,
     alignItems: 'center',
   },
   speedChipSelected: {
-    backgroundColor: 'rgba(76,175,80,0.15)',
-    borderColor: PRIMARY,
+    backgroundColor: palette.selected,
+    borderColor: palette.action,
   },
   speedChipLabel: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: palette.text,
     marginBottom: 2,
   },
   speedChipLabelSelected: {
-    color: PRIMARY,
+    color: palette.action,
   },
   speedChipSub: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.45)',
+    color: palette.secondaryText,
   },
   speedChipSubSelected: {
-    color: 'rgba(76,175,80,0.7)',
+    color: palette.action,
   },
 
   // Chips (dietary, protein, recipe)
@@ -2218,26 +2209,6 @@ const styles = StyleSheet.create({
     gap: 10,
     marginBottom: 8,
   },
-  chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
-    borderWidth: 1,
-    backgroundColor: 'rgba(255,255,255,0.08)',
-    borderColor: 'rgba(255,255,255,0.15)',
-  },
-  chipSelected: {
-    backgroundColor: 'rgba(76,175,80,0.2)',
-    borderColor: PRIMARY,
-  },
-  chipText: {
-    fontSize: 14,
-    color: '#FFFFFF',
-  },
-  chipTextSelected: {
-    color: PRIMARY,
-    fontWeight: '600',
-  },
 
   // Hope bullets
   hopeBullet: {
@@ -2246,9 +2217,9 @@ const styles = StyleSheet.create({
     gap: 14,
     padding: 16,
     borderRadius: 14,
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: palette.card,
     borderLeftWidth: 3,
-    borderLeftColor: PRIMARY,
+    borderLeftColor: palette.action,
     marginBottom: 12,
   },
   hopeBulletIcon: {
@@ -2261,15 +2232,24 @@ const styles = StyleSheet.create({
   hopeBulletTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: palette.text,
     marginBottom: 4,
   },
   hopeBulletBody: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.55)',
+    color: palette.secondaryText,
     lineHeight: 19,
   },
 
 
 });
+}
 
+const onboardingThemes = [false,true].map(dark=>{
+  const palette=planningSurfacePalette(dark);
+  return {palette,styles:makeOnboardingStyles(palette)};
+});
+
+function useOnboardingTheme(){
+  return onboardingThemes[useColorScheme()==='dark'?1:0];
+}

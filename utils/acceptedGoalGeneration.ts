@@ -1,4 +1,4 @@
-import { hasReviewedPlanPreferenceProblem } from './reviewedPlanPreferenceProblem';
+import { hasReviewedPlanPreferenceProblem, hasReviewedPlanUnavailable } from './reviewedPlanPreferenceProblem';
 import { supabase } from '@/lib/supabase/client';
 import { acceptedGoalSnapshot, assertActiveGoal, sameAcceptedGoal, type AcceptedGoalSnapshot } from './activeGoal';
 
@@ -29,6 +29,10 @@ export async function invokeAcceptedGoalGeneration(
     if (body.reviewed_daily_contract===1 && await hasReviewedPlanPreferenceProblem(error)) {
       await checkOwner();
       throw Error('unsupported_saved_restriction');
+    }
+    if (body.reviewed_daily_contract===1 && await hasReviewedPlanUnavailable(error)) {
+      await checkOwner();
+      throw Error('verified_plan_unavailable');
     }
     throw Error(error.message);
   }

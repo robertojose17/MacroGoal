@@ -1,10 +1,10 @@
 import React,{useCallback,useEffect,useRef,useState} from 'react';
-import {ActivityIndicator,Text,TouchableOpacity,View} from 'react-native';
+import {ActivityIndicator,Alert,Text,TouchableOpacity,View} from 'react-native';
 import {randomUUID} from 'expo-crypto';
 import {supabase} from '@/lib/supabase/client';
 import {syncProfileTimezone} from '@/utils/profileTimezoneSync';
 import {canonicalTimezone} from '@/utils/profileTimezoneReconcile';
-import {beginAssignment,parseAssignment,parseWindow,retryAssignment,showDate,type Window,type Operation} from '@/utils/reviewedSavedCalendar';
+import {beginAssignment,parseAssignment,parseRemoval,parseWindow,retryAssignment,showDate,type Window,type Operation} from '@/utils/reviewedSavedCalendar';
 
 const enabled=process.env.EXPO_PUBLIC_REVIEWED_PLAN_CALENDAR==='true';
 
@@ -28,7 +28,7 @@ function ReviewedSavedCalendarSession({owner,preview,mode='onboarding',es,color,
  const request=useCallback(async(entrypoint:string, extra={})=>{
    const auth=await supabase.auth.getUser();
    if(!isCurrent()||auth.error||auth.data.user?.id!==owner)throw new Error('wrong_account');
-   if(entrypoint==='reviewed_calendar_assign'){
+   if(entrypoint==='reviewed_calendar_assign'||entrypoint==='reviewed_calendar_remove'){
      const zone=(extra as {calendar_context?:Window['calendar_context']}).calendar_context?.timezone;
      if(canonicalTimezone(zone)!==canonicalTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone))
        throw new Error('reviewed_calendar_context_changed');
@@ -122,6 +122,33 @@ function ReviewedSavedCalendarSession({owner,preview,mode='onboarding',es,color,
      }
    }finally{lock.current=false;if(mounted.current)setBusy(false);}
  };
+ const remove=async(date:string,expected_version:number)=>{
+   if(!enabled||lock.current||retry||!window||!isCurrent())return;
+   const activeWindow=window;
+   if(!activeWindow.dates.some(row=>row.date===date&&row.state==='assigned'&&row.version===expected_version))return;
+   lock.current=true;setBusy(true);setMessage('');
+   try{
+     const raw=await request('reviewed_calendar_remove',{calendar_context:activeWindow.calendar_context,confirmed:true,date,expected_version});
+     const receipt=parseRemoval(raw,activeWindow,{date,expected_version});
+     if(!receipt)throw Error('calendar_remove_unconfirmed');
+     if(!isCurrent())return;
+     setWindow(prev=>prev?{...prev,dates:prev.dates.map(row=>row.date===receipt.date?{...row,state:'removed',version:receipt.version}:row)}:null);
+     setMessage(text('Día quitado del plan. Tus comidas registradas se conservan.','Day removed from the plan. Your logged meals are kept.'));
+   }catch(error){
+     if(!isCurrent())return;
+     if((error as Error).message==='wrong_account'){setWindow(null);setSelected([]);return;}
+     try{await refresh();}catch{/* Clear uncertain dates and allow manual refresh. */}
+     if(isCurrent())setMessage(text('No pudimos confirmar el cambio. Revisa las fechas antes de intentarlo otra vez.','We could not confirm the change. Check your dates before trying again.'));
+   }finally{lock.current=false;if(isCurrent())setBusy(false);}
+ };
+ const confirmRemove=(date:string,revision:number)=>{
+   if(busy||retry||lock.current)return;
+   Alert.alert(text('¿Quitar este día?','Remove this day?'),
+     text('Se quitarán las comidas pendientes del plan para ese día. No se borrarán las comidas que ya registraste.','Pending planned meals for this day will be removed. Meals you already logged will not be deleted.'),[
+     {text:text('Cancelar','Cancel'),style:'cancel'},
+     {text:text('Quitar día','Remove day'),onPress:()=>void remove(date,revision)},
+   ]);
+ };
  if(!enabled)return <Text style={{color}}>{text('El calendario todavía no está disponible.','The calendar is not available yet.')}</Text>;
  return <View style={{gap:10}}>
   <Text style={{color,fontWeight:'700'}}>{text('Elige tus días','Choose your days')}</Text>
@@ -129,10 +156,15 @@ function ReviewedSavedCalendarSession({owner,preview,mode='onboarding',es,color,
   {window?.dates.map(row=>{
     const locked=busy||!!retry||!['available','removed'].includes(row.state);
     const checked=row.state==='assigned'||selected.includes(row.date);
-    return <TouchableOpacity key={row.date} accessibilityRole="checkbox" accessibilityState={{checked,disabled:locked}}
+    return <View key={row.date} style={{gap:4}}><TouchableOpacity accessibilityRole="checkbox" accessibilityState={{checked,disabled:locked}}
       disabled={locked} onPress={()=>setSelected(old=>old.includes(row.date)?old.filter(d=>d!==row.date):[...old,row.date].slice(0,7))}>
       <Text style={{color}}>{checked?'✓ ':'○ '}{showDate(row.date,es?'es':'en')}{row.state==='occupied'?text(' · Ocupado',' · Occupied'):''}</Text>
-    </TouchableOpacity>;
+    </TouchableOpacity>
+    {row.state==='assigned'&&<TouchableOpacity accessibilityRole="button" disabled={busy||!!retry}
+      accessibilityLabel={text('Quitar día','Remove day')+': '+showDate(row.date,es?'es':'en')}
+      onPress={()=>confirmRemove(row.date,row.version)}>
+     <Text style={{color,paddingVertical:6}}>{text('Quitar día','Remove day')}</Text>
+    </TouchableOpacity>}</View>;
   })}
   {!!message&&<Text accessibilityLiveRegion="polite" style={{color}}>{message}</Text>}
   {busy&&<ActivityIndicator />}
