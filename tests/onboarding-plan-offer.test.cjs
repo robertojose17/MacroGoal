@@ -4,6 +4,7 @@ const {readFileSync} = require('node:fs');
 const app = readFileSync('app/onboarding/complete.tsx','utf8');
 const offer = readFileSync('components/OnboardingPlanOffer.tsx','utf8');
 const preview = readFileSync('components/OnboardingReviewedPreview.tsx','utf8');
+const breakfast = readFileSync('components/OnboardingBreakfastTeaser.tsx','utf8');
 test('the timeline is a separate screen and its CTA opens only the next step', () => {
   const timeline = app.slice(app.indexOf('function Step10('),app.indexOf('// ─── STYLES'));
   assert.doesNotMatch(timeline,/OnboardingReviewedPreview|Unlock my plan/);
@@ -13,9 +14,10 @@ test('the timeline is a separate screen and its CTA opens only the next step', (
 });
 test('one thumbnail, three fixed locked rows and no locked recipe content', () => {
   assert.equal([...preview.matchAll(/<Image\s/g)].length,1);
-  assert.match(preview,/flexDirection:'row'[\s\S]{0,320}<Image[\s\S]{0,170}width:60,height:60/);
+  assert.match(preview,/<Image[\s\S]{0,170}width:60,height:60/);
   assert.match(preview,/\['Lunch','Dinner','Snack'\]/);
   assert.doesNotMatch(preview,/preview\.(meals|lockedMeals)|width:'100%'/);
+  assert.doesNotMatch(preview+breakfast,/Illustrative image|Imagen ilustrativa|See my breakfast|Ver mi desayuno/);
 });
 test('preview remains the same on back and the full plan CTA uses its id', () => {
   assert.match(app,/onboarding\.saved\s*&&\s*step\s*>=\s*10/);
@@ -60,7 +62,7 @@ test('rendered offer exposes only the real breakfast and gates all actions', () 
     '@/utils/planningSurfaceTheme':{planningSurfacePalette:()=>({})},
   });
   const plan={id:'preview-id',owner:'test-only',firstMeal:{displayName:'Greek Yogurt Parfait',imageUrl:'https://example.com/photo.jpg',
-    nutrition:{calories:441,protein:32.5,carbs:47.4,fat:15.1},multiplier:1},
+    nutrition:{calories:441,protein:32.5,carbs:47.4,fat:15.1},imageIllustrative:true,multiplier:1},
     goal:{calories:1800,protein:150,carbs:165,fat:55},dayTotals:{calories:1840,protein:154,carbs:160,fat:58}};
   const calls=[];
   const props={reviewed:{preview:plan,loading:false},owner:'test-only',es:true,premiumReady:true,canChooseDays:false,
@@ -88,7 +90,14 @@ test('rendered offer exposes only the real breakfast and gates all actions', () 
   assert.ok(iphone.includes('This plan'));
   assert.ok(iphone.includes('1,800 kcal'));
   assert.ok(iphone.includes('1,840 kcal'));
-  const open=iphone.find(n=>n.tag==='Button'&&nodes(n.props.children).includes('See my breakfast'));
+  const copy=iphone.filter(n=>typeof n==='string');
+  const start=copy.indexOf('Calories');
+  assert.deepEqual(copy.slice(start,start+14),
+    ['Calories','Protein','Carbs','Fat','Your goal','1,800 kcal','150 g','165 g','55 g','This plan','1,840 kcal','154 g','160 g','58 g']);
+  assert.ok(!copy.includes('Illustrative image')&&!copy.includes('See my breakfast'));
+  const open=iphone.find(n=>n.tag==='Button'&&n.props.accessibilityLabel?.startsWith('Breakfast: Greek Yogurt Parfait'));
+  assert.equal(open.props.style({pressed:false})[0].flexDirection,'row');
+  assert.ok(nodes(open.props.children).some(n=>n.tag==='Image'));
   assert.ok(open);
   open.props.onPress();
   const teaser=nodes(OnboardingPlanOffer({...props,es:false}));

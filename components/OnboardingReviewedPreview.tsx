@@ -82,44 +82,60 @@ function ReviewedPreviewContent({preview,loading,es,restrictionProblem,unavailab
  const meal=preview.firstMeal;
  const {calories,protein,carbs,fat}=meal.nutrition;
  const macros=[protein,carbs,fat].map((n,i)=>`${['P','C',es?'G':'F'][i]} ${n.toLocaleString(es?'es':'en',{maximumFractionDigits:1})} g`).join(' · ');
+ const columns = ([
+   ['calories',es?'Calorías':'Calories','kcal'],
+   ['protein',es?'Proteína':'Protein','g'],
+   ['carbs',es?'Carbos':'Carbs','g'],
+   ['fat',es?'Grasas':'Fat','g'],
+ ] as const);
+ const cell={flex:1,minWidth:0,textAlign:'center' as const,fontSize:12};
+ const labelCell={flex:1.2,minWidth:0,fontSize:12};
+ const row={flexDirection:'row' as const,alignItems:'center' as const,gap:4};
+ const breakfastStyle={flexDirection:'row' as const,alignItems:'center' as const,gap:10,padding:12,borderRadius:14,
+   backgroundColor:palette.card,borderColor:palette.border,borderWidth:1};
+ const serving=`${meal.multiplier} ${es?(meal.multiplier===1?'porción':'porciones'):(meal.multiplier===1?'serving':'servings')} · ${Math.round(calories)} kcal · ${macros}`;
+ const breakfastLabel=es?'Desayuno':'Breakfast';
+ const breakfastContents=<>
+   <Image accessible={false} source={{uri:meal.imageUrl}}
+     resizeMode="cover" style={{width:60,height:60,borderRadius:10,flexShrink:0}} />
+   <View style={{flex:1,minWidth:0,gap:3}}>
+     <Text style={{color:palette.secondaryText,fontSize:12,fontWeight:'600'}}>{breakfastLabel}</Text>
+     <Text style={{color:palette.text,fontWeight:'700'}}>{meal.displayName}</Text>
+     <Text style={{color:palette.secondaryText,fontSize:12}}>{serving}</Text>
+     {meal.matchedStyleKeys?.length ? <Text style={{color:palette.secondaryText,fontSize:12}}>
+       {es?'Estilo incluido:':'Style included:'} {recipeStyleOptions
+         .filter(([key])=>meal.matchedStyleKeys?.includes(key))
+         .map(([,label])=>t(`onboarding.${label}`)).join(' · ')}
+     </Text> : null}
+   </View>
+ </>;
  return <View style={{gap:8}}>
-   {onSeeBreakfast && preview.goal && <View style={{gap:8,padding:12,borderRadius:14,backgroundColor:palette.card,borderWidth:1,borderColor:palette.border}}>
-     <View style={{flexDirection:'row',gap:8}}>
-       <Text style={{flex:1,color:palette.secondaryText,fontWeight:'600'}}>{es?'Por día':'Per day'}</Text>
-       <Text style={{flex:1,color:palette.text,textAlign:'right',fontWeight:'700'}}>{es?'Tu meta':'Your goal'}</Text>
-       <Text style={{flex:1,color:palette.text,textAlign:'right',fontWeight:'700'}}>{es?'Este plan':'This plan'}</Text>
+   {onSeeBreakfast && preview.goal && <View style={{gap:8,padding:10,borderRadius:14,backgroundColor:palette.card,borderWidth:1,borderColor:palette.border}}>
+     <View style={row} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+       <View style={labelCell} />
+       {columns.map(([key,label])=><Text key={key} style={[cell,{color:palette.secondaryText,fontWeight:'600'}]}>{label}</Text>)}
      </View>
-     {([['calories',es?'Calorías':'Calories','kcal'],['protein',es?'Proteína':'Protein','g'],
-       ['carbs',es?'Carbohidratos':'Carbs','g'],['fat',es?'Grasas':'Fat','g']] as const).map(([key,label,unit])=>{
-       const format=(value:number)=>`${value.toLocaleString(es?'es':'en',{maximumFractionDigits:key==='calories'?0:1})} ${unit}`;
-       return <View key={key} style={{flexDirection:'row',gap:8}}>
-         <Text style={{flex:1,color:palette.secondaryText}}>{label}</Text>
-         <Text style={{flex:1,color:palette.text,textAlign:'right'}}>{format(preview.goal![key])}</Text>
-         <Text style={{flex:1,color:palette.text,textAlign:'right'}}>{preview.dayTotals?format(preview.dayTotals[key]):'—'}</Text>
-       </View>;
-     })}
+     {([{key:'goal', label:es?'Tu meta':'Your goal', values:preview.goal},
+       {key:'plan', label:es?'Este plan':'This plan', values:preview.dayTotals}]).map(({key,label,values})=>
+       <View key={key} style={[row,{borderTopWidth:1,borderTopColor:palette.border,paddingTop:8}]}>
+         <Text style={[labelCell,{color:palette.text,fontWeight:'700'}]}>{label}</Text>
+         {columns.map(([macro,heading,unit])=>{
+           const value=values?`${values[macro].toLocaleString(es?'es':'en',{maximumFractionDigits:macro==='calories'?0:1})} ${unit}`:'—';
+           return <Text key={macro} accessibilityLabel={`${label}, ${heading}: ${value}`}
+             style={[cell,{color:palette.text,fontVariant:['tabular-nums']}]}>{value}</Text>;
+         })}
+       </View>)}
      {!preview.dayTotals && <Text style={{color:palette.secondaryText,fontSize:12}}>{es?'Totales del plan no disponibles.':'Plan totals unavailable.'}</Text>}
    </View>}
-   <View style={{flexDirection:'row',alignItems:'center',gap:12,padding:12,borderRadius:14,backgroundColor:palette.card,borderColor:palette.border,borderWidth:1}}>
-     <Image accessibilityLabel={meal.displayName} source={{uri:meal.imageUrl}}
-       resizeMode="cover" style={{width:60,height:60,borderRadius:10,flexShrink:0}} />
-     <View style={{flex:1,minWidth:0,gap:3}}>
-       <Text style={{color:palette.secondaryText,fontSize:12,fontWeight:'600'}}>{es?'Desayuno':'Breakfast'}</Text>
-       <Text style={{color:palette.text,fontWeight:'700'}}>{meal.displayName}</Text>
-       <Text style={{color:palette.secondaryText,fontSize:12}}>
-         {meal.multiplier} {es?(meal.multiplier===1?'porción':'porciones'):(meal.multiplier===1?'serving':'servings')} · {Math.round(calories)} kcal · {macros}
-       </Text>
-       {meal.imageIllustrative===true && <Text style={{color:palette.secondaryText,fontSize:11}}>{es?'Imagen ilustrativa':'Illustrative image'}</Text>}
-       {meal.matchedStyleKeys?.length ? <Text style={{color:palette.secondaryText,fontSize:12}}>
-         {es?'Estilo incluido:':'Style included:'} {recipeStyleOptions
-           .filter(([key])=>meal.matchedStyleKeys?.includes(key))
-           .map(([,label])=>t(`onboarding.${label}`)).join(' · ')}
-       </Text> : null}
-     </View>
-   </View>
-   {onSeeBreakfast && <Pressable accessibilityRole="button" onPress={onSeeBreakfast} style={{alignSelf:'flex-start',minHeight:44,justifyContent:'center',paddingHorizontal:4}}>
-     <Text style={{color:palette.action,fontWeight:'700'}}>{es?'Ver mi desayuno':'See my breakfast'}</Text>
-   </Pressable>}
+   {onSeeBreakfast
+     ? <Pressable accessibilityRole="button" accessibilityLabel={`${breakfastLabel}: ${meal.displayName}. ${serving}`}
+         accessibilityHint={es?'Abre la vista previa de la receta':'Opens the recipe preview'}
+         onPress={onSeeBreakfast} style={({pressed})=>[breakfastStyle,{opacity:pressed?0.76:1}]}>
+         {breakfastContents}
+         <Text accessible={false} accessibilityElementsHidden importantForAccessibility="no"
+           style={{color:palette.action,fontSize:24}}>›</Text>
+       </Pressable>
+     : <View style={breakfastStyle}>{breakfastContents}</View>}
    {(es?['Almuerzo','Cena','Merienda']:['Lunch','Dinner','Snack']).map(slot =>
      <View key={slot} accessible accessibilityLabel={`${slot}, ${es?'bloqueado':'locked'}`}
        style={{flexDirection:'row',alignItems:'center',gap:12,padding:12,minHeight:54,borderRadius:14,borderWidth:1,borderColor:palette.border,backgroundColor:palette.card}}>

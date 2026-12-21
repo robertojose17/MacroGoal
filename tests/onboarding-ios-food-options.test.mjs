@@ -1,6 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import * as optionsModule from '../utils/onboardingFoodOptions.mjs';
 import {onboardingFoodGroups,readOnboardingFoodSelection,toggleOnboardingFoodSelection,maxOnboardingExclusions} from '../utils/onboardingFoodOptions.mjs';
 import {checkFoodExclusions,foodKeys} from '../supabase/functions/generate-meal-plan/onboarding-preview/food-exclusions.mjs';
 const options=onboardingFoodGroups.flatMap(group=>group.options);
@@ -28,7 +30,7 @@ test('planner never emits selections beyond the supported 12 limit',()=>{
  assert.equal(toggleOnboardingFoodSelection(text,options[maxOnboardingExclusions][0]),text);
  assert.equal(readOnboardingFoodSelection(toggleOnboardingFoodSelection(text,options[0][0])).keys.length,maxOnboardingExclusions-1);
 });
-test('iOS Step 8 uses chips only, with explicit empty option and allergy scope copy',()=>{
+test('iOS Step 8 uses a closed dropdown by default with no unrestricted text',()=>{
  const src=readFileSync('app/onboarding/complete.tsx','utf8');
  const section=src.slice(src.indexOf('function Step8('),src.indexOf('function Step9('));
  const choose=readFileSync('components/OnboardingFoodExclusionChoices.tsx','utf8');
@@ -37,4 +39,51 @@ test('iOS Step 8 uses chips only, with explicit empty option and allergy scope c
  assert.match(choose,/No exclusions/);
  assert.match(choose,/onChange\(''\)/);
  assert.match(choose,/does not guarantee allergy safety or rule out cross-contact/);
+});
+
+test('dropdown starts closed, exposes grouped multiselect, keeps selections on Done and supports explicit clearing',()=>{
+ const require=createRequire(import.meta.url);
+ const ts=require('typescript');
+ const path='components/OnboardingFoodExclusionChoices.tsx';
+ const compiled=ts.transpileModule(readFileSync(path,'utf8'),{compilerOptions:{
+   module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022},reportDiagnostics:true});
+ assert.deepEqual(compiled.diagnostics,[]);
+ let cursor=0,value='';
+ const hooks=[];
+ const set=(prior,next)=>typeof next==='function'?next(prior):next;
+ const jsx=(tag,props)=>({tag,props});
+ const mocks={'react':{useState:initial=>{
+   const index=cursor++;
+   if(!(index in hooks))hooks[index]=initial;
+   return [hooks[index],next=>{hooks[index]=set(hooks[index],next);}];
+ }},'react-native':{Pressable:'Button',View:'View',Text:'Text'},'react/jsx-runtime':{jsx,jsxs:jsx},
+ '@/components/FoodPreferenceChip':{default:'Chip'},
+ '@/utils/onboardingFoodOptions.mjs':optionsModule};
+ const exports={};
+ new Function('require','exports',compiled.outputText)(name=>mocks[name],exports);
+ const nodes=e=>!e||typeof e==='boolean'?[]:Array.isArray(e)?e.flatMap(nodes):typeof e==='string'?[e]:[e,...nodes(e.props?.children)];
+ const output=()=>{cursor=0;return nodes(exports.default({value,onChange:next=>{value=set(value,next);},es:false,palette:{}}));};
+ const button=(items,label)=>items.find(n=>n.tag==='Button'&&(n.props.accessibilityLabel?.includes(label)||nodes(n.props.children).includes(label)));
+ const chip=(items,label)=>items.find(n=>n.tag==='Chip'&&n.props.label===label);
+ let items=output();
+ assert.equal(button(items,'No exclusions').props.accessibilityState.expanded,false);
+ assert.equal(button(items,'Meat, fish and eggs'),undefined);
+ button(items,'No exclusions').props.onPress();
+ items=output();
+ assert.equal(button(items,'No exclusions').props.accessibilityState.expanded,true);
+ button(items,'Meat, fish and eggs').props.onPress();
+ chip(output(),'Eggs').props.onPress();
+ chip(output(),'Chicken').props.onPress();
+ assert.deepEqual(readOnboardingFoodSelection(value).keys,['chicken','egg']);
+ assert.equal(chip(output(),'Eggs').props.selected,true);
+ button(output(),'Done').props.onPress();
+ assert.equal(button(output(),'2 exclusions').props.accessibilityState.expanded,false);
+ assert.equal(chip(output(),'Eggs'),undefined);
+ button(output(),'2 exclusions').props.onPress();
+ chip(output(),'No exclusions').props.onPress();
+ assert.equal(value,'');
+ value='invalid legacy input';
+ assert.equal(chip(output(),'Eggs'),undefined);
+ chip(output(),'No exclusions').props.onPress();
+ assert.equal(value,'');
 });
