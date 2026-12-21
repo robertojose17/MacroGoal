@@ -1,3 +1,4 @@
+import { hasReviewedPlanPreferenceProblem, hasReviewedPlanUnavailable } from './reviewedPlanPreferenceProblem';
 import { supabase } from '@/lib/supabase/client';
 import { acceptedGoalSnapshot, assertActiveGoal, sameAcceptedGoal, type AcceptedGoalSnapshot } from './activeGoal';
 
@@ -24,7 +25,17 @@ export async function invokeAcceptedGoalGeneration(
   check();
   const {data,error} = await supabase.functions.invoke(endpoint, {body:{...payload,expected_goal:snapshot}});
   check();
-  if (error) throw Error(error.message);
+  if (error) {
+    if (body.reviewed_daily_contract===1 && await hasReviewedPlanPreferenceProblem(error)) {
+      await checkOwner();
+      throw Error('unsupported_saved_restriction');
+    }
+    if (body.reviewed_daily_contract===1 && await hasReviewedPlanUnavailable(error)) {
+      await checkOwner();
+      throw Error('verified_plan_unavailable');
+    }
+    throw Error(error.message);
+  }
   if (!data || typeof data !== 'object' || Array.isArray(data) || data.goal_snapshot?.version !== 'accepted-goal-v1'
     || !sameAcceptedGoal(snapshot, acceptedGoalSnapshot(data.goal_snapshot))) throw Error('goal_changed');
   await assertActiveGoal(owner,snapshot);

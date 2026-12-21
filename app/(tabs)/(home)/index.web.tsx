@@ -1,3 +1,5 @@
+import {OnboardingEntry} from '@/features/onboarding/entryContext';
+import {mayOpenTabs} from '@/features/onboarding/entryGate';
 import { getAppLocale } from '@/lib/localization';
 
 import React, { useState, useCallback, useEffect, useRef } from 'react';
@@ -5,7 +7,7 @@ import { readActiveGoal, type ActiveGoal } from '@/utils/activeGoal';
 import { subscribeGoalChanged } from '@/utils/goalChangeEvents';
 import { createFoodsReadScope, foodsMacroPercentage } from '@/utils/foodsReadScope';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, RefreshControl, Alert, Platform } from 'react-native';
-import { useRouter, useFocusEffect } from 'expo-router';
+import { useRouter, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, spacing, borderRadius, typography } from '@/styles/commonStyles';
@@ -70,6 +72,28 @@ const getServingDisplayText = (item: FoodItem): string => {
 
 export default function HomeScreen() {
   const router = useRouter();
+  const {tab}=useLocalSearchParams<{tab?:string}>();
+  const planningEntry=React.useContext(OnboardingEntry);
+  const planningOwner=mayOpenTabs(planningEntry.owner,planningEntry.gate)?planningEntry.owner:null;
+  const [savedPlans,setSavedPlans]=useState<{owner:string;plans:{id:string;name:string}[];failed:boolean}|null>(null);
+  useFocusEffect(useCallback(()=>{
+    if(tab!=='planning'||!planningOwner)return;
+    let active=true;
+    setSavedPlans(null);
+    void (async()=>{
+      try {
+        const before=await supabase.auth.getUser();
+        if(!active||before.error||before.data.user?.id!==planningOwner)return;
+        const {data,error}=await supabase.from('meal_plans').select('id,name').eq('user_id',planningOwner).order('created_at',{ascending:false}).limit(50);
+        const after=await supabase.auth.getUser();
+        if(!active||after.error||after.data.user?.id!==planningOwner)return;
+        if(error)throw error;
+        setSavedPlans({owner:planningOwner,plans:data??[],failed:false});
+      }catch{if(active)setSavedPlans({owner:planningOwner,plans:[],failed:true});}
+    })();
+    return ()=>{active=false;};
+  },[tab,planningOwner]));
+
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
   const { t, i18n } = useTranslation();
@@ -392,6 +416,24 @@ export default function HomeScreen() {
   const todayLabel = isTodayBool ? t('common.today') : selectedDate.toLocaleDateString(getAppLocale(), { weekday: 'short' });
   const dateLabel = selectedDate.toLocaleDateString(getAppLocale(), { month: 'short', day: 'numeric', year: 'numeric' });
 
+  if(tab==='planning'){
+    const es=/^es/i.test(getAppLocale());
+    const scoped=savedPlans?.owner===planningOwner?savedPlans:null;
+    const label=isDark?colors.textDark:colors.text;
+    return <SafeAreaView style={{flex:1,backgroundColor:isDark?colors.backgroundDark:colors.background}}><ScrollView contentContainerStyle={{padding:24,gap:18}}>
+      <Text accessibilityRole="header" style={{fontSize:24,fontWeight:'700',color:isDark?colors.textDark:colors.text}}>{es?'Planificación':'Planning'}</Text>
+      <TouchableOpacity accessibilityRole="button" onPress={()=>router.push('/ai-meal-planner')}><Text style={{color:'#08796C'}}>{es?'Generar con IA':'Generate with AI'}</Text></TouchableOpacity>
+      <TouchableOpacity accessibilityRole="button" onPress={()=>router.push('/meal-plan-create')}><Text style={{color:'#08796C'}}>{es?'Crear un plan manualmente':'Create a plan manually'}</Text></TouchableOpacity>
+      <Text accessibilityRole="header" style={{fontSize:18,fontWeight:'700',color:label}}>{es?'Planes guardados':'Saved plans'}</Text>
+      {scoped?.failed?<Text style={{color:label}}>{es?'No se pudieron cargar los planes.':'Could not load saved plans.'}</Text>:scoped?.plans.map(plan=>
+        <TouchableOpacity accessibilityRole="button" key={plan.id} onPress={()=>router.push({pathname:'/meal-plan-detail',params:{planId:plan.id}})}>
+          <Text style={{color:label}}>{plan.name}</Text>
+        </TouchableOpacity>)}
+      {scoped&&!scoped.failed&&!scoped.plans.length&&<Text style={{color:label}}>{es?'No tienes planes guardados.':'You have no saved plans.'}</Text>}
+      <TouchableOpacity accessibilityRole="button" onPress={()=>router.replace('/(tabs)/(home)')}><Text style={{color:'#08796C'}}>{es?'Volver al diario':'Back to food diary'}</Text></TouchableOpacity>
+    </ScrollView></SafeAreaView>;
+  }
+
   if (loading) {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: isDark ? colors.backgroundDark : colors.background }]} edges={['top']}>
@@ -431,6 +473,10 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: isDark ? colors.backgroundDark : colors.background }]} edges={['top']}>
+      <TouchableOpacity accessibilityRole="button" style={{paddingHorizontal:16,paddingVertical:8}}
+        onPress={()=>router.push({pathname:'/(tabs)/(home)',params:{tab:'planning'}})}>
+        <Text style={{color:'#08796C',fontWeight:'700'}}>{/^es/i.test(getAppLocale())?'Planificación':'Planning'}</Text>
+      </TouchableOpacity>
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}

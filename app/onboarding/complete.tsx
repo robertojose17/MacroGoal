@@ -1,3 +1,13 @@
+import {toLocalDateString} from '@/utils/dateUtils';
+import {diaryMealTypeForLocalTime} from '@/utils/diaryMealType';
+import {useReviewedStyleEligibility} from '@/hooks/useReviewedStyleEligibility';
+import {checkFoodExclusions,foodExclusionMessage} from '@/utils/foodExclusionInput';
+import {compatibleProteins,isProteinCompatible,recipeStyleForSave,selectableRecipeStyleOptions} from '@/utils/mealPreferenceCompatibility';
+import {OnboardingReviewedPreview,useOnboardingReviewedPreview,onboardingReviewedEnabled} from '@/components/OnboardingReviewedPreview';
+import {OnboardingEntry} from '@/features/onboarding/entryContext';
+import {reviewedPlanningRoute} from '@/utils/reviewedPlanCalendar';
+import {planningSurfacePalette} from '@/utils/planningSurfaceTheme';
+import {usePremium} from '@/hooks/usePremium';
 import { metricLossRateLabel } from '@/utils/weightUnits';
 import { PremiumCheckpointInline } from '@/components/PremiumCheckpointInline';
 import type { PremiumFlow } from '@/utils/premiumCheckpointContract';
@@ -123,19 +133,33 @@ export default function CompleteOnboardingScreen() {
   const [dislikedFoods, setDislikedFoods] = useState('');
 
   const onboarding = useInitialOnboarding();
+  const entry=React.useContext(OnboardingEntry);
+  const es=/^es/i.test(getAppLocale());
+  const reviewedWeb=Platform.OS==='web'&&onboardingReviewedEnabled;
+  const reviewed=useOnboardingReviewedPreview(reviewedWeb&&onboarding.saved&&step===10?entry.owner:null,es);
+  const premium=usePremium();
+  const canChooseDays=premium.isPremium&&!premium.loading&&!premium.error&&premium.ownerId===entry.owner;
+
   // Preview is read-only. The user must explicitly accept these targets before
   // the atomic production RPC can write profile + goal together.
   const previewResult = useMemo(() => {
-    if (step < 9 || !onboarding.snapshot) return { prepared: null, error: null };
+    if (step < (reviewedWeb?8:9) || !onboarding.snapshot) return { prepared: null, error: null };
+    const exclusions=checkFoodExclusions(dislikedFoods);
+    if(reviewedWeb&&!exclusions.ok)return {prepared:null,error:foodExclusionMessage(exclusions,es)};
     try {
       return { prepared: prepareOnboardingNutrition({ dateOfBirth, sex, units, heightFeet, heightInches, heightCm,
         weight, goalWeight, goalType, lossRateLbsPerWeek, activityLevel, dietaryRestrictions,
-        proteinPreferences, recipeStyles, dislikedFoods }, onboarding.snapshot, new Date()), error: null };
+        proteinPreferences:reviewedWeb?compatibleProteins(proteinPreferences,dietaryRestrictions,exclusions.ok?exclusions.keys:[]):proteinPreferences, recipeStyles, dislikedFoods }, onboarding.snapshot, new Date()), error: null };
     } catch (failure) {
       return { prepared: null, error: failure instanceof Error ? failure.message : 'Please review your information.' };
     }
   }, [step, onboarding.snapshot, dateOfBirth, sex, units, heightFeet, heightInches, heightCm, weight, goalWeight,
-    goalType, lossRateLbsPerWeek, activityLevel, dietaryRestrictions, proteinPreferences, recipeStyles, dislikedFoods]);
+    goalType, lossRateLbsPerWeek, activityLevel, dietaryRestrictions, proteinPreferences, recipeStyles, dislikedFoods,reviewedWeb,es]);
+  const draftGoal=previewResult.prepared?.preview;
+  const style=useReviewedStyleEligibility(reviewedWeb&&(step===8||step===9)?entry.owner:null,es,{
+    dietary_restrictions:dietaryRestrictions,protein_preferences:proteinPreferences,disliked_foods:dislikedFoods,
+  },draftGoal?{calories:draftGoal.calories,protein:draftGoal.protein,carbs:draftGoal.carbs,fat:draftGoal.fats}:null);
+  const resolvedRecipeStyles=reviewedWeb?recipeStyleForSave(recipeStyles,style.availableStyles):recipeStyles;
   const recoveredPresentation = useMemo(() => {
     try { return { value: recoveredOnboardingPresentation(onboarding.recoveredInput), error: null }; }
     catch { return { value: null, error: 'The saved request needs review before continuing.' }; }
@@ -220,7 +244,12 @@ export default function CompleteOnboardingScreen() {
 
   const acceptPreparedGoal = async () => {
     if (!previewResult.prepared || onboarding.pending || onboarding.saving) return;
-    if (await onboarding.run({ goal: previewResult.prepared.goal, profile: previewResult.prepared.profile })) goNext();
+    if(reviewedWeb&&recipeStyles.length&&resolvedRecipeStyles===undefined){
+      Alert.alert(es?'Estilo no verificado':'Cooking style not verified',es?'Vuelve a verificarlo o escoge Sin preferencia.':'Recheck availability or choose No preference.');
+      goToStep(8);
+      return;
+    }
+    if (await onboarding.run({goal:previewResult.prepared.goal,profile:{...previewResult.prepared.profile,recipe_styles:resolvedRecipeStyles??recipeStyles}})) goNext();
   };
   const retryOriginalRequest = async () => {
     if (!onboarding.canRetry || onboarding.saving || recoveredPresentation.error) return;
@@ -243,7 +272,14 @@ export default function CompleteOnboardingScreen() {
   const handleStartTrial = async (premiumFlow: PremiumFlow) => {
     console.log('[Onboarding] Start Free Trial pressed');
     await trackPaywallActionOnce('trial', sessionIdRef.current ?? undefined);
-    router.push(premiumEntry('onboarding_complete', false, premiumFlow));
+    const route=premiumEntry('onboarding_complete',false,premiumFlow);
+    if(reviewedWeb){
+      if(!reviewed.preview||reviewed.preview.owner!==entry.owner||!await entry.confirmOnboarding(reviewed.preview.owner))return;
+      if(canChooseDays)router.replace(reviewedPlanningRoute(reviewed.preview.id));
+      else router.push({...route,params:{...route.params,reviewedPreview:reviewed.preview.id,reviewedOwner:reviewed.preview.owner}});
+      return;
+    }
+    router.push(route);
   };
 
   const handleSkipTrial = async () => {
@@ -251,6 +287,13 @@ export default function CompleteOnboardingScreen() {
     await trackPaywallActionOnce('skip', sessionIdRef.current ?? undefined);
     console.log('[Onboarding] Skip trial → navigating to coach tab for first launch');
     const { data: { user } } = await supabase.auth.getUser();
+    if(reviewedWeb){
+      if(!user||user.id!==entry.owner||!await entry.confirmOnboarding(user.id))return;
+      const now=new Date();
+      void AsyncStorage.setItem(`first_launch_done_${user.id}`,'true').catch(()=>{});
+      router.replace({pathname:'/add-food',params:{date:toLocalDateString(now),meal:diaryMealTypeForLocalTime(now)}});
+      return;
+    }
     if (user) await AsyncStorage.setItem(`first_launch_done_${user.id}`, 'true');
     router.replace('/(tabs)/coach');
   };
@@ -382,6 +425,7 @@ export default function CompleteOnboardingScreen() {
           <Step7
             dietaryRestrictions={dietaryRestrictions}
             proteinPreferences={proteinPreferences}
+            filterReviewedProteins={reviewedWeb}
             toggleDietary={(item) => toggleItem(item, dietaryRestrictions, setDietaryRestrictions)}
             toggleProtein={(item) => toggleItem(item, proteinPreferences, setProteinPreferences)}
             onNext={goNext}
@@ -390,7 +434,8 @@ export default function CompleteOnboardingScreen() {
         {step === 8 && (
           <Step8
             recipeStyles={recipeStyles}
-            toggleRecipeStyle={(item) => toggleItem(item, recipeStyles, setRecipeStyles)}
+            toggleRecipeStyle={(item) => reviewedWeb?setRecipeStyles(item?[item]:[]):toggleItem(item, recipeStyles, setRecipeStyles)}
+            availableStyles={reviewedWeb?style.availableStyles:null}
             dislikedFoods={dislikedFoods}
             setDislikedFoods={setDislikedFoods}
             onNext={goNext}
@@ -415,6 +460,8 @@ export default function CompleteOnboardingScreen() {
         {step === 10 && (
           <Step10
             onStartTrial={handleStartTrial}
+            planPreview={reviewedWeb?<OnboardingReviewedPreview {...reviewed} es={es} owner={entry.owner} palette={planningSurfacePalette(false)} />:undefined}
+            planLabel={reviewedWeb?(reviewed.preview?(canChooseDays?(es?'Elegir mis días':'Choose my days'):(es?'Ver el plan completo':'See the full plan')):null):undefined}
             onSkip={handleSkipTrial}
             totalWeeks={calcWeeks}
             goalWeight={recoveredPresentation.value?.goalWeight ?? goalWeight}
@@ -1106,12 +1153,14 @@ function Step6({
 function Step7({
   dietaryRestrictions,
   proteinPreferences,
+  filterReviewedProteins,
   toggleDietary,
   toggleProtein,
   onNext,
 }: {
   dietaryRestrictions: string[];
   proteinPreferences: string[];
+  filterReviewedProteins:boolean;
   toggleDietary: (item: string) => void;
   toggleProtein: (item: string) => void;
   onNext: () => void;
@@ -1178,7 +1227,7 @@ function Step7({
         <Text style={styles.sectionTitle}>{t('onboarding.chooseProteins')}</Text>
 
         <View style={styles.chipWrap}>
-          {proteinOptions.map((opt) => {
+          {proteinOptions.filter(opt=>!filterReviewedProteins||isProteinCompatible(opt.value,dietaryRestrictions)).map((opt) => {
             const selected = proteinPreferences.includes(opt.value);
             return (
               <TouchableOpacity
@@ -1214,18 +1263,20 @@ function Step7({
 function Step8({
   recipeStyles,
   toggleRecipeStyle,
+  availableStyles,
   dislikedFoods,
   setDislikedFoods,
   onNext,
 }: {
   recipeStyles: string[];
   toggleRecipeStyle: (item: string) => void;
+  availableStyles:string[]|null;
   dislikedFoods: string;
   setDislikedFoods: (v: string) => void;
   onNext: () => void;
 }) {
   const { t } = useTranslation();
-  const recipeStyleOptions = [
+  const recipeStyleOptions = availableStyles!==null?[{value:'',label:/^es/i.test(getAppLocale())?'Sin preferencia':'No preference'},...selectableRecipeStyleOptions.filter(([key])=>availableStyles.includes(key)).map(([value,key])=>({value,label:t(`onboarding.${key}`)}))]:[
     { label: t('onboarding.airFryer'), value: 'air-fryer' },
     { label: t('onboarding.mealPrep'), value: 'meal-prep' },
     { label: t('onboarding.under30Minutes'), value: 'under-30-minutes' },
@@ -1247,7 +1298,7 @@ function Step8({
 
         <View style={styles.chipWrap}>
           {recipeStyleOptions.map((opt) => {
-            const selected = recipeStyles.includes(opt.value);
+            const selected = opt.value?recipeStyles.includes(opt.value):!recipeStyles.length;
             return (
               <TouchableOpacity
                 key={opt.value}
@@ -1410,6 +1461,8 @@ function computeMilestoneWeeks(totalWeeks: number): number[] {
 
 function Step10({
   onStartTrial,
+  planPreview,
+  planLabel,
   onSkip,
   totalWeeks,
   goalWeight,
@@ -1420,6 +1473,8 @@ function Step10({
   goalType,
 }: {
   onStartTrial: (premiumFlow: PremiumFlow) => void;
+  planPreview?:React.ReactNode;
+  planLabel?:string|null;
   onSkip: () => void;
   totalWeeks: number;
   goalWeight: string;
@@ -1597,16 +1652,17 @@ function Step10({
               </View>
             )}
 
+            {planPreview}
             {/* CTA */}
-            <PremiumCheckpointInline source="onboarding_complete" enabled={true}>{premiumFlow => (<TouchableOpacity
+            {planLabel!==null&&<PremiumCheckpointInline source="onboarding_complete" enabled={true}>{premiumFlow => (<TouchableOpacity
               style={styles.purchaseBtn}
               onPress={() => {
                 console.log('[Onboarding] Step 10: Start My Personalized Plan pressed');
                 onStartTrial(premiumFlow);
               }}
             >
-              <Text style={styles.purchaseBtnText}>{t('onboarding.startPersonalizedPlan')}</Text>
-            </TouchableOpacity>)}</PremiumCheckpointInline>
+              <Text style={styles.purchaseBtnText}>{planLabel??t('onboarding.startPersonalizedPlan')}</Text>
+            </TouchableOpacity>)}</PremiumCheckpointInline>}
 
             {/* Skip */}
             <TouchableOpacity

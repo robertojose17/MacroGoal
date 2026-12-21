@@ -1,3 +1,6 @@
+import {isReviewWebDeepLink} from "@/utils/reviewedPlanCalendar";
+import {OnboardingEntry} from "@/features/onboarding/entryContext";
+import type {EntryGate} from "@/features/onboarding/entryGate";
 import { syncProfileTimezone } from '@/utils/profileTimezoneSync';
 import { useCommunityPrivacyRolloutLifecycle } from '@/features/communityPrivacyV2/communityPrivacyRollout';
 
@@ -111,6 +114,32 @@ function NormalRootLayout() {
   useCommunityPrivacyRolloutLifecycle();
   const [session, setSession] = useState<Session | null>(null);
   const [isReady, setIsReady] = useState(false);
+  const reviewedOwner=session?.user.id??null;
+  const reviewedOwnerRef=React.useRef(reviewedOwner);
+  reviewedOwnerRef.current=reviewedOwner;
+  const [reviewedGate,setReviewedGate]=useState<EntryGate>({owner:null,state:'checking'});
+  const readReviewedOwner=React.useCallback(async(owner:string,stillCurrent:()=>boolean)=>{
+    try{
+      const before=await supabase.auth.getUser();
+      if(!stillCurrent()||before.error||before.data.user?.id!==owner)return false;
+      const result=await supabase.from('users').select('id,onboarding_completed').eq('id',owner).maybeSingle();
+      const after=await supabase.auth.getUser();
+      if(!stillCurrent()||after.error||after.data.user?.id!==owner)return false;
+      const state=result.error?'unavailable':result.data?.id!==owner?'incomplete':result.data.onboarding_completed===true?'verified':'incomplete';
+      setReviewedGate({owner,state});
+      return state==='verified';
+    }catch{if(stillCurrent())setReviewedGate({owner,state:'unavailable'});return false;}
+  },[]);
+  const confirmOnboarding=React.useCallback((owner:string)=>owner===reviewedOwnerRef.current?readReviewedOwner(owner,()=>reviewedOwnerRef.current===owner):Promise.resolve(false),[readReviewedOwner]);
+  useEffect(()=>{
+    if(Platform.OS!=='web')return;
+    if(!reviewedOwner){if(isReady)setReviewedGate({owner:null,state:'unauthenticated'});return;}
+    let active=true;
+    void readReviewedOwner(reviewedOwner,()=>active);
+    return ()=>{active=false;};
+  },[reviewedOwner,readReviewedOwner,isReady]);
+
+
   const hasNavigatedRef = React.useRef(false);
   const appOpenedTrackedRef = React.useRef(false);
   const [showWelcomeBack, setShowWelcomeBack] = useState(false);
@@ -353,6 +382,14 @@ function NormalRootLayout() {
           console.log("[Navigation] No user row or timeout → /onboarding/complete");
           router.replace("/onboarding/complete");
         } else if (result.data.onboarding_completed) {
+          // No other protected route bypasses the original cold-start routing.
+          if(Platform.OS==='web'&&typeof window!=='undefined'&&isReviewWebDeepLink(window.location.pathname,window.location.search)){
+            const auth=await supabase.auth.getUser();
+            if(reviewedOwnerRef.current!==session.user.id||auth.error||auth.data.user?.id!==session.user.id)return;
+            hasNavigatedRef.current=true;
+            return;
+          }
+
           // ── Gap detection: check if user has been away 30+ days ──────────
           try {
             const { data: gapData } = await supabase
@@ -558,6 +595,7 @@ function NormalRootLayout() {
       <SafeAreaProvider>
         <StatusBar style="dark" animated />
         <ThemeProvider value={CustomDefaultTheme}>
+          <OnboardingEntry.Provider value={{owner:reviewedOwner,gate:reviewedGate,confirmOnboarding}}>
           <WidgetProvider>
             <Stack screenOptions={{ headerShown: false }}>
                 <Stack.Screen name="index" options={{ headerShown: false }} />
@@ -738,6 +776,7 @@ function NormalRootLayout() {
                 />
               </Stack>
           </WidgetProvider>
+          </OnboardingEntry.Provider>
         </ThemeProvider>
 
         <GoPremiumFloatingBadge />

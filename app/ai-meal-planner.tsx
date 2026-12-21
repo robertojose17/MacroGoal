@@ -1,3 +1,4 @@
+import { readCreatedReviewedPlan, reviewedPlanningRoute } from '@/utils/reviewedPlanCalendar';
 import { acceptedGoalSnapshot, readActiveGoal, assertActiveGoal, type AcceptedGoalSnapshot } from '@/utils/activeGoal';
 import { subscribeGoalChanged } from '@/utils/goalChangeEvents';
 import { invokeAcceptedGoalGeneration } from '@/utils/acceptedGoalGeneration';
@@ -21,7 +22,7 @@ import {
   Keyboard,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { colors, spacing, typography } from '@/styles/commonStyles';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { IconSymbol } from '@/components/IconSymbol';
@@ -617,6 +618,11 @@ export default function AIMealPlannerScreen() {
 
   // ── Generate plan ───────────────────────────────────────────────────────────
 
+  const reviewedCreate=Platform.OS==='web'&&process.env.EXPO_PUBLIC_REVIEWED_PLANNING_CREATE==='true';
+  const returnFromPreferences=useRef(false);
+  useFocusEffect(useCallback(()=>{
+    if(reviewedCreate&&returnFromPreferences.current){returnFromPreferences.current=false;void loadUserGoals();}
+  },[reviewedCreate,loadUserGoals]));
   const handleGenerate = useCallback(async () => {
     if (!userGoals || !goalContext.current || !userPreferences) {
       Alert.alert(t('aiMealPlanner.noGoalSet'), t('aiMealPlanner.setGoalFirst'));
@@ -635,6 +641,17 @@ export default function AIMealPlannerScreen() {
     const prompt = parts.join(' ');
 
     try {
+      if(reviewedCreate){
+        const data = await invokeAcceptedGoalGeneration('generate-meal-plan',context.owner,context.snapshot,{
+          reviewed_daily_contract:1,reviewed_style_contract:1,entrypoint:'planning_create',language:i18n.language,
+        },current);
+        if(!current())return;
+        const id=readCreatedReviewedPlan(data);
+        if(!id)throw Error(t('aiMealPlanner.failedToGenerate'));
+        setStep('preferences');
+        router.replace(reviewedPlanningRoute(id,'planning'));
+        return;
+      }
       console.log('[AIMealPlanner] invoking generate-meal-plan, prompt:', prompt, 'userPreferences:', userPreferences, 'language:', i18n.language);
       const data = await invokeAcceptedGoalGeneration('generate-meal-plan', context.owner, context.snapshot,
         {messages:[{role:'user',content:prompt}], userGoals, userPreferences, language:i18n.language}, current);
@@ -660,7 +677,7 @@ export default function AIMealPlannerScreen() {
       Alert.alert(t('common.error'), e?.message || t('aiMealPlanner.failedToGenerate'));
     }
     finally { generationBusy.current = false; }
-  }, [userGoals, foodPrefs, userPreferences, t]);
+  }, [userGoals, foodPrefs, userPreferences, t, reviewedCreate, router]);
 
   const handleRegenerate = useCallback(() => {
     console.log('[AIMealPlanner] Regenerate button pressed');
@@ -1302,12 +1319,15 @@ export default function AIMealPlannerScreen() {
             isDark={isDark}
             onGoToProfile={() => {
               console.log('[AIMealPlanner] Set food preferences link pressed, navigating to profile tab');
+              if(reviewedCreate)returnFromPreferences.current=true;
               router.push('/(tabs)/profile');
             }}
           />
 
           {/* Inputs */}
-          <View style={styles.inputsSection}>
+          {reviewedCreate?<Text style={{marginTop:16,color:secondaryColor}}>
+            {/^es/i.test(i18n.language)?'El plan usará tus preferencias y restricciones guardadas.':'Your plan uses your saved food preferences and restrictions.'}
+          </Text>:<View style={styles.inputsSection}>
             <Text style={[styles.inputLabel, { color: secondaryColor }]}>{t('aiMealPlanner.anythingSpecial')}</Text>
             <TextInput
               style={[styles.prefInput, { backgroundColor: inputBg, color: textColor, borderColor }]}
@@ -1320,7 +1340,7 @@ export default function AIMealPlannerScreen() {
               textAlignVertical="top"
               maxLength={300}
             />
-          </View>
+          </View>}
 
           {/* Generate button — inside scroll view */}
           <TouchableOpacity

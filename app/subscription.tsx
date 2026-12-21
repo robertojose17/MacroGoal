@@ -1,3 +1,6 @@
+import {isReviewedPreviewId,reviewedPlanningRoute} from '@/utils/reviewedPlanCalendar';
+import {OnboardingEntry} from '@/features/onboarding/entryContext';
+import {mayOpenTabs} from '@/features/onboarding/entryGate';
 
 import React, { useState, useEffect } from 'react';
 import {
@@ -127,8 +130,23 @@ export default function SubscriptionScreen() {
   const [activePlan, setActivePlan] = useState<'monthly' | 'yearly'>('yearly');
   const [selectedFeature, setSelectedFeature] = useState<FeatureKey | null>(null);
   const [showAllFeatures, setShowAllFeatures] = useState(false);
-  const { autoStart, source, flowId, originScreen } = useLocalSearchParams<{ autoStart?: string; source?: string; flowId?: string; originScreen?: string }>();
+  const entry=React.useContext(OnboardingEntry);
+  const params=useLocalSearchParams<{ autoStart?:string;source?:string;flowId?:string;originScreen?:string;reviewedPreview?:string;reviewedOwner?:string }>();
+  const {autoStart,source,flowId,originScreen}=params;
   const [checkpointFlow] = useState(() => capturePremiumFlow(source, flowId, originScreen));
+  const reviewedId = checkpointFlow.source === 'onboarding_complete' &&
+    params.reviewedOwner === entry.owner && isReviewedPreviewId(params.reviewedPreview)
+    ? params.reviewedPreview : null;
+  const chooseReviewedDays = async () => {
+    const { data, error } = await supabase.auth.getUser();
+    const owner = data.user?.id;
+    if (!reviewedId || error || !owner || params.reviewedOwner !== owner ||
+        owner !== entry.owner || !mayOpenTabs(owner, entry.gate)) return;
+    router.replace(reviewedPlanningRoute(reviewedId));
+  };
+  const chooseDaysLabel = /^es/i.test(i18n.language) ? 'Elegir mis días' : 'Choose my days';
+
+
   const purchaseBusyRef = React.useRef(false);
   const restoreBusyRef = React.useRef(false);
   const configuredActorRef = React.useRef<string | null>(null);
@@ -672,12 +690,11 @@ export default function SubscriptionScreen() {
             <TouchableOpacity
               style={styles.premiumCtaButton}
               onPress={() => {
-                console.log('[Subscription] Premium Continue button pressed');
-                router.back();
+                if(reviewedId)void chooseReviewedDays(); else router.back();
               }}
               activeOpacity={0.85}
             >
-              <Text style={styles.premiumCtaText}>{t('subscription.continueButton')}</Text>
+              <Text style={styles.premiumCtaText}>{reviewedId?chooseDaysLabel:t('subscription.continueButton')}</Text>
               <IconSymbol
                 ios_icon_name="chevron.right"
                 android_material_icon_name="chevron-right"

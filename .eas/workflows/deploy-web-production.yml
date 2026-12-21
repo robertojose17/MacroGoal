@@ -4,11 +4,15 @@ on:
 jobs:
   deploy_web:
     name: Deploy existing Macro Goal production website
-    if: ${{ github.ref_name == 'main' }}
+    if: ${{ github.ref_name == 'release/web-onboarding-planning-5f06af4' }}
     type: deploy
     environment: production
     env:
       EXPO_PUBLIC_TDEE_MODE: observation-v1
+      EXPO_PUBLIC_REVIEWED_ONBOARDING_PLAN: "true"
+      EXPO_PUBLIC_REVIEWED_PLAN_SETUP_READ: "true"
+      EXPO_PUBLIC_REVIEWED_PLAN_CALENDAR: "true"
+      EXPO_PUBLIC_REVIEWED_PLANNING_CREATE: "true"
     params:
       prod: true
       source_maps: false
