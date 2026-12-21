@@ -46,7 +46,7 @@ function fixtures(catalog){
  const serviceDb={from(){const where={};return {select(){return this;},eq(k,v){where[k]=v;return this;},
   async maybeSingle(){return {data:rows.find(r=>Object.entries(where).every(([k,v])=>r[k]===v))??null};},
   async upsert(row){rows.push(row);return {};}};}};
- const run=(entrypoint,disliked_foods,recipe_styles=[])=>reviewedDailyRoute({owner,body:{entrypoint,reviewed_daily_contract:1,expected_goal:{},language:'es'},
+ const run=(entrypoint,disliked_foods,recipe_styles=[],styleContract=true)=>reviewedDailyRoute({owner,body:{entrypoint,reviewed_daily_contract:1,...(styleContract?{reviewed_style_contract:1}:{}),expected_goal:{},language:'es'},
   goal:{daily_calories:2000,protein_g:100,carbs_g:240,fats_g:72},readProfile:async()=>({disliked_foods,recipe_styles}),
   reply:(body,status=200)=>({body,status}),recheckGoal:async()=>{},readCatalog:async()=>catalog,
   hasVerifiedEntitlement:async()=>true,serviceDb});
@@ -64,15 +64,15 @@ test('the actual onboarding and Planning routes generate the same compatible men
  assert.equal(rows.length,1);
  assert.equal(rows[0].plan.meals[0].recipeId,id(2));
 });
-test('soy in either language excludes verified soy ingredients before style ranking in both routes',async()=>{
+test('soy in either language excludes verified soy ingredients during generation in both routes',async()=>{
  const edamame={...recipe('dinner',6,['edamame']),styleKeys:['meal-prep']};
  const {run,rows}=fixtures({...catalog,catalog:[...catalog.catalog,edamame]});
  for(const route of ['onboarding_preview','planning_create']){
   for(const word of ['soy','soya','soja','edamame','tofu']){
-   const response=await run(route,word,['meal-prep']);
+   const response=await run(route,word);
    assert.equal(response.status,200);
    const previewId=response.body.preview?.previewId??response.body.previewId;
-   assert.equal(rows.find(row=>row.preview_id===previewId)?.plan.meals[2].recipeId,word==='tofu'?id(6):id(4));
+   assert.equal(rows.find(row=>row.preview_id===previewId)?.plan.meals[2].recipeId,id(4));
   }
  }
  assert.equal(rows.length,3,'soy aliases share one cache context; edamame and tofu remain distinct');
@@ -87,8 +87,8 @@ test('fava tofu stays distinct from soy but a plain tofu ban includes both in on
  const fava={...recipe('dinner',7,['fava-tofu','fava-bean']),styleKeys:['meal-prep']};
  const {run,rows}=fixtures({...catalog,catalog:[...catalog.catalog,soy,fava]});
  for(const route of ['onboarding_preview','planning_create']){
-  for(const [input,expected] of [['',6],['soja',7],['soy',7],['tofu',4],['tofu de habas',6],['habas',6],['tofu de soya',7]]){
-   const response=await run(route,input,['meal-prep','easy-recipes']);
+  for(const [input,expected] of [['pinto-bean',6],['pinto-bean, soja',7],['pinto-bean, soy',7],['tofu',4],['pinto-bean, tofu de habas',6],['pinto-bean, habas',6],['pinto-bean, tofu de soya',7]]){
+   const response=await run(route,input);
    assert.equal(response.status,200,input);
    const previewId=response.body.preview?.previewId??response.body.previewId;
    assert.equal(rows.find(row=>row.preview_id===previewId)?.plan.meals[2].recipeId,id(expected),input);
@@ -99,38 +99,33 @@ test('fava tofu stays distinct from soy but a plain tofu ban includes both in on
  assert.equal(matchesRecipeExclusions(['tofu'],['soy-tofu']),true);
  assert.equal(matchesRecipeExclusions(['fava-tofu'],['fava-bean']),true);
 });
-test('style changes the menu and only confirmed visible meals expose matched styles',async()=>{
+test('retired styles cannot alter new plans and a chosen supported style never falls back to an unstyled day',async()=>{
  const fryer={...recipe('dinner',6,['edamame']),styleKeys:['air-fryer','meal-prep','unknown-style']};
  const {run}=fixtures({...catalog,catalog:[...catalog.catalog,fryer]});
  const ordinary=await run('planning_create','');
  assert.equal(ordinary.body.plan.meals[2].recipeId,id(4));
- assert.equal(Object.hasOwn(ordinary.body.plan.meals[2],'matchedStyleKeys'),false);
- const selected=await run('planning_create','',['air-fryer','unknown-style']);
- assert.equal(selected.body.plan.meals[2].recipeId,id(6));
- assert.deepEqual(selected.body.plan.meals[2].matchedStyleKeys,['air-fryer']);
- const preview=await run('onboarding_preview','',['air-fryer','unknown-style']);
- assert.equal(preview.body.preview.previewId,selected.body.previewId);
- assert.equal(preview.body.preview.lockedCount,3);
- assert.equal(Object.hasOwn(preview.body.preview.firstMeal,'matchedStyleKeys'),false);
- assert.doesNotMatch(JSON.stringify(preview),/air-fryer|unknown-style/);
- const plantWithoutSoy=await run('planning_create','soja',['air-fryer']);
- assert.equal(plantWithoutSoy.body.plan.meals[2].recipeId,id(4));
- assert.doesNotMatch(JSON.stringify(plantWithoutSoy),/matchedStyleKeys/);
- const earlyMatch=fixtures({...catalog,catalog:catalog.catalog.map(r=>r.recipeId===id(2)?{...r,styleKeys:['air-fryer','meal-prep']}:r)});
- const first=await earlyMatch.run('onboarding_preview','ajo',['air-fryer']);
- assert.deepEqual(first.body.preview.firstMeal.matchedStyleKeys,['air-fryer']);
+ const retired=await run('planning_create','',['air-fryer','unknown-style']);
+ assert.equal(retired.body.plan.meals[2].recipeId,id(4));
+ assert.doesNotMatch(JSON.stringify(retired),/matchedStyleKeys|air-fryer|unknown-style/);
+ for(const route of ['onboarding_preview','planning_create']){
+  assert.deepEqual(await run(route,'',['meal-prep']),{status:409,body:{error:'verified_plan_unavailable'}});
+ }
+ const oldClient=await run('planning_create','',['meal-prep'],false);
+ assert.equal(oldClient.status,200);
+ assert.equal(oldClient.body.plan.meals[2].recipeId,id(6));
+ assert.deepEqual(oldClient.body.plan.meals[2].matchedStyleKeys,['meal-prep']);
 });
 test('onboarding and all Settings variants use the same validator; recovery writes only the food list',()=>{
  for(const suffix of ['', '.ios','.android']){
   const screen=readFileSync('app/settings'+suffix+'.tsx','utf8');
   assert.match(screen,/checkFoodExclusions\(foodPrefs\.disliked_foods\)/);
-  assert.match(screen,/await saveFoodPreferences\(user.id,foodPrefs\)/);
+  assert.match(screen,/await saveFoodPreferences\(user.id,\{\.\.\.foodPrefs,recipe_styles:chosenRecipeStyle\}\)/);
  }
  const save=readFileSync('utils/saveFoodPreferences.ts','utf8');
  assert.match(save,/checkFoodExclusions\(preferences.disliked_foods\)/);
  assert.match(save,/disliked_foods: exclusions.text/);
  const onboarding=readFileSync('app/onboarding/complete.tsx','utf8');
- assert.equal((onboarding.match(/checkFoodExclusions\(dislikedFoods\)/g)||[]).length,2);
+ assert.equal((onboarding.match(/checkFoodExclusions\(dislikedFoods\)/g)||[]).length,3);
  const recovery=readFileSync('components/OnboardingFoodExclusionRecovery.tsx','utf8');
  assert.match(recovery,/\.update\(\{disliked_foods:checked\.text,updated_at:[^}]+\}\)\.eq\('id',owner\)/);
  assert.match(recovery,/query\.eq\('disliked_foods',original\)/);

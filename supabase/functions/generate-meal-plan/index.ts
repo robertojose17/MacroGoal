@@ -3,6 +3,7 @@ import { reviewedFoodEdge, readReviewedFoodEdge } from "./onboarding-preview/rev
 import {saveReviewedBeforeCalendar} from "./onboarding-preview/reviewed-save-for-calendar.mjs";
 import { saveReviewedDaily } from "./onboarding-preview/reviewed-daily-save.mjs";
 import { lookupReservedDaily } from "./onboarding-preview/reviewed-daily-lookup.mjs";
+import {reviewedStyleEligibility} from "./onboarding-preview/reviewed-style-eligibility.mjs";
 import { reviewedDailyRoute } from "./onboarding-preview/reviewed-daily-route.mjs";
 import { readApprovedDailyCatalog } from "./onboarding-preview/approved-daily-registry.mjs";
 import { reviewedGroceryEdge } from "./onboarding-preview/reviewed-grocery-edge.mjs";
@@ -69,6 +70,11 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== "object" || Array.isArray(body)) return jsonResp({ error: "Invalid JSON" }, 400);
 
+    if (body.entrypoint === "reviewed_style_eligibility") {
+      if (!isReviewedFeatureEnabled(name=>Deno.env.get(name),"REVIEWED_DAILY_ENABLED")) return jsonResp({error:"verified_catalog_unavailable"},503);
+      return reviewedStyleEligibility({body,reply:jsonResp,
+        readCatalog:(language:string)=>readApprovedDailyCatalog(supabase,language)});
+    }
     if (body.entrypoint === "reviewed_food_confirm") {
       const out = await reviewedFoodEdge({owner:user.user.id,body,serviceDb:supabase,
         enabled:isReviewedFeatureEnabled(name=>Deno.env.get(name),"REVIEWED_FOOD_CONFIRM_ENABLED")});

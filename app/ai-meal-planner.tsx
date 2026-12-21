@@ -655,9 +655,9 @@ export default function AIMealPlannerScreen() {
     const prompt = parts.join(' ');
 
     try {
-      if(reviewedCreate){
+      if(reviewedCreate || userPreferences.dietary_restrictions?.length || userPreferences.disliked_foods?.trim() || userPreferences.recipe_styles?.length){
         const data = await invokeAcceptedGoalGeneration('generate-meal-plan',context.owner,context.snapshot,{
-          reviewed_daily_contract:1,entrypoint:'planning_create',language:i18n.language,
+          reviewed_daily_contract:1,reviewed_style_contract:1,entrypoint:'planning_create',language:i18n.language,
         },current);
         if(!current())return;
         const id=readCreatedReviewedPlan(data);
@@ -689,7 +689,15 @@ export default function AIMealPlannerScreen() {
       if (!current()) return;
       if (/goal_changed|goal_source_unavailable|active_goal_unavailable|account_changed/.test(String(e?.message))) { goalContext.current=null; setUserGoals(null); setUserPreferences(null); setGeneratedPlan(null); }
       setStep('preferences');
-      Alert.alert(t('common.error'), e?.message==='unsupported_saved_restriction' ? reviewedPlanPreferenceHint(/^es/i.test(i18n.language)) : e?.message || t('aiMealPlanner.failedToGenerate'));
+      const es=/^es/i.test(i18n.language);
+      if(e?.message==='verified_plan_unavailable'||e?.message==='unsupported_saved_restriction'){
+        Alert.alert(es?'No hay un plan verificado':'No verified plan available',
+          e?.message==='unsupported_saved_restriction'?reviewedPlanPreferenceHint(es):
+            es?'No encontramos un día completo para tu meta y preferencias. No cambiamos ninguna restricción.':
+              'No complete day fit your goal and preferences. Your restrictions were not changed.',
+          [{text:es?'Crear manualmente':'Create manually',onPress:()=>router.replace('/meal-plan-create')},
+            {text:es?'Volver':'Back',style:'cancel'}]);
+      }else Alert.alert(t('common.error'),e?.message||t('aiMealPlanner.failedToGenerate'));
     }
     finally { generationBusy.current = false; }
   }, [userGoals, foodPrefs, userPreferences, t, reviewedCreate, router]);

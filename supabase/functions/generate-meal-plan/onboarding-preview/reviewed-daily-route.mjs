@@ -1,10 +1,11 @@
 import {publicFull,publicPreview} from './public-reviewed-plan.mjs';
 import { createReviewedDailyEntrypoints } from './reviewed-daily-entrypoints.mjs';
 import { createDailyReservations,serviceDailyStore } from './daily-reservations.mjs';
-import { readDailyPolicy } from './owner-daily-policy.mjs';
+import {reviewedStyleSelection} from './reviewed-style-eligibility.mjs';
+import { matchesRecipeExclusions, readDailyPolicy } from './owner-daily-policy.mjs';
 // This is a generation-cache version, not a recipe nutrition or snapshot revision.
 // Do not apply it to explicit resume/unlock by preview ID.
-const styleScoringVersion=2;
+const styleScoringVersion=3;
 // Differentiate fava tofu from soybean tofu for new generations only.
 const exclusionMatcherVersion=3;
 export function reviewedGenerationRegistry(rows,preferredStyleKeys){
@@ -14,14 +15,28 @@ export function reviewedGenerationRegistry(rows,preferredStyleKeys){
     r.recipeId,r.recipeRevision,
     [...new Set((r.styleKeys??[]).filter(key=>requested.has(key)))].sort(),
   ]).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);
-  return {styleScoringVersion,recipes};
+  return {styleScoringVersion:2,recipes};
 }
-const allowed = new Set(['reviewed_daily_contract','entrypoint','expected_goal','language']);
+// Only new reservation lookups use this key. A stored plan can still be resumed
+// and unlocked by ID without a new search or a change to its locked meals.
+export function strictReviewedGenerationRegistry(rows,policy){
+  const style=reviewedStyleSelection(policy);
+  const current=rows.filter(r=>r.reviewState==='verified'&&
+    policy.requiredDietKeys.every(k=>r.dietKeys.includes(k))&&
+    (!policy.excludedFoodKeys.length||(r.componentCoverageVerified===true&&
+      !matchesRecipeExclusions(r.componentKeys,policy.excludedFoodKeys)))&&
+    (!style||r.styleKeys?.includes(style)))
+    .map(r=>[r.recipeId,r.recipeRevision,[...r.slots].sort(),r.allowedMultipliers??null])
+    .sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);
+  return {styleScoringVersion,style,eligible:current};
+}
+const allowed = new Set(['reviewed_daily_contract','reviewed_style_contract','entrypoint','expected_goal','language']);
 export async function reviewedDailyRoute({body,owner,goal,reply,readProfile,recheckGoal,readCatalog,hasVerifiedEntitlement,serviceDb}) {
   const planning=body.entrypoint==='planning_create';
+  const enforceReviewedStyle=body.reviewed_style_contract===1;
   const language=typeof body.language==='string'&&/^es(?:-|$)/i.test(body.language)?'es':'en';
   if(body.reviewed_daily_contract!==1 || !Object.hasOwn(body,'expected_goal') || (!planning && body.entrypoint!=='onboarding_preview') ||
-     Object.keys(body).some(key=>!allowed.has(key))) return reply({error:'invalid_reviewed_daily_request'},400);
+     (Object.hasOwn(body,'reviewed_style_contract')&&!enforceReviewedStyle)||Object.keys(body).some(key=>!allowed.has(key))) return reply({error:'invalid_reviewed_daily_request'},400);
   const readOwnerContext=async()=>{
     await recheckGoal();
     const preferences=readDailyPolicy(await readProfile());
@@ -39,12 +54,13 @@ export async function reviewedDailyRoute({body,owner,goal,reply,readProfile,rech
     const makeAPI=read=>createReviewedDailyEntrypoints({
       readOwnerContext:read,
       readApprovedCatalog:async()=>catalog,
+      enforceReviewedStyle,
     });
     const reservations=createDailyReservations({...serviceDailyStore(serviceDb),
       mayUnlock:hasVerifiedEntitlement,
       getContext:async()=>{
         const context=await readOwnerContext();
-        return {contract:1,language,...(context.policy.excludedFoodKeys.length?{exclusionMatcherVersion}:{}),registry:reviewedGenerationRegistry(catalog.catalog,context.policy.preferredStyleKeys),acceptedGoal:goal,...context};
+        return {contract:1,language,...(context.policy.excludedFoodKeys.length?{exclusionMatcherVersion}:{}),registry:enforceReviewedStyle?strictReviewedGenerationRegistry(catalog.catalog,context.policy):reviewedGenerationRegistry(catalog.catalog,context.policy.preferredStyleKeys),acceptedGoal:goal,...context};
       },
       generate:initial=>makeAPI(async()=>{
         const ctx=await readOwnerContext();

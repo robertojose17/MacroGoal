@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {reviewedGenerationRegistry} from '../supabase/functions/generate-meal-plan/onboarding-preview/reviewed-daily-route.mjs';
+import {reviewedGenerationRegistry,strictReviewedGenerationRegistry} from '../supabase/functions/generate-meal-plan/onboarding-preview/reviewed-daily-route.mjs';
 import {publicPreview,publicFull} from '../supabase/functions/generate-meal-plan/onboarding-preview/public-reviewed-plan.mjs';
 import {createDailyReservations} from '../supabase/functions/generate-meal-plan/onboarding-preview/daily-reservations.mjs';
 
@@ -48,4 +48,14 @@ test('tagging a selected style generates a new menu while issued previews still 
  assert.equal((await app.resume(owner,first.previewId)).firstMeal.displayName,'breakfast 1');
  assert.equal((await app.unlock(owner,first.previewId)).plan.meals[0].recipeRevision,'recipe-r1');
  await assert.rejects(app.resume(id(78),first.previewId),/preview_not_found/);
+});
+test('a new strict reservation key changes when an eligible recipe loses style or hard-diet evidence',()=>{
+ const row={recipeId:id(1),recipeRevision:'r1',reviewState:'verified',slots:['breakfast'],styleKeys:['easy-recipes'],
+  allowedMultipliers:[1],dietKeys:['vegan'],componentKeys:['apple'],componentCoverageVerified:true};
+ const policy={preferredStyleKeys:['easy-recipes'],requiredDietKeys:['vegan'],excludedFoodKeys:['soy']};
+ const key=strictReviewedGenerationRegistry([row],policy);
+ assert.notDeepEqual(strictReviewedGenerationRegistry([{...row,styleKeys:[]}],policy),key);
+ assert.notDeepEqual(strictReviewedGenerationRegistry([{...row,dietKeys:[]}],policy),key);
+ assert.notDeepEqual(strictReviewedGenerationRegistry([{...row,componentKeys:['apple','soy']}],policy),key);
+ assert.notDeepEqual(strictReviewedGenerationRegistry([{...row,slots:['lunch']}],policy),key);
 });

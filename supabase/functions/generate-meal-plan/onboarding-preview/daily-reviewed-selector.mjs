@@ -11,6 +11,7 @@ const safeKeys=a=>Array.isArray(a)&&a.every(x=>typeof x==='string'&&/^[a-z0-9][a
 // user restriction against trusted evidence and pass normalized exclusion keys.
 export function selectReviewedDailyPlan({
   catalog, panelRegistry, preferenceRevision, currentPreferenceRevision, goal, policy,
+  requiredStyleKey=null, minimumStyleRecipes=15, firstMatch=false,
 }){
   if(currentPreferenceRevision!==preferenceRevision) throw Error('preferences_changed');
   const {requiredDietKeys,excludedFoodKeys,preferredProteinKeys,preferredStyleKeys=[]}=policy??{};
@@ -20,7 +21,13 @@ export function selectReviewedDailyPlan({
   }
   const eligible = catalog.filter(r=>r?.reviewState==='verified'&&
     [r.dietKeys,r.componentKeys,r.proteinKeys].every(safeKeys)&&r.componentKeys.length&&
+    (!requiredStyleKey||(safeKeys(r.styleKeys)&&r.styleKeys.includes(requiredStyleKey)))&&
     requiredDietKeys.every(k=>r.dietKeys.includes(k))&&(!excludedFoodKeys.length||r.componentCoverageVerified===true)&&!matchesRecipeExclusions(r.componentKeys,excludedFoodKeys));
+  if(requiredStyleKey&&new Set(eligible.filter(r=>Array.isArray(r.slots)&&slots.some((slot,i)=>
+    r.slots.includes(slot)&&factors.some(m=>r.publishedServingReferenceG*m<=(i===3?350:500)&&
+      (r.allowedMultipliers===undefined||r.allowedMultipliers.includes(m))))).map(r=>r.recipeId)).size<minimumStyleRecipes) {
+    throw Error('verified_plan_unavailable');
+  }
   const solve=createDailyReviewedMaterializer({reviewedPanelRegistry:panelRegistry,eligibleEditorialCatalog:eligible,preferenceRevision,preferredStyleKeys});
   const review=createReviewer(panelRegistry);
   const metrics=new Map();
@@ -86,7 +93,7 @@ export function selectReviewedDailyPlan({
       choices.pop();used.delete(choice.recipeId);
     }
   };
-  visit(0,macroKeys.map(()=>0),0,MAIN_NODE_LIMIT);
+  visit(0,macroKeys.map(()=>0),0,MAIN_NODE_LIMIT,firstMatch);
   const budgetExhausted=nodes>=MAIN_NODE_LIMIT||attempts>=PLAN_ATTEMPT_LIMIT;
   if(!best&&budgetExhausted){
     // A full stack of early decisions can burn the budget without trying a

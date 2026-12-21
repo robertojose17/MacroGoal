@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase/client';
 import { checkFoodExclusions } from './foodExclusionInput';
-import { compatibleProteins } from './mealPreferenceCompatibility';
+import { compatibleProteins, eligibleRecipeStyle, selectableRecipeStyleOptions } from './mealPreferenceCompatibility';
 
 type FoodPreferences = {
   dietary_restrictions: string[];
@@ -14,8 +14,8 @@ export async function saveFoodPreferences(owner: string, preferences: FoodPrefer
   if (!exclusions.ok) throw new Error('invalid_food_exclusions');
   const update = {
     dietary_restrictions: [...preferences.dietary_restrictions],
-    protein_preferences: compatibleProteins(preferences.protein_preferences, preferences.dietary_restrictions),
-    recipe_styles: [...preferences.recipe_styles],
+    protein_preferences: compatibleProteins(preferences.protein_preferences, preferences.dietary_restrictions, exclusions.keys),
+    recipe_styles: eligibleRecipeStyle(preferences.recipe_styles,selectableRecipeStyleOptions.map(([key])=>key)),
     disliked_foods: exclusions.text,
     updated_at: new Date().toISOString(),
   };

@@ -9,7 +9,7 @@ const load=(file,resolve)=>{
  return mod.exports;
 };
 const sample={dietary_restrictions:['Vegetarian'],protein_preferences:['Chicken','Salmon','Eggs','Tofu'],
- recipe_styles:['air-fryer','one-pan-meals'],disliked_foods:' cebolla '};
+ recipe_styles:['easy-recipes'],disliked_foods:' cebolla '};
 const compatibility=load('utils/mealPreferenceCompatibility.ts',()=>assert.fail());
 function harness({before='me',after='me',receipt={data:{id:'me'}},allow=true}={}){
  const calls=[];
@@ -33,7 +33,7 @@ function harness({before='me',after='me',receipt={data:{id:'me'}},allow=true}={}
  };
  const {saveFoodPreferences}=load('utils/saveFoodPreferences.ts',name=>{
   if(name==='@/lib/supabase/client')return {supabase};
-  if(name==='./foodExclusionInput')return {checkFoodExclusions:value=>({ok:allow,text:value.trim()})};
+  if(name==='./foodExclusionInput')return {checkFoodExclusions:value=>({ok:allow,text:value.trim(),keys:value.trim()==='soya'?['soy']:['onion']})};
   assert.equal(name,'./mealPreferenceCompatibility');return compatibility;
  });
  return {calls,saveFoodPreferences};
@@ -47,6 +47,10 @@ test('Settings prunes incompatible stale options and preserves valid style IDs i
  assert.deepEqual(h.calls[1].value.recipe_styles,sample.recipe_styles);
  assert.equal(h.calls[1].value.disliked_foods,'cebolla');
  assert.notStrictEqual(h.calls[1].value.recipe_styles,sample.recipe_styles);
+ const changed=harness();
+ await changed.saveFoodPreferences('me',{...sample,recipe_styles:['air-fryer','one-pan-meals'],disliked_foods:'soya'});
+ assert.deepEqual(changed.calls[1].value.recipe_styles,[]);
+ assert.deepEqual(changed.calls[1].value.protein_preferences,['Eggs']);
 });
 
 test('no write on invalid/changed owner, no success on a missing or wrong receipt',async()=>{
@@ -71,8 +75,8 @@ test('all Settings entries keep the modal open until the confirmed save and seri
  for(const file of ['app/settings.tsx','app/settings.ios.tsx','app/settings.android.tsx']){
   const src=fs.readFileSync(file,'utf8');
   const block=src.slice(src.indexOf('  const saveFoodPrefs ='),src.indexOf('  const toggleDietaryRestriction'));
-  assert.match(block,/if \([^\n]+foodPrefsWriteInFlight.current\) return;/,file);
-  assert.match(block,/foodPrefsWriteInFlight.current = true;[\s\S]+await saveFoodPreferences\(user.id,foodPrefs\);\s+setShowFoodPrefsModal\(false\);/,file);
+  assert.match(block,/if \([^\n]+foodPrefsWriteInFlight.current \|\| checkingSavedStyle\) return;/,file);
+  assert.match(block,/foodPrefsWriteInFlight.current = true;[\s\S]+await saveFoodPreferences\(user.id,\{\.\.\.foodPrefs,recipe_styles:chosenRecipeStyle\}\);\s+setShowFoodPrefsModal\(false\);/,file);
   assert.match(block,/finally \{\s+foodPrefsWriteInFlight.current = false;/,file);
   assert.doesNotMatch(block,/console\.(?:log|error)/,file);
  }

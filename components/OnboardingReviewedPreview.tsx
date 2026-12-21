@@ -31,7 +31,7 @@ export function useOnboardingReviewedPreview(owner:string|null,es:boolean){
        const expected_goal=acceptedGoalSnapshot(await readActiveGoal(owner));
        if(!current)return;
        const result=await supabase.functions.invoke('generate-meal-plan',{body:{
-         reviewed_daily_contract:1,entrypoint:'onboarding_preview',expected_goal,language:es?'es':'en',
+         reviewed_daily_contract:1,reviewed_style_contract:1,entrypoint:'onboarding_preview',expected_goal,language:es?'es':'en',
        }});
        const after=await supabase.auth.getUser();
        if(!current||after.error||after.data.user?.id!==owner)return;

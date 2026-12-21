@@ -1,5 +1,6 @@
+import {useReviewedStyleEligibility} from '@/hooks/useReviewedStyleEligibility';
 import {checkFoodExclusions,foodExclusionMessage} from '@/utils/foodExclusionInput';
-import { isProteinCompatible, recipeStyleOptions, toggleMealPreference } from '@/utils/mealPreferenceCompatibility';
+import { compatibleProteins, eligibleRecipeStyle, isProteinCompatible, selectableRecipeStyleOptions, toggleMealPreference } from '@/utils/mealPreferenceCompatibility';
 import { OnboardingReviewedPreview, onboardingReviewedEnabled, useOnboardingReviewedPreview } from '@/components/OnboardingReviewedPreview';
 import { reviewedPlanningRoute } from '@/utils/reviewedPlanCalendar';
 import { usePremium } from '@/hooks/usePremium';
@@ -50,48 +51,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 
 const BG_IMAGE = require('../../assets/images/3ce4e800-3062-4acc-9a7a-16575bc5185c.jpeg');
-
-const DIETARY_OPTIONS = [
-  { label: 'Vegetarian', value: 'vegetarian' },
-  { label: 'Vegan', value: 'vegan' },
-  { label: 'Gluten-Free', value: 'gluten-free' },
-  { label: 'Dairy-Free', value: 'dairy-free' },
-  { label: 'Halal', value: 'halal' },
-  { label: 'Nut-Free', value: 'nut-free' },
-];
-
-const PROTEIN_OPTIONS = [
-  { label: 'Chicken', value: 'chicken' },
-  { label: 'Turkey', value: 'turkey' },
-  { label: 'Beef', value: 'beef' },
-  { label: 'Pork', value: 'pork' },
-  { label: 'Salmon', value: 'salmon' },
-  { label: 'Tuna', value: 'tuna' },
-  { label: 'Shrimp', value: 'shrimp' },
-  { label: 'Cod', value: 'cod' },
-  { label: 'Tilapia', value: 'tilapia' },
-  { label: 'Eggs', value: 'eggs' },
-  { label: 'Greek Yogurt', value: 'greek-yogurt' },
-  { label: 'Cottage Cheese', value: 'cottage-cheese' },
-  { label: 'Whey Protein', value: 'whey-protein' },
-  { label: 'Tofu', value: 'tofu' },
-  { label: 'Tempeh', value: 'tempeh' },
-  { label: 'Edamame', value: 'edamame' },
-  { label: 'Lentils', value: 'lentils' },
-  { label: 'Chickpeas', value: 'chickpeas' },
-  { label: 'Black Beans', value: 'black-beans' },
-];
-
-const RECIPE_STYLE_OPTIONS = [
-  { label: 'Air Fryer', value: 'air-fryer' },
-  { label: 'Meal Prep', value: 'meal-prep' },
-  { label: 'Under 30 Minutes', value: 'under-30-minutes' },
-  { label: 'One Pan Meals', value: 'one-pan-meals' },
-  { label: 'Slow Cooker', value: 'slow-cooker' },
-  { label: 'Instant Pot', value: 'instant-pot' },
-  { label: 'Easy Recipes', value: 'easy-recipes' },
-  { label: 'Freezer Friendly', value: 'freezer-friendly' },
-];
 
 export default function CompleteOnboardingScreen() {
   const router = useRouter();
@@ -157,18 +116,22 @@ export default function CompleteOnboardingScreen() {
   // Preview is read-only. The user must explicitly accept these targets before
   // the atomic production RPC can write profile + goal together.
   const previewResult = useMemo(() => {
-    if (step < 9 || !onboarding.snapshot) return { prepared: null, error: null };
-    const exclusionError=foodExclusionMessage(checkFoodExclusions(dislikedFoods),spanish);
-    if(exclusionError)return {prepared:null,error:exclusionError};
+    if (step < 8 || !onboarding.snapshot) return { prepared: null, error: null };
+    const exclusions=checkFoodExclusions(dislikedFoods);
+    if(!exclusions.ok)return {prepared:null,error:foodExclusionMessage(exclusions,spanish)};
     try {
       return { prepared: prepareOnboardingNutrition({ dateOfBirth, sex, units, heightFeet, heightInches, heightCm,
         weight, goalWeight, goalType, lossRateLbsPerWeek, activityLevel, dietaryRestrictions,
-        proteinPreferences, recipeStyles, dislikedFoods }, onboarding.snapshot, new Date()), error: null };
+        proteinPreferences:compatibleProteins(proteinPreferences,dietaryRestrictions,exclusions.keys), recipeStyles, dislikedFoods }, onboarding.snapshot, new Date()), error: null };
     } catch (failure) {
       return { prepared: null, error: failure instanceof Error ? failure.message : 'Please review your information.' };
     }
   }, [step, onboarding.snapshot, dateOfBirth, sex, units, heightFeet, heightInches, heightCm, weight, goalWeight,
     goalType, lossRateLbsPerWeek, activityLevel, dietaryRestrictions, proteinPreferences, recipeStyles, dislikedFoods, spanish]);
+  const draftGoal=previewResult.prepared?.goal;
+  const styleEligibility=useReviewedStyleEligibility(step===8||step===9?entry.owner:null,spanish,{
+    dietary_restrictions:dietaryRestrictions,protein_preferences:proteinPreferences,disliked_foods:dislikedFoods,
+  },draftGoal?{calories:draftGoal.daily_calories,protein:draftGoal.protein_g,carbs:draftGoal.carbs_g,fat:draftGoal.fats_g}:null);
   const recoveredPresentation = useMemo(() => {
     try { return { value: recoveredOnboardingPresentation(onboarding.recoveredInput), error: null }; }
     catch { return { value: null, error: 'The saved request needs review before continuing.' }; }
@@ -253,7 +216,9 @@ export default function CompleteOnboardingScreen() {
 
   const acceptPreparedGoal = async () => {
     if (!previewResult.prepared || onboarding.pending || onboarding.saving) return;
-    if (await onboarding.run({ goal: previewResult.prepared.goal, profile: previewResult.prepared.profile })) goNext();
+    if (styleEligibility.loading&&recipeStyles.length) return;
+    const profile={...previewResult.prepared.profile,recipe_styles:eligibleRecipeStyle(recipeStyles,styleEligibility.availableStyles)};
+    if (await onboarding.run({ goal: previewResult.prepared.goal, profile })) goNext();
   };
   const retryOriginalRequest = async () => {
     if (!onboarding.canRetry || onboarding.saving || recoveredPresentation.error) return;
@@ -298,10 +263,6 @@ export default function CompleteOnboardingScreen() {
   };
 
   // ─── Helpers ───────────────────────────────────────────────────────────────
-
-  const toggleItem = (item: string, list: string[], setList: (v: string[]) => void) => {
-    setList(list.includes(item) ? list.filter(i => i !== item) : [...list, item]);
-  };
 
   const weightUnit = units === 'metric' ? 'kg' : 'lbs';
 
@@ -425,6 +386,7 @@ export default function CompleteOnboardingScreen() {
           <Step7
             dietaryRestrictions={dietaryRestrictions}
             proteinPreferences={proteinPreferences}
+            dislikedFoods={dislikedFoods}
             toggleDietary={(item) => setDietChoices(prev=>toggleMealPreference(prev,'diet',item))}
             toggleProtein={(item) => setDietChoices(prev=>toggleMealPreference(prev,'protein',item))}
             onNext={goNext}
@@ -432,16 +394,22 @@ export default function CompleteOnboardingScreen() {
         )}
         {step === 8 && (
           <Step8
-            recipeStyles={recipeStyles}
-            toggleRecipeStyle={(item) => toggleItem(item, recipeStyles, setRecipeStyles)}
+            recipeStyles={eligibleRecipeStyle(recipeStyles,styleEligibility.availableStyles)}
+            availableStyles={styleEligibility.availableStyles}
+            checkingStyles={styleEligibility.loading}
+            standardPlanAvailable={styleEligibility.standardPlanAvailable}
+            setRecipeStyle={(item) => setRecipeStyles(item?[item]:[])}
             dislikedFoods={dislikedFoods}
             setDislikedFoods={setDislikedFoods}
-            onNext={goNext}
+            onNext={()=>{
+              setRecipeStyles(eligibleRecipeStyle(recipeStyles,styleEligibility.availableStyles));
+              goNext();
+            }}
           />
         )}
         {step === 9 && (
           <Step9
-            saving={onboarding.saving}
+            saving={onboarding.saving||(!onboarding.pending&&styleEligibility.loading&&recipeStyles.length>0)}
             saveError={onboarding.error ?? recoveredPresentation.error ?? (onboarding.pending ? null : previewResult.error)}
             calories={previewResult.prepared?.preview.calories ?? null}
             protein={previewResult.prepared?.preview.protein ?? null}
@@ -1154,18 +1122,21 @@ function Step6({
 function Step7({
   dietaryRestrictions,
   proteinPreferences,
+  dislikedFoods,
   toggleDietary,
   toggleProtein,
   onNext,
 }: {
   dietaryRestrictions: string[];
   proteinPreferences: string[];
+  dislikedFoods: string;
   toggleDietary: (item: string) => void;
   toggleProtein: (item: string) => void;
   onNext: () => void;
 }) {
   const { t } = useTranslation();
   const {palette,styles} = useOnboardingTheme();
+  const exclusions=checkFoodExclusions(dislikedFoods);
   const dietaryOptions = [
     { label: t('onboarding.vegetarian'), value: 'vegetarian' },
     { label: t('onboarding.vegan'), value: 'vegan' },
@@ -1219,11 +1190,10 @@ function Step7({
         <Text style={styles.sectionTitle}>{t('onboarding.chooseProteins')}</Text>
 
         <View style={styles.chipWrap}>
-          {proteinOptions.map((opt) => {
-            const disabled = !isProteinCompatible(opt.value,dietaryRestrictions);
-            const selected = !disabled && proteinPreferences.includes(opt.value);
+          {proteinOptions.filter(opt=>isProteinCompatible(opt.value,dietaryRestrictions,exclusions.ok?exclusions.keys:[])).map((opt) => {
+            const selected = proteinPreferences.includes(opt.value);
             return (
-              <FoodPreferenceChip key={opt.value} label={opt.label} selected={selected} disabled={disabled}
+              <FoodPreferenceChip key={opt.value} label={opt.label} selected={selected}
                 palette={palette} onPress={() => toggleProtein(opt.value)} />
             );
           })}
@@ -1247,20 +1217,28 @@ function Step7({
 
 function Step8({
   recipeStyles,
-  toggleRecipeStyle,
+  availableStyles,
+  checkingStyles,
+  standardPlanAvailable,
+  setRecipeStyle,
   dislikedFoods,
   setDislikedFoods,
   onNext,
 }: {
   recipeStyles: string[];
-  toggleRecipeStyle: (item: string) => void;
+  availableStyles: string[];
+  checkingStyles: boolean;
+  standardPlanAvailable: boolean|null;
+  setRecipeStyle: (item: string|null) => void;
   dislikedFoods: string;
   setDislikedFoods: (v: string) => void;
   onNext: () => void;
 }) {
   const { t } = useTranslation();
   const {palette,styles} = useOnboardingTheme();
-  const stylesForRecipe = recipeStyleOptions.map(([value,key])=>({value,label:t(`onboarding.${key}`)}));
+  const es=getAppLocale().toLowerCase().startsWith('es');
+  const stylesForRecipe = selectableRecipeStyleOptions.filter(([value])=>availableStyles.includes(value))
+    .map(([value,key])=>({value,label:t(`onboarding.${key}`)}));
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.flex1}>
       <PremiumCheckpointScrollView
@@ -1271,16 +1249,6 @@ function Step8({
         <SafeAreaView edges={['top']} style={styles.safeTop} />
         <Text style={styles.stepTitle}>{t('onboarding.step8Title')}</Text>
 
-        <View style={styles.chipWrap}>
-          {stylesForRecipe.map((opt) => {
-            const selected = recipeStyles.includes(opt.value);
-            return (
-              <FoodPreferenceChip key={opt.value} label={opt.label} selected={selected}
-                palette={palette} onPress={() => toggleRecipeStyle(opt.value)} />
-            );
-          })}
-        </View>
-
         <Text style={styles.fieldLabel}>{t('onboarding.neverWantInPlan')}</Text>
         <TextInput
           style={styles.multilineInput}
@@ -1290,6 +1258,24 @@ function Step8({
           value={dislikedFoods}
           onChangeText={setDislikedFoods}
         />
+
+        <View style={styles.chipWrap}>
+          <FoodPreferenceChip label={es?'Sin preferencia':'No preference'} selected={!recipeStyles.length}
+            palette={palette} onPress={()=>setRecipeStyle(null)} />
+          {stylesForRecipe.map((opt) => {
+            const selected = recipeStyles.includes(opt.value);
+            return (
+              <FoodPreferenceChip key={opt.value} label={opt.label} selected={selected}
+                palette={palette} onPress={() => setRecipeStyle(opt.value)} />
+            );
+          })}
+        </View>
+
+        {checkingStyles ? <Text style={styles.stepSubtitle} accessibilityLiveRegion="polite">
+          {es?'Verificando estilos para tu meta…':'Checking cooking styles for your goal…'}
+        </Text> : standardPlanAvailable===false ? <Text style={styles.stepSubtitle} accessibilityLiveRegion="polite">
+          {es?'Si no encontramos un plan para tus restricciones, puedes continuar manualmente.':'If no plan matches your restrictions, you can continue manually.'}
+        </Text> : null}
 
         <TouchableOpacity
           style={styles.primaryBtn}
