@@ -1368,13 +1368,13 @@
       "amountEvidence": "One USDA 16 g tablespoon. Exactly one eighth of the weighed batch."
     },
     {
-      "name": "Dried crushed red pepper",
-      "es": "Ají rojo seco triturado",
+      "name": "Dried red pepper and ground cayenne",
+      "es": "Ají rojo seco y cayena molida",
       "kind": "usda",
       "identity": "170932",
       "brand": null,
       "source": "https://fdc.nal.usda.gov/food-details/170932/nutrients",
-      "g": 0.05625,
+      "g": 0.075,
       "basisG": 100,
       "revision": "sr-legacy-2018-04",
       "values": {
@@ -1561,7 +1561,7 @@
           "status": "quantified"
         }
       },
-      "amountEvidence": "One quarter of the USDA red-pepper teaspoon equivalent measured as 0.45 g. Exactly one eighth of the weighed batch."
+      "amountEvidence": "The 0.45 g measured crushed red pepper in the sauce plus 0.15 g ground cayenne in the filling; both use the same USDA dried red pepper reference. Exactly one eighth of the weighed batch."
     },
     {
       "name": "Raw 93 percent lean ground beef",
@@ -2800,202 +2800,6 @@
       "amountEvidence": "One USDA 2.3 g teaspoon. Exactly one eighth of the weighed batch."
     },
     {
-      "name": "Ground cayenne",
-      "es": "Pimienta de cayena molida",
-      "kind": "usda",
-      "identity": "170932",
-      "brand": null,
-      "source": "https://fdc.nal.usda.gov/food-details/170932/nutrients",
-      "g": 0.01875,
-      "basisG": 100,
-      "revision": "sr-legacy-2018-04",
-      "values": {
-        "calories": 318.0,
-        "protein": 12.0,
-        "carbs": 56.6,
-        "fat": 17.3,
-        "fiber": 27.2
-      },
-      "extended": {
-        "sodium": {
-          "value": 30.0,
-          "unit": "mg",
-          "status": "quantified"
-        },
-        "calcium": {
-          "value": 148.0,
-          "unit": "mg",
-          "status": "quantified"
-        },
-        "iron": {
-          "value": 7.8,
-          "unit": "mg",
-          "status": "quantified"
-        },
-        "potassium": {
-          "value": 2010.0,
-          "unit": "mg",
-          "status": "quantified"
-        },
-        "vitamin-d": {
-          "value": 0.0,
-          "unit": "µg",
-          "status": "quantified"
-        },
-        "cholesterol": {
-          "value": 0.0,
-          "unit": "mg",
-          "status": "quantified"
-        },
-        "saturated-fat": {
-          "value": 3.26,
-          "unit": "g",
-          "status": "quantified"
-        },
-        "total-sugars": {
-          "value": 10.3,
-          "unit": "g",
-          "status": "quantified"
-        },
-        "vitamin-c": {
-          "value": 76.4,
-          "unit": "mg",
-          "status": "quantified"
-        },
-        "vitamin-a": {
-          "value": 2080.0,
-          "unit": "µg",
-          "status": "quantified"
-        },
-        "phosphorus": {
-          "value": 293.0,
-          "unit": "mg",
-          "status": "quantified"
-        },
-        "magnesium": {
-          "value": 152.0,
-          "unit": "mg",
-          "status": "quantified"
-        },
-        "zinc": {
-          "value": 2.48,
-          "unit": "mg",
-          "status": "quantified"
-        },
-        "vitamin-e": {
-          "value": 29.8,
-          "unit": "mg",
-          "status": "quantified"
-        },
-        "niacin": {
-          "value": 8.7,
-          "unit": "mg",
-          "status": "quantified"
-        },
-        "monounsaturated-fat": {
-          "value": 2.75,
-          "unit": "g",
-          "status": "quantified"
-        },
-        "polyunsaturated-fat": {
-          "value": 8.37,
-          "unit": "g",
-          "status": "quantified"
-        },
-        "copper": {
-          "value": 0.373,
-          "unit": "mg",
-          "status": "quantified"
-        },
-        "manganese": {
-          "value": 2.0,
-          "unit": "mg",
-          "status": "quantified"
-        },
-        "thiamin": {
-          "value": 0.328,
-          "unit": "mg",
-          "status": "quantified"
-        },
-        "riboflavin": {
-          "value": 0.919,
-          "unit": "mg",
-          "status": "quantified"
-        },
-        "vitamin-b12": {
-          "value": 0.0,
-          "unit": "µg",
-          "status": "quantified"
-        },
-        "selenium": {
-          "value": 8.8,
-          "unit": "µg",
-          "status": "quantified"
-        },
-        "vitamin-b6": {
-          "value": 2.45,
-          "unit": "mg",
-          "status": "quantified"
-        },
-        "caffeine": {
-          "value": 0.0,
-          "unit": "mg",
-          "status": "quantified"
-        },
-        "theobromine": {
-          "value": 0.0,
-          "unit": "mg",
-          "status": "quantified"
-        },
-        "beta-carotene": {
-          "value": 21800.0,
-          "unit": "µg",
-          "status": "quantified"
-        },
-        "alpha-carotene": {
-          "value": 0.0,
-          "unit": "µg",
-          "status": "quantified"
-        },
-        "vitamin-k": {
-          "value": 80.3,
-          "unit": "µg",
-          "status": "quantified"
-        },
-        "lycopene": {
-          "value": 0.0,
-          "unit": "µg",
-          "status": "quantified"
-        },
-        "lutein-zeaxanthin": {
-          "value": 13200.0,
-          "unit": "µg",
-          "status": "quantified"
-        },
-        "folate-total": {
-          "value": 106,
-          "unit": "µg",
-          "status": "quantified"
-        },
-        "retinol": {
-          "value": 0.0,
-          "unit": "µg",
-          "status": "quantified"
-        },
-        "choline": {
-          "value": 51.5,
-          "unit": "mg",
-          "status": "quantified"
-        },
-        "folate-dfe": {
-          "value": 106,
-          "unit": "µg",
-          "status": "quantified"
-        }
-      },
-      "amountEvidence": "Weigh the recipe pinch as 0.15 g. Exactly one eighth of the weighed batch."
-    },
-    {
       "name": "Raw red bell pepper edible halves",
       "es": "Mitades de pimiento rojo crudo",
       "kind": "usda",
@@ -3245,7 +3049,7 @@
           "status": "label_rounded"
         },
         "iron": {
-          "value": ".8",
+          "value": 0.8,
           "unit": "mg",
           "status": "label_rounded"
         },
