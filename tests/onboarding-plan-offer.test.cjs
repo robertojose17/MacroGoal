@@ -42,25 +42,29 @@ function load(file, mocks) {
 test('rendered offer exposes only the real breakfast and gates all actions', () => {
   const r={jsx:(tag, props)=>({tag,props}),jsxs:(tag,props)=>({tag,props})};
   const rn={View:'View', Image:'Image', Text:'Text', TouchableOpacity:'Button', ActivityIndicator:'Spinner',
-    Pressable:'Button',StyleSheet:{create:s=>s},useColorScheme:()=> 'light'};
-  const base={'react':{},'react/jsx-runtime':r,'react-native':rn};
+    Pressable:'Button',StyleSheet:{create:s=>s},Platform:{OS:'android'},useColorScheme:()=> 'light'};
+  let breakfastKey=null;
+  const base={'react':{useState:()=>[breakfastKey,value=>{breakfastKey=value;}]},'react/jsx-runtime':r,'react-native':rn};
   const renderPreview=load('components/OnboardingReviewedPreview.tsx', {...base,
     '@/components/OnboardingFoodExclusionRecovery':{},'react-i18next':{useTranslation:()=>({t:s=>s})},
     '@/utils/mealPreferenceCompatibility':{recipeStyleOptions:[]},'@/lib/supabase/client':{},
     '@/utils/activeGoal':{},'@/utils/reviewedPlanCalendar':{},'@/utils/reviewedPlanPreferenceProblem':{},
+    '@/utils/onboardingPlanNutrition':{},
   }).OnboardingReviewedPreview;
   const {OnboardingPlanOffer}=load('components/OnboardingPlanOffer.tsx',{...base,
     'react-native-safe-area-context':{SafeAreaView:'Screen'},
     '@/components/OnboardingReviewedPreview':{OnboardingReviewedPreview:renderPreview},
     '@/components/PremiumCheckpointInline':{PremiumCheckpointInline: p=>p.children('flow')},
     '@/components/PremiumCheckpointViewport':{PremiumCheckpointScrollView:'Scroll'},
+    '@/components/OnboardingBreakfastTeaser':{OnboardingBreakfastTeaser:'BreakfastTeaser'},
     '@/utils/planningSurfaceTheme':{planningSurfacePalette:()=>({})},
   });
   const plan={id:'preview-id',owner:'test-only',firstMeal:{displayName:'Greek Yogurt Parfait',imageUrl:'https://example.com/photo.jpg',
-    nutrition:{calories:441,protein:32.5,carbs:47.4,fat:15.1},multiplier:1}};
+    nutrition:{calories:441,protein:32.5,carbs:47.4,fat:15.1},multiplier:1},
+    goal:{calories:1800,protein:150,carbs:165,fat:55},dayTotals:{calories:1840,protein:154,carbs:160,fat:58}};
   const calls=[];
   const props={reviewed:{preview:plan,loading:false},owner:'test-only',es:true,premiumReady:true,canChooseDays:false,
-    manualLabel:'Manual',onBack:()=>calls.push('back'),onManual:()=>calls.push('manual'),onChooseDays:()=>calls.push('days'),onPlan:flow=>calls.push(flow)};
+    palette:{},manualLabel:'Manual',onBack:()=>calls.push('back'),onManual:()=>calls.push('manual'),onChooseDays:()=>calls.push('days'),onPlan:flow=>calls.push(flow)};
   const nodes=(e)=>!e||typeof e==='boolean'?[]:Array.isArray(e)?e.flatMap(nodes):typeof e==='string'? [e]
     : typeof e.tag==='function'?nodes(e.tag(e.props)):[e,...nodes(e.props?.children)];
   const out=nodes(OnboardingPlanOffer(props));
@@ -77,4 +81,19 @@ test('rendered offer exposes only the real breakfast and gates all actions', () 
   calls.length=0;
   nodes(OnboardingPlanOffer({...props,canChooseDays:true})).filter(n=>n.tag==='Button').forEach(n=>n.props.onPress());
   assert.deepEqual(calls,['back','days','manual']);
+
+  rn.Platform.OS='ios';
+  const iphone=nodes(OnboardingPlanOffer({...props,es:false}));
+  assert.ok(iphone.includes('Your goal'));
+  assert.ok(iphone.includes('This plan'));
+  assert.ok(iphone.includes('1,800 kcal'));
+  assert.ok(iphone.includes('1,840 kcal'));
+  const open=iphone.find(n=>n.tag==='Button'&&nodes(n.props.children).includes('See my breakfast'));
+  assert.ok(open);
+  open.props.onPress();
+  const teaser=nodes(OnboardingPlanOffer({...props,es:false}));
+  assert.equal(teaser.find(n=>n.tag==='BreakfastTeaser').props.meal,plan.firstMeal);
+  assert.ok(teaser.includes('Unlock my plan'));
+  assert.ok(!teaser.includes('Manual'));
+  assert.ok(!nodes(OnboardingPlanOffer({...props,owner:'different'})).some(n=>n.tag==='BreakfastTeaser'));
 });

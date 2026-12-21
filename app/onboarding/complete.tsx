@@ -1,3 +1,4 @@
+import OnboardingFoodExclusionChoices from '@/components/OnboardingFoodExclusionChoices';
 import {OnboardingPlanOffer} from '@/components/OnboardingPlanOffer';
 import {useReviewedStyleEligibility} from '@/hooks/useReviewedStyleEligibility';
 import {checkFoodExclusions,foodExclusionMessage} from '@/utils/foodExclusionInput';
@@ -6,7 +7,8 @@ import { onboardingReviewedEnabled, useOnboardingReviewedPreview } from '@/compo
 import { reviewedPlanningRoute } from '@/utils/reviewedPlanCalendar';
 import { usePremium } from '@/hooks/usePremium';
 import { useColorScheme } from '@/hooks/useColorScheme';
-import { planningSurfacePalette, type PlanningSurfacePalette } from '@/utils/planningSurfaceTheme';
+import type { PlanningSurfacePalette } from '@/utils/planningSurfaceTheme';
+import { onboardingSurfacePalette } from '@/utils/onboardingSurfaceTheme';
 import FoodPreferenceChip from '@/components/FoodPreferenceChip';
 import OnboardingBirthCalendar from '@/components/OnboardingBirthCalendar';
 import { calendarAge, profileCalendarToday } from '@/utils/birthDate';
@@ -41,6 +43,7 @@ import { useTranslation } from 'react-i18next';
 import Constants from 'expo-constants';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
+import { StatusBar } from 'expo-status-bar';
 import { supabase } from '@/lib/supabase/client';
 import { trackEvent } from '@/utils/analytics';
 import { trackOnboardingEvent, trackPaywallActionOnce, getOrCreateSessionId } from '@/utils/onboardingAnalytics';
@@ -57,8 +60,7 @@ export default function CompleteOnboardingScreen() {
   const router = useRouter();
   const { t } = useTranslation();
   const { width } = Dimensions.get('window');
-  const finalPalette = planningSurfacePalette(useColorScheme() === 'dark');
-  const {styles} = useOnboardingTheme();
+  const {palette:finalPalette,styles} = useOnboardingTheme();
 
   const [step, setStep] = useState(0);
   const slideAnim = useRef(new Animated.Value(0)).current;
@@ -304,6 +306,7 @@ export default function CompleteOnboardingScreen() {
 
   if (onboarding.loading || onboarding.blocked || (!onboarding.snapshot && onboarding.error)) {
     return <View style={[styles.root, { justifyContent: 'center', padding: 24 }]}>
+      {Platform.OS === 'ios' && <StatusBar style="light" />}
       {onboarding.loading ? <ActivityIndicator size="large" color={finalPalette.action} /> : <>
         <Text style={styles.s9ErrorText}>{onboarding.priorComplete ? t('onboarding.setupAlreadyVerified',{defaultValue:'Your setup was already saved.'}) : onboarding.error}</Text>
         <TouchableOpacity style={styles.primaryBtn} onPress={() => onboarding.priorComplete ? void enterSavedAccount() : void onboarding.review()}>
@@ -315,6 +318,7 @@ export default function CompleteOnboardingScreen() {
 
   return (
     <View style={styles.root}>
+      {Platform.OS === 'ios' && <StatusBar style="light" />}
       {/* Progress bar — steps 1–10 */}
       {step > 0 && (
         <View style={styles.progressTrack}>
@@ -457,6 +461,7 @@ export default function CompleteOnboardingScreen() {
         )}
         {onboardingReviewedEnabled && step === 11 && <OnboardingPlanOffer
           reviewed={reviewed} owner={entry.owner} es={spanish} canChooseDays={canChooseDays}
+          palette={finalPalette}
           premiumReady={!premium.loading} manualLabel={t('onboarding.doEverythingManually')}
           onBack={() => goToStep(10)} onChooseDays={handleChoosePlanDays} onPlan={handleStartTrial} onManual={handleSkipTrial}
         />}
@@ -1250,7 +1255,7 @@ function Step8({
   standardPlanAvailable: boolean|null;
   setRecipeStyle: (item: string|null) => void;
   dislikedFoods: string;
-  setDislikedFoods: (v: string) => void;
+  setDislikedFoods: React.Dispatch<React.SetStateAction<string>>;
   onNext: () => void;
 }) {
   const { t } = useTranslation();
@@ -1269,14 +1274,14 @@ function Step8({
         <Text style={styles.stepTitle}>{t('onboarding.step8Title')}</Text>
 
         <Text style={styles.fieldLabel}>{t('onboarding.neverWantInPlan')}</Text>
-        <TextInput
+        {Platform.OS==='ios' ? <OnboardingFoodExclusionChoices value={dislikedFoods} onChange={setDislikedFoods} es={es} palette={palette} /> : <TextInput
           style={styles.multilineInput}
           placeholder={t('onboarding.dislikedFoodsPlaceholder')}
           placeholderTextColor={palette.secondaryText}
           multiline
           value={dislikedFoods}
           onChangeText={setDislikedFoods}
-        />
+        />}
 
         <View style={styles.chipWrap}>
           <FoodPreferenceChip label={es?'Sin preferencia':'No preference'} selected={!recipeStyles.length}
@@ -1300,7 +1305,7 @@ function Step8({
           style={styles.primaryBtn}
           onPress={() => {
             const message=foodExclusionMessage(checkFoodExclusions(dislikedFoods),getAppLocale().startsWith('es'));
-            if(message){Alert.alert(t('onboarding.neverWantInPlan'),message);return;}
+            if(message){Alert.alert(t('onboarding.neverWantInPlan'),Platform.OS==='ios'?(es?'Aclara la lista anterior antes de continuar.':'Resolve the previous list before continuing.'):message);return;}
             onNext();
           }}
         >
@@ -1646,8 +1651,8 @@ function Step10({
               <Text style={[styles.purchaseBtnText,{color:palette.onAction}]}>{t('onboarding.startPersonalizedPlan')}</Text>
             </TouchableOpacity>)}</PremiumCheckpointInline>}
 
-            {/* Skip */}
-            <TouchableOpacity
+            {/* Reviewed iPhone onboarding saves the manual exit for the plan screen. */}
+            {!(Platform.OS === 'ios' && onViewPlan) && <TouchableOpacity
               onPress={() => {
                 console.log('[Onboarding] Step 10: I\'ll do everything manually pressed');
                 onSkip();
@@ -1656,7 +1661,7 @@ function Step10({
               style={styles.skipLink}
             >
               <Text style={[styles.skipLinkText,{color:palette.action}]}>{t('onboarding.doEverythingManually')}</Text>
-            </TouchableOpacity>
+            </TouchableOpacity>}
           </PremiumCheckpointScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
@@ -2246,7 +2251,7 @@ function makeOnboardingStyles(palette: PlanningSurfacePalette) {
 }
 
 const onboardingThemes = [false,true].map(dark=>{
-  const palette=planningSurfacePalette(dark);
+  const palette=onboardingSurfacePalette(Platform.OS,dark);
   return {palette,styles:makeOnboardingStyles(palette)};
 });
 

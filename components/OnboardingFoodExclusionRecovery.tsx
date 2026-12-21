@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {Pressable,Text,TextInput,View} from 'react-native';
+import {Platform,Pressable,Text,TextInput,View} from 'react-native';
+import OnboardingFoodExclusionChoices from '@/components/OnboardingFoodExclusionChoices';
 import {supabase} from '@/lib/supabase/client';
 import type {PlanningSurfacePalette} from '@/utils/planningSurfaceTheme';
 import {checkFoodExclusions,foodExclusionMessage} from '@/utils/foodExclusionInput';
@@ -56,9 +57,11 @@ export function OnboardingFoodExclusionRecovery({owner,es,onSaved,palette}:{owne
    });
  };
  return <View style={{gap:8}}>
-   {editing?<><TextInput accessibilityLabel={es?'Alimentos excluidos':'Excluded foods'} multiline
+   {editing?<>{Platform.OS==='ios'
+     ? <OnboardingFoodExclusionChoices value={draft} onChange={setDraft} es={es} palette={palette} disabled={busy} />
+     : <TextInput accessibilityLabel={es?'Alimentos excluidos':'Excluded foods'} multiline
      value={draft} onChangeText={text=>{setDraft(text);setMessage('');}} editable={!busy}
-     style={{color:palette.text,backgroundColor:palette.background,borderWidth:1,borderColor:palette.secondaryText,borderRadius:8,padding:10,minHeight:54}}/>
+     style={{color:palette.text,backgroundColor:palette.background,borderWidth:1,borderColor:palette.secondaryText,borderRadius:8,padding:10,minHeight:54}}/>}
      <Pressable accessibilityRole="button" disabled={busy} accessibilityState={{busy,disabled:busy}} onPress={save}
         style={{minHeight:44,justifyContent:'center',alignItems:'center',paddingHorizontal:12,backgroundColor:palette.action,borderRadius:10,opacity:busy ? .65 : 1}}>
        <Text style={{color:palette.onAction,fontWeight:'700'}}>{es?'Guardar y volver a generar':'Save and regenerate'}</Text>

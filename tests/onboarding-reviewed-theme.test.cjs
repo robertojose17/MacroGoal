@@ -35,12 +35,14 @@ test('Planning surface text, button text and action links meet 4.5:1 on both pal
     assert.ok(contrast(p.onAction,p.action)>=4.5);
   }
 });
-test('final onboarding uses the same palette as reviewed Planning and accepts the first tap with keyboard open',()=>{
+test('final iPhone onboarding and the plan share one palette and accept the first tap with keyboard open',()=>{
   const src=read('app/onboarding/complete.tsx');
   const step=src.slice(src.indexOf('function Step10('),src.indexOf('// ─── STYLES'));
-  assert.match(src,/const finalPalette = planningSurfacePalette\(useColorScheme\(\) === 'dark'\)/);
+  assert.match(src,/const \{palette:finalPalette,styles\} = useOnboardingTheme\(\)/);
   const offer=read('components/OnboardingPlanOffer.tsx');
-  assert.match(src,/<OnboardingPlanOffer/);
+  assert.match(src,/<OnboardingPlanOffer[\s\S]*?palette=\{finalPalette\}/);
+  assert.match(offer,/Platform.OS === 'ios' \? onboardingPalette : legacyPalette/);
+  assert.match(step,/!\(Platform.OS === 'ios' && onViewPlan\)/);
   assert.match(offer,/<PremiumCheckpointScrollView[^>]*keyboardShouldPersistTaps="handled"/);
   assert.match(offer,/<OnboardingReviewedPreview [^>]*palette=\{palette\}/);
   assert.match(offer,/reviewed.preview.owner === owner/);
@@ -54,7 +56,7 @@ test('final onboarding uses the same palette as reviewed Planning and accepts th
   assert.match(recovery,/accessibilityRole="button" disabled=\{busy\}[^>]*onPress=\{save\}/);
   assert.match(recovery,/minHeight:44/);
 });
-test('all questionnaire steps and the shared date picker use Planning tokens, preserving the photo-overlay copy',()=>{
+test('all questionnaire steps and the shared date picker use onboarding tokens and preserve the photo-overlay copy',()=>{
   const src=read('app/onboarding/complete.tsx');
   for(let n=0;n<=10;n++){
     const start=src.indexOf(`function Step${n}(`);
