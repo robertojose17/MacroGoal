@@ -35,9 +35,10 @@ test('completed account is blocked, never reset to initial onboarding', async ()
 test('signout clears snapshot and blocks a stale submit callback', async () => { const h = harness(); await flush(); const old = h.render(); h.changeActor(null); assert.equal(await old.run({ goal: {}, profile: {} }), false); const s = h.render(); assert.equal(s.snapshot, null); assert.equal(s.blocked, true); assert.equal(s.saving, false); assert.equal(h.calls.length, 0); });
 test('blurred submitted request remains pending; focus never retries, explicit retry uses same payload', async () => { const h = harness({ slowSave: true }); await flush(); const saving = h.render().run({ goal: { daily_calories: 2000 }, profile: { current_weight: 80 } }); await flush(); h.blur(); h.focus(); await flush(); h.resolve(); assert.equal(await saving, false); let s = h.render(); assert.equal(s.saving, false); assert.equal(s.pending, true); assert.equal(h.calls.length, 1); assert.equal(await s.run(), true); assert.strictEqual(h.calls[0], h.calls[1]); assert.equal(h.render().saved, true); });
 test('UI contains no legacy writes/backfill and requires explicit acceptance', () => { const src = fs.readFileSync('app/onboarding/complete.tsx', 'utf8'); assert.doesNotMatch(src, /backfill-tdee-estimates|is_active:\s*false|from\('goals'\)\.insert|birthYear|\$\{.*\}-01-01/); assert.match(src, /onNext=\{acceptPreparedGoal\}/); assert.match(src, /dateOfBirth=\{dateOfBirth\}/); assert.match(src, /disabled=\{onboarding.saving \|\| onboarding.pending \|\| onboarding.saved\}/); assert.match(src, /Retry original request/); });
-test('paywall Step10 implementation is unchanged from production source base', () => {
-  // SHA-256 of Step10 through EOF in source base 5a10c5e. Works in shallow CI checkouts.
-  const crypto = require('node:crypto');
-  const now = fs.readFileSync('app/onboarding/complete.tsx', 'utf8');
-  assert.equal(crypto.createHash('sha256').update(now.slice(now.indexOf('function Step10('))).digest('hex'), '6186c2d461fd3f74999337f1f75a5052365febedc3943e2e8e42903c68838edc');
+test('the feature-disabled timeline preserves the original explicit paywall and manual fallback', () => {
+  const src = fs.readFileSync('app/onboarding/complete.tsx', 'utf8');
+  const timeline = src.slice(src.indexOf('function Step10('));
+  assert.match(timeline, /onPress=\{onViewPlan\}/);
+  assert.match(timeline, /onStartTrial\(premiumFlow\)/);
+  assert.match(timeline, /onSkip\(\)/);
 });

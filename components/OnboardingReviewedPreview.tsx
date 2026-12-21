@@ -58,6 +58,14 @@ export function useOnboardingReviewedPreview(owner:string|null,es:boolean){
 export function OnboardingReviewedPreview({preview,loading,es,restrictionProblem,unavailable,onRetry,owner,palette}:{
  preview:Preview|null;loading:boolean;es:boolean;restrictionProblem?:boolean;unavailable?:boolean;onRetry:()=>void;owner:string|null;palette:PlanningSurfacePalette
 }){
+ return <View style={{gap:12}}>
+   <Text accessibilityRole="header" style={{color:palette.text,fontSize:26,fontWeight:'700'}}>
+     {es ? 'Tu plan del día' : 'Your daily plan'}
+   </Text>
+   <ReviewedPreviewContent {...{preview,loading,es,restrictionProblem,unavailable,onRetry,owner,palette}} />
+ </View>;
+}
+function ReviewedPreviewContent({preview,loading,es,restrictionProblem,unavailable,onRetry,owner,palette}:Parameters<typeof OnboardingReviewedPreview>[0]){
  const {t}=useTranslation();
  if(loading)return <ActivityIndicator color={palette.action} accessibilityRole="progressbar" accessibilityLabel={es?'Preparando tu plan':'Preparing your plan'} />;
  if(!preview)return unavailable?<View style={{gap:8,paddingVertical:12}}>
@@ -72,17 +80,30 @@ export function OnboardingReviewedPreview({preview,loading,es,restrictionProblem
  const meal=preview.firstMeal;
  const {calories,protein,carbs,fat}=meal.nutrition;
  const macros=[protein,carbs,fat].map((n,i)=>`${['P','C',es?'G':'F'][i]} ${n.toLocaleString(es?'es':'en',{maximumFractionDigits:1})} g`).join(' · ');
- return <View style={{gap:6,padding:14,borderRadius:16,backgroundColor:palette.card,borderColor:palette.border,borderWidth:1}}>
-  <Text style={{color:palette.text,fontWeight:'700'}}>{es?'La primera comida de tu plan':'The first meal in your plan'}</Text>
-  <Image accessibilityLabel={meal.displayName} source={{uri:meal.imageUrl}} style={{width:'100%',height:130,borderRadius:12}} />
-  {meal.imageIllustrative===true && <Text style={{color:palette.secondaryText,fontSize:12}}>{es?'Imagen ilustrativa':'Illustrative image'}</Text>}
-  <Text style={{color:palette.text}}>{meal.displayName}</Text>
-  <Text style={{color:palette.text}}>{meal.multiplier} {es?'porciones':'servings'} · {Math.round(calories)} kcal · {macros}</Text>
-  {meal.matchedStyleKeys?.length ? <Text style={{color:palette.secondaryText,fontSize:13}}>
-    {es?'Estilo incluido:':'Style included:'} {recipeStyleOptions
-      .filter(([key])=>meal.matchedStyleKeys?.includes(key))
-      .map(([,label])=>t(`onboarding.${label}`)).join(' · ')}
-  </Text> : null}
-  <Text style={{color:palette.secondaryText}}>{es?'3 comidas más en el plan completo':'3 more meals in the full plan'}</Text>
+ return <View style={{gap:8}}>
+   <View style={{flexDirection:'row',alignItems:'center',gap:12,padding:12,borderRadius:14,backgroundColor:palette.card,borderColor:palette.border,borderWidth:1}}>
+     <Image accessibilityLabel={meal.displayName} source={{uri:meal.imageUrl}}
+       resizeMode="cover" style={{width:60,height:60,borderRadius:10,flexShrink:0}} />
+     <View style={{flex:1,minWidth:0,gap:3}}>
+       <Text style={{color:palette.secondaryText,fontSize:12,fontWeight:'600'}}>{es?'Desayuno':'Breakfast'}</Text>
+       <Text style={{color:palette.text,fontWeight:'700'}}>{meal.displayName}</Text>
+       <Text style={{color:palette.secondaryText,fontSize:12}}>
+         {meal.multiplier} {es?(meal.multiplier===1?'porción':'porciones'):(meal.multiplier===1?'serving':'servings')} · {Math.round(calories)} kcal · {macros}
+       </Text>
+       {meal.imageIllustrative===true && <Text style={{color:palette.secondaryText,fontSize:11}}>{es?'Imagen ilustrativa':'Illustrative image'}</Text>}
+       {meal.matchedStyleKeys?.length ? <Text style={{color:palette.secondaryText,fontSize:12}}>
+         {es?'Estilo incluido:':'Style included:'} {recipeStyleOptions
+           .filter(([key])=>meal.matchedStyleKeys?.includes(key))
+           .map(([,label])=>t(`onboarding.${label}`)).join(' · ')}
+       </Text> : null}
+     </View>
+   </View>
+   {(es?['Almuerzo','Cena','Merienda']:['Lunch','Dinner','Snack']).map(slot =>
+     <View key={slot} accessible accessibilityLabel={`${slot}, ${es?'bloqueado':'locked'}`}
+       style={{flexDirection:'row',alignItems:'center',gap:12,padding:12,minHeight:54,borderRadius:14,borderWidth:1,borderColor:palette.border,backgroundColor:palette.card}}>
+       <Text accessibilityElementsHidden importantForAccessibility="no" style={{fontSize:16}}>🔒</Text>
+       <Text style={{color:palette.secondaryText,fontWeight:'600'}}>{slot}</Text>
+     </View>
+   )}
  </View>;
 }
