@@ -16,8 +16,7 @@ export function OnboardingBreakfastTeaser({meal,es,palette}:Props) {
     <Image source={{uri:meal.imageUrl}} accessibilityLabel={meal.displayName} style={[styles.photo,{backgroundColor:palette.card}]} />
     {meal.imageIllustrative&&<Text style={{color:palette.secondaryText,fontSize:12}}>{es?'Imagen ilustrativa':'Illustrative image'}</Text>}
     <Text style={{color:palette.text,fontWeight:'600'}}>
-      {value(meal.multiplier)} {es?(meal.multiplier===1?'porción':'porciones'):(meal.multiplier===1?'serving':'servings')}
-      {' · '}{value(calories,0)} kcal
+      {value(calories,0)} kcal
     </Text>
     <Text style={{color:palette.secondaryText}}>
       {es?'Proteína':'Protein'} {value(protein)} g · {es?'Carbohidratos':'Carbs'} {value(carbs)} g · {es?'Grasas':'Fat'} {value(fat)} g
