@@ -1767,6 +1767,7 @@ export default function AddFoodScreen() {
             placeholderTextColor={isDark ? colors.textSecondaryDark : colors.textSecondary}
             value={searchQuery}
             onChangeText={handleSearchChange}
+            autoFocus={params.firstMealSearch === '1'}
             autoCapitalize="none"
             autoCorrect={false}
             returnKeyType="search"

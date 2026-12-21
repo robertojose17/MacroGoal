@@ -1,5 +1,5 @@
 
-import React, { useCallback, useContext, useEffect, useReducer } from 'react';
+import React, { useCallback, useContext, useEffect, useReducer, useRef } from 'react';
 import { OnboardingEntry } from '@/features/onboarding/entryContext';
 import { mayOpenTabs } from '@/features/onboarding/entryGate';
 import { useFirstAppNotificationPrompt } from '@/hooks/useFirstAppNotificationPrompt';
@@ -10,35 +10,51 @@ import { IconSymbol } from '@/components/IconSymbol';
 import { colors } from '@/styles/commonStyles';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { AdBannerFooter } from '@/components/AdBannerFooter';
-import OnboardingFirstMealPrompt from '@/components/OnboardingFirstMealPrompt';
-import { firstMealAddFoodRoute, firstMealAutoOpen, firstMealOffer } from '@/features/onboarding/firstMealOffer';
+import FirstMealFoodPrompt from '@/components/FirstMealFoodPrompt';
+import { firstMealAutoOpen, firstMealFoodActionRoute, type FirstMealFoodAction } from '@/features/onboarding/firstMealOffer';
 
 export default function TabLayout() {
   const {owner,gate} = useContext(OnboardingEntry);
-  useEffect(() => { firstMealOffer.clearForDifferentOwner(owner); firstMealAutoOpen.clearForDifferentOwner(owner); }, [owner]);
+  useEffect(() => { firstMealAutoOpen.clearForDifferentOwner(owner); }, [owner]);
   if (!mayOpenTabs(owner,gate)) {
     if (!owner && gate.state==='unauthenticated') return <Redirect href="/auth/signup" />;
     if (owner && gate.owner === owner && gate.state !== 'checking') return <Redirect href="/onboarding/complete" />;
     return <View style={{flex:1,justifyContent:'center'}}><ActivityIndicator /></View>;
   }
-  return <VerifiedTabs owner={owner!} />;
+  return <VerifiedTabs key={owner!} owner={owner!} />;
 }
 function VerifiedTabs({ owner }: { owner: string }) {
   const router = useRouter();
   const segments: readonly string[] = useSegments();
   const [, refreshFirstMeal] = useReducer((n: number) => n + 1, 0);
-  const showFirstMeal = segments[0] === '(tabs)' && segments[1] === 'coach' && segments.length === 2 && firstMealOffer.available(owner);
-  const skipFirstMeal = useCallback(() => {
-    firstMealOffer.consume(owner);
-    refreshFirstMeal();
+  const foodTab = segments[0] === '(tabs)' && segments[1] === '(home)' &&
+    (segments.length === 2 || (segments.length === 3 && segments[2] === 'index'));
+  const showFirstMeal = foodTab && firstMealAutoOpen.available(owner);
+  const pendingAction = useRef<FirstMealFoodAction | null>(null);
+  const hasCurrentOwner = useRef(false);
+  useEffect(() => {
+    hasCurrentOwner.current = true;
+    return () => { hasCurrentOwner.current = false; pendingAction.current = null; };
   }, [owner]);
-  const logFirstMeal = useCallback(() => {
-    // Consume first: double taps and a delayed tap after switching accounts cannot open twice.
-    const accepted = firstMealOffer.consume(owner);
+  const chooseFirstMeal = useCallback((action: FirstMealFoodAction) => {
+    if (!foodTab || !firstMealAutoOpen.consume(owner)) {
+      refreshFirstMeal();
+      return;
+    }
+    pendingAction.current = action;
     refreshFirstMeal();
-    if (accepted) router.push(firstMealAddFoodRoute());
-  }, [owner, router]);
-  useFirstAppNotificationPrompt(showFirstMeal);
+  }, [foodTab, owner]);
+  const finishFirstMeal = useCallback(() => {
+    const action = pendingAction.current;
+    pendingAction.current = null;
+    if (!hasCurrentOwner.current) return;
+    refreshFirstMeal();
+    // Present the search or camera only after iOS dismisses the native modal.
+    if (!foodTab || !action) return;
+    const route = firstMealFoodActionRoute(action);
+    if (route) router.push(route);
+  }, [foodTab, router]);
+  useFirstAppNotificationPrompt(showFirstMeal || pendingAction.current !== null);
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
   const { t } = useTranslation();
@@ -140,7 +156,7 @@ function VerifiedTabs({ owner }: { owner: string }) {
       </Tabs>
       <AdBannerFooter />
       </View>
-      {showFirstMeal && <OnboardingFirstMealPrompt onLog={logFirstMeal} onSkip={skipFirstMeal} />}
+      <FirstMealFoodPrompt visible={showFirstMeal} onChoose={chooseFirstMeal} onDismiss={finishFirstMeal} />
     </View>
   );
 }

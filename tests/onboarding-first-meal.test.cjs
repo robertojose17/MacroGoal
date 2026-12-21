@@ -64,11 +64,11 @@ function mountTabs({ owner = 'new', state = 'verified', stage = true, segment = 
   const offer = helpers.createFirstMealOffer();
   if (stage) offer.stage('new');
   const tabs = load(platform === 'ios' ? 'app/(tabs)/_layout.ios.tsx' : 'app/(tabs)/_layout.tsx', {
-    react: { useCallback: x => x, useContext: () => ({ owner, gate: { owner, state } }), useEffect: fn => fn(), useReducer: () => [0, () => {}] },
+    react: { useCallback: x => x, useContext: () => ({ owner, gate: { owner, state } }), useEffect: fn => fn(), useRef: current => ({ current }), useReducer: () => [0, () => {}] },
     'react/jsx-runtime': { jsx: node, jsxs: node },
     '@/features/onboarding/entryContext': { OnboardingEntry: entry },
     '@/features/onboarding/entryGate': gate,
-    '@/features/onboarding/firstMealOffer': { ...helpers, firstMealOffer: offer },
+    '@/features/onboarding/firstMealOffer': { ...helpers, firstMealOffer: offer, firstMealAutoOpen: offer },
     '@/hooks/useFirstAppNotificationPrompt': { useFirstAppNotificationPrompt: state => suspended.push(state) },
     'react-native': { View: 'View', ActivityIndicator: 'ActivityIndicator' },
     'expo-router': { Redirect: 'Redirect', Tabs: { Screen: 'Tab' }, useRouter: () => ({ push: path => paths.push(path) }), useSegments: () => ['(tabs)', segment] },
@@ -76,6 +76,7 @@ function mountTabs({ owner = 'new', state = 'verified', stage = true, segment = 
     '@/components/IconSymbol': { IconSymbol: 'Icon' },
     '@/components/AdBannerFooter': { AdBannerFooter: 'Ad' },
     '@/components/OnboardingFirstMealPrompt': { __esModule: true, default: 'Prompt' },
+    '@/components/FirstMealFoodPrompt': { __esModule: true, default: 'FoodPrompt' },
     '@/styles/commonStyles': { colors: {} },
     '@/hooks/useColorScheme': { useColorScheme: () => 'light' },
   });
@@ -141,16 +142,25 @@ test('verified new Free exit and onboarding purchase success stage the same offe
   const subscription = read('app/subscription.tsx');
   const hook = read('hooks/useFirstAppNotificationPrompt.ts');
   assert.match(complete, /const enterSavedAccount = async \(offerFirstMeal = false\) =>/);
-  assert.match(complete, /!entry\.owner \|\| !await entry\.confirmOnboarding\(entry\.owner\)[\s\S]+if \(offerFirstMeal\) firstMealOffer\.stage\(entry\.owner\)/);
+  assert.match(complete, /!entry\.owner \|\| !await entry\.confirmOnboarding\(entry\.owner\)[\s\S]+if \(offerFirstMeal\) firstMealAutoOpen\.stage\(entry\.owner\)/);
   assert.match(complete, /!onboarding\.saved \|\| user\?\.id !== entry\.owner \|\| !await enterSavedAccount\(true\)/);
   assert.match(complete, /onboarding\.priorComplete \? void enterSavedAccount\(\)/);
-  assert.match(subscription, /checkpointFlow\.source === 'onboarding_complete' && user && user\.id === entry\.owner && mayOpenTabs\(user\.id, entry\.gate\)/);
+  assert.match(subscription, /const finishOnboardingWithoutPlan = async[\s\S]+owner !== entry\.owner \|\| !mayOpenTabs\(owner, entry\.gate\)[\s\S]+firstMealAutoOpen\.stage\(owner\)/);
   assert.match(hook, /firstMealPromptShowing \|\| !eligible \|\| loading/);
 });
 
-test('the separate iOS tabs route also mounts the verified first-meal prompt', () => {
-  const {render,paths}=mountTabs({platform:'ios'});
-  nested(render(), e=>e.type==='Prompt').props.onLog();
+test('the iOS Food chooser opens search once after dismissal, never from Coach', () => {
+  const {render,paths}=mountTabs({platform:'ios', segment:'(home)'});
+  const props = nested(render(), e=>e.type==='FoodPrompt').props;
+  assert.equal(props.visible,true);
+  props.onChoose('search');
+  props.onChoose('scan');
+  assert.deepEqual(paths,[]);
+  props.onDismiss();
+  props.onDismiss();
+  assert.equal(paths.length,1);
   assert.equal(paths[0].pathname,'/add-food');
-  assert.ok(!nested(mountTabs({platform:'ios',state:'checking'}).render(),e=>e.type==='Prompt'));
+  assert.equal(paths[0].params.firstMealSearch,'1');
+  assert.equal(nested(mountTabs({platform:'ios'}).render(), e=>e.type==='FoodPrompt').props.visible,false);
+  assert.ok(!nested(mountTabs({platform:'ios',state:'checking',segment:'(home)'}).render(),e=>e.type==='FoodPrompt'));
 });

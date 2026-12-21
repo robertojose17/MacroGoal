@@ -1,4 +1,5 @@
 import { useCallback, useContext } from 'react';
+import { Platform } from 'react-native';
 import { Stack, useFocusEffect, useRouter } from 'expo-router';
 import { OnboardingEntry } from '@/features/onboarding/entryContext';
 import { mayOpenTabs } from '@/features/onboarding/entryGate';
@@ -8,6 +9,8 @@ export default function HomeLayout() {
   const router = useRouter();
   const entry = useContext(OnboardingEntry);
   useFocusEffect(useCallback(() => {
+    // The iPhone tab presents its own one-time chooser above Food.
+    if (Platform.OS === 'ios') return;
     const owner = entry.owner;
     firstMealAutoOpen.clearForDifferentOwner(owner);
     if (!owner || !mayOpenTabs(owner, entry.gate) || !firstMealAutoOpen.consume(owner)) return;

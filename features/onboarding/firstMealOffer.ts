@@ -37,3 +37,13 @@ export function firstMealAddFoodRoute(now = new Date()) {
     },
   };
 }
+
+export type FirstMealFoodAction = 'search' | 'scan' | 'skip';
+
+export function firstMealFoodActionRoute(action: FirstMealFoodAction, now = new Date()) {
+  if (action === 'skip') return null;
+  const search = firstMealAddFoodRoute(now);
+  return action === 'scan'
+    ? { pathname: '/barcode-scanner' as const, params: { ...search.params, mode: 'diary' } }
+    : { ...search, params: { ...search.params, firstMealSearch: '1' } };
+}
