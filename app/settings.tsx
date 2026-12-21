@@ -58,6 +58,9 @@ export default function SettingsScreen() {
 
   const { isPremium, loading: premiumLoading, refreshPremiumStatus } = usePremium();
 
+  const [webLogoutOpen, setWebLogoutOpen] = useState(false);
+  const [webLogoutStatus, setWebLogoutStatus] = useState<'idle'|'busy'|'error'>('idle');
+  const webLogoutPending=useRef(false);
   const [user, setUser] = useState<any>(null);
   const [goal, setGoal] = useState<any>(null);
   const editor = useAcceptedGoalEditor(false);
@@ -361,6 +364,11 @@ export default function SettingsScreen() {
 
   const handleLogout = async () => {
     console.log('[Profile] Log Out button pressed');
+    if (Platform.OS === 'web') {
+      setWebLogoutStatus('idle');
+      setWebLogoutOpen(true);
+      return;
+    }
     Alert.alert(
       t('auth.logOutConfirmTitle'),
       t('auth.logOutConfirmMessage'),
@@ -378,6 +386,23 @@ export default function SettingsScreen() {
         },
       ]
     );
+  };
+
+  const handleWebLogout = async () => {
+    if (!webLogoutOpen || webLogoutPending.current) return;
+    webLogoutPending.current=true;
+    setWebLogoutStatus('busy');
+    try {
+      const {error}=await supabase.auth.signOut({scope:'local'});
+      if(error)throw error;
+      await clearOnboardingSession().catch(() => {});
+      setWebLogoutOpen(false);
+      router.replace('/auth/welcome');
+    } catch {
+      setWebLogoutStatus('error');
+    } finally {
+      webLogoutPending.current=false;
+    }
   };
 
   const handleEditGoals = () => {
@@ -1590,6 +1615,28 @@ export default function SettingsScreen() {
           </TouchableOpacity>
         </View>
 
+        {Platform.OS === 'web' && <Modal transparent animationType="fade" visible={webLogoutOpen}
+          onRequestClose={() => { if(webLogoutStatus!=='busy')setWebLogoutOpen(false); }}>
+          <View style={styles.modalOverlay}>
+            <View accessibilityViewIsModal style={[styles.modalContent,{backgroundColor:isDark?colors.cardDark:colors.card}]}>
+              <Text accessibilityRole="header" style={[styles.modalTitle,{color:isDark?colors.textDark:colors.text}]}>{t('auth.logOutConfirmTitle')}</Text>
+              <Text style={{color:isDark?colors.textDark:colors.text,marginBottom:16}}>{t('auth.logOutConfirmMessage')}</Text>
+              {webLogoutStatus==='error'&&<Text accessibilityRole="alert" style={{color:isDark?colors.textDark:colors.text,marginBottom:12}}>
+                {/^es/i.test(getAppLocale())?'No se pudo cerrar la sesión. Intenta de nuevo.':'Could not log out. Please try again.'}
+              </Text>}
+              <View style={styles.modalButtons}>
+                <TouchableOpacity accessibilityRole="button" disabled={webLogoutStatus==='busy'} onPress={() => setWebLogoutOpen(false)}
+                  style={[styles.modalButton,{backgroundColor:isDark?colors.backgroundDark:colors.background}]}>
+                  <Text style={[styles.modalButtonText,{color:isDark?colors.textDark:colors.text}]}>{t('common.cancel')}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity accessibilityRole="button" disabled={webLogoutStatus==='busy'} onPress={() => void handleWebLogout()}
+                  style={[styles.modalButton,{backgroundColor:colors.primary}]}>
+                  <Text style={[styles.modalButtonText,{color:'#FFFFFF'}]}>{t('auth.logOut')}</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </Modal>}
         {/* Log Out */}
         <TouchableOpacity
           style={[styles.logoutButton, { backgroundColor: isDark ? colors.cardDark : colors.card, borderColor: colors.error }]}
