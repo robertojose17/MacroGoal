@@ -1,0 +1,2195 @@
+{
+  "recipe_id": "e4ad76e2-9a18-4599-a3cd-cf82ff511568",
+  "canonical_source_url": "https://www.seriouseats.com/crispy-braised-chicken-white-beans-chile-verde-hatch-food-lab-recipe",
+  "title_en": "Crispy Braised Drumsticks with White Beans and Chile Verde",
+  "title_es": "Piernas de pollo con frijoles blancos y chile verde",
+  "steps_en": [
+    "Prepare four servings: multiply the listed portions by four. Roast the weighed stemmed and seeded green chiles until tender. Heat the measured oil in an oven-safe sauté pan, season the chicken with half the salt and brown it thoroughly; set it aside without discarding the drippings.",
+    "Sauté the onion and garlic in the same pan and stir in the cumin, coriander and pepper. Blend the roasted chiles with the measured broth, cilantro and lime juice. Add to the pan with the beans, bay leaves and remaining salt.",
+    "Nestle the browned chicken skin up and cook uncovered in a 350°F oven until fully cooked and crisp. Remove the bay leaves before eating. Divide the edible chicken, beans and all green sauce equally into four plates. Do not add crema."
+  ],
+  "steps_es": [
+    "Prepara cuatro porciones: multiplica por cuatro las cantidades indicadas. Asa los chiles pesados sin semillas ni tallos hasta que estén tiernos. Calienta el aceite medido en una sartén que pueda ir al horno, sazona el pollo con la mitad de la sal y dóralo bien. Retíralo sin descartar los jugos.",
+    "Saltea la cebolla y el ajo en la misma sartén y añade el comino, el cilantro molido y la pimienta. Licúa los chiles asados con el caldo medido, el cilantro fresco y el jugo de lima. Pon la salsa en la sartén con los frijoles, el laurel y el resto de la sal.",
+    "Pon el pollo con la piel hacia arriba y cocina destapado a 175 °C hasta que esté bien cocido y crujiente. Quita el laurel antes de comer. Reparte la carne comestible con piel, los frijoles y toda la salsa verde en cuatro platos iguales. No agregues crema."
+  ],
+  "slots": [
+    "dinner"
+  ],
+  "styles": [
+    "meal-prep"
+  ],
+  "ingredients": [
+    {
+      "ref": "172373",
+      "kind": "usda",
+      "grams": 130,
+      "revision": "sr-legacy-2018-04-content-f2df4665c2b41f37f29d",
+      "panelGrams": 100
+    },
+    {
+      "ref": "173746",
+      "kind": "usda",
+      "grams": 273,
+      "revision": "sr-legacy-2018-04-content-ed0e89995086ef2052ea",
+      "panelGrams": 100
+    },
+    {
+      "ref": "170497",
+      "kind": "usda",
+      "grams": 68,
+      "revision": "sr-legacy-2018-04-content-a0eed5721d71a5a26641",
+      "panelGrams": 100
+    },
+    {
+      "ref": "171609",
+      "kind": "usda",
+      "grams": 90,
+      "revision": "sr-legacy-2018-04-content-43b4184f610a7a0014ef",
+      "panelGrams": 100
+    },
+    {
+      "ref": "172336",
+      "kind": "usda",
+      "grams": 7,
+      "revision": "sr-legacy-2018-04-content-0d22c5cf822eddc0b9b9",
+      "panelGrams": 100
+    },
+    {
+      "ref": "170000",
+      "kind": "usda",
+      "grams": 40,
+      "revision": "sr-legacy-2018-04-content-8d14ba3885001726301d",
+      "panelGrams": 100
+    },
+    {
+      "ref": "169230",
+      "kind": "usda",
+      "grams": 3,
+      "revision": "sr-legacy-2018-04-content-888e7569c742d2569550",
+      "panelGrams": 100
+    },
+    {
+      "ref": "170923",
+      "kind": "usda",
+      "grams": 1.5,
+      "revision": "sr-legacy-2018-04-content-ddbbb91182d2aff5dec3",
+      "panelGrams": 100
+    },
+    {
+      "ref": "170922",
+      "kind": "usda",
+      "grams": 0.45,
+      "revision": "sr-legacy-2018-04-content-1db774eb19971c3aaea1",
+      "panelGrams": 100
+    },
+    {
+      "ref": "169997",
+      "kind": "usda",
+      "grams": 1.5,
+      "revision": "sr-legacy-2018-04-content-2c1f59f1745dd7a9d325",
+      "panelGrams": 100
+    },
+    {
+      "ref": "168156",
+      "kind": "usda",
+      "grams": 3.78125,
+      "revision": "sr-legacy-2018-04-content-5df051cb1c55bbec2ce7",
+      "panelGrams": 100
+    },
+    {
+      "ref": "173468",
+      "kind": "usda",
+      "grams": 1,
+      "revision": "sr-legacy-2018-04-content-cf34470a14a71def9d75",
+      "panelGrams": 100
+    },
+    {
+      "ref": "170931",
+      "kind": "usda",
+      "grams": 0.2875,
+      "revision": "sr-legacy-2018-04-content-88a9d2c93cb9995985f5",
+      "panelGrams": 100
+    }
+  ],
+  "image_url": "https://esgptfiofoaeguslgvcq.supabase.co/storage/v1/object/public/recipe-images/recipes/e4ad76e2-9a18-4599-a3cd-cf82ff511568.png",
+  "image_license_reference": "Original Macro Goal illustration: 504d6ddaade41fbe379449aef6ee1dc7f8d01e0e9481536463872cb3db582269",
+  "evidence": {
+    "imageProof": {
+      "kind": "illustration",
+      "notes": "Retained first-party picture with four browned drumsticks on beans and blended green-chile sauce, with the aromatic bay leaf visible and no sour cream. It is a shared serving presentation.",
+      "author": "Macro Goal",
+      "sha256": "504d6ddaade41fbe379449aef6ee1dc7f8d01e0e9481536463872cb3db582269"
+    },
+    "sourceVariant": "This Macro Goal adaptation keeps Kenji’s green chile and navy bean braise with the drumsticks already illustrated on the catalog card. Instead of an unmeasured salt soak and broth discarded or replenished during bean cooking, start with six measured USDA cups (1092 g) of cooked unsalted navy beans and 360 g measured low-sodium chicken broth. The USDA Bean Basics Toolkit estimates six drained cooked cups per pound dry; weigh the ready-to-use beans rather than treating the conversion as an exact batch result. Choose plain gluten-free broth, omit dairy crema, retain all cooking oil and drippings. Weigh stemmed and seeded raw green chiles before roasting; blend in the edible skins rather than discarding a variable cooked portion. Bay leaves are used only for aroma and removed before eating.",
+    "daily_review_v1": {
+      "panels": [
+        {
+          "ref": "172373",
+          "kind": "usda",
+          "values": {
+            "fat": 9.2,
+            "carbs": 0.11,
+            "fiber": 0,
+            "protein": 18.1,
+            "calories": 161
+          },
+          "panel_g": 100,
+          "extended": {
+            "iron": {
+              "unit": "mg",
+              "value": 0.71,
+              "status": "quantified"
+            },
+            "zinc": {
+              "unit": "mg",
+              "value": 1.86,
+              "status": "quantified"
+            },
+            "copper": {
+              "unit": "mg",
+              "value": 0.062,
+              "status": "quantified"
+            },
+            "niacin": {
+              "unit": "mg",
+              "value": 4.84,
+              "status": "quantified"
+            },
+            "sodium": {
+              "unit": "mg",
+              "value": 106,
+              "status": "quantified"
+            },
+            "calcium": {
+              "unit": "mg",
+              "value": 8,
+              "status": "quantified"
+            },
+            "thiamin": {
+              "unit": "mg",
+              "value": 1.03,
+              "status": "quantified"
+            },
+            "selenium": {
+              "unit": "µg",
+              "value": 20.2,
+              "status": "quantified"
+            },
+            "magnesium": {
+              "unit": "mg",
+              "value": 18,
+              "status": "quantified"
+            },
+            "manganese": {
+              "unit": "mg",
+              "value": 0.014,
+              "status": "quantified"
+            },
+            "potassium": {
+              "unit": "mg",
+              "value": 211,
+              "status": "quantified"
+            },
+            "trans-fat": {
+              "unit": "g",
+              "value": 0.047,
+              "status": "quantified"
+            },
+            "vitamin-a": {
+              "unit": "µg",
+              "value": 14,
+              "status": "quantified"
+            },
+            "vitamin-c": {
+              "unit": "mg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-d": {
+              "unit": "µg",
+              "value": 0.1,
+              "status": "quantified"
+            },
+            "vitamin-e": {
+              "unit": "mg",
+              "value": 0.19,
+              "status": "quantified"
+            },
+            "vitamin-k": {
+              "unit": "µg",
+              "value": 2.5,
+              "status": "quantified"
+            },
+            "phosphorus": {
+              "unit": "mg",
+              "value": 163,
+              "status": "quantified"
+            },
+            "vitamin-b6": {
+              "unit": "mg",
+              "value": 0.345,
+              "status": "quantified"
+            },
+            "cholesterol": {
+              "unit": "mg",
+              "value": 92,
+              "status": "quantified"
+            },
+            "vitamin-b12": {
+              "unit": "µg",
+              "value": 0.53,
+              "status": "quantified"
+            },
+            "folate-total": {
+              "unit": "µg",
+              "value": 3,
+              "status": "quantified"
+            },
+            "total-sugars": {
+              "unit": "g",
+              "value": 0,
+              "status": "quantified"
+            },
+            "saturated-fat": {
+              "unit": "g",
+              "value": 2.46,
+              "status": "quantified"
+            }
+          },
+          "revision": "sr-legacy-2018-04-content-f2df4665c2b41f37f29d"
+        },
+        {
+          "ref": "173746",
+          "kind": "usda",
+          "values": {
+            "fat": 0.62,
+            "carbs": 26,
+            "fiber": 10.5,
+            "protein": 8.23,
+            "calories": 140
+          },
+          "panel_g": 100,
+          "extended": {
+            "iron": {
+              "unit": "mg",
+              "value": 2.36,
+              "status": "quantified"
+            },
+            "zinc": {
+              "unit": "mg",
+              "value": 1.03,
+              "status": "quantified"
+            },
+            "copper": {
+              "unit": "mg",
+              "value": 0.21,
+              "status": "quantified"
+            },
+            "niacin": {
+              "unit": "mg",
+              "value": 0.649,
+              "status": "quantified"
+            },
+            "sodium": {
+              "unit": "mg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "calcium": {
+              "unit": "mg",
+              "value": 69,
+              "status": "quantified"
+            },
+            "thiamin": {
+              "unit": "mg",
+              "value": 0.266,
+              "status": "quantified"
+            },
+            "selenium": {
+              "unit": "µg",
+              "value": 2.9,
+              "status": "quantified"
+            },
+            "magnesium": {
+              "unit": "mg",
+              "value": 53,
+              "status": "quantified"
+            },
+            "manganese": {
+              "unit": "mg",
+              "value": 0.527,
+              "status": "quantified"
+            },
+            "potassium": {
+              "unit": "mg",
+              "value": 389,
+              "status": "quantified"
+            },
+            "trans-fat": {
+              "unit": "g",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-a": {
+              "unit": "µg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-c": {
+              "unit": "mg",
+              "value": 0.9,
+              "status": "quantified"
+            },
+            "vitamin-d": {
+              "unit": "µg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-e": {
+              "unit": "mg",
+              "value": 0.01,
+              "status": "quantified"
+            },
+            "vitamin-k": {
+              "unit": "µg",
+              "value": 0.6,
+              "status": "quantified"
+            },
+            "phosphorus": {
+              "unit": "mg",
+              "value": 144,
+              "status": "quantified"
+            },
+            "vitamin-b6": {
+              "unit": "mg",
+              "value": 0.138,
+              "status": "quantified"
+            },
+            "vitamin-b12": {
+              "unit": "µg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "folate-total": {
+              "unit": "µg",
+              "value": 140,
+              "status": "quantified"
+            },
+            "total-sugars": {
+              "unit": "g",
+              "value": 0.37,
+              "status": "quantified"
+            },
+            "saturated-fat": {
+              "unit": "g",
+              "value": 0.098,
+              "status": "quantified"
+            }
+          },
+          "revision": "sr-legacy-2018-04-content-ed0e89995086ef2052ea"
+        },
+        {
+          "ref": "170497",
+          "kind": "usda",
+          "values": {
+            "fat": 0.2,
+            "carbs": 9.46,
+            "fiber": 1.5,
+            "protein": 2,
+            "calories": 40
+          },
+          "panel_g": 100,
+          "extended": {
+            "iron": {
+              "unit": "mg",
+              "value": 1.2,
+              "status": "quantified"
+            },
+            "zinc": {
+              "unit": "mg",
+              "value": 0.3,
+              "status": "quantified"
+            },
+            "copper": {
+              "unit": "mg",
+              "value": 0.174,
+              "status": "quantified"
+            },
+            "niacin": {
+              "unit": "mg",
+              "value": 0.95,
+              "status": "quantified"
+            },
+            "sodium": {
+              "unit": "mg",
+              "value": 7,
+              "status": "quantified"
+            },
+            "calcium": {
+              "unit": "mg",
+              "value": 18,
+              "status": "quantified"
+            },
+            "thiamin": {
+              "unit": "mg",
+              "value": 0.061,
+              "status": "quantified"
+            },
+            "selenium": {
+              "unit": "µg",
+              "value": 0.5,
+              "status": "quantified"
+            },
+            "magnesium": {
+              "unit": "mg",
+              "value": 25,
+              "status": "quantified"
+            },
+            "manganese": {
+              "unit": "mg",
+              "value": 0.237,
+              "status": "quantified"
+            },
+            "potassium": {
+              "unit": "mg",
+              "value": 340,
+              "status": "quantified"
+            },
+            "trans-fat": {
+              "unit": "g",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-a": {
+              "unit": "µg",
+              "value": 59,
+              "status": "quantified"
+            },
+            "vitamin-c": {
+              "unit": "mg",
+              "value": 242,
+              "status": "quantified"
+            },
+            "vitamin-d": {
+              "unit": "µg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-e": {
+              "unit": "mg",
+              "value": 0.69,
+              "status": "quantified"
+            },
+            "vitamin-k": {
+              "unit": "µg",
+              "value": 14.3,
+              "status": "quantified"
+            },
+            "phosphorus": {
+              "unit": "mg",
+              "value": 46,
+              "status": "quantified"
+            },
+            "vitamin-b6": {
+              "unit": "mg",
+              "value": 0.278,
+              "status": "quantified"
+            },
+            "cholesterol": {
+              "unit": "mg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-b12": {
+              "unit": "µg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "folate-total": {
+              "unit": "µg",
+              "value": 23,
+              "status": "quantified"
+            },
+            "total-sugars": {
+              "unit": "g",
+              "value": 5.1,
+              "status": "quantified"
+            },
+            "saturated-fat": {
+              "unit": "g",
+              "value": 0.021,
+              "status": "quantified"
+            }
+          },
+          "revision": "sr-legacy-2018-04-content-a0eed5721d71a5a26641"
+        },
+        {
+          "ref": "171609",
+          "kind": "usda",
+          "values": {
+            "fat": 0.6,
+            "carbs": 1.2,
+            "fiber": 0,
+            "protein": 2,
+            "calories": 16
+          },
+          "panel_g": 100,
+          "extended": {
+            "iron": {
+              "unit": "mg",
+              "value": 0.21,
+              "status": "quantified"
+            },
+            "zinc": {
+              "unit": "mg",
+              "value": 0.1,
+              "status": "quantified"
+            },
+            "copper": {
+              "unit": "mg",
+              "value": 0.051,
+              "status": "quantified"
+            },
+            "niacin": {
+              "unit": "mg",
+              "value": 1.37,
+              "status": "quantified"
+            },
+            "sodium": {
+              "unit": "mg",
+              "value": 30,
+              "status": "quantified"
+            },
+            "calcium": {
+              "unit": "mg",
+              "value": 4,
+              "status": "quantified"
+            },
+            "selenium": {
+              "unit": "µg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "magnesium": {
+              "unit": "mg",
+              "value": 1,
+              "status": "quantified"
+            },
+            "potassium": {
+              "unit": "mg",
+              "value": 86,
+              "status": "quantified"
+            },
+            "vitamin-a": {
+              "unit": "µg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-c": {
+              "unit": "mg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-d": {
+              "unit": "µg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-e": {
+              "unit": "mg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-k": {
+              "unit": "µg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "phosphorus": {
+              "unit": "mg",
+              "value": 30,
+              "status": "quantified"
+            },
+            "vitamin-b6": {
+              "unit": "mg",
+              "value": 0.01,
+              "status": "quantified"
+            },
+            "cholesterol": {
+              "unit": "mg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-b12": {
+              "unit": "µg",
+              "value": 0.1,
+              "status": "quantified"
+            },
+            "folate-total": {
+              "unit": "µg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "total-sugars": {
+              "unit": "g",
+              "value": 0.13,
+              "status": "quantified"
+            },
+            "saturated-fat": {
+              "unit": "g",
+              "value": 0.179,
+              "status": "quantified"
+            }
+          },
+          "revision": "sr-legacy-2018-04-content-43b4184f610a7a0014ef"
+        },
+        {
+          "ref": "172336",
+          "kind": "usda",
+          "values": {
+            "fat": 100,
+            "carbs": 0,
+            "fiber": 0,
+            "protein": 0,
+            "calories": 884
+          },
+          "panel_g": 100,
+          "extended": {
+            "iron": {
+              "unit": "mg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "zinc": {
+              "unit": "mg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "copper": {
+              "unit": "mg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "niacin": {
+              "unit": "mg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "sodium": {
+              "unit": "mg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "calcium": {
+              "unit": "mg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "thiamin": {
+              "unit": "mg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "selenium": {
+              "unit": "µg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "magnesium": {
+              "unit": "mg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "manganese": {
+              "unit": "mg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "potassium": {
+              "unit": "mg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "trans-fat": {
+              "unit": "g",
+              "value": 0.395,
+              "status": "quantified"
+            },
+            "vitamin-a": {
+              "unit": "µg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-c": {
+              "unit": "mg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-d": {
+              "unit": "µg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-e": {
+              "unit": "mg",
+              "value": 17.5,
+              "status": "quantified"
+            },
+            "vitamin-k": {
+              "unit": "µg",
+              "value": 71.3,
+              "status": "quantified"
+            },
+            "phosphorus": {
+              "unit": "mg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-b6": {
+              "unit": "mg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "cholesterol": {
+              "unit": "mg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-b12": {
+              "unit": "µg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "folate-total": {
+              "unit": "µg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "total-sugars": {
+              "unit": "g",
+              "value": 0,
+              "status": "quantified"
+            },
+            "saturated-fat": {
+              "unit": "g",
+              "value": 7.36,
+              "status": "quantified"
+            }
+          },
+          "revision": "sr-legacy-2018-04-content-0d22c5cf822eddc0b9b9"
+        },
+        {
+          "ref": "170000",
+          "kind": "usda",
+          "values": {
+            "fat": 0.1,
+            "carbs": 9.34,
+            "fiber": 1.7,
+            "protein": 1.1,
+            "calories": 40
+          },
+          "panel_g": 100,
+          "extended": {
+            "iron": {
+              "unit": "mg",
+              "value": 0.21,
+              "status": "quantified"
+            },
+            "zinc": {
+              "unit": "mg",
+              "value": 0.17,
+              "status": "quantified"
+            },
+            "copper": {
+              "unit": "mg",
+              "value": 0.039,
+              "status": "quantified"
+            },
+            "niacin": {
+              "unit": "mg",
+              "value": 0.116,
+              "status": "quantified"
+            },
+            "sodium": {
+              "unit": "mg",
+              "value": 4,
+              "status": "quantified"
+            },
+            "calcium": {
+              "unit": "mg",
+              "value": 23,
+              "status": "quantified"
+            },
+            "thiamin": {
+              "unit": "mg",
+              "value": 0.123,
+              "status": "quantified"
+            },
+            "selenium": {
+              "unit": "µg",
+              "value": 0.5,
+              "status": "quantified"
+            },
+            "magnesium": {
+              "unit": "mg",
+              "value": 10,
+              "status": "quantified"
+            },
+            "manganese": {
+              "unit": "mg",
+              "value": 0.129,
+              "status": "quantified"
+            },
+            "potassium": {
+              "unit": "mg",
+              "value": 146,
+              "status": "quantified"
+            },
+            "trans-fat": {
+              "unit": "g",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-a": {
+              "unit": "µg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-c": {
+              "unit": "mg",
+              "value": 7.4,
+              "status": "quantified"
+            },
+            "vitamin-d": {
+              "unit": "µg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-e": {
+              "unit": "mg",
+              "value": 0.02,
+              "status": "quantified"
+            },
+            "vitamin-k": {
+              "unit": "µg",
+              "value": 0.4,
+              "status": "quantified"
+            },
+            "phosphorus": {
+              "unit": "mg",
+              "value": 29,
+              "status": "quantified"
+            },
+            "vitamin-b6": {
+              "unit": "mg",
+              "value": 0.12,
+              "status": "quantified"
+            },
+            "cholesterol": {
+              "unit": "mg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-b12": {
+              "unit": "µg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "folate-total": {
+              "unit": "µg",
+              "value": 19,
+              "status": "quantified"
+            },
+            "total-sugars": {
+              "unit": "g",
+              "value": 4.24,
+              "status": "quantified"
+            },
+            "saturated-fat": {
+              "unit": "g",
+              "value": 0.042,
+              "status": "quantified"
+            }
+          },
+          "revision": "sr-legacy-2018-04-content-8d14ba3885001726301d"
+        },
+        {
+          "ref": "169230",
+          "kind": "usda",
+          "values": {
+            "fat": 0.5,
+            "carbs": 33.1,
+            "fiber": 2.1,
+            "protein": 6.36,
+            "calories": 149
+          },
+          "panel_g": 100,
+          "extended": {
+            "iron": {
+              "unit": "mg",
+              "value": 1.7,
+              "status": "quantified"
+            },
+            "zinc": {
+              "unit": "mg",
+              "value": 1.16,
+              "status": "quantified"
+            },
+            "copper": {
+              "unit": "mg",
+              "value": 0.299,
+              "status": "quantified"
+            },
+            "niacin": {
+              "unit": "mg",
+              "value": 0.7,
+              "status": "quantified"
+            },
+            "sodium": {
+              "unit": "mg",
+              "value": 17,
+              "status": "quantified"
+            },
+            "calcium": {
+              "unit": "mg",
+              "value": 181,
+              "status": "quantified"
+            },
+            "thiamin": {
+              "unit": "mg",
+              "value": 0.596,
+              "status": "quantified"
+            },
+            "selenium": {
+              "unit": "µg",
+              "value": 14.2,
+              "status": "quantified"
+            },
+            "magnesium": {
+              "unit": "mg",
+              "value": 25,
+              "status": "quantified"
+            },
+            "manganese": {
+              "unit": "mg",
+              "value": 1.67,
+              "status": "quantified"
+            },
+            "potassium": {
+              "unit": "mg",
+              "value": 401,
+              "status": "quantified"
+            },
+            "trans-fat": {
+              "unit": "g",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-a": {
+              "unit": "µg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-c": {
+              "unit": "mg",
+              "value": 31.2,
+              "status": "quantified"
+            },
+            "vitamin-d": {
+              "unit": "µg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-e": {
+              "unit": "mg",
+              "value": 0.08,
+              "status": "quantified"
+            },
+            "vitamin-k": {
+              "unit": "µg",
+              "value": 1.7,
+              "status": "quantified"
+            },
+            "phosphorus": {
+              "unit": "mg",
+              "value": 153,
+              "status": "quantified"
+            },
+            "vitamin-b6": {
+              "unit": "mg",
+              "value": 1.24,
+              "status": "quantified"
+            },
+            "cholesterol": {
+              "unit": "mg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-b12": {
+              "unit": "µg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "folate-total": {
+              "unit": "µg",
+              "value": 3,
+              "status": "quantified"
+            },
+            "total-sugars": {
+              "unit": "g",
+              "value": 1,
+              "status": "quantified"
+            },
+            "saturated-fat": {
+              "unit": "g",
+              "value": 0.089,
+              "status": "quantified"
+            }
+          },
+          "revision": "sr-legacy-2018-04-content-888e7569c742d2569550"
+        },
+        {
+          "ref": "170923",
+          "kind": "usda",
+          "values": {
+            "fat": 22.3,
+            "carbs": 44.2,
+            "fiber": 10.5,
+            "protein": 17.8,
+            "calories": 375
+          },
+          "panel_g": 100,
+          "extended": {
+            "iron": {
+              "unit": "mg",
+              "value": 66.4,
+              "status": "quantified"
+            },
+            "zinc": {
+              "unit": "mg",
+              "value": 4.8,
+              "status": "quantified"
+            },
+            "copper": {
+              "unit": "mg",
+              "value": 0.867,
+              "status": "quantified"
+            },
+            "niacin": {
+              "unit": "mg",
+              "value": 4.58,
+              "status": "quantified"
+            },
+            "sodium": {
+              "unit": "mg",
+              "value": 168,
+              "status": "quantified"
+            },
+            "calcium": {
+              "unit": "mg",
+              "value": 931,
+              "status": "quantified"
+            },
+            "selenium": {
+              "unit": "µg",
+              "value": 5.2,
+              "status": "quantified"
+            },
+            "magnesium": {
+              "unit": "mg",
+              "value": 366,
+              "status": "quantified"
+            },
+            "manganese": {
+              "unit": "mg",
+              "value": 3.33,
+              "status": "quantified"
+            },
+            "potassium": {
+              "unit": "mg",
+              "value": 1790,
+              "status": "quantified"
+            },
+            "vitamin-a": {
+              "unit": "µg",
+              "value": 64,
+              "status": "quantified"
+            },
+            "vitamin-c": {
+              "unit": "mg",
+              "value": 7.7,
+              "status": "quantified"
+            },
+            "vitamin-d": {
+              "unit": "µg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-e": {
+              "unit": "mg",
+              "value": 3.33,
+              "status": "quantified"
+            },
+            "vitamin-k": {
+              "unit": "µg",
+              "value": 5.4,
+              "status": "quantified"
+            },
+            "phosphorus": {
+              "unit": "mg",
+              "value": 499,
+              "status": "quantified"
+            },
+            "vitamin-b6": {
+              "unit": "mg",
+              "value": 0.435,
+              "status": "quantified"
+            },
+            "cholesterol": {
+              "unit": "mg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-b12": {
+              "unit": "µg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "folate-total": {
+              "unit": "µg",
+              "value": 10,
+              "status": "quantified"
+            },
+            "total-sugars": {
+              "unit": "g",
+              "value": 2.25,
+              "status": "quantified"
+            },
+            "saturated-fat": {
+              "unit": "g",
+              "value": 1.54,
+              "status": "quantified"
+            }
+          },
+          "revision": "sr-legacy-2018-04-content-ddbbb91182d2aff5dec3"
+        },
+        {
+          "ref": "170922",
+          "kind": "usda",
+          "values": {
+            "fat": 17.8,
+            "carbs": 55,
+            "fiber": 41.9,
+            "protein": 12.4,
+            "calories": 298
+          },
+          "panel_g": 100,
+          "extended": {
+            "iron": {
+              "unit": "mg",
+              "value": 16.3,
+              "status": "quantified"
+            },
+            "zinc": {
+              "unit": "mg",
+              "value": 4.7,
+              "status": "quantified"
+            },
+            "copper": {
+              "unit": "mg",
+              "value": 0.975,
+              "status": "quantified"
+            },
+            "niacin": {
+              "unit": "mg",
+              "value": 2.13,
+              "status": "quantified"
+            },
+            "sodium": {
+              "unit": "mg",
+              "value": 35,
+              "status": "quantified"
+            },
+            "calcium": {
+              "unit": "mg",
+              "value": 709,
+              "status": "quantified"
+            },
+            "selenium": {
+              "unit": "µg",
+              "value": 26.2,
+              "status": "quantified"
+            },
+            "magnesium": {
+              "unit": "mg",
+              "value": 330,
+              "status": "quantified"
+            },
+            "manganese": {
+              "unit": "mg",
+              "value": 1.9,
+              "status": "quantified"
+            },
+            "potassium": {
+              "unit": "mg",
+              "value": 1270,
+              "status": "quantified"
+            },
+            "vitamin-a": {
+              "unit": "µg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-c": {
+              "unit": "mg",
+              "value": 21,
+              "status": "quantified"
+            },
+            "vitamin-d": {
+              "unit": "µg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "phosphorus": {
+              "unit": "mg",
+              "value": 409,
+              "status": "quantified"
+            },
+            "cholesterol": {
+              "unit": "mg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-b12": {
+              "unit": "µg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "folate-total": {
+              "unit": "µg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "saturated-fat": {
+              "unit": "g",
+              "value": 0.99,
+              "status": "quantified"
+            }
+          },
+          "revision": "sr-legacy-2018-04-content-1db774eb19971c3aaea1"
+        },
+        {
+          "ref": "169997",
+          "kind": "usda",
+          "values": {
+            "fat": 0.52,
+            "carbs": 3.67,
+            "fiber": 2.8,
+            "protein": 2.13,
+            "calories": 23
+          },
+          "panel_g": 100,
+          "extended": {
+            "iron": {
+              "unit": "mg",
+              "value": 1.77,
+              "status": "quantified"
+            },
+            "zinc": {
+              "unit": "mg",
+              "value": 0.5,
+              "status": "quantified"
+            },
+            "copper": {
+              "unit": "mg",
+              "value": 0.225,
+              "status": "quantified"
+            },
+            "niacin": {
+              "unit": "mg",
+              "value": 1.11,
+              "status": "quantified"
+            },
+            "sodium": {
+              "unit": "mg",
+              "value": 46,
+              "status": "quantified"
+            },
+            "calcium": {
+              "unit": "mg",
+              "value": 67,
+              "status": "quantified"
+            },
+            "thiamin": {
+              "unit": "mg",
+              "value": 0.57,
+              "status": "quantified"
+            },
+            "selenium": {
+              "unit": "µg",
+              "value": 0.9,
+              "status": "quantified"
+            },
+            "magnesium": {
+              "unit": "mg",
+              "value": 26,
+              "status": "quantified"
+            },
+            "manganese": {
+              "unit": "mg",
+              "value": 0.426,
+              "status": "quantified"
+            },
+            "potassium": {
+              "unit": "mg",
+              "value": 521,
+              "status": "quantified"
+            },
+            "trans-fat": {
+              "unit": "g",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-a": {
+              "unit": "µg",
+              "value": 337,
+              "status": "quantified"
+            },
+            "vitamin-c": {
+              "unit": "mg",
+              "value": 27,
+              "status": "quantified"
+            },
+            "vitamin-d": {
+              "unit": "µg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-e": {
+              "unit": "mg",
+              "value": 2.5,
+              "status": "quantified"
+            },
+            "vitamin-k": {
+              "unit": "µg",
+              "value": 310,
+              "status": "quantified"
+            },
+            "phosphorus": {
+              "unit": "mg",
+              "value": 48,
+              "status": "quantified"
+            },
+            "vitamin-b6": {
+              "unit": "mg",
+              "value": 0.149,
+              "status": "quantified"
+            },
+            "cholesterol": {
+              "unit": "mg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-b12": {
+              "unit": "µg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "folate-total": {
+              "unit": "µg",
+              "value": 62,
+              "status": "quantified"
+            },
+            "total-sugars": {
+              "unit": "g",
+              "value": 0.87,
+              "status": "quantified"
+            },
+            "saturated-fat": {
+              "unit": "g",
+              "value": 0.014,
+              "status": "quantified"
+            }
+          },
+          "revision": "sr-legacy-2018-04-content-2c1f59f1745dd7a9d325"
+        },
+        {
+          "ref": "168156",
+          "kind": "usda",
+          "values": {
+            "fat": 0.07,
+            "carbs": 8.42,
+            "fiber": 0.4,
+            "protein": 0.42,
+            "calories": 25
+          },
+          "panel_g": 100,
+          "extended": {
+            "iron": {
+              "unit": "mg",
+              "value": 0.09,
+              "status": "quantified"
+            },
+            "zinc": {
+              "unit": "mg",
+              "value": 0.08,
+              "status": "quantified"
+            },
+            "copper": {
+              "unit": "mg",
+              "value": 0.027,
+              "status": "quantified"
+            },
+            "niacin": {
+              "unit": "mg",
+              "value": 0.142,
+              "status": "quantified"
+            },
+            "sodium": {
+              "unit": "mg",
+              "value": 2,
+              "status": "quantified"
+            },
+            "calcium": {
+              "unit": "mg",
+              "value": 14,
+              "status": "quantified"
+            },
+            "thiamin": {
+              "unit": "mg",
+              "value": 0.123,
+              "status": "quantified"
+            },
+            "selenium": {
+              "unit": "µg",
+              "value": 0.1,
+              "status": "quantified"
+            },
+            "magnesium": {
+              "unit": "mg",
+              "value": 8,
+              "status": "quantified"
+            },
+            "manganese": {
+              "unit": "mg",
+              "value": 0.018,
+              "status": "quantified"
+            },
+            "potassium": {
+              "unit": "mg",
+              "value": 117,
+              "status": "quantified"
+            },
+            "trans-fat": {
+              "unit": "g",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-a": {
+              "unit": "µg",
+              "value": 2,
+              "status": "quantified"
+            },
+            "vitamin-c": {
+              "unit": "mg",
+              "value": 30,
+              "status": "quantified"
+            },
+            "vitamin-d": {
+              "unit": "µg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-e": {
+              "unit": "mg",
+              "value": 0.22,
+              "status": "quantified"
+            },
+            "vitamin-k": {
+              "unit": "µg",
+              "value": 0.6,
+              "status": "quantified"
+            },
+            "phosphorus": {
+              "unit": "mg",
+              "value": 14,
+              "status": "quantified"
+            },
+            "vitamin-b6": {
+              "unit": "mg",
+              "value": 0.038,
+              "status": "quantified"
+            },
+            "cholesterol": {
+              "unit": "mg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-b12": {
+              "unit": "µg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "folate-total": {
+              "unit": "µg",
+              "value": 10,
+              "status": "quantified"
+            },
+            "total-sugars": {
+              "unit": "g",
+              "value": 1.69,
+              "status": "quantified"
+            },
+            "saturated-fat": {
+              "unit": "g",
+              "value": 0.008,
+              "status": "quantified"
+            }
+          },
+          "revision": "sr-legacy-2018-04-content-5df051cb1c55bbec2ce7"
+        },
+        {
+          "ref": "173468",
+          "kind": "usda",
+          "values": {
+            "fat": 0,
+            "carbs": 0,
+            "fiber": 0,
+            "protein": 0,
+            "calories": 0
+          },
+          "panel_g": 100,
+          "extended": {
+            "iron": {
+              "unit": "mg",
+              "value": 0.33,
+              "status": "quantified"
+            },
+            "zinc": {
+              "unit": "mg",
+              "value": 0.1,
+              "status": "quantified"
+            },
+            "copper": {
+              "unit": "mg",
+              "value": 0.03,
+              "status": "quantified"
+            },
+            "niacin": {
+              "unit": "mg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "sodium": {
+              "unit": "mg",
+              "value": 38800,
+              "status": "quantified"
+            },
+            "calcium": {
+              "unit": "mg",
+              "value": 24,
+              "status": "quantified"
+            },
+            "thiamin": {
+              "unit": "mg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "selenium": {
+              "unit": "µg",
+              "value": 0.1,
+              "status": "quantified"
+            },
+            "magnesium": {
+              "unit": "mg",
+              "value": 1,
+              "status": "quantified"
+            },
+            "manganese": {
+              "unit": "mg",
+              "value": 0.1,
+              "status": "quantified"
+            },
+            "potassium": {
+              "unit": "mg",
+              "value": 8,
+              "status": "quantified"
+            },
+            "trans-fat": {
+              "unit": "g",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-a": {
+              "unit": "µg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-c": {
+              "unit": "mg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-d": {
+              "unit": "µg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-e": {
+              "unit": "mg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-k": {
+              "unit": "µg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "phosphorus": {
+              "unit": "mg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-b6": {
+              "unit": "mg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "cholesterol": {
+              "unit": "mg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-b12": {
+              "unit": "µg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "folate-total": {
+              "unit": "µg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "total-sugars": {
+              "unit": "g",
+              "value": 0,
+              "status": "quantified"
+            },
+            "saturated-fat": {
+              "unit": "g",
+              "value": 0,
+              "status": "quantified"
+            }
+          },
+          "revision": "sr-legacy-2018-04-content-cf34470a14a71def9d75"
+        },
+        {
+          "ref": "170931",
+          "kind": "usda",
+          "values": {
+            "fat": 3.26,
+            "carbs": 64,
+            "fiber": 25.3,
+            "protein": 10.4,
+            "calories": 251
+          },
+          "panel_g": 100,
+          "extended": {
+            "iron": {
+              "unit": "mg",
+              "value": 9.71,
+              "status": "quantified"
+            },
+            "zinc": {
+              "unit": "mg",
+              "value": 1.19,
+              "status": "quantified"
+            },
+            "copper": {
+              "unit": "mg",
+              "value": 1.33,
+              "status": "quantified"
+            },
+            "niacin": {
+              "unit": "mg",
+              "value": 1.14,
+              "status": "quantified"
+            },
+            "sodium": {
+              "unit": "mg",
+              "value": 20,
+              "status": "quantified"
+            },
+            "calcium": {
+              "unit": "mg",
+              "value": 443,
+              "status": "quantified"
+            },
+            "thiamin": {
+              "unit": "mg",
+              "value": 1.4,
+              "status": "quantified"
+            },
+            "selenium": {
+              "unit": "µg",
+              "value": 4.9,
+              "status": "quantified"
+            },
+            "magnesium": {
+              "unit": "mg",
+              "value": 171,
+              "status": "quantified"
+            },
+            "manganese": {
+              "unit": "mg",
+              "value": 12.8,
+              "status": "quantified"
+            },
+            "potassium": {
+              "unit": "mg",
+              "value": 1330,
+              "status": "quantified"
+            },
+            "trans-fat": {
+              "unit": "g",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-a": {
+              "unit": "µg",
+              "value": 27,
+              "status": "quantified"
+            },
+            "vitamin-c": {
+              "unit": "mg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-d": {
+              "unit": "µg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-e": {
+              "unit": "mg",
+              "value": 1.04,
+              "status": "quantified"
+            },
+            "vitamin-k": {
+              "unit": "µg",
+              "value": 164,
+              "status": "quantified"
+            },
+            "phosphorus": {
+              "unit": "mg",
+              "value": 158,
+              "status": "quantified"
+            },
+            "vitamin-b6": {
+              "unit": "mg",
+              "value": 0.291,
+              "status": "quantified"
+            },
+            "cholesterol": {
+              "unit": "mg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "vitamin-b12": {
+              "unit": "µg",
+              "value": 0,
+              "status": "quantified"
+            },
+            "folate-total": {
+              "unit": "µg",
+              "value": 17,
+              "status": "quantified"
+            },
+            "total-sugars": {
+              "unit": "g",
+              "value": 0.64,
+              "status": "quantified"
+            },
+            "saturated-fat": {
+              "unit": "g",
+              "value": 1.39,
+              "status": "quantified"
+            }
+          },
+          "revision": "sr-legacy-2018-04-content-88a9d2c93cb9995985f5"
+        }
+      ],
+      "version": 1,
+      "dietKeys": [
+        "gluten-free",
+        "dairy-free"
+      ],
+      "proteinKeys": [
+        "chicken"
+      ],
+      "saveEvidence": {
+        "retail": [
+          {
+            "name": "Piernas de pollo crudas con piel",
+            "unit": "g",
+            "brand": null,
+            "amount": 130,
+            "productKey": "catalog:172373",
+            "ingredientRef": "172373",
+            "amountEvidence": "Weigh four 130 g edible raw portions of drumstick meat and skin; bone is not food weight, all drippings in the pan are retained.",
+            "ingredientKind": "usda",
+            "ingredientIndex": 0,
+            "ingredientRevision": "sr-legacy-2018-04-content-f2df4665c2b41f37f29d"
+          },
+          {
+            "name": "Frijoles blancos navy cocidos y escurridos sin sal",
+            "unit": "g",
+            "brand": null,
+            "amount": 273,
+            "productKey": "catalog:173746",
+            "ingredientRef": "173746",
+            "amountEvidence": "The USDA Bean Basics Toolkit approximates one pound of dry beans as six drained cooked cups. Use a defined six 182 g FDC cups only after cooking in plain water; weigh exactly 1092 g of cooked drained beans.",
+            "ingredientKind": "usda",
+            "ingredientIndex": 1,
+            "ingredientRevision": "sr-legacy-2018-04-content-ed0e89995086ef2052ea"
+          },
+          {
+            "name": "Chiles verdes crudos sin semillas",
+            "unit": "g",
+            "brand": null,
+            "amount": 68,
+            "productKey": "catalog:170497",
+            "ingredientRef": "170497",
+            "amountEvidence": "USDA Food Buying Guide gives an approximately 80 percent raw edible yield for whole Anaheim chiles; weigh 272 g after removing stems and seeds, before roasting. Generic raw green chile panel, no assuming finished weight.",
+            "ingredientKind": "usda",
+            "ingredientIndex": 2,
+            "ingredientRevision": "sr-legacy-2018-04-content-a0eed5721d71a5a26641"
+          },
+          {
+            "name": "Caldo de pollo bajo en sodio y sin gluten",
+            "unit": "g",
+            "brand": null,
+            "amount": 90,
+            "productKey": "catalog:171609",
+            "ingredientRef": "171609",
+            "amountEvidence": "Use measured 360 g of a plain gluten-free low-sodium broth on the USDA generic chicken broth basis. All remains in sauce except evaporated water; not a branded panel or a salted concentrate.",
+            "ingredientKind": "usda",
+            "ingredientIndex": 3,
+            "ingredientRevision": "sr-legacy-2018-04-content-43b4184f610a7a0014ef"
+          },
+          {
+            "name": "Aceite de canola",
+            "unit": "g",
+            "brand": null,
+            "amount": 7,
+            "productKey": "catalog:172336",
+            "ingredientRef": "172336",
+            "amountEvidence": "Two USDA 14 g tablespoons; all cooking oil served.",
+            "ingredientKind": "usda",
+            "ingredientIndex": 4,
+            "ingredientRevision": "sr-legacy-2018-04-content-0d22c5cf822eddc0b9b9"
+          },
+          {
+            "name": "Cebolla amarilla cruda en rodajas",
+            "unit": "g",
+            "brand": null,
+            "amount": 40,
+            "productKey": "catalog:170000",
+            "ingredientRef": "170000",
+            "amountEvidence": "Weigh 160 g of peeled yellow onion as the standardized edible weight for one large onion.",
+            "ingredientKind": "usda",
+            "ingredientIndex": 5,
+            "ingredientRevision": "sr-legacy-2018-04-content-8d14ba3885001726301d"
+          },
+          {
+            "name": "Dientes de ajo crudo",
+            "unit": "g",
+            "brand": null,
+            "amount": 3,
+            "productKey": "catalog:169230",
+            "ingredientRef": "169230",
+            "amountEvidence": "Four 3 g USDA edible cloves as published.",
+            "ingredientKind": "usda",
+            "ingredientIndex": 6,
+            "ingredientRevision": "sr-legacy-2018-04-content-888e7569c742d2569550"
+          },
+          {
+            "name": "Comino molido",
+            "unit": "g",
+            "brand": null,
+            "amount": 1.5,
+            "productKey": "catalog:170923",
+            "ingredientRef": "170923",
+            "amountEvidence": "Weigh 6 g ground cumin for the defined tablespoon; the USDA cumin seed composition applies to the same spice when milled.",
+            "ingredientKind": "usda",
+            "ingredientIndex": 7,
+            "ingredientRevision": "sr-legacy-2018-04-content-ddbbb91182d2aff5dec3"
+          },
+          {
+            "name": "Semilla de cilantro molida",
+            "unit": "g",
+            "brand": null,
+            "amount": 0.45,
+            "productKey": "catalog:170922",
+            "ingredientRef": "170922",
+            "amountEvidence": "One USDA 1.8 g teaspoon, milled.",
+            "ingredientKind": "usda",
+            "ingredientIndex": 8,
+            "ingredientRevision": "sr-legacy-2018-04-content-1db774eb19971c3aaea1"
+          },
+          {
+            "name": "Hojas frescas de cilantro",
+            "unit": "g",
+            "brand": null,
+            "amount": 1.5,
+            "productKey": "catalog:169997",
+            "ingredientRef": "169997",
+            "amountEvidence": "Two grams for the USDA half cup loosely matched plus an explicitly weighed 4 g garnish.",
+            "ingredientKind": "usda",
+            "ingredientIndex": 9,
+            "ingredientRevision": "sr-legacy-2018-04-content-2c1f59f1745dd7a9d325"
+          },
+          {
+            "name": "Jugo de lima fresco",
+            "unit": "g",
+            "brand": null,
+            "amount": 3.78125,
+            "productKey": "catalog:168156",
+            "ingredientRef": "168156",
+            "amountEvidence": "Use one half fluid ounce, explicitly 15.125 g under the 242 g USDA cup. No additional lime squeezed at serving.",
+            "ingredientKind": "usda",
+            "ingredientIndex": 10,
+            "ingredientRevision": "sr-legacy-2018-04-content-5df051cb1c55bbec2ce7"
+          },
+          {
+            "name": "Sal de mesa",
+            "unit": "g",
+            "brand": null,
+            "amount": 1,
+            "productKey": "catalog:173468",
+            "ingredientRef": "173468",
+            "amountEvidence": "Weigh 4 g of total added salt for the defined no-brine batch.",
+            "ingredientKind": "usda",
+            "ingredientIndex": 11,
+            "ingredientRevision": "sr-legacy-2018-04-content-cf34470a14a71def9d75"
+          },
+          {
+            "name": "Pimienta negra molida",
+            "unit": "g",
+            "brand": null,
+            "amount": 0.2875,
+            "productKey": "catalog:170931",
+            "ingredientRef": "170931",
+            "amountEvidence": "Half one USDA 2.3 g teaspoon; all retained.",
+            "ingredientKind": "usda",
+            "ingredientIndex": 12,
+            "ingredientRevision": "sr-legacy-2018-04-content-88a9d2c93cb9995985f5"
+          }
+        ],
+        "releaseReview": "Food state, source measures, portion and full panel reconciliation checked.",
+        "measuredServingG": null
+      },
+      "componentKeys": [
+        "chicken",
+        "drumstick",
+        "navy-beans",
+        "white-beans",
+        "beans",
+        "legume",
+        "green-chile",
+        "anaheim-pepper",
+        "pepper",
+        "chicken-broth",
+        "canola-oil",
+        "onion",
+        "garlic",
+        "cumin",
+        "coriander",
+        "cilantro",
+        "lime",
+        "bay-leaf",
+        "salt",
+        "black-pepper"
+      ],
+      "recipeRevision": "macrogoal-se-white-bean-chile-verde-drumstick-v1-20261221",
+      "componentCoverageVerified": true,
+      "closedInputCookingPortionBound": {
+        "kind": "closed-edible-inputs-equal-batch-split-v1",
+        "evidence": "Weigh all edible chicken, trimmed chiles, cooked beans, broth, oil and seasonings. Retain the drippings and reduce by evaporation only. Divide all measured food into four equal shares without stating a measured finished mass.",
+        "sourceUrl": "https://www.seriouseats.com/crispy-braised-chicken-white-beans-chile-verde-hatch-food-lab-recipe",
+        "totalEdibleInputG": 619.5187500000001,
+        "sourceBatchServings": 1,
+        "fixedEdibleInputsOnly": true,
+        "equalSplitOfEntireCookedYield": true,
+        "allCookingLiquidsAndFatIncluded": true,
+        "noExternalAbsorptionOrUnlistedAdditions": true
+      }
+    }
+  },
+  "verified_nutrition_snapshot": {
+    "revision": "macrogoal-se-white-bean-chile-verde-drumstick-v1-20261221",
+    "sourceUrl": "https://www.seriouseats.com/crispy-braised-chicken-white-beans-chile-verde-hatch-food-lab-recipe",
+    "prep_minutes": null,
+    "serving_count": 1,
+    "serving_grams": null,
+    "total_minutes": null,
+    "imageIllustrative": true,
+    "extended_nutrition": {
+      "iron": {
+        "unit": "mg",
+        "value": 9.636319375,
+        "status": "quantified"
+      },
+      "zinc": {
+        "unit": "mg",
+        "value": 5.73479625,
+        "status": "quantified"
+      },
+      "fiber": {
+        "unit": "g",
+        "value": 30.903912499999997,
+        "status": "quantified"
+      },
+      "copper": {
+        "unit": "mg",
+        "value": 0.8686021875,
+        "status": "quantified"
+      },
+      "niacin": {
+        "unit": "mg",
+        "value": 10.113751875000002,
+        "status": "quantified"
+      },
+      "sodium": {
+        "unit": "mg",
+        "value": 563.170625,
+        "status": "quantified"
+      },
+      "calcium": {
+        "unit": "mg",
+        "value": 249.44350000000003,
+        "status": "quantified"
+      },
+      "thiamin": {
+        "unit": "mg",
+        "known": 2.1909659375,
+        "value": null,
+        "status": "partial",
+        "rounded": false
+      },
+      "selenium": {
+        "unit": "µg",
+        "value": 35.37126875000001,
+        "status": "quantified"
+      },
+      "magnesium": {
+        "unit": "mg",
+        "value": 198.90912500000002,
+        "status": "quantified"
+      },
+      "manganese": {
+        "unit": "mg",
+        "known": 1.823140625,
+        "value": null,
+        "status": "partial",
+        "rounded": false
+      },
+      "potassium": {
+        "unit": "mg",
+        "value": 1764.0078125,
+        "status": "quantified"
+      },
+      "trans-fat": {
+        "unit": "g",
+        "known": 0.08875000000000001,
+        "value": null,
+        "status": "partial",
+        "rounded": false
+      },
+      "vitamin-a": {
+        "unit": "µg",
+        "value": 64.48825000000001,
+        "status": "quantified"
+      },
+      "vitamin-c": {
+        "unit": "mg",
+        "value": 172.66237500000003,
+        "status": "quantified"
+      },
+      "vitamin-d": {
+        "unit": "µg",
+        "value": 0.13,
+        "status": "quantified"
+      },
+      "vitamin-e": {
+        "unit": "mg",
+        "known": 2.0776587500000003,
+        "value": null,
+        "status": "partial",
+        "rounded": false
+      },
+      "vitamin-k": {
+        "unit": "µg",
+        "known": 25.039187499999997,
+        "value": null,
+        "status": "partial",
+        "rounded": false
+      },
+      "phosphorus": {
+        "unit": "mg",
+        "value": 690.519125,
+        "status": "quantified"
+      },
+      "vitamin-b6": {
+        "unit": "mg",
+        "known": 1.1195134999999998,
+        "value": null,
+        "status": "partial",
+        "rounded": false
+      },
+      "added-sugar": {
+        "unit": "g",
+        "value": null,
+        "status": "unknown"
+      },
+      "cholesterol": {
+        "unit": "mg",
+        "known": 119.60000000000001,
+        "value": null,
+        "status": "partial",
+        "rounded": false
+      },
+      "vitamin-b12": {
+        "unit": "µg",
+        "value": 0.779,
+        "status": "quantified"
+      },
+      "folate-total": {
+        "unit": "µg",
+        "value": 410.93699999999995,
+        "status": "quantified"
+      },
+      "total-sugars": {
+        "unit": "g",
+        "known": 6.433643125000001,
+        "value": null,
+        "status": "partial",
+        "rounded": false
+      },
+      "saturated-fat": {
+        "unit": "g",
+        "value": 4.20765375,
+        "status": "quantified"
+      }
+    },
+    "nutrition_per_serving": {
+      "fat": 21.818019,
+      "carbs": 84.832731,
+      "fiber": 30.903912,
+      "protein": 50.189231,
+      "calories": 724.427938
+    },
+    "source_recipe_servings": 4
+  }
+}

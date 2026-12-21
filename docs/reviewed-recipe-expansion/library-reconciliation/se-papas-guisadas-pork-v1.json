@@ -1,0 +1,1754 @@
+{
+  "id": "83220ccc-7879-4de6-8d07-da12af9e5750",
+  "existingTitle": "Papas Guisadas (Mexican Stewed Potatoes)",
+  "nameEn": "Mexican Stewed Potatoes with Pork Belly and Guajillo",
+  "nameEs": "Papas guisadas con panceta de cerdo y guajillo",
+  "publisher": "Serious Eats, Octavio Peña (measured Macro Goal adaptation)",
+  "source": "https://www.seriouseats.com/papas-guisadas-mexican-stewed-potatoes-recipe-11965414",
+  "legacySource": "https://www.seriouseats.com/papas-guisadas-mexican-stewed-potatoes-recipe-11965414",
+  "legacyCalories": 771,
+  "legacyServings": 4,
+  "servings": 1,
+  "sourceServings": 6,
+  "revision": "macrogoal-se-papas-guisadas-pork-belly-v1-20261221",
+  "status": "draft-only",
+  "edition": "Make six equal portions of the author’s pork belly, peeled russet and fire-roasted tomato–guajillo stew. For a closed nutritional model, retain all measured raw pork fat, broth and aromatics instead of estimating how much fat or soup was skimmed and discarded. Use a concentrated premeasured broth and specified garnish; this retained-fat version is richer than the skimmed original. This is a pork dish, not a vegetarian or Halal dish.",
+  "boundKind": "cooking",
+  "boundEvidence": "Weigh all edible raw pork, peeled potatoes, broth and sauce ingredients. Simmer covered and retain the full cooking liquid and rendered pork fat. Blend the measured aromatics and sauce and divide the prepared stew equally among six. Discard no measured edible matter, and report no measured cooked weight.",
+  "slots": [
+    "lunch",
+    "dinner"
+  ],
+  "mainSlot": "dinner",
+  "proposedDiets": [
+    "dairy-free",
+    "gluten-free"
+  ],
+  "proposedStyles": [
+    "meal-prep",
+    "freezer-friendly"
+  ],
+  "components": [
+    "pork",
+    "pork-belly",
+    "potato",
+    "russet-potato",
+    "onion",
+    "garlic",
+    "chicken-broth",
+    "tomato",
+    "fire-roasted-tomato",
+    "chili",
+    "guajillo",
+    "cumin",
+    "oregano",
+    "black-pepper",
+    "cilantro",
+    "scallions",
+    "salt"
+  ],
+  "proteins": [
+    "pork"
+  ],
+  "prepMinutes": 15,
+  "totalMinutes": 135,
+  "stepsEn": [
+    "For six portions multiply the listed weights by six. In a heavy lidded pot, gently simmer the weighed pork belly in all the measured plain gluten-free broth with onion, part of the garlic and measured salt until tender. Use a gentle covered simmer and keep the concentrated broth and rendered fat.",
+    "Add the peeled weighed potatoes and simmer until tender, stirring so they cook evenly. Lift the pork and potatoes briefly while blending a portion of the retained braising liquid, cooked aromatics, fire-roasted tomatoes, dried peppers, remaining garlic, cumin, oregano and pepper.",
+    "Return the blended sauce, all remaining broth, pork and potatoes to the pot. Simmer until the chiles are cooked and the sauce coats the potatoes. Divide all of the stew into six bowls and add the weighed cilantro and scallions."
+  ],
+  "stepsEs": [
+    "Para seis porciones multiplica por seis los pesos indicados. Cocina tapada la panceta de cerdo pesada con todo el caldo natural sin gluten medido, la cebolla, parte del ajo y la sal hasta que esté tierna. Mantén un hervor suave con tapa para conservar el caldo concentrado y la grasa.",
+    "Añade las papas peladas y pesadas y cocina hasta que estén suaves, removiendo para que se cocinen uniformemente. Retira la panceta y las papas por un momento mientras licúas parte del caldo reservado, los aromáticos cocidos, el tomate asado, el guajillo, el resto del ajo, el comino, el orégano y la pimienta.",
+    "Devuelve todo a la olla, incluido el resto del caldo. Cocina hasta que el chile esté cocido y la salsa cubra las papas. Reparte el guiso entero en seis porciones y termina con el cilantro y el cebollín pesados."
+  ],
+  "inputs": [
+    {
+      "name": "Skinless boneless raw pork belly",
+      "es": "Panceta de cerdo cruda sin piel ni hueso",
+      "kind": "usda",
+      "identity": "167812",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/167812/nutrients",
+      "g": 150.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 518.0,
+        "protein": 9.34,
+        "carbs": 0.0,
+        "fat": 53.0,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 32.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 5.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.52,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 185.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 72.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 19.3,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.3,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 3.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 108.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 4.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.02,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.39,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-b12": {
+          "value": 0.84,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "folate-total": {
+          "value": 1.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "vitamin-b6": {
+          "value": 0.13,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "thiamin": {
+          "value": 0.256,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "niacin": {
+          "value": 4.65,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-k": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "selenium": {
+          "value": 8.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "copper": {
+          "value": 0.052,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "manganese": {
+          "value": 0.006,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Use exactly 900 g raw edible pork belly as the source metric input; all rendered fat is counted through this raw panel."
+    },
+    {
+      "name": "Peeled white onion",
+      "es": "Cebolla blanca pelada",
+      "kind": "usda",
+      "identity": "170000",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/170000/nutrients",
+      "g": 37.666666666666664,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 40.0,
+        "protein": 1.1,
+        "carbs": 9.34,
+        "fat": 0.1,
+        "fiber": 1.7
+      },
+      "extended": {
+        "sodium": {
+          "value": 4.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 23.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.21,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 146.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.042,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 4.24,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 7.4,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 29.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 10.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.17,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.02,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-b12": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "folate-total": {
+          "value": 19.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "vitamin-b6": {
+          "value": 0.12,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "thiamin": {
+          "value": 0.123,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "niacin": {
+          "value": 0.116,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-k": {
+          "value": 0.4,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "selenium": {
+          "value": 0.5,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "copper": {
+          "value": 0.039,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "manganese": {
+          "value": 0.129,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Weigh exactly 226 g edible onion after peeling; keep and blend into the sauce instead of discarding."
+    },
+    {
+      "name": "Raw garlic cloves, divided",
+      "es": "Dientes de ajo crudo, divididos",
+      "kind": "usda",
+      "identity": "169230",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/169230/nutrients",
+      "g": 4.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 149.0,
+        "protein": 6.36,
+        "carbs": 33.1,
+        "fat": 0.5,
+        "fiber": 2.1
+      },
+      "extended": {
+        "sodium": {
+          "value": 17.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 181.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 1.7,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 401.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.089,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 1.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 31.2,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 153.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 25.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.16,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.08,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-b12": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "folate-total": {
+          "value": 3.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "vitamin-b6": {
+          "value": 1.24,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "thiamin": {
+          "value": 0.596,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "niacin": {
+          "value": 0.7,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-k": {
+          "value": 1.7,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "selenium": {
+          "value": 14.2,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "copper": {
+          "value": 0.299,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "manganese": {
+          "value": 1.67,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Eight USDA 3 g edible cloves, five in the braise and three in sauce. All are counted."
+    },
+    {
+      "name": "Plain gluten-free low-sodium chicken broth",
+      "es": "Caldo de pollo natural bajo en sodio y sin gluten",
+      "kind": "usda",
+      "identity": "171609",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/171609/nutrients",
+      "g": 108.33333333333333,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 16.0,
+        "protein": 2.0,
+        "carbs": 1.2,
+        "fat": 0.6,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 30.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 4.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.21,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 86.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.179,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.13,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 30.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.1,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-b12": {
+          "value": 0.1,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "folate-total": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "vitamin-b6": {
+          "value": 0.01,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "niacin": {
+          "value": 1.37,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-k": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "selenium": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "copper": {
+          "value": 0.051,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Use 650 g of measured low sodium chicken broth as a defined concentrated closed adaptation instead of five cups with most discarded."
+    },
+    {
+      "name": "Table salt by weight",
+      "es": "Sal de mesa por peso",
+      "kind": "usda",
+      "identity": "173468",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/173468/nutrients",
+      "g": 1.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 0.0,
+        "protein": 0.0,
+        "carbs": 0.0,
+        "fat": 0.0,
+        "fiber": 0.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 38800.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 24.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.33,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 8.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 1.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.1,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-b12": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "folate-total": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "vitamin-b6": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "thiamin": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "niacin": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-k": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "selenium": {
+          "value": 0.1,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "copper": {
+          "value": 0.03,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "manganese": {
+          "value": 0.1,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Weigh 6 g of salt for six servings, no optional finishing addition."
+    },
+    {
+      "name": "Stemmed and seeded dry guajillo chiles",
+      "es": "Chiles guajillo secos sin semillas",
+      "kind": "usda",
+      "identity": "168570",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/168570/nutrients",
+      "g": 2.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 324.0,
+        "protein": 10.6,
+        "carbs": 69.9,
+        "fat": 5.81,
+        "fiber": 28.7
+      },
+      "extended": {
+        "sodium": {
+          "value": 91.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 45.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 6.04,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 1870.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.813,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 41.1,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 31.4,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 1320.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 159.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 88.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.02,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 3.14,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-b12": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "folate-total": {
+          "value": 51.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "vitamin-b6": {
+          "value": 0.81,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "thiamin": {
+          "value": 0.956,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "niacin": {
+          "value": 8.67,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-k": {
+          "value": 108.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "selenium": {
+          "value": 3.5,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "copper": {
+          "value": 0.228,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "manganese": {
+          "value": 0.821,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Weigh 12 g edible dried guajillo; use the generic USDA sun-dried hot chile nutrient reference because an exact guajillo panel is not published."
+    },
+    {
+      "name": "Ground cumin",
+      "es": "Comino molido",
+      "kind": "usda",
+      "identity": "170923",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/170923/nutrients",
+      "g": 0.35,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 375.0,
+        "protein": 17.8,
+        "carbs": 44.2,
+        "fat": 22.3,
+        "fiber": 10.5
+      },
+      "extended": {
+        "sodium": {
+          "value": 168.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 931.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 66.4,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 1790.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 1.54,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 2.25,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 7.7,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 64.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 499.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 366.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 4.8,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 3.33,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-b12": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "folate-total": {
+          "value": 10.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "vitamin-b6": {
+          "value": 0.435,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "niacin": {
+          "value": 4.58,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-k": {
+          "value": 5.4,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "selenium": {
+          "value": 5.2,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "copper": {
+          "value": 0.867,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "manganese": {
+          "value": 3.33,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One measured USDA 2.1 g teaspoon, same dried spice milled."
+    },
+    {
+      "name": "Dried oregano",
+      "es": "Orégano seco",
+      "kind": "usda",
+      "identity": "171328",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/171328/nutrients",
+      "g": 0.16666666666666666,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 265.0,
+        "protein": 9.0,
+        "carbs": 68.9,
+        "fat": 4.28,
+        "fiber": 42.5
+      },
+      "extended": {
+        "sodium": {
+          "value": 25.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 1600.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 36.8,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 1260.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 1.55,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 4.09,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 2.3,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 85.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 148.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 270.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 2.69,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 18.3,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-b12": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "folate-total": {
+          "value": 237.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "vitamin-b6": {
+          "value": 1.04,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "thiamin": {
+          "value": 0.921,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "niacin": {
+          "value": 4.64,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-k": {
+          "value": 622.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "selenium": {
+          "value": 4.5,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "copper": {
+          "value": 0.633,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "manganese": {
+          "value": 4.99,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "One USDA 1 g teaspoon of dried oregano."
+    },
+    {
+      "name": "Whole black peppercorns",
+      "es": "Pimienta negra en grano",
+      "kind": "usda",
+      "identity": "170931",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/170931/nutrients",
+      "g": 0.24166666666666667,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 251.0,
+        "protein": 10.4,
+        "carbs": 64.0,
+        "fat": 3.26,
+        "fiber": 25.3
+      },
+      "extended": {
+        "sodium": {
+          "value": 20.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 443.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 9.71,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 1330.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 1.39,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.64,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 27.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 158.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 171.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 1.19,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 1.04,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-b12": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "folate-total": {
+          "value": 17.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "vitamin-b6": {
+          "value": 0.291,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "thiamin": {
+          "value": 1.4,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "niacin": {
+          "value": 1.14,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-k": {
+          "value": 164.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "selenium": {
+          "value": 4.9,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "copper": {
+          "value": 1.33,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "manganese": {
+          "value": 12.8,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Half of a USDA 2.9 g teaspoon of whole peppercorns."
+    },
+    {
+      "name": "Fresh cilantro leaves",
+      "es": "Hojas frescas de cilantro",
+      "kind": "usda",
+      "identity": "169997",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/169997/nutrients",
+      "g": 1.3333333333333333,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 23.0,
+        "protein": 2.13,
+        "carbs": 3.67,
+        "fat": 0.52,
+        "fiber": 2.8
+      },
+      "extended": {
+        "sodium": {
+          "value": 46.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 67.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 1.77,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 521.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.014,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 0.87,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 27.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 337.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 48.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 26.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.5,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 2.5,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-b12": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "folate-total": {
+          "value": 62.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "vitamin-b6": {
+          "value": 0.149,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "thiamin": {
+          "value": 0.57,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "niacin": {
+          "value": 1.11,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-k": {
+          "value": 310.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "selenium": {
+          "value": 0.9,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "copper": {
+          "value": 0.225,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "manganese": {
+          "value": 0.426,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Eight grams of weighed leaves for the full garnish."
+    },
+    {
+      "name": "Raw sliced scallions",
+      "es": "Cebollín crudo en rodajas",
+      "kind": "usda",
+      "identity": "170005",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/170005/nutrients",
+      "g": 3.0,
+      "basisG": 100,
+      "revision": "sr-legacy-2018-04",
+      "values": {
+        "calories": 32.0,
+        "protein": 1.83,
+        "carbs": 7.34,
+        "fat": 0.19,
+        "fiber": 2.6
+      },
+      "extended": {
+        "sodium": {
+          "value": 16.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 72.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 1.48,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 276.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-d": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "cholesterol": {
+          "value": 0.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "saturated-fat": {
+          "value": 0.032,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "trans-fat": {
+          "value": 0.0,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "total-sugars": {
+          "value": 2.33,
+          "unit": "g",
+          "status": "quantified"
+        },
+        "vitamin-c": {
+          "value": 18.8,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-a": {
+          "value": 50.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 37.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 20.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.39,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-e": {
+          "value": 0.55,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-b12": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "folate-total": {
+          "value": 64.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "vitamin-b6": {
+          "value": 0.061,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "thiamin": {
+          "value": 0.075,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "niacin": {
+          "value": 0.525,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-k": {
+          "value": 207.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "selenium": {
+          "value": 0.6,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "copper": {
+          "value": 0.083,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "manganese": {
+          "value": 0.16,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Three USDA 6 g chopped tablespoons weighed for garnish."
+    },
+    {
+      "name": "Peeled raw russet potatoes",
+      "es": "Papas russet crudas peladas",
+      "kind": "usda",
+      "identity": "2346401",
+      "brand": null,
+      "source": "https://fdc.nal.usda.gov/food-details/2346401/nutrients",
+      "g": 228.33333333333334,
+      "basisG": 100,
+      "revision": "foundation-2026-10-2346401",
+      "values": {
+        "calories": 83.4,
+        "protein": 2.27,
+        "fat": 0.36,
+        "carbs": 17.8,
+        "fiber": null
+      },
+      "extended": {
+        "sodium": {
+          "value": 2.74,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "calcium": {
+          "value": 7.8,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "iron": {
+          "value": 0.384,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "potassium": {
+          "value": 450.0,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "phosphorus": {
+          "value": 55.2,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "magnesium": {
+          "value": 25.6,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "zinc": {
+          "value": 0.378,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-b6": {
+          "value": 0.157,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "niacin": {
+          "value": 1.5,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "vitamin-k": {
+          "value": 1.5,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "selenium": {
+          "value": 0.0,
+          "unit": "µg",
+          "status": "quantified"
+        },
+        "copper": {
+          "value": 0.091,
+          "unit": "mg",
+          "status": "quantified"
+        },
+        "manganese": {
+          "value": 0.152,
+          "unit": "mg",
+          "status": "quantified"
+        }
+      },
+      "amountEvidence": "Weigh the source 1370 g as an explicitly defined edible peeled raw batch before cooking. Use FDC general Atwater energy. Raw assayed resistant starch is not treated as finished cooked fiber; heat-sensitive vitamin C left unquantified."
+    },
+    {
+      "name": "Muir Glen Fire Roasted Diced Tomatoes",
+      "es": "Tomates picados asados Muir Glen",
+      "kind": "label",
+      "identity": "00725342291212",
+      "brand": "Muir Glen",
+      "source": "https://www.muirglen.com/products/fire-roasted-diced-tomatoes",
+      "g": 68.5,
+      "basisG": 130,
+      "revision": "muir-glen-fire-roasted-145oz-130g-20261221",
+      "values": {
+        "calories": 25.0,
+        "protein": 1.0,
+        "carbs": 6.0,
+        "fat": 0.0,
+        "fiber": 1.0
+      },
+      "extended": {
+        "sodium": {
+          "value": 200,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "saturated-fat": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "trans-fat": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "cholesterol": {
+          "value": 0,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "total-sugars": {
+          "value": 3,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "added-sugar": {
+          "value": 0,
+          "unit": "g",
+          "status": "label_rounded"
+        },
+        "vitamin-d": {
+          "value": 0,
+          "unit": "µg",
+          "status": "label_rounded"
+        },
+        "calcium": {
+          "value": 30,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "iron": {
+          "value": 0.4,
+          "unit": "mg",
+          "status": "label_rounded"
+        },
+        "potassium": {
+          "value": 340,
+          "unit": "mg",
+          "status": "label_rounded"
+        }
+      },
+      "amountEvidence": "Full 411 g can including juice. Exact 14.5 oz salted GTIN verified on the delivered manufacturer panel mirrored by Target. Current Muir Glen label matches 25 kcal and 200 mg sodium per 130 g half cup; no low-sodium version assumed."
+    }
+  ],
+  "nutritionPerServing": {
+    "calories": 1029.0704935897436,
+    "protein": 22.953223076923077,
+    "carbs": 52.0382717948718,
+    "fat": 81.25156166666666,
+    "fiber": null,
+    "sodium": 585.9189487179488
+  },
+  "illustration": {
+    "kind": "illustration",
+    "author": "Macro Goal",
+    "sha256": "c0830cec32fda57045da7c74ccf4f724185756471c31d0d9eac0fa2167bbd752",
+    "notes": "Existing first-party illustration matches the russet and pork belly pieces in a smooth reddish stew garnished with greens. No whole tortilla or separate side appears in the serving bowl."
+  }
+}
