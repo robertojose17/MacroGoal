@@ -1,6 +1,6 @@
 import {useReviewedStyleEligibility} from '@/hooks/useReviewedStyleEligibility';
 import {checkFoodExclusions,foodExclusionMessage} from '@/utils/foodExclusionInput';
-import { compatibleProteins, eligibleRecipeStyle, isProteinCompatible, selectableRecipeStyleOptions, toggleMealPreference } from '@/utils/mealPreferenceCompatibility';
+import { compatibleProteins, recipeStyleForSave, isProteinCompatible, selectableRecipeStyleOptions, toggleMealPreference } from '@/utils/mealPreferenceCompatibility';
 import { OnboardingReviewedPreview, onboardingReviewedEnabled, useOnboardingReviewedPreview } from '@/components/OnboardingReviewedPreview';
 import { reviewedPlanningRoute } from '@/utils/reviewedPlanCalendar';
 import { usePremium } from '@/hooks/usePremium';
@@ -214,10 +214,16 @@ export default function CompleteOnboardingScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step]);
 
+  const styleToSave=recipeStyleForSave(recipeStyles,styleEligibility.availableStyles);
+  const unresolvedStyleMessage=styleToSave===undefined&&!styleEligibility.loading
+    ? (styleEligibility.standardPlanAvailable===null
+      ? (spanish?'No pudimos verificar tu estilo. Vuelve a intentarlo o elige Sin preferencia.':'We couldn’t check your style. Try again or choose No preference.')
+      : (spanish?'Tu estilo ya no está disponible con estas preferencias. Elige otro o Sin preferencia.':'Your style is no longer available with these preferences. Choose another or No preference.'))
+    : null;
   const acceptPreparedGoal = async () => {
     if (!previewResult.prepared || onboarding.pending || onboarding.saving) return;
-    if (styleEligibility.loading&&recipeStyles.length) return;
-    const profile={...previewResult.prepared.profile,recipe_styles:eligibleRecipeStyle(recipeStyles,styleEligibility.availableStyles)};
+    if (styleToSave===undefined) return;
+    const profile={...previewResult.prepared.profile,recipe_styles:styleToSave};
     if (await onboarding.run({ goal: previewResult.prepared.goal, profile })) goNext();
   };
   const retryOriginalRequest = async () => {
@@ -394,7 +400,10 @@ export default function CompleteOnboardingScreen() {
         )}
         {step === 8 && (
           <Step8
-            recipeStyles={eligibleRecipeStyle(recipeStyles,styleEligibility.availableStyles)}
+            recipeStyles={recipeStyles}
+            unresolvedStyleMessage={unresolvedStyleMessage}
+            styleBlocked={styleToSave===undefined}
+            retryStyleCheck={styleToSave===undefined&&styleEligibility.standardPlanAvailable===null?styleEligibility.retry:undefined}
             availableStyles={styleEligibility.availableStyles}
             checkingStyles={styleEligibility.loading}
             standardPlanAvailable={styleEligibility.standardPlanAvailable}
@@ -402,15 +411,14 @@ export default function CompleteOnboardingScreen() {
             dislikedFoods={dislikedFoods}
             setDislikedFoods={setDislikedFoods}
             onNext={()=>{
-              setRecipeStyles(eligibleRecipeStyle(recipeStyles,styleEligibility.availableStyles));
-              goNext();
+              if(styleToSave!==undefined) goNext();
             }}
           />
         )}
         {step === 9 && (
           <Step9
             saving={onboarding.saving||(!onboarding.pending&&styleEligibility.loading&&recipeStyles.length>0)}
-            saveError={onboarding.error ?? recoveredPresentation.error ?? (onboarding.pending ? null : previewResult.error)}
+            saveError={onboarding.error ?? recoveredPresentation.error ?? (onboarding.pending ? null : unresolvedStyleMessage ?? previewResult.error)}
             calories={previewResult.prepared?.preview.calories ?? null}
             protein={previewResult.prepared?.preview.protein ?? null}
             carbs={previewResult.prepared?.preview.carbs ?? null}
@@ -1218,6 +1226,9 @@ function Step7({
 function Step8({
   recipeStyles,
   availableStyles,
+  unresolvedStyleMessage,
+  styleBlocked,
+  retryStyleCheck,
   checkingStyles,
   standardPlanAvailable,
   setRecipeStyle,
@@ -1227,6 +1238,9 @@ function Step8({
 }: {
   recipeStyles: string[];
   availableStyles: string[];
+  unresolvedStyleMessage: string|null;
+  styleBlocked: boolean;
+  retryStyleCheck?: ()=>void;
   checkingStyles: boolean;
   standardPlanAvailable: boolean|null;
   setRecipeStyle: (item: string|null) => void;
@@ -1273,12 +1287,18 @@ function Step8({
 
         {checkingStyles ? <Text style={styles.stepSubtitle} accessibilityLiveRegion="polite">
           {es?'Verificando estilos para tu meta…':'Checking cooking styles for your goal…'}
-        </Text> : standardPlanAvailable===false ? <Text style={styles.stepSubtitle} accessibilityLiveRegion="polite">
+        </Text> : unresolvedStyleMessage ? <Text style={styles.stepSubtitle} accessibilityLiveRegion="polite">{unresolvedStyleMessage}</Text> : standardPlanAvailable===false ? <Text style={styles.stepSubtitle} accessibilityLiveRegion="polite">
           {es?'Si no encontramos un plan para tus restricciones, puedes continuar manualmente.':'If no plan matches your restrictions, you can continue manually.'}
         </Text> : null}
 
+        {!checkingStyles&&retryStyleCheck?<TouchableOpacity accessibilityRole="button" onPress={retryStyleCheck}>
+          <Text style={styles.fieldLabel}>{es?'Reintentar verificación':'Retry style check'}</Text>
+        </TouchableOpacity>:null}
+
         <TouchableOpacity
-          style={styles.primaryBtn}
+          style={[styles.primaryBtn,styleBlocked&&{opacity:0.5}]}
+          disabled={styleBlocked}
+          accessibilityState={{disabled:styleBlocked}}
           onPress={() => {
             const message=foodExclusionMessage(checkFoodExclusions(dislikedFoods),getAppLocale().startsWith('es'));
             if(message){Alert.alert(t('onboarding.neverWantInPlan'),message);return;}

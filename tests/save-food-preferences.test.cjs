@@ -75,9 +75,34 @@ test('all Settings entries keep the modal open until the confirmed save and seri
  for(const file of ['app/settings.tsx','app/settings.ios.tsx','app/settings.android.tsx']){
   const src=fs.readFileSync(file,'utf8');
   const block=src.slice(src.indexOf('  const saveFoodPrefs ='),src.indexOf('  const toggleDietaryRestriction'));
-  assert.match(block,/if \([^\n]+foodPrefsWriteInFlight.current \|\| checkingSavedStyle\) return;/,file);
-  assert.match(block,/foodPrefsWriteInFlight.current = true;[\s\S]+await saveFoodPreferences\(user.id,\{\.\.\.foodPrefs,recipe_styles:chosenRecipeStyle\}\);\s+setShowFoodPrefsModal\(false\);/,file);
+  assert.match(block,/if \([^\n]+foodPrefsWriteInFlight.current\) return;/,file);
+  assert.match(block,/foodPrefsWriteInFlight.current = true;[\s\S]+await saveFoodPreferences\(user.id,\{\.\.\.foodPrefs,recipe_styles:styleToSave\}\);\s+setShowFoodPrefsModal\(false\);/,file);
   assert.match(block,/finally \{\s+foodPrefsWriteInFlight.current = false;/,file);
   assert.doesNotMatch(block,/console\.(?:log|error)/,file);
  }
+});
+
+test('healthy Settings save omits selected style on unknown or ineligible; explicit clear still writes',async()=>{
+ const kept=['meal-prep'];
+ for (const check of [null, {availableStyles:[]}, {availableStyles:['easy-recipes']}]) {
+  const h=harness();
+  const style=compatibility.recipeStyleForSave(kept,check?.availableStyles??[]);
+  assert.equal(style,undefined);
+  await h.saveFoodPreferences('me',{...sample,recipe_styles:style});
+  assert.equal(Object.hasOwn(h.calls[1].value,'recipe_styles'),false);
+  assert.deepEqual(h.calls[1].value.protein_preferences,['Eggs','Tofu']);
+ }
+ for(const choice of [[],kept]){
+  const h=harness();
+  await h.saveFoodPreferences('me',{...sample,recipe_styles:compatibility.recipeStyleForSave(choice,kept)});
+  assert.deepEqual(h.calls[1].value.recipe_styles,choice);
+ }
+});
+test('Onboarding neither clears nor saves a draft style on a failed probe; offers explicit clear or retry',()=>{
+ const src=fs.readFileSync('app/onboarding/complete.tsx','utf8');
+ assert.match(src,/const styleToSave=recipeStyleForSave\(recipeStyles,styleEligibility.availableStyles\)/);
+ assert.match(src,/if \(styleToSave===undefined\) return;[\s\S]+recipe_styles:styleToSave/);
+ assert.match(src,/if\(styleToSave!==undefined\) goNext\(\)/);
+ assert.match(src,/onPress=\{\(\)=>setRecipeStyle\(null\)\}/);
+ assert.match(src,/styleEligibility.retry:undefined/);
 });

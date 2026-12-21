@@ -119,7 +119,7 @@ test('onboarding and all Settings variants use the same validator; recovery writ
  for(const suffix of ['', '.ios','.android']){
   const screen=readFileSync('app/settings'+suffix+'.tsx','utf8');
   assert.match(screen,/checkFoodExclusions\(foodPrefs\.disliked_foods\)/);
-  assert.match(screen,/await saveFoodPreferences\(user.id,\{\.\.\.foodPrefs,recipe_styles:chosenRecipeStyle\}\)/);
+  assert.match(screen,/await saveFoodPreferences\(user.id,\{\.\.\.foodPrefs,recipe_styles:styleToSave\}\)/);
  }
  const save=readFileSync('utils/saveFoodPreferences.ts','utf8');
  assert.match(save,/checkFoodExclusions\(preferences.disliked_foods\)/);

@@ -5,7 +5,7 @@ import { compatibleProteins, eligibleRecipeStyle, selectableRecipeStyleOptions }
 type FoodPreferences = {
   dietary_restrictions: string[];
   protein_preferences: string[];
-  recipe_styles: string[];
+  recipe_styles?: string[];
   disliked_foods: string;
 };
 
@@ -15,7 +15,7 @@ export async function saveFoodPreferences(owner: string, preferences: FoodPrefer
   const update = {
     dietary_restrictions: [...preferences.dietary_restrictions],
     protein_preferences: compatibleProteins(preferences.protein_preferences, preferences.dietary_restrictions, exclusions.keys),
-    recipe_styles: eligibleRecipeStyle(preferences.recipe_styles,selectableRecipeStyleOptions.map(([key])=>key)),
+    ...(preferences.recipe_styles===undefined?{}:{recipe_styles:eligibleRecipeStyle(preferences.recipe_styles,selectableRecipeStyleOptions.map(([key])=>key))}),
     disliked_foods: exclusions.text,
     updated_at: new Date().toISOString(),
   };

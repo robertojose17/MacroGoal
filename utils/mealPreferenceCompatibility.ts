@@ -12,6 +12,12 @@ export const selectableRecipeStyleOptions=selectableRecipeStyleOrder.flatMap(key
 export function eligibleRecipeStyle(selection:readonly string[],available:readonly string[]):string[]{
   return selection.length===1&&available.includes(selection[0])&&selectableRecipeStyleKeys.has(selection[0])?[selection[0]]:[];
 }
+// An absent write is not an explicit "No preference".
+export function recipeStyleForSave(selection:readonly string[],available:readonly string[]):string[]|undefined {
+  if (!selection.length) return [];
+  const eligible=eligibleRecipeStyle(selection,available);
+  return eligible.length?eligible:undefined;
+}
 const normalize=(value:string)=>value.trim().toLowerCase().replace(/[\s_]+/g,'-');
 const meatAndFish=new Set(['chicken','turkey','beef','pork','salmon','tuna','shrimp','cod','tilapia']);
 const dairy=new Set(['greek-yogurt','cottage-cheese','whey-protein']);

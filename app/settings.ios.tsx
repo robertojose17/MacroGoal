@@ -1,6 +1,6 @@
 import {useReviewedStyleEligibility} from '@/hooks/useReviewedStyleEligibility';
 import {checkFoodExclusions,foodExclusionMessage} from '@/utils/foodExclusionInput';
-import { dietaryOptions, eligibleRecipeStyle, isProteinCompatible, mealPreferenceMatches, selectableRecipeStyleOptions, toggleMealPreference } from '@/utils/mealPreferenceCompatibility';
+import { dietaryOptions, eligibleRecipeStyle, recipeStyleForSave, isProteinCompatible, mealPreferenceMatches, selectableRecipeStyleOptions, toggleMealPreference } from '@/utils/mealPreferenceCompatibility';
 import FoodPreferenceChip from '@/components/FoodPreferenceChip';
 import {saveFoodPreferences} from '@/utils/saveFoodPreferences';
 import {planningSurfacePalette} from '@/utils/planningSurfaceTheme';
@@ -122,7 +122,7 @@ export default function SettingsScreen() {
   const availablePreferenceStyles=preferenceStyleEligibility.availableStyles;
   const chosenRecipeStyle=eligibleRecipeStyle(foodPrefs.recipe_styles,availablePreferenceStyles);
   const draftFoodExclusions=checkFoodExclusions(foodPrefs.disliked_foods);
-  const checkingSavedStyle=preferenceStyleEligibility.loading&&foodPrefs.recipe_styles.length>0;
+  const styleToSave=recipeStyleForSave(foodPrefs.recipe_styles,availablePreferenceStyles);
   const [savingFoodPrefs, setSavingFoodPrefs] = useState(false);
   const foodPrefsWriteInFlight = useRef(false);
 
@@ -302,7 +302,7 @@ export default function SettingsScreen() {
   };
 
   const saveFoodPrefs = async () => {
-    if (typeof user?.id !== 'string' || foodPrefsWriteInFlight.current || checkingSavedStyle) return;
+    if (typeof user?.id !== 'string' || foodPrefsWriteInFlight.current) return;
     const exclusions = checkFoodExclusions(foodPrefs.disliked_foods);
     if (!exclusions.ok) {
       Alert.alert(t('profile.dislikedFoods'), foodExclusionMessage(exclusions,getAppLocale().startsWith('es')) ?? '');
@@ -311,7 +311,7 @@ export default function SettingsScreen() {
     foodPrefsWriteInFlight.current = true;
     setSavingFoodPrefs(true);
     try {
-      await saveFoodPreferences(user.id,{...foodPrefs,recipe_styles:chosenRecipeStyle});
+      await saveFoodPreferences(user.id,{...foodPrefs,recipe_styles:styleToSave});
       setShowFoodPrefsModal(false);
       await loadUserData();
     } catch {
@@ -1662,7 +1662,7 @@ export default function SettingsScreen() {
               </Text>
               <View style={styles.chipsRow}>
                 <FoodPreferenceChip label={preferenceLanguageIsSpanish?'Sin preferencia':'No preference'}
-                  selected={!chosenRecipeStyle.length} palette={preferencePalette} onPress={()=>toggleRecipeStyle(null)} />
+                  selected={!foodPrefs.recipe_styles.length} palette={preferencePalette} onPress={()=>toggleRecipeStyle(null)} />
                 {selectableRecipeStyleOptions.filter(([value])=>availablePreferenceStyles.includes(value)).map(([value,key]) => {
                   const isSelected = chosenRecipeStyle.includes(value);
                   return (
@@ -1673,6 +1673,10 @@ export default function SettingsScreen() {
               </View>
               {preferenceStyleEligibility.loading?<Text accessibilityLiveRegion="polite" style={{color:preferencePalette.secondaryText}}>
                 {preferenceLanguageIsSpanish?'Verificando estilos para tu meta…':'Checking cooking styles for your goal…'}
+              </Text>:styleToSave===undefined?<Text accessibilityLiveRegion="polite" style={{color:preferencePalette.secondaryText}}>
+                {preferenceStyleEligibility.standardPlanAvailable===null
+                  ? (preferenceLanguageIsSpanish?'No pudimos verificar tu estilo. Si no eliges otro, se conservará.':'We couldn’t check your style. Unless you choose another, it will be kept.')
+                  : (preferenceLanguageIsSpanish?'Tu estilo no está disponible con esta meta y restricciones. Puedes conservarlo o elegir Sin preferencia.':'Your style isn’t available for this goal and restrictions. You can keep it or choose No preference.')}
               </Text>:preferenceStyleEligibility.standardPlanAvailable===false?<Text accessibilityLiveRegion="polite" style={{color:preferencePalette.secondaryText}}>
                 {preferenceLanguageIsSpanish?'Puedes guardar tus restricciones y crear tu plan manualmente.':'You can save your restrictions and create your plan manually.'}
               </Text>:null}
@@ -1681,9 +1685,9 @@ export default function SettingsScreen() {
             {/* Save Button */}
             <TouchableOpacity
               style={[styles.foodPrefsSaveButton, { backgroundColor: preferencePalette.action }]}
-              accessibilityRole="button" accessibilityState={{disabled:savingFoodPrefs||checkingSavedStyle,busy:savingFoodPrefs}}
+              accessibilityRole="button" accessibilityState={{disabled:savingFoodPrefs,busy:savingFoodPrefs}}
               onPress={saveFoodPrefs}
-              disabled={savingFoodPrefs||checkingSavedStyle}
+              disabled={savingFoodPrefs}
             >
               {savingFoodPrefs ? (
                 <ActivityIndicator size="small" color={preferencePalette.onAction} />
