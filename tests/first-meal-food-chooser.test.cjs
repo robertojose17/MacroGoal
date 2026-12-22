@@ -57,7 +57,7 @@ test('iPhone offers the chooser over Food and waits for the modal to dismiss', (
   assert.match(tabs, /firstMealAutoOpen\.consume\(owner\)/);
   assert.match(tabs, /onDismiss=\{finishFirstMeal\}/);
   assert.match(tabs, /useFirstAppNotificationPrompt\(showFirstMeal \|\| pendingAction\.current !== null\)/);
-  assert.match(home, /Platform\.OS === 'ios'\) return/);
+  assert.match(home, /usesNativeOnboarding\(Platform\.OS\)\) return/);
   assert.match(sheet, /<Modal .*onDismiss=\{onDismiss\}/);
   for (const action of ['search', 'scan', 'skip']) assert.match(sheet, new RegExp("onChoose\\('" + action + "'\\)"));
 });

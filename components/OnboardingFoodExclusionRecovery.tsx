@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {Platform,Pressable,Text,TextInput,View} from 'react-native';
+import {usesNativeOnboarding} from '@/utils/onboardingSurfaceTheme';
 import OnboardingFoodExclusionChoices from '@/components/OnboardingFoodExclusionChoices';
 import {supabase} from '@/lib/supabase/client';
 import type {PlanningSurfacePalette} from '@/utils/planningSurfaceTheme';
@@ -57,7 +58,7 @@ export function OnboardingFoodExclusionRecovery({owner,es,onSaved,palette}:{owne
    });
  };
  return <View style={{gap:8}}>
-   {editing?<>{Platform.OS==='ios'
+   {editing?<>{usesNativeOnboarding(Platform.OS)
      ? <OnboardingFoodExclusionChoices value={draft} onChange={setDraft} es={es} palette={palette} disabled={busy} />
      : <TextInput accessibilityLabel={es?'Alimentos excluidos':'Excluded foods'} multiline
      value={draft} onChangeText={text=>{setDraft(text);setMessage('');}} editable={!busy}

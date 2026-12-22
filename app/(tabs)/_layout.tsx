@@ -1,9 +1,9 @@
 
-import React, { useCallback, useContext, useEffect, useReducer } from 'react';
+import React, { useCallback, useContext, useEffect, useReducer, useRef } from 'react';
 import { OnboardingEntry } from '@/features/onboarding/entryContext';
 import { mayOpenTabs } from '@/features/onboarding/entryGate';
 import { useFirstAppNotificationPrompt } from '@/hooks/useFirstAppNotificationPrompt';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Platform, View } from 'react-native';
 import { Redirect, Tabs, useRouter, useSegments } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { IconSymbol } from '@/components/IconSymbol';
@@ -11,7 +11,8 @@ import { colors } from '@/styles/commonStyles';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { AdBannerFooter } from '@/components/AdBannerFooter';
 import OnboardingFirstMealPrompt from '@/components/OnboardingFirstMealPrompt';
-import { firstMealAddFoodRoute, firstMealAutoOpen, firstMealOffer } from '@/features/onboarding/firstMealOffer';
+import FirstMealFoodPrompt from '@/components/FirstMealFoodPrompt';
+import { firstMealAddFoodRoute, firstMealAutoOpen, firstMealOffer, firstMealFoodActionRoute, type FirstMealFoodAction } from '@/features/onboarding/firstMealOffer';
 
 export default function TabLayout() {
   const {owner,gate} = useContext(OnboardingEntry);
@@ -21,13 +22,29 @@ export default function TabLayout() {
     if (owner && gate.owner === owner && gate.state !== 'checking') return <Redirect href="/onboarding/complete" />;
     return <View style={{flex:1,justifyContent:'center'}}><ActivityIndicator /></View>;
   }
-  return <VerifiedTabs owner={owner!} />;
+  return <VerifiedTabs key={Platform.OS === 'android' ? owner! : undefined} owner={owner!} />;
 }
 function VerifiedTabs({ owner }: { owner: string }) {
   const router = useRouter();
   const segments: readonly string[] = useSegments();
   const [, refreshFirstMeal] = useReducer((n: number) => n + 1, 0);
-  const showFirstMeal = segments[0] === '(tabs)' && segments[1] === 'coach' && segments.length === 2 && firstMealOffer.available(owner);
+  const android = Platform.OS === 'android';
+  const foodTab = segments[0] === '(tabs)' && segments[1] === '(home)' &&
+    (segments.length === 2 || (segments.length === 3 && segments[2] === 'index'));
+  const showFirstMeal = android
+    ? foodTab && firstMealAutoOpen.available(owner)
+    : segments[0] === '(tabs)' && segments[1] === 'coach' && segments.length === 2 && firstMealOffer.available(owner);
+  const hasCurrentOwner = useRef(false);
+  useEffect(() => {
+    hasCurrentOwner.current = true;
+    return () => { hasCurrentOwner.current = false; };
+  }, [owner]);
+  const chooseFirstMeal = useCallback((action: FirstMealFoodAction) => {
+    if (!android || !foodTab || !hasCurrentOwner.current || !firstMealAutoOpen.consume(owner)) return;
+    refreshFirstMeal();
+    const route = firstMealFoodActionRoute(action);
+    if (route) router.push(route);
+  }, [android, foodTab, owner, router]);
   const skipFirstMeal = useCallback(() => {
     firstMealOffer.consume(owner);
     refreshFirstMeal();
@@ -140,7 +157,9 @@ function VerifiedTabs({ owner }: { owner: string }) {
       </Tabs>
       <AdBannerFooter />
       </View>
-      {showFirstMeal && <OnboardingFirstMealPrompt onLog={logFirstMeal} onSkip={skipFirstMeal} />}
+      {showFirstMeal && (android
+        ? <FirstMealFoodPrompt visible overlay onChoose={chooseFirstMeal} />
+        : <OnboardingFirstMealPrompt onLog={logFirstMeal} onSkip={skipFirstMeal} />)}
     </View>
   );
 }

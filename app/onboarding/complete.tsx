@@ -8,7 +8,7 @@ import { reviewedPlanningRoute } from '@/utils/reviewedPlanCalendar';
 import { usePremium } from '@/hooks/usePremium';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import type { PlanningSurfacePalette } from '@/utils/planningSurfaceTheme';
-import { onboardingSurfacePalette } from '@/utils/onboardingSurfaceTheme';
+import { onboardingSurfacePalette, usesNativeOnboarding } from '@/utils/onboardingSurfaceTheme';
 import FoodPreferenceChip from '@/components/FoodPreferenceChip';
 import OnboardingBirthCalendar from '@/components/OnboardingBirthCalendar';
 import { calendarAge, profileCalendarToday } from '@/utils/birthDate';
@@ -306,7 +306,7 @@ export default function CompleteOnboardingScreen() {
 
   if (onboarding.loading || onboarding.blocked || (!onboarding.snapshot && onboarding.error)) {
     return <View style={[styles.root, { justifyContent: 'center', padding: 24 }]}>
-      {Platform.OS === 'ios' && <StatusBar style="light" />}
+      {usesNativeOnboarding(Platform.OS) && <StatusBar style="light" />}
       {onboarding.loading ? <ActivityIndicator size="large" color={finalPalette.action} /> : <>
         <Text style={styles.s9ErrorText}>{onboarding.priorComplete ? t('onboarding.setupAlreadyVerified',{defaultValue:'Your setup was already saved.'}) : onboarding.error}</Text>
         <TouchableOpacity style={styles.primaryBtn} onPress={() => onboarding.priorComplete ? void enterSavedAccount() : void onboarding.review()}>
@@ -318,7 +318,7 @@ export default function CompleteOnboardingScreen() {
 
   return (
     <View style={styles.root}>
-      {Platform.OS === 'ios' && <StatusBar style="light" />}
+      {usesNativeOnboarding(Platform.OS) && <StatusBar style="light" />}
       {/* Progress bar — steps 1–10 */}
       {step > 0 && (
         <View style={styles.progressTrack}>
@@ -1274,7 +1274,7 @@ function Step8({
         <Text style={styles.stepTitle}>{t('onboarding.step8Title')}</Text>
 
         <Text style={styles.fieldLabel}>{t('onboarding.neverWantInPlan')}</Text>
-        {Platform.OS==='ios' ? <OnboardingFoodExclusionChoices value={dislikedFoods} onChange={setDislikedFoods} es={es} palette={palette} /> : <TextInput
+        {usesNativeOnboarding(Platform.OS) ? <OnboardingFoodExclusionChoices value={dislikedFoods} onChange={setDislikedFoods} es={es} palette={palette} /> : <TextInput
           style={styles.multilineInput}
           placeholder={t('onboarding.dislikedFoodsPlaceholder')}
           placeholderTextColor={palette.secondaryText}
@@ -1305,7 +1305,7 @@ function Step8({
           style={styles.primaryBtn}
           onPress={() => {
             const message=foodExclusionMessage(checkFoodExclusions(dislikedFoods),getAppLocale().startsWith('es'));
-            if(message){Alert.alert(t('onboarding.neverWantInPlan'),Platform.OS==='ios'?(es?'Aclara la lista anterior antes de continuar.':'Resolve the previous list before continuing.'):message);return;}
+            if(message){Alert.alert(t('onboarding.neverWantInPlan'),usesNativeOnboarding(Platform.OS)?(es?'Aclara la lista anterior antes de continuar.':'Resolve the previous list before continuing.'):message);return;}
             onNext();
           }}
         >
@@ -1652,7 +1652,7 @@ function Step10({
             </TouchableOpacity>)}</PremiumCheckpointInline>}
 
             {/* Reviewed iPhone onboarding saves the manual exit for the plan screen. */}
-            {!(Platform.OS === 'ios' && onViewPlan) && <TouchableOpacity
+            {!(usesNativeOnboarding(Platform.OS) && onViewPlan) && <TouchableOpacity
               onPress={() => {
                 console.log('[Onboarding] Step 10: I\'ll do everything manually pressed');
                 onSkip();

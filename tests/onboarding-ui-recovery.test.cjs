@@ -87,12 +87,12 @@ test('manual exit stages first meal only for the verified signed-in owner; block
   assert.match(fs.readFileSync('components/OnboardingPlanOffer.tsx','utf8'),/reviewed\.preview\.owner === owner/);
   assert.match(source,/onSkip=\{handleSkipTrial\}/);
 });
-test('iOS consumes the reviewed-Planning return; normal entry remains Food',()=>{
+test('iOS and Android consume the reviewed-Planning return; normal entry remains Food',()=>{
  const vm=require('node:vm');
  const gate=fs.readFileSync('app/(tabs)/(home)/reviewed-plan.tsx','utf8');
  assert.match(gate,/params:\{tab:'planning'\}/);
  assert.match(gate,/router\.dismissTo\(planning\)/);
- for(const os of ['ios']){
+ for(const os of ['ios','android']){
   const src=fs.readFileSync('app/(tabs)/(home)/index.'+os+'.tsx','utf8');
   const snippet=src.slice(src.indexOf('  // Reviewed plan exits request'),src.indexOf('  // ── Tracking state'));
   assert.ok(snippet);

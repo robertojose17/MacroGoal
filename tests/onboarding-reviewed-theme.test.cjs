@@ -15,6 +15,19 @@ const colorModule=loadTs('styles/commonStyles.ts',name=>{
 const {planningSurfacePalette}=loadTs('utils/planningSurfaceTheme.ts',name=>{
   assert.equal(name,'@/styles/commonStyles');return colorModule;
 });
+const {onboardingSurfacePalette,usesNativeOnboarding}=loadTs('utils/onboardingSurfaceTheme.ts',name=>{
+  assert.equal(name,'./planningSurfaceTheme');return {planningSurfacePalette};
+});
+test('Android and iOS share the black/green onboarding palette and web keeps its existing themes',()=>{
+  for(const dark of [false,true]){
+    assert.equal(usesNativeOnboarding('android'),true);
+    assert.equal(usesNativeOnboarding('ios'),true);
+    assert.equal(usesNativeOnboarding('web'),false);
+    assert.deepEqual(onboardingSurfacePalette('android',dark),onboardingSurfacePalette('ios',dark));
+    assert.equal(onboardingSurfacePalette('android',dark).background,'#0A0A0A');
+    assert.deepEqual(onboardingSurfacePalette('web',dark),planningSurfacePalette(dark));
+  }
+});
 function luminance(hex){
   assert.match(hex,/^#[a-f0-9]{6}$/i);
   const rgb=hex.slice(1).match(/../g).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
@@ -35,14 +48,14 @@ test('Planning surface text, button text and action links meet 4.5:1 on both pal
     assert.ok(contrast(p.onAction,p.action)>=4.5);
   }
 });
-test('final iPhone onboarding and the plan share one palette and accept the first tap with keyboard open',()=>{
+test('final native onboarding and the plan share one palette and accept the first tap with keyboard open',()=>{
   const src=read('app/onboarding/complete.tsx');
   const step=src.slice(src.indexOf('function Step10('),src.indexOf('// ─── STYLES'));
   assert.match(src,/const \{palette:finalPalette,styles\} = useOnboardingTheme\(\)/);
   const offer=read('components/OnboardingPlanOffer.tsx');
   assert.match(src,/<OnboardingPlanOffer[\s\S]*?palette=\{finalPalette\}/);
-  assert.match(offer,/Platform.OS === 'ios' \? onboardingPalette : legacyPalette/);
-  assert.match(step,/!\(Platform.OS === 'ios' && onViewPlan\)/);
+  assert.match(offer,/nativeOnboarding \? onboardingPalette : legacyPalette/);
+  assert.match(step,/!\(usesNativeOnboarding\(Platform.OS\) && onViewPlan\)/);
   assert.match(offer,/<PremiumCheckpointScrollView[^>]*keyboardShouldPersistTaps="handled"/);
   assert.match(offer,/<OnboardingReviewedPreview [^>]*palette=\{palette\}/);
   assert.match(offer,/reviewed.preview.owner === owner/);

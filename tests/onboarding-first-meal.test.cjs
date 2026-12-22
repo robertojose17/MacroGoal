@@ -58,7 +58,7 @@ function nested(element, predicate) {
   }
   return null;
 }
-function mountTabs({ owner = 'new', state = 'verified', stage = true, segment = 'coach', platform = 'android' } = {}) {
+function mountTabs({ owner = 'new', state = 'verified', stage = true, segment = 'coach', platform = 'web' } = {}) {
   const paths = [], suspended = [];
   const entry = {};
   const offer = helpers.createFirstMealOffer();
@@ -70,7 +70,7 @@ function mountTabs({ owner = 'new', state = 'verified', stage = true, segment = 
     '@/features/onboarding/entryGate': gate,
     '@/features/onboarding/firstMealOffer': { ...helpers, firstMealOffer: offer, firstMealAutoOpen: offer },
     '@/hooks/useFirstAppNotificationPrompt': { useFirstAppNotificationPrompt: state => suspended.push(state) },
-    'react-native': { View: 'View', ActivityIndicator: 'ActivityIndicator' },
+    'react-native': { View: 'View', ActivityIndicator: 'ActivityIndicator', Platform:{OS:platform} },
     'expo-router': { Redirect: 'Redirect', Tabs: { Screen: 'Tab' }, useRouter: () => ({ push: path => paths.push(path) }), useSegments: () => ['(tabs)', segment] },
     'react-i18next': { useTranslation: () => ({ t: x => x }) },
     '@/components/IconSymbol': { IconSymbol: 'Icon' },
@@ -163,4 +163,52 @@ test('the iOS Food chooser opens search once after dismissal, never from Coach',
   assert.equal(paths[0].params.firstMealSearch,'1');
   assert.equal(nested(mountTabs({platform:'ios'}).render(), e=>e.type==='FoodPrompt').props.visible,false);
   assert.ok(!nested(mountTabs({platform:'ios',state:'checking',segment:'(home)'}).render(),e=>e.type==='FoodPrompt'));
+});
+
+test('Android Food chooser uses the native overlay and routes Search/Scan once; dismissal stays in Food', () => {
+  for(const [action,destination] of [['search','/add-food'],['scan','/barcode-scanner'],['skip',null]]){
+    const {render,paths,suspended}=mountTabs({platform:'android', segment:'(home)'});
+    const prompt=nested(render(),e=>e.type==='FoodPrompt');
+    assert.ok(prompt);
+    assert.equal(prompt.props.overlay,true);
+    assert.equal(prompt.props.visible,true);
+    assert.deepEqual(suspended,[true]);
+    prompt.props.onChoose(action);
+    prompt.props.onChoose('scan');
+    if(destination){
+      assert.equal(paths.length,1);
+      assert.equal(paths[0].pathname,destination);
+      if(action==='search')assert.equal(paths[0].params.firstMealSearch,'1');
+      if(action==='scan')assert.equal(paths[0].params.mode,'diary');
+    } else assert.deepEqual(paths,[]);
+    assert.ok(!nested(render(),e=>e.type==='FoodPrompt'));
+  }
+  for(const options of [{segment:'coach'},{state:'checking'},{owner:'other'},{stage:false}]){
+    const {render}=mountTabs({platform:'android',segment:'(home)',...options});
+    assert.ok(!nested(render(),e=>e.type==='FoodPrompt'||e.type==='Prompt'));
+  }
+  assert.match(read('app/(tabs)/(home)/_layout.tsx'),/if \(usesNativeOnboarding\(Platform.OS\)\) return;/);
+});
+
+test('Android overlay handles system Back without a native iOS dismissal dependency', () => {
+  const choices=[],subscriptions=[],cleanup=[];
+  const component=load('components/FirstMealFoodPrompt.tsx',{
+    react:{useEffect:fn=>cleanup.push(fn())},
+    'react/jsx-runtime':{jsx:node,jsxs:node},
+    'react-native':{
+      BackHandler:{addEventListener:(event,fn)=>{subscriptions.push([event,fn]);return {remove:()=>choices.push('removed')};}},
+      Modal:'Modal', ScrollView:'ScrollView', StyleSheet:{create:x=>x}, Text:'Text', TouchableOpacity:'Button', View:'View',
+    },
+    'react-i18next':{useTranslation:()=>({i18n:{resolvedLanguage:'es'}})},
+    '@/styles/commonStyles':{colors:{}},
+  }).default;
+  const tree=component({visible:true,overlay:true,onChoose:a=>choices.push(a)});
+  assert.equal(tree.type,'View');
+  assert.ok(!nested(tree,e=>e.type==='Modal'));
+  assert.equal(nested(tree,e=>e.props?.testID==='first-meal-scan').props.children.props.children,'Escanear código de barras');
+  assert.equal(subscriptions.length,1);
+  assert.equal(subscriptions[0][0],'hardwareBackPress');
+  assert.equal(subscriptions[0][1](),true);
+  cleanup[0]();
+  assert.deepEqual(choices,['skip','removed']);
 });

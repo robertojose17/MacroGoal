@@ -30,11 +30,13 @@ test('planner never emits selections beyond the supported 12 limit',()=>{
  assert.equal(toggleOnboardingFoodSelection(text,options[maxOnboardingExclusions][0]),text);
  assert.equal(readOnboardingFoodSelection(toggleOnboardingFoodSelection(text,options[0][0])).keys.length,maxOnboardingExclusions-1);
 });
-test('iOS Step 8 uses a closed dropdown by default with no unrestricted text',()=>{
+test('Native Step 8 and recovery use a controlled dropdown; web retains text input',()=>{
  const src=readFileSync('app/onboarding/complete.tsx','utf8');
  const section=src.slice(src.indexOf('function Step8('),src.indexOf('function Step9('));
  const choose=readFileSync('components/OnboardingFoodExclusionChoices.tsx','utf8');
- assert.match(section,/Platform.OS==='ios' \? <OnboardingFoodExclusionChoices [^>]*\/> : <TextInput/);
+ assert.match(section,/usesNativeOnboarding\(Platform.OS\) \? <OnboardingFoodExclusionChoices [^>]*\/> : <TextInput/);
+ const recovery=readFileSync('components/OnboardingFoodExclusionRecovery.tsx','utf8');
+ assert.match(recovery,/usesNativeOnboarding\(Platform.OS\)[\s\S]*?\? <OnboardingFoodExclusionChoices [^>]*\/>[\s\S]*?: <TextInput/);
  assert.doesNotMatch(choose,/TextInput|onChangeText/);
  assert.match(choose,/No exclusions/);
  assert.match(choose,/onChange\(''\)/);

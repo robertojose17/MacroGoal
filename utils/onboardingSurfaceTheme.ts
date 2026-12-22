@@ -1,6 +1,6 @@
 import { planningSurfacePalette, type PlanningSurfacePalette } from './planningSurfaceTheme';
 
-// Match the pre-673 iPhone onboarding (black surfaces and the original green).
+// Match the approved native onboarding (black surfaces and the original green).
 export const iphoneOnboardingPalette: PlanningSurfacePalette = {
   background: '#0A0A0A',
   card: '#161616',
@@ -13,6 +13,10 @@ export const iphoneOnboardingPalette: PlanningSurfacePalette = {
   onAction: '#0A0A0A',
 };
 
+export function usesNativeOnboarding(platform: string): boolean {
+  return platform === 'ios' || platform === 'android';
+}
+
 export function onboardingSurfacePalette(platform: string, dark: boolean): PlanningSurfacePalette {
-  return platform === 'ios' ? iphoneOnboardingPalette : planningSurfacePalette(dark);
+  return usesNativeOnboarding(platform) ? iphoneOnboardingPalette : planningSurfacePalette(dark);
 }

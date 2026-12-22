@@ -6,6 +6,7 @@ import {PremiumCheckpointInline} from '@/components/PremiumCheckpointInline';
 import {PremiumCheckpointScrollView} from '@/components/PremiumCheckpointViewport';
 import {OnboardingBreakfastTeaser} from '@/components/OnboardingBreakfastTeaser';
 import {planningSurfacePalette,type PlanningSurfacePalette} from '@/utils/planningSurfaceTheme';
+import {usesNativeOnboarding} from '@/utils/onboardingSurfaceTheme';
 import type {PremiumFlow} from '@/utils/premiumCheckpointContract';
 
 type Props = {
@@ -26,11 +27,12 @@ export function OnboardingPlanOffer({
   reviewed, owner, es, canChooseDays, premiumReady, manualLabel, palette:onboardingPalette, onBack, onManual, onChooseDays, onPlan,
 }: Props) {
   const legacyPalette = planningSurfacePalette(useColorScheme() === 'dark');
-  const palette = Platform.OS === 'ios' ? onboardingPalette : legacyPalette;
+  const nativeOnboarding = usesNativeOnboarding(Platform.OS);
+  const palette = nativeOnboarding ? onboardingPalette : legacyPalette;
   const [breakfastKey,setBreakfastKey] = useState<string|null>(null);
   const preview = owner && reviewed.preview?.owner === owner ? reviewed.preview : null;
   const previewKey = preview ? `${preview.owner}:${preview.id}` : null;
-  const showBreakfast = Platform.OS === 'ios' && !!previewKey && previewKey === breakfastKey;
+  const showBreakfast = nativeOnboarding && !!previewKey && previewKey === breakfastKey;
   return <SafeAreaView style={[styles.root, {backgroundColor:palette.background}]}>
     <PremiumCheckpointScrollView key={showBreakfast?'breakfast':'daily-plan'} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <TouchableOpacity accessibilityRole="button" style={styles.back} onPress={showBreakfast?()=>setBreakfastKey(null):onBack}>
@@ -39,7 +41,7 @@ export function OnboardingPlanOffer({
       {showBreakfast && preview
         ? <OnboardingBreakfastTeaser meal={preview.firstMeal} es={es} palette={palette} />
         : <OnboardingReviewedPreview {...reviewed} es={es} owner={owner} palette={palette}
-            onSeeBreakfast={Platform.OS==='ios'?()=>setBreakfastKey(previewKey):undefined} />}
+            onSeeBreakfast={nativeOnboarding?()=>setBreakfastKey(previewKey):undefined} />}
       {premiumReady && reviewed.preview && reviewed.preview.owner === owner && (canChooseDays
         ? <TouchableOpacity accessibilityRole="button" style={[styles.cta, {backgroundColor:palette.action}]} onPress={onChooseDays}>
             <Text style={[styles.ctaText, {color:palette.onAction}]}>{es ? 'Elegir mis días' : 'Choose my days'}</Text>
@@ -50,7 +52,7 @@ export function OnboardingPlanOffer({
           </TouchableOpacity>}
         </PremiumCheckpointInline>)}
       {!showBreakfast && <TouchableOpacity accessibilityRole="button" style={styles.manual} onPress={onManual}>
-        <Text style={Platform.OS === 'ios'
+        <Text style={nativeOnboarding
           ? [styles.manualLabel, {color:palette.secondaryText}]
           : [styles.link, {color:palette.action}]}>{manualLabel}</Text>
       </TouchableOpacity>}

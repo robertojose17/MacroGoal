@@ -27,7 +27,7 @@ import { ChefHat, Clock, Bookmark, BookmarkCheck, Search } from 'lucide-react-na
 import { useTranslation } from 'react-i18next';
 import { useStreakRescue } from '@/hooks/useStreakRescue';
 import StreakRescueModal from '@/components/StreakRescueModal';
-import { useRouter, useFocusEffect } from 'expo-router';
+import { useRouter, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, spacing, borderRadius, typography } from '@/styles/commonStyles';
 import { useColorScheme } from '@/hooks/useColorScheme';
@@ -145,10 +145,20 @@ export default function HomeScreen() {
   const [adaptiveBannerDismissed, setAdaptiveBannerDismissed] = useState(false);
   const [latestTdeeEstimate, setLatestTdeeEstimate] = useState<any>(null);
 
-  // Segmented control
-  const [activeTab, setActiveTab] = useState<'tracking' | 'planning' | 'recipes'>('tracking');
-  const slideAnim = useRef(new Animated.Value(0)).current;
+  // Reviewed plan exits request the Planning segment on the shared Food tab.
+  const { tab: requestedTab } = useLocalSearchParams<{ tab?: string }>();
   const screenWidth = Dimensions.get('window').width;
+  const [activeTab, setActiveTab] = useState<'tracking' | 'planning' | 'recipes'>(
+    () => requestedTab === 'planning' ? 'planning' : 'tracking',
+  );
+  const slideAnim = useRef(new Animated.Value(requestedTab === 'planning' ? -screenWidth : 0)).current;
+  useFocusEffect(useCallback(() => {
+    if (requestedTab !== 'planning') return;
+    setActiveTab('planning');
+    slideAnim.setValue(-screenWidth);
+    // Consume the request so reopening another plan can select Planning again.
+    router.setParams({ tab: undefined });
+  }, [requestedTab, router, screenWidth, slideAnim]));
 
   // ── Tracking state ──
   const [goal, setGoal] = useState<ActiveGoal | null>(null);
