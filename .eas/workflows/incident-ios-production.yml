@@ -1,0 +1,22 @@
+name: Build and upload Macro Goal iOS 23.0.8
+on:
+  workflow_dispatch: {}
+jobs:
+  build_ios:
+    name: Build signed iPhone production
+    type: build
+    params:
+      platform: ios
+      profile: production
+      message: "23.0.8 Planning recovery"
+    hooks:
+      after_install_node_modules:
+        - name: Verify Planning conflict recovery
+          run: node --test tests/planning-conflict-recovery.test.cjs
+  submit_ios:
+    name: Upload iOS to App Store Connect
+    type: submit
+    needs: [build_ios]
+    params:
+      build_id: ${{ needs.build_ios.outputs.build_id }}
+      profile: production
