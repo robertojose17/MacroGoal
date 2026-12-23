@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';import{reviewCommissionCandidates as calc}from'./commission-policy.mjs';
+const claims=[{partnerId:'p',customerId:'c',attributedAt:'2026-12-01T00:00:00Z',verified:true}];const i={store:'APP_STORE',environment:'PRODUCTION',kind:'INITIAL_PURCHASE',periodType:'NORMAL',entitlementVerified:true,grossUsdCents:999,transactionId:'i',originalTransactionId:'i',customerId:'c',paidAt:'2026-12-02T00:00:00Z'};const r={...i,kind:'RENEWAL',transactionId:'r',paidAt:'2027-01-02T00:00:00Z'};const s={transactionKey:'APP_STORE:i',cleared:true,verifiedAllocation:true,netUsdCents:849};let n=0;const pass=(name,fn)=>{fn();n++;console.log('PASS',name)};
+pass('no cleared receipts no commission balance',()=>assert.equal(calc({claims,events:[i]})[0].commissionUsdCents,null));
+pass('25 percent of reconciled receipts',()=>assert.equal(calc({claims,events:[i],settlements:[s]})[0].commissionUsdCents,212));
+pass('renewal independent transaction',()=>assert.equal(calc({claims,events:[i,r]}).length,2));
+pass('duplicate webhooks count once',()=>assert.equal(calc({claims,events:[i,i,r,r]}).length,2));
+pass('trial sandbox promotional excluded',()=>assert.equal(calc({claims,events:[{...i,periodType:'TRIAL'},{...i,environment:'SANDBOX'},{...i,store:'PROMOTIONAL'}]}).length,0));
+pass('auto-renew disabled is not refund',()=>assert.equal(calc({claims,events:[i,{...i,kind:'CANCELLATION',grossUsdCents:0}]}).length,1));
+pass('refund excludes purchase',()=>assert.equal(calc({claims,events:[i,{...i,kind:'CANCELLATION',grossUsdCents:-999}]}).length,0));
+pass('legacy double-credit denied',()=>assert.equal(calc({claims,events:[i],legacyTransactionKeys:['APP_STORE:i']}).length,0));
+pass('legacy customer excluded',()=>assert.equal(calc({claims,events:[i],legacyCustomerIds:['c']}).length,0));
+pass('transfer requires review',()=>assert.equal(calc({claims,events:[i,{...i,kind:'TRANSFER',transferOwnerIds:['c']}]}).length,0));
+pass('claim after sale denied',()=>assert.equal(calc({claims:[{...claims[0],attributedAt:'2026-12-03T00:00:00Z'}],events:[i,r]}).length,0));
+pass('annual anniversary excluded under proposed 12 month window',()=>assert.equal(calc({claims,events:[i,{...r,paidAt:'2027-12-02T00:00:00Z'}]}).length,1));
+pass('ambiguous duplicate settlement pending',()=>assert.equal(calc({claims,events:[i],settlements:[s,s]})[0].commissionUsdCents,null));
+pass('no fake payout from gross or mismatched store chain',()=>assert.equal(calc({claims,events:[i,{...r,store:'PLAY_STORE'}],settlements:[{...s,netUsdCents:2000}]}).length,1));
+pass('multi-affiliate and self claim excluded',()=>{assert.equal(calc({claims:[...claims,{...claims[0],partnerId:'q'}],events:[i]}).length,0);assert.equal(calc({claims:[{...claims[0],partnerId:'c'}],events:[i]}).length,0)});
+console.log(`${n} reconciliation policy tests passed`);
