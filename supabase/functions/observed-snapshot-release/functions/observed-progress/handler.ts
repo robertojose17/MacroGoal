@@ -42,12 +42,22 @@ export function createObservedProgressHandler(deps:Dependencies) {
       let body:any;try{body=JSON.parse(text);}catch{return reply(400,{error:'invalid_request'});}
       if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>k!=='userId'))return reply(400,{error:'invalid_request'});
       if(body.userId!==undefined&&body.userId!==owner)return reply(403,{error:'owner_mismatch'});
-      const before=await deps.context(authorization);access(before,owner);
-      const now=deps.now?.()??new Date(),data=await deps.read(owner,authorization,now);
-      const after=await deps.context(authorization);access(after,owner);
-      if(before.fingerprint!==after.fingerprint||before.today!==after.today||data.todayStr!==before.today||
-        todayInZone(now,data.profile.timezone)!==before.today||data.profile.journey_start_date!==after.profile?.journey_start_date)
-        return reply(409,{error:'context_changed'});
+      // This POST is observation-only. Retry one fresh complete read on explicit context invalidation, never reuse a partial snapshot.
+      let data:any;
+      for(let attempt=0;attempt<2;attempt++) {
+        try {
+          const before=await deps.context(authorization);access(before,owner);
+          const now=deps.now?.()??new Date(),candidate=await deps.read(owner,authorization,now);
+          const after=await deps.context(authorization);access(after,owner);
+          if(before.fingerprint!==after.fingerprint||before.today!==after.today||candidate.todayStr!==before.today||
+            todayInZone(now,candidate.profile.timezone)!==before.today||candidate.profile.journey_start_date!==after.profile?.journey_start_date)
+            throw new Error('context_changed');
+          data=candidate;
+          break;
+        }catch(error){
+          if(req.signal.aborted || attempt!==0 || !(error instanceof Error) || error.message!=='context_changed')throw error;
+        }
+      }
       const {profile,activeGoal,allGoals,checkInWeights,nutritionRaw,tdeeEstimates,todayStr}=data;
       const timeline=buildTargetTimeline(allGoals,tdeeEstimates,profile.timezone);
       const weightSource=resolveWeightSource(checkInWeights);

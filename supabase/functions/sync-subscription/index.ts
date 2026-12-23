@@ -1,4 +1,4 @@
-import { readV2Active } from './v2-positive.ts';
+import { readV2State } from './v2-positive.ts';
 import { serve } from 'https://deno.land/std@0.208.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.0';
 
@@ -106,6 +106,11 @@ serve(async (req) => {
         headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
       },
     );
+    if (Deno.env.get('ACCOUNT_ERASURE_WRITER_FENCE_ENABLED') === 'true') {
+      const { data: allowed, error: erasureError } = await admin.rpc('account_erasure_media_allowed_v1', { p_actor: user.id });
+      if (erasureError) return unavailable();
+      if (allowed !== true) return authReply(401);
+    }
     const { data: profile, error: profileError } = await admin
       .from('users').select('updated_at, user_type').eq('id', user.id).maybeSingle();
     if (profileError || !profile) return unavailable();
@@ -137,19 +142,44 @@ serve(async (req) => {
     }
 
     let mirrorState: PremiumState = 'unknown';
+    let mirrorConfirmedAbsent = false;
     if (providerState !== 'active') {
       const { data: subscription, error: subscriptionError } = await admin
         .from('subscriptions').select('status, expiration_at, current_period_end')
         .eq('user_id', user.id).maybeSingle();
       if (!subscriptionError) {
+        mirrorConfirmedAbsent = subscription === null;
         mirrorState = classifyMirror(subscription, existingPremium, Date.now());
       }
     }
 
-    // The configured v2 key can prove current production access if the v1 key
-    // is absent. Never revoke or infer free from v2, an outage, or an empty result.
-    if (!rcApiKey && rcApiKeyV2 && mirrorState !== 'active' && await readV2Active(user.id, rcApiKeyV2)) {
-      providerState = 'active';
+    // Use v2 only with its complete, fresh official evidence. An absent mirror
+    // is never by itself evidence of free access, and v2 may never downgrade.
+    let v2State: PremiumState = 'unknown';
+    const v2ReadStarted = Date.now();
+    if (!rcApiKey && rcApiKeyV2 && mirrorState !== 'active') {
+      v2State = await readV2State(user.id, rcApiKeyV2);
+      if (v2State === 'active') providerState = 'active';
+    }
+    // Confirm the existing free state only for a complete negative v2 read and
+    // a successful query proving no mirror exists. Do not change profile state
+    // or timestamp. Re-read to reject concurrent profile/purchase updates.
+    if (v2State === 'inactive' && mirrorConfirmedAbsent && profile.user_type === 'free') {
+      // The existing authority's protected test account registry can allow sandbox
+      // rights. A production-only negative must not claim these actors are free.
+      const { data: qaScope, error: qaError } = await admin.rpc('common_premium_qa_scope_v1', { p_actor: user.id });
+      if (qaError || qaScope !== null) return unavailable();
+      const { data: latest, error: latestError } = await admin
+        .from('users').select('updated_at, user_type').eq('id', user.id).maybeSingle();
+      if (latestError || !latest || latest.user_type !== 'free' || latest.updated_at !== profile.updated_at) return unavailable();
+      const { data: latestMirror, error: latestMirrorError } = await admin
+        .from('subscriptions').select('status, expiration_at, current_period_end')
+        .eq('user_id', user.id).maybeSingle();
+      if (latestMirrorError || latestMirror !== null || Date.now() - v2ReadStarted >= 30000) return unavailable();
+      console.log('[sync-premium] Existing free state confirmed by v2');
+      return new Response(JSON.stringify({ is_premium: false, user_type: 'free' }), {
+        status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+      });
     }
 
     let is_premium: boolean;
@@ -187,3 +217,4 @@ serve(async (req) => {
     });
   }
 });
+

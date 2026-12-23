@@ -1,0 +1,46 @@
+{
+  "date": "2026-12-23",
+  "purpose": "Exact production deployment snapshots; not native builds",
+  "functions": [
+    {
+      "name": "track-onboarding",
+      "version": 28,
+      "entrypoint": "track-onboarding/index.ts",
+      "verify_jwt": false,
+      "source_directory": "release-candidates/production-edge-incident-2026-12-23/track-onboarding",
+      "files_count": 6
+    },
+    {
+      "name": "sync-subscription",
+      "version": 48,
+      "entrypoint": "functions/sync-subscription/index.ts",
+      "verify_jwt": true,
+      "source_directory": "release-candidates/production-edge-incident-2026-12-23/sync-subscription",
+      "files_count": 4
+    },
+    {
+      "name": "progress-intelligence",
+      "version": 47,
+      "entrypoint": "supabase/functions/observed-snapshot-release/functions/progress-intelligence/index.ts",
+      "verify_jwt": true,
+      "source_directory": "release-candidates/production-edge-incident-2026-12-23/progress-intelligence",
+      "files_count": 115
+    },
+    {
+      "name": "lookup-barcode",
+      "version": 63,
+      "entrypoint": "lookup-barcode/index.ts",
+      "verify_jwt": true,
+      "source_directory": "release-candidates/production-edge-incident-2026-12-23/lookup-barcode",
+      "files_count": 22
+    },
+    {
+      "name": "generate-meal-plan",
+      "version": 90,
+      "entrypoint": "functions/generate-meal-plan/index.ts",
+      "verify_jwt": true,
+      "source_directory": "release-candidates/production-edge-incident-2026-12-23/generate-meal-plan",
+      "files_count": 32
+    }
+  ]
+}
