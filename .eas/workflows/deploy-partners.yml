@@ -1,0 +1,18 @@
+name: Deploy Macro Goal Partners web portal
+on:
+  workflow_dispatch: {}
+jobs:
+  deploy_partners:
+    name: Deploy isolated live Partners portal
+    type: deploy
+    environment: production
+    env:
+      MG_PARTNERS_ALIAS: partners
+    params:
+      alias: partners
+      prod: false
+      source_maps: false
+    hooks:
+      before_deploy:
+        - name: Keep only the Partners static portal
+          run: node partners-web/prepare-deployment.mjs
