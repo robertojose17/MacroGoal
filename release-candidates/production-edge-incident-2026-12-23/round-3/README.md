@@ -1,0 +1,1 @@
+sync-subscription v50, deployed 2026-12-23T22:48:19.179Z. Same authenticated owner bounded retry only on missing profile, errors/fence/abort fail closed, no new profiles or Free grants. 78 tests passed (67 route and 11 provider). No native build.
