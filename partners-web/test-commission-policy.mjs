@@ -15,4 +15,18 @@ pass('annual anniversary excluded under proposed 12 month window',()=>assert.equ
 pass('ambiguous duplicate settlement pending',()=>assert.equal(calc({claims,events:[i],settlements:[s,s]})[0].commissionUsdCents,null));
 pass('no fake payout from gross or mismatched store chain',()=>assert.equal(calc({claims,events:[i,{...r,store:'PLAY_STORE'}],settlements:[{...s,netUsdCents:2000}]}).length,1));
 pass('multi-affiliate and self claim excluded',()=>{assert.equal(calc({claims:[...claims,{...claims[0],partnerId:'q'}],events:[i]}).length,0);assert.equal(calc({claims:[{...claims[0],partnerId:'c'}],events:[i]}).length,0)});
+const trial={...i,periodType:'TRIAL',grossUsdCents:0,transactionId:'trial',originalTransactionId:'trial',paidAt:'2026-12-02T00:00:00Z'};
+const conversion={...r,transactionId:'first-charge',originalTransactionId:'trial',paidAt:'2026-12-09T00:00:00Z',trialConversionVerified:true};
+const next={...conversion,transactionId:'next-charge',paidAt:'2027-01-09T00:00:00Z',trialConversionVerified:false};
+pass('free trial earns zero, first paid conversion and renewal qualify',()=>{assert.equal(calc({claims,events:[trial]}).length,0);assert.equal(calc({claims,events:[trial,conversion]}).length,1);assert.equal(calc({claims,events:[trial,conversion,next]}).length,2)});
+pass('trial conversions deduplicate reordered webhook delivery',()=>assert.equal(calc({claims,events:[next,conversion,trial,trial,conversion,next]}).length,2));
+pass('trial window anchored to first paid conversion, not trial start',()=>{const atYear={...next,transactionId:'anniversary',paidAt:'2027-12-09T00:00:00Z'};const beforeYear={...next,transactionId:'before-anniversary',paidAt:'2027-12-08T00:00:00Z'};assert.equal(calc({claims,events:[trial,conversion,beforeYear,atYear]}).length,2)});
+pass('ordinary renewal not first payment without verified trial conversion',()=>assert.equal(calc({claims,events:[trial,{...conversion,trialConversionVerified:false},next]}).length,0));
+pass('conversion without matching trial is held',()=>assert.equal(calc({claims,events:[conversion,next]}).length,0));
+pass('trial started before referral is not eligible',()=>assert.equal(calc({claims:[{...claims[0],attributedAt:'2026-12-05T00:00:00Z'}],events:[trial,conversion,next]}).length,0));
+pass('mismatched trial store or subscription chain is held',()=>{assert.equal(calc({claims,events:[{...trial,store:'PLAY_STORE'},conversion,next]}).length,0);assert.equal(calc({claims,events:[{...trial,originalTransactionId:'other'},conversion,next]}).length,0)});
+pass('earlier paid renewal prevents restart by later initial',()=>assert.equal(calc({claims,events:[{...r,paidAt:'2026-11-01T00:00:00Z'},i]}).length,0));
+pass('contradictory duplicate conversion held for review',()=>assert.equal(calc({claims,events:[trial,conversion,{...conversion,trialConversionVerified:false},next]}).length,0));
+pass('legacy credit on first payment blocks new recurring chain',()=>assert.equal(calc({claims,events:[i,r],legacyTransactionKeys:['APP_STORE:i']}).length,0));
 console.log(`${n} reconciliation policy tests passed`);
+
