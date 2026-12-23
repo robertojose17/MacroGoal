@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node test-referral-context.mjs && node test-foundation.mjs && node test-commission-policy.mjs && node test-operations.mjs && node test-payout-intents.mjs && node test-portal-ui-local.mjs"
+    "test": "node test-referral-context.mjs && node test-foundation.mjs && node test-commission-policy.mjs && node test-operations.mjs && node test-payout-intents.mjs && node test-link-click.mjs && node test-partner-clicks.mjs && node test-settlement-allocation.mjs && node test-portal-ui-local.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.89.0",
