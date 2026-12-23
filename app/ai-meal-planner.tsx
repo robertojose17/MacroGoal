@@ -1,5 +1,5 @@
 import { recipeStyleOptions } from '@/utils/mealPreferenceCompatibility';
-import { reviewedPlanPreferenceHint } from '@/utils/reviewedPlanPreferenceProblem';
+import { reviewedPlanPreferenceHint, isReviewedPlanningConflict } from '@/utils/reviewedPlanPreferenceProblem';
 import { readCreatedReviewedPlan, reviewedPlanningRoute } from '@/utils/reviewedPlanCalendar';
 import { scaleOptionalFiber } from '@/utils/optionalFiber';
 import { holdDraftPlanRecipe } from '@/utils/planRecipePreview';
@@ -561,6 +561,7 @@ export default function AIMealPlannerScreen() {
   const generationBusy = useRef(false);
   const writeBlocked = useRef(false);
   const reloadAfterPreferences = useRef(false);
+  const [refreshOwner, setRefreshOwner] = useState<string|null>(null);
   const [userPreferences, setUserPreferences] = useState<UserPreferences | null>(null);
   const [generatedPlan, setGeneratedPlan] = useState<GeneratedPlan | null>(null);
 
@@ -585,12 +586,12 @@ export default function AIMealPlannerScreen() {
   const [toastVisible, setToastVisible] = useState(false);
   const toastKey = useRef(0);
 
-  const loadUserGoals = useCallback(async () => {
+  const loadUserGoals = useCallback(async (expectedOwner?:string) => {
     const epoch = ++generationEpoch.current;
     goalContext.current = null; setUserGoals(null); setUserPreferences(null);
     try {
       const { data: { user }, error } = await supabase.auth.getUser();
-      if (error || !user || !isMounted.current || epoch !== generationEpoch.current) return;
+      if (error || !user || !isMounted.current || epoch !== generationEpoch.current || (expectedOwner && user.id!==expectedOwner)) return;
       goalOwner.current = user.id;
       const [goal, prefs] = await Promise.all([
         readActiveGoal(user.id),
@@ -601,6 +602,7 @@ export default function AIMealPlannerScreen() {
       if (session.error || session.data.session?.user.id !== user.id || prefs.error || !prefs.data) throw Error('goal_source_unavailable');
       const snapshot = acceptedGoalSnapshot(goal);
       goalContext.current = {owner:user.id,snapshot};
+      setRefreshOwner(null);
       setUserGoals({daily_calories:goal.daily_calories,daily_protein:goal.protein_g,daily_carbs:goal.carbs_g,daily_fats:goal.fats_g});
       setUserPreferences({dietary_restrictions:prefs.data.dietary_restrictions,protein_preferences:prefs.data.protein_preferences,recipe_styles:prefs.data.recipe_styles,disliked_foods:prefs.data.disliked_foods});
     } catch {
@@ -610,7 +612,7 @@ export default function AIMealPlannerScreen() {
 
   useEffect(() => {
     isMounted.current = true;
-    const invalidate = () => { generationEpoch.current++; goalContext.current=null; setUserGoals(null); setUserPreferences(null); setGeneratedPlan(null); setStep('preferences'); setReplacing(false); };
+    const invalidate = () => { generationEpoch.current++; goalContext.current=null; setRefreshOwner(null); setUserGoals(null); setUserPreferences(null); setGeneratedPlan(null); setStep('preferences'); setReplacing(false); };
     void loadUserGoals();
     const unsubscribe=subscribeGoalChanged(owner=>{
       if (owner && owner!==goalOwner.current) return;
@@ -687,10 +689,19 @@ export default function AIMealPlannerScreen() {
     } catch (e: any) {
       console.error('[AIMealPlanner] handleGenerate error:', e?.message || e);
       if (!current()) return;
-      if (/goal_changed|goal_source_unavailable|active_goal_unavailable|account_changed/.test(String(e?.message))) { goalContext.current=null; setUserGoals(null); setUserPreferences(null); setGeneratedPlan(null); }
+      if (isReviewedPlanningConflict(e?.message)||/goal_source_unavailable|account_changed/.test(String(e?.message))) { goalContext.current=null; setUserGoals(null); setUserPreferences(null); setGeneratedPlan(null); }
       setStep('preferences');
       const es=/^es/i.test(i18n.language);
-      if(e?.message==='verified_plan_unavailable'||e?.message==='unsupported_saved_restriction'){
+      if(isReviewedPlanningConflict(e?.message)){
+        setRefreshOwner(context.owner);
+        Alert.alert(es?'Tu meta o preferencias cambiaron':'Your goal or preferences changed',
+          es?'Actualiza tus metas y preferencias antes de generar otro plan. No cambiaremos tus restricciones ni tus planes guardados.':'Refresh your goals and preferences before generating another plan. We will not change your restrictions or saved plans.',
+          [{text:es?'Actualizar metas y preferencias':'Refresh goals and preferences',onPress:()=>{
+            // This action only reads the same owner's current goals/preferences.
+            // Never auto-generate or repeat a potentially accepted reservation.
+            if(current()&&goalOwner.current===context.owner)void loadUserGoals(context.owner);
+          }},{text:es?'Volver':'Back',style:'cancel'}]);
+      }else if(e?.message==='verified_plan_unavailable'||e?.message==='unsupported_saved_restriction'){
         Alert.alert(es?'No hay un plan verificado':'No verified plan available',
           e?.message==='unsupported_saved_restriction'?reviewedPlanPreferenceHint(es):
             es?'No encontramos un día completo para tu meta y preferencias. No cambiamos ninguna restricción.':
@@ -700,7 +711,7 @@ export default function AIMealPlannerScreen() {
       }else Alert.alert(t('common.error'),e?.message||t('aiMealPlanner.failedToGenerate'));
     }
     finally { generationBusy.current = false; }
-  }, [userGoals, foodPrefs, userPreferences, t, reviewedCreate, router]);
+  }, [userGoals, foodPrefs, userPreferences, t, reviewedCreate, router, loadUserGoals]);
 
   const handleRegenerate = useCallback(() => {
     console.log('[AIMealPlanner] Regenerate button pressed');
@@ -1295,13 +1306,19 @@ export default function AIMealPlannerScreen() {
 
           {/* Generate button — inside scroll view */}
           <TouchableOpacity
-            style={[styles.generateBtn, { opacity: userGoals ? 1 : 0.5, marginTop: 24 }]}
-            onPress={handleGenerate}
-            disabled={!userGoals}
+            style={[styles.generateBtn, { opacity: userGoals || refreshOwner ? 1 : 0.5, marginTop: 24 }]}
+            onPress={()=>{
+              if(refreshOwner){
+                if(goalOwner.current===refreshOwner)void loadUserGoals(refreshOwner);
+                return;
+              }
+              void handleGenerate();
+            }}
+            disabled={!userGoals&&!refreshOwner}
             activeOpacity={0.85}
           >
             <IconSymbol ios_icon_name="sparkles" android_material_icon_name="auto-awesome" size={20} color="#fff" />
-            <Text style={styles.generateBtnText}>{t('aiMealPlanner.generateMyPlan')}</Text>
+            <Text style={styles.generateBtnText}>{refreshOwner?(/^es/i.test(i18n.language)?'Actualizar metas y preferencias':'Refresh goals and preferences'):t('aiMealPlanner.generateMyPlan')}</Text>
           </TouchableOpacity>
         </PremiumCheckpointScrollView>
         </KeyboardAvoidingView>
@@ -2313,3 +2330,4 @@ const styles = StyleSheet.create({
     textDecorationLine: 'underline',
   },
 });
+

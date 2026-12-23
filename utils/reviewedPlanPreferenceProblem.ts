@@ -18,3 +18,19 @@ export const hasReviewedPlanUnavailable=(error:unknown)=>hasReviewedCode(error,u
 export const reviewedPlanPreferenceHint = (spanish:boolean) => spanish
  ? 'Hay una preferencia que no reconocemos. Revisa tu lista de alimentos excluidos en Settings.'
  : 'We didn’t recognize one preference. Check your excluded foods in Settings.';
+
+
+export type ReviewedPlanningConflict='goal_changed'|'preferences_changed'|'active_goal_unavailable';
+const planningConflicts=new Set<unknown>(['goal_changed','preferences_changed','active_goal_unavailable']);
+/** Only an exact reviewed HTTP 409 code; no arbitrary server text or unknown conflicts. */
+export async function readReviewedPlanningConflict(error:unknown):Promise<ReviewedPlanningConflict|null>{
+ if(!error||typeof error!=='object')return null;
+ const r=(error as {context?:{status?:unknown;clone?:()=>{json:()=>Promise<unknown>}}}).context;
+ if(r?.status!==409||typeof r.clone!=='function')return null;
+ try{
+   const b=await r.clone().json();
+   const code=b&&typeof b==='object'?(b as {error?:unknown}).error:null;
+   return typeof code==='string'&&planningConflicts.has(code)?code as ReviewedPlanningConflict:null;
+ }catch{return null;}
+}
+export const isReviewedPlanningConflict=(value:unknown):value is ReviewedPlanningConflict=>planningConflicts.has(value);
