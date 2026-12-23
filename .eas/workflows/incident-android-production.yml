@@ -1,0 +1,22 @@
+name: Build and submit Macro Goal Android 23.0.8
+on:
+  workflow_dispatch: {}
+jobs:
+  build_android:
+    name: Build signed Android production
+    type: build
+    params:
+      platform: android
+      profile: production
+      message: "23.0.8 Planning recovery"
+    hooks:
+      after_install_node_modules:
+        - name: Verify Planning conflict recovery
+          run: node --test tests/planning-conflict-recovery.test.cjs
+  submit_android:
+    name: Submit Android to Google Play production
+    type: submit
+    needs: [build_android]
+    params:
+      build_id: ${{ needs.build_android.outputs.build_id }}
+      profile: android-steps-production
