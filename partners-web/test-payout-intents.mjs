@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {PGlite} from '@electric-sql/pglite';
+const db=await PGlite.create();
+const id=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
+const q=async(sql)=> (await db.query(sql)).rows;
+let passed=0;
+async function check(label,fn){await fn(); console.log('PASS',label);passed++}
+async function as(role,n,fn){await db.exec(`set role ${role}; select set_config('test.user_id','${n?id(n):''}',false);`);try{return await fn()}finally{await db.exec('reset role')}}
+const rpc=(n,args='')=>q(`select public.${n}(${args}) result`).then(x=>x[0].result);
+try {
+await db.exec(`create role anon; create role authenticated; create schema auth; create table auth.users(id uuid primary key,email_confirmed_at timestamptz,created_at timestamptz default now()); create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('test.user_id',true),'')::uuid$$; grant usage on schema auth to authenticated,anon;
+create table public.users(id uuid primary key,is_admin boolean);
+create table public.affiliate_profiles(id uuid primary key,user_id uuid,status text);
+create table public.affiliate_applications(id uuid primary key);
+create table public.affiliate_attributions(customer_user_id uuid);
+create table public.affiliate_commissions(affiliate_profile_id uuid);
+create table public.affiliate_payouts(affiliate_profile_id uuid,status text,total_amount numeric);
+create table public.referrals(referred_id uuid);
+create table public.revenuecat_events(app_user_id text,environment text,event_type text,amount_usd numeric,revenue_usd numeric,raw_event jsonb);
+insert into auth.users(id,email_confirmed_at) values('${id(1)}',now()),('${id(2)}',now()),('${id(3)}',now()),('${id(4)}',null),('${id(5)}',now()),('${id(6)}',now()),('${id(7)}',now());
+insert into public.users values('${id(1)}',true),('${id(2)}',false),('${id(3)}',false);
+insert into public.affiliate_profiles values('${id(100)}','${id(2)}','active'),('${id(200)}','${id(3)}','approved');
+insert into public.affiliate_commissions values('${id(100)}'),('${id(200)}'),('${id(200)}');
+insert into public.affiliate_payouts values('${id(100)}','paid',12),('${id(200)}','paid',98),('${id(100)}','pending',20);`);
+await db.exec(readFileSync(new URL('./partners-foundation.sql',import.meta.url),'utf8'));
+
+await db.exec(readFileSync(new URL('./partners-operations.sql',import.meta.url),'utf8'));
+const apply=(name,handle,email,terms='v2')=>rpc('partners_apply_v2',["'"+name+"'","'"+handle+"'","'"+email+"'","'"+terms+"'"].join(','));
+const partner=id(5); const partner2=id(6);
+const schema='macrogoal_partners_private';
+const balance=n=>as('authenticated',n,()=>rpc('partners_dashboard_v2'));
+const payout=(n,amount,email,confirmation)=>rpc('partners_record_paid_v2', "'" + id(n) + "'," + amount + ",'" + email + "','" + confirmation + "'");
+await db.exec(readFileSync(new URL('./partners-payout-intents.sql',import.meta.url),'utf8'));
+const prepare=(n,cents=2700,paypal='test@example.test')=>rpc('partners_prepare_payout_v3',"'"+id(n)+"',"+cents+",'"+paypal+"'");
+const record=(i,r='PAYPALTEST123')=>rpc('partners_record_intent_v3',"'"+i+"','"+r+"'");
+const admin=fn=>as('authenticated',1,fn);
+await check('closed and non-admin blocked',async()=>{await admin(()=>assert.rejects(prepare(5)));await as('authenticated',5,()=>assert.rejects(prepare(5)));await as('anon',null,()=>assert.rejects(rpc('partners_admin_v3')));});
+await db.exec("update "+schema+".control set enrollment_open=true,attribution_open=true,terms_version='v2',terms_en='Fixture terms EN',terms_es='Fixture terms ES'");
+await as('authenticated',5,()=>apply('Partner A','@a','test@example.test'));
+await admin(()=>rpc('partners_review_v2',"'"+partner+"','approved'"));
+await db.exec("update "+schema+".control set reconciliation_live=true,payouts_open=true");
+const entry=(s,cents,days=40)=>db.exec("insert into "+schema+".commission_entries(partner_user_id,attribution_customer_id,platform,transaction_id,original_transaction_id,kind,earned_at,amount_cents,settlement_reference,cash_received_at) values ('"+partner+"','"+id(7)+"','APP_STORE','"+s+"','original','initial',now()-interval '"+days+" days',"+cents+",'settlement',now()-interval '1 day')");
+await entry('first',2700);await entry('not-due',900,12);
+await check('preparation requires exact current cleared balance and approved payee',()=>admin(async()=>{await assert.rejects(prepare(5,3600));await assert.rejects(prepare(5,2700,'wrong@example.test'));await assert.rejects(payout(5,2700,'test@example.test','OLDROUTE123'));}));
+let intent;
+await check('prepare does not send money, snapshots exact rows once',()=>admin(async()=>{intent=await prepare(5);assert.equal(intent.amount_cents,2700);assert.equal(intent.existing,false);assert.equal((await prepare(5)).id,intent.id);assert.equal((await rpc('partners_admin_v3')).prepared_payouts.length,1);assert.equal((await rpc('partners_admin_v3')).payout_history.length,0)}));
+await check('partner shows amount reserved separately without payout id',async()=>{const d=await as('authenticated',5,()=>rpc('partners_dashboard_v3'));assert.equal(d.prepared_cents,2700);assert.equal(d.available_cents,0);assert.ok(!JSON.stringify(d).includes(intent.id))});
+await entry('new-credit',500);
+await check('resume after new credits shows same $27 reserved',()=>admin(async()=>{const resumed=await prepare(5,3200);assert.equal(resumed.id,intent.id);assert.equal(resumed.amount_cents,2700);assert.equal(resumed.existing,true)}));
+await check('new unreserved credit remains available',async()=>{const d=await as('authenticated',5,()=>rpc('partners_dashboard_v3'));assert.equal(d.prepared_cents,2700);assert.equal(d.available_cents,500)});
+await check('non-admin cannot see or record prepared payout',()=>as('authenticated',5,async()=>{await assert.rejects(record(intent.id));await assert.rejects(q('select * from '+schema+'.payout_intents'));assert.ok(!JSON.stringify(await rpc('partners_dashboard_v2')).includes(intent.id))}));
+await check('record same exact $27 once leaving new $5 unpaid',()=>admin(async()=>{assert.equal((await record(intent.id)).amount_cents,2700);assert.equal((await record(intent.id)).recorded,true);await assert.rejects(record(intent.id,'OTHERCONFIRMATION'));assert.equal((await rpc('partners_admin_v3')).payout_history.length,1);assert.equal((await rpc('partners_admin_v3')).prepared_payouts.length,0);}));
+await check('partner gets only actual paid amount and remaining balance',async()=>{const d=await balance(5);assert.equal(d.paid_cents,2700);assert.equal(d.available_cents,500);assert.equal(d.pending_cents,900);assert.equal(d.payout_history.length,1);});
+await entry('second-paid',2500);
+let second=await admin(()=>prepare(5,3000));
+await db.exec("update "+schema+".commission_entries set reversed_at=now() where transaction_id='second-paid'");
+await check('refund after prepare flagged; do not silently duplicate or erase payment',()=>admin(async()=>{const report=await rpc('partners_admin_v3');assert.equal(report.prepared_payouts[0].review_required,true);await assert.rejects(record(second.id,'PAYPALTEST123'));const r=await record(second.id,'PAYPALTEST456');assert.equal(r.amount_cents,3000);}));
+await check('refund after recorded stops further payouts for review',async()=>{const d=await balance(5);assert.equal(d.review_required,true);assert.equal(d.payout_ready,false);await admin(()=>assert.rejects(prepare(5)));});
+console.log(passed+' payout intent tests passed');
+}finally{await db.close()}
