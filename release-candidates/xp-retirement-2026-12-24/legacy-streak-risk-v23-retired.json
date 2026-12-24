@@ -1,0 +1,18 @@
+{
+  "function_slug": "streak-risk-notifications",
+  "version": 23,
+  "sha": "ae10ed695cc1106b555f74d675344736016eec4c837fc45653bc2fedfa887963",
+  "verify_jwt": false,
+  "files": [
+    {
+      "name": "index.ts",
+      "content": "// Retired XP-only endpoint. Intentionally no dependencies, service credentials, database reads or writes.\nDeno.serve((request) => {\n  const headers = {\"Content-Type\":\"application/json; charset=utf-8\",\"Cache-Control\":\"no-store\",\n    \"Access-Control-Allow-Origin\":\"*\",\"Access-Control-Allow-Headers\":\"authorization, x-client-info, apikey, content-type\",\n    \"Access-Control-Allow-Methods\":\"POST, OPTIONS\"};\n  if (request.method === \"OPTIONS\") return new Response(null,{status:204,headers});\n  return new Response(JSON.stringify({error:\"feature_retired\",message:\"This feature is no longer available.\"}),{status:410,headers});\n});"
+    }
+  ],
+  "cron12_active": false,
+  "protected_jobs": [
+    30,
+    31
+  ],
+  "test": "Four method fixtures on exact tombstone, readback verified; no DB or pushes"
+}
