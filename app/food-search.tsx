@@ -1,4 +1,5 @@
 import { scheduleSearchPracticalPortion } from '@/utils/searchPracticalPortions';
+import { cacheVerifiedSearchPortion } from '@/utils/foodSearchCache';
 import { useFocusEffect } from '@react-navigation/native';
 import { captureSelectedNutrition } from '@/utils/selectedNutritionCapture';
 import { searchSelectionNeedsConfirmation, searchConfirmationRoute } from '@/utils/searchSelectionSafety';
@@ -151,6 +152,7 @@ export default function FoodSearchScreen() {
   const [isSearching, setIsSearching] = useState(false); // true while any stage is pending
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [partialSearch, setPartialSearch] = useState(false);
+  const [savedSearch, setSavedSearch] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
 
   const searchInputRef = useRef<TextInput>(null);
@@ -175,7 +177,7 @@ export default function FoodSearchScreen() {
 
   useFocusEffect(useCallback(()=>()=>{abortControllerRef.current?.abort();if(debounceTimerRef.current)clearTimeout(debounceTimerRef.current);},[]));
 
-  const performSearch = useCallback((query: string, category: SearchCategory) => {
+  const performSearch = useCallback((query: string, category: SearchCategory, forceRefresh = false) => {
     console.log('[FoodSearch] ========== PERFORMING HYBRID SEARCH ==========');
     console.log('[FoodSearch] Query:', query);
 
@@ -193,21 +195,26 @@ export default function FoodSearchScreen() {
     setResults([]);
     setErrorMessage(null);
     setPartialSearch(false);
+    setSavedSearch(false);
     setHasSearched(true);
     setIsSearching(true);
 
     let practicalScheduled=false;
+    let liveProducts: OpenFoodFactsProduct[] = [];
     hybridSearch(
       query,
       {
         onLocalCacheHit: (products) => {
           if (controller.signal.aborted) return;
+          setSavedSearch(true);
           console.log('[FoodSearch] onLocalCacheHit —', products.length, 'products');
           const merged = mergeProducts(resultsMapRef.current, products, 'local', query);
           setResults(merged);
         },
         onSupabaseHit: (products) => {
           if (controller.signal.aborted) return;
+          setSavedSearch(false);
+          liveProducts=products;
           console.log('[FoodSearch] onSupabaseHit —', products.length, 'products');
           resultsMapRef.current = new Map(); // Server response replaces provisional cache, including [].
           const merged = mergeProducts(resultsMapRef.current, products, 'supabase', query);
@@ -241,15 +248,23 @@ export default function FoodSearchScreen() {
           }
           setErrorMessage(t('foodSearch.connectionIssue'));
         },
-        onComplete: () => {
+        onComplete: (outcome) => {
           if (controller.signal.aborted) return;
-          if(!practicalScheduled){practicalScheduled=true;scheduleSearchPracticalPortion(resultsMapRef.current,controller.signal,()=>!controller.signal.aborted&&currentQueryRef.current===query,setResults);}
+          if(outcome==='live_partial')setPartialSearch(true);
+          if(outcome==='live_complete'&&!practicalScheduled){
+            practicalScheduled=true;
+            scheduleSearchPracticalPortion(resultsMapRef.current,controller.signal,()=>!controller.signal.aborted&&currentQueryRef.current===query,setResults,(original, hydrated, stillCurrent) => {
+              const expected=liveProducts.find(p=>p._db_id===original._db_id&&p.code===original.code);
+              if(expected)void cacheVerifiedSearchPortion(query,category,expected,hydrated,stillCurrent).catch(()=>{});
+            });
+          }
           console.log('[FoodSearch] Search complete for query:', query);
           setIsSearching(false);
         },
       },
       controller.signal,
       category,
+      { forceRefresh },
     );
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [i18n.language, t]);
@@ -265,6 +280,7 @@ export default function FoodSearchScreen() {
     setResults([]);
     setErrorMessage(null);
     setPartialSearch(false);
+    setSavedSearch(false);
     const trimmedQuery = searchQuery.trim();
     setIsSearching(trimmedQuery.length >= 2);
 
@@ -275,6 +291,7 @@ export default function FoodSearchScreen() {
       setResults([]);
       setErrorMessage(null);
       setPartialSearch(false);
+      setSavedSearch(false);
       setHasSearched(false);
       setIsSearching(false);
       return;
@@ -287,6 +304,7 @@ export default function FoodSearchScreen() {
       setResults([]);
       setErrorMessage(null);
       setPartialSearch(false);
+      setSavedSearch(false);
       setHasSearched(false);
       setIsSearching(false);
       return;
@@ -310,7 +328,7 @@ export default function FoodSearchScreen() {
     console.log('[FoodSearch] Retry button pressed');
     const trimmedQuery = searchQuery.trim();
     if (trimmedQuery && trimmedQuery.length >= 2) {
-      performSearch(trimmedQuery,searchCategory);
+      performSearch(trimmedQuery,searchCategory,true);
     }
   }, [searchQuery, searchCategory, performSearch]);
 
@@ -551,10 +569,10 @@ export default function FoodSearchScreen() {
           renderItem={renderResultItem}
           keyExtractor={keyExtractor}
           contentContainerStyle={styles.listContent}
-          ListHeaderComponent={partialSearch && results.length > 0 ? (
-            <TouchableOpacity accessibilityRole="button" onPress={handleRetry} style={{ paddingVertical: 10, paddingHorizontal: 12 }}>
+          ListHeaderComponent={(savedSearch || partialSearch) && results.length > 0 ? (
+            <TouchableOpacity accessibilityRole="button" disabled={isSearching} onPress={handleRetry} style={{ paddingVertical: 10, paddingHorizontal: 12 }}>
               <Text style={{ color: isDark ? colors.textSecondaryDark : colors.textSecondary }}>
-                {i18n.language.startsWith('es') ? 'Puede haber más resultados. Toca para reintentar.' : 'More results may be available. Tap to retry.'}
+                {savedSearch ? (i18n.language.startsWith('es') ? (isSearching ? 'Resultados guardados. Actualizando…' : 'Resultados guardados. Toca para actualizar.') : (isSearching ? 'Saved results. Refreshing…' : 'Saved results. Tap to refresh.')) : (i18n.language.startsWith('es') ? 'Puede haber más resultados. Toca para reintentar.' : 'More results may be available. Tap to retry.')}
               </Text>
             </TouchableOpacity>
           ) : null}
