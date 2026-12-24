@@ -3,11 +3,12 @@ import { selectedNutritionScope, selectedNutritionScopeIsCurrent } from './usdaS
 import { buildResultItem, type SearchResultItem } from './foodSearchUtils';
 import { preferredUsdaPortion } from './preferredUsdaPortion';
 import { searchSelectionNeedsConfirmation } from './searchSelectionSafety';
+import type { OpenFoodFactsProduct } from './openFoodFacts';
 const name=(v:unknown)=>typeof v==='string'?v.normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' '):'';
 /** One settled generic result, never one request per result or keystroke.
  * The original search completes first. This optional display enrichment does not
  * alter nutrition values, ranking, saved entries or a separately opened editor. */
-export function scheduleSearchPracticalPortion(rows:Map<string,SearchResultItem>,signal:AbortSignal,isCurrent:()=>boolean,setRows:(update:(previous:SearchResultItem[])=>SearchResultItem[])=>void):void{
+export function scheduleSearchPracticalPortion(rows:Map<string,SearchResultItem>,signal:AbortSignal,isCurrent:()=>boolean,setRows:(update:(previous:SearchResultItem[])=>SearchResultItem[])=>void,onVerified?:(original:OpenFoodFactsProduct,hydrated:OpenFoodFactsProduct,stillCurrent:()=>boolean)=>void):void{
  if(signal.aborted||!isCurrent())return;
  const timer=setTimeout(()=>{signal.removeEventListener('abort',cancel);void hydrate().catch(()=>{});},600);
  const cancel=()=>clearTimeout(timer);signal.addEventListener('abort',cancel,{once:true});
@@ -31,5 +32,6 @@ export function scheduleSearchPracticalPortion(rows:Map<string,SearchResultItem>
   if(replacement.requiresConfirmation||!replacement.hasNutrition)return;
   rows.set(key,replacement);
   setRows(previous=>signal.aborted||!isCurrent()||!selectedNutritionScopeIsCurrent(owner)?previous:previous.map(item=>item===original?replacement:item));
+  onVerified?.(product,hydrated,()=>!signal.aborted&&isCurrent()&&selectedNutritionScopeIsCurrent(owner)&&rows.get(key)===replacement);
  }
 }
