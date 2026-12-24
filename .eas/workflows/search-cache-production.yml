@@ -1,4 +1,4 @@
-name: Build Macro Goal 23.0.9 for device QA
+name: Build Macro Goal iPhone 23.0.9 for device QA
 on:
   workflow_dispatch: {}
 jobs:
@@ -7,17 +7,6 @@ jobs:
     type: build
     params:
       platform: ios
-      profile: production
-      message: "23.0.9 Search cache recovery"
-    hooks:
-      after_install_node_modules:
-        - name: Verify search recovery
-          run: node --test tests/search-local-recovery.test.cjs tests/food-search.test.cjs tests/food-search-deadline.test.cjs
-  build_android:
-    name: Build signed Android production
-    type: build
-    params:
-      platform: android
       profile: production
       message: "23.0.9 Search cache recovery"
     hooks:
