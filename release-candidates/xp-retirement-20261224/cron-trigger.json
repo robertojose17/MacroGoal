@@ -1,0 +1,13 @@
+{
+  "job": {
+    "jobid": 7,
+    "jobname": "lock-macro-tiers-hourly",
+    "schedule": "5 * * * *",
+    "command": "\n  SELECT net.http_post(\n    url := 'https://esgptfiofoaeguslgvcq.supabase.co/functions/v1/lock-macro-tiers-hourly',\n    headers := jsonb_build_object(\n      'Content-Type', 'application/json',\n      'Authorization', 'Bearer ' || current_setting('app.service_role_key', true)\n    ),\n    body := '{}'::jsonb\n  );\n  ",
+    "username": "postgres",
+    "database": "postgres",
+    "active": false
+  },
+  "triggerDDL": "CREATE TRIGGER on_referral_completed_award_xp AFTER INSERT ON public.referrals FOR EACH ROW EXECUTE FUNCTION public.trigger_referral_xp();",
+  "note": "Rollback only with explicit verified need. Cron is obsolete and broken."
+}
