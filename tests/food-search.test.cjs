@@ -201,7 +201,7 @@ function screenHarness(file) {
     resultsMapRef: map, searchResultsMapRef: map,
     currentQueryRef: ref(), currentSearchQueryRef: ref(),
     setResults: setter('results'), setSearchResults: setter('results'),
-    setPartialSearch: setter('partial'), setErrorMessage: setter('error'), setSearchError: setter('error'),
+    setSavedSearch: setter('saved'), setPartialSearch: setter('partial'), setErrorMessage: setter('error'), setSearchError: setter('error'),
     setIsSearching: setter('searching'), setHasSearched: setter('searched'),
     setSearchQuery: setter('query'), searchQuery: '',
     setSearchCategory: setter('category'), searchCategory: 'generic',
@@ -276,13 +276,13 @@ for (const file of ['app/food-search.tsx', 'app/add-food.tsx']) {
     const h = screenHarness(file); h.start('apple'); const cb = h.calls[0].callbacks;
     cb.onLocalCacheHit([food('cached')]); cb.onSupabaseHit([food('fresh')]);
     assert.deepEqual(plain(h.state.results).map(p => p.product_name), ['fresh']);
-    cb.onSupabaseHit([]); cb.onComplete(); cb.onComplete(); assert.equal(h.state.results.length, 0);
+    cb.onSupabaseHit([]); cb.onComplete('live_complete'); cb.onComplete('live_complete'); assert.equal(h.state.results.length, 0);
     assert.equal(h.practicalSchedules.length,1); assert.equal(h.practicalSchedules[0][1],h.calls[0].signal);
     assert.equal(h.state.error, null); assert.equal(h.state.searching, false);
   });
   test(file + ': completion preserves connection failure', () => {
     const h = screenHarness(file); h.start('apple'); const cb = h.calls[0].callbacks;
-    cb.onError('supabase', new Error('SEARCH_UNAVAILABLE')); cb.onComplete();
+    cb.onError('supabase', new Error('SEARCH_UNAVAILABLE')); cb.onComplete('failed');
     assert.ok(h.state.error); assert.equal(h.state.searching, false);
   });
 }
