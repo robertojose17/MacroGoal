@@ -9,13 +9,14 @@ function matchesCategory(products: OpenFoodFactsProduct[], category?: SearchCate
   return !category || products.every(product => (product as CategorizedProduct)?._search_category === category);
 }
 
+export type SearchCompletion = 'live_complete' | 'live_partial' | 'live_unversioned' | 'cache_only' | 'failed' | 'update_required' | 'aborted';
 export interface HybridSearchCallbacks {
   onLocalCacheHit?: (products: OpenFoodFactsProduct[]) => void;
   onSupabaseHit?: (products: OpenFoodFactsProduct[]) => void;
   /** Compatibility only: the Edge function owns provider fallback. */
   onOpenFoodFactsHit?: (products: OpenFoodFactsProduct[]) => void;
   onError?: (stage: 'supabase' | 'off', error: Error) => void;
-  onComplete?: () => void;
+  onComplete?: (outcome: SearchCompletion) => void;
 }
 type SearchResponse = { products: OpenFoodFactsProduct[]; partial: boolean; sourcesUnavailable: boolean; cacheable: boolean };
 function aborted(): Error { const error = new Error('SEARCH_ABORTED'); error.name = 'AbortError'; return error; }
@@ -67,25 +68,60 @@ export async function fetchSearchResponse(query: string, abortSignal?: AbortSign
   }
 }
 
-export async function hybridSearch(query: string, callbacks: HybridSearchCallbacks, abortSignal?: AbortSignal, category?: SearchCategory): Promise<void> {
+// A brief, per-query cooldown avoids hammering an unavailable backend when a
+// verified saved list exists. Never suppress the user's explicit Retry, a
+// cold lookup, a successful refresh, or any review/update-required response.
+const outageCooldownMs = 15_000;
+const outage = new Map<string, { until: number; reason: string }>();
+const outageKey = (query: string, category?: SearchCategory) => JSON.stringify([category ?? null, query.trim().toLowerCase()]);
+function transient(error: unknown): boolean {
+  return error instanceof Error && (error.name === 'TypeError' ||
+    ['SEARCH_TIMEOUT','SEARCH_SOURCES_UNAVAILABLE','SEARCH_UNAVAILABLE','SEARCH_HTTP_502','SEARCH_HTTP_503','SEARCH_HTTP_504','SEARCH_HTTP_429'].includes(error.message));
+}
+function rememberOutage(key: string, reason: string) {
+  outage.delete(key);
+  outage.set(key, { until: Date.now() + outageCooldownMs, reason });
+  while (outage.size > 50) outage.delete(outage.keys().next().value!);
+}
+
+export async function hybridSearch(query: string, callbacks: HybridSearchCallbacks, abortSignal?: AbortSignal, category?: SearchCategory, options: { forceRefresh?: boolean } = {}): Promise<void> {
   const isAborted = () => abortSignal?.aborted === true;
+  const key = outageKey(query, category);
+  let outcome: SearchCompletion = 'failed';
+  let hasSaved = false;
   try {
     const localProducts = await getLocalCache(query,category);
-    if (isAborted()) return;
-    if (localProducts?.length && matchesCategory(localProducts, category)) callbacks.onLocalCacheHit?.(localProducts);
+    if (isAborted()) { outcome = 'aborted'; return; }
+    hasSaved = !!localProducts?.length && matchesCategory(localProducts, category);
+    if (hasSaved) callbacks.onLocalCacheHit?.(localProducts!);
+    const recentFailure = outage.get(key);
+    if (hasSaved && !options.forceRefresh && recentFailure && recentFailure.until > Date.now()) {
+      outcome = 'cache_only';
+      callbacks.onError?.('supabase',new Error(recentFailure.reason));
+      return;
+    }
+    if (recentFailure && recentFailure.until <= Date.now()) outage.delete(key);
     const result = await fetchSearchResponse(query,abortSignal,SUPABASE_TIMEOUT_MS,category);
-    if (isAborted()) return;
+    if (isAborted()) { outcome = 'aborted'; return; }
+    outage.delete(key);
     callbacks.onSupabaseHit?.(result.products);
+    outcome = result.partial ? 'live_partial' : result.cacheable ? 'live_complete' : 'live_unversioned';
     if (result.cacheable) setLocalCache(query,result.products,category).catch(() => {});
+    else if (!result.partial) setLocalCache(query,[],category).catch(() => {});
     if (result.sourcesUnavailable) callbacks.onError?.('supabase',new Error('SEARCH_PARTIAL'));
   } catch (error) {
-    if (!isAborted()) {
-      if (error instanceof Error && error.message === 'SEARCH_REVIEW_UPDATE_REQUIRED') {
-        // Do not leave provisional cached foods selectable after an explicit upgrade denial.
-        callbacks.onSupabaseHit?.([]);
-        setLocalCache(query,[],category).catch(() => {});
-      }
-      callbacks.onError?.('supabase',error instanceof Error ? error : new Error('SEARCH_UNAVAILABLE'));
+    if (isAborted()) { outcome = 'aborted'; return; }
+    const failure = error instanceof Error ? error : new Error('SEARCH_UNAVAILABLE');
+    if (failure.message === 'SEARCH_REVIEW_UPDATE_REQUIRED') {
+      outcome = 'update_required';
+      outage.delete(key);
+      // Explicit upgrade denial immediately invalidates provisional selectability.
+      callbacks.onSupabaseHit?.([]);
+      setLocalCache(query,[],category).catch(() => {});
+    } else {
+      outcome = hasSaved ? 'cache_only' : 'failed';
+      if (hasSaved && transient(failure)) rememberOutage(key,failure.message);
     }
-  } finally { callbacks.onComplete?.(); }
+    callbacks.onError?.('supabase',failure);
+  } finally { callbacks.onComplete?.(isAborted()?'aborted':outcome); }
 }
