@@ -1,0 +1,56 @@
+{
+  "production": [
+    {
+      "slug": "lock-macro-tiers-hourly",
+      "version": 22,
+      "verify_jwt": false,
+      "entrypoint_path": "index.ts",
+      "files": [
+        {
+          "name": "index.ts",
+          "content": "// Retired XP-only endpoint. Intentionally no dependencies, service credentials, database reads or writes.\nDeno.serve((request) => {\n  const headers = {\"Content-Type\":\"application/json; charset=utf-8\",\"Cache-Control\":\"no-store\",\n    \"Access-Control-Allow-Origin\":\"*\",\"Access-Control-Allow-Headers\":\"authorization, x-client-info, apikey, content-type\",\n    \"Access-Control-Allow-Methods\":\"POST, OPTIONS\"};\n  if (request.method === \"OPTIONS\") return new Response(null,{status:204,headers});\n  return new Response(JSON.stringify({error:\"feature_retired\",message:\"This feature is no longer available.\"}),{status:410,headers});\n});"
+        }
+      ]
+    },
+    {
+      "slug": "unlock-mission-slot",
+      "version": 20,
+      "verify_jwt": true,
+      "entrypoint_path": "index.ts",
+      "files": [
+        {
+          "name": "index.ts",
+          "content": "// Retired XP-only endpoint. Intentionally no dependencies, service credentials, database reads or writes.\nDeno.serve((request) => {\n  const headers = {\"Content-Type\":\"application/json; charset=utf-8\",\"Cache-Control\":\"no-store\",\n    \"Access-Control-Allow-Origin\":\"*\",\"Access-Control-Allow-Headers\":\"authorization, x-client-info, apikey, content-type\",\n    \"Access-Control-Allow-Methods\":\"POST, OPTIONS\"};\n  if (request.method === \"OPTIONS\") return new Response(null,{status:204,headers});\n  return new Response(JSON.stringify({error:\"feature_retired\",message:\"This feature is no longer available.\"}),{status:410,headers});\n});"
+        }
+      ]
+    },
+    {
+      "slug": "referral-xp",
+      "version": 17,
+      "verify_jwt": false,
+      "entrypoint_path": "index.ts",
+      "files": [
+        {
+          "name": "index.ts",
+          "content": "// Retired XP-only endpoint. Intentionally no dependencies, service credentials, database reads or writes.\nDeno.serve((request) => {\n  const headers = {\"Content-Type\":\"application/json; charset=utf-8\",\"Cache-Control\":\"no-store\",\n    \"Access-Control-Allow-Origin\":\"*\",\"Access-Control-Allow-Headers\":\"authorization, x-client-info, apikey, content-type\",\n    \"Access-Control-Allow-Methods\":\"POST, OPTIONS\"};\n  if (request.method === \"OPTIONS\") return new Response(null,{status:204,headers});\n  return new Response(JSON.stringify({error:\"feature_retired\",message:\"This feature is no longer available.\"}),{status:410,headers});\n});"
+        }
+      ]
+    }
+  ],
+  "database": [
+    "SELECT cron.alter_job(7,active=>false);",
+    "ALTER TABLE public.referrals DISABLE TRIGGER on_referral_completed_award_xp;"
+  ],
+  "verified": "exact published bundle readback; trigger D; cron false; no data deleted",
+  "preserved": [
+    "user_xp (current/longest streak)",
+    "xp_ledger (legacy league/profile/erasure/referral dependencies)",
+    "user_rankings",
+    "daily_macro_tiers/history",
+    "league-weekly/active room",
+    "get-leaderboard-rank",
+    "Check-ins",
+    "referral-stats/commissions/payout",
+    "Food Reminder"
+  ]
+}
