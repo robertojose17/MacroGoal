@@ -4,6 +4,7 @@ import { nutritionForReuse } from '@/utils/nutritionContinuity';
 import { writeDiaryFoods } from '@/utils/writeDiaryFoods';
 import { readScannedServingDiary,scanPortionDetailsData } from '@/utils/scannedMeasuredPortion';
 import { scheduleSearchPracticalPortion } from '@/utils/searchPracticalPortions';
+import { cacheVerifiedSearchPortion } from '@/utils/foodSearchCache';
 import { captureSelectedNutrition } from '@/utils/selectedNutritionCapture';
 import { searchSelectionNeedsConfirmation, searchConfirmationRoute } from '@/utils/searchSelectionSafety';
 import { PremiumCheckpointInline } from '@/components/PremiumCheckpointInline';
@@ -114,6 +115,8 @@ export default function AddFoodScreen() {
   const [isSearching, setIsSearching] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
+  const [savedSearch, setSavedSearch] = useState(false);
+  const [partialSearch, setPartialSearch] = useState(false);
   const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const searchAbortRef = useRef<AbortController | null>(null);
   const searchResultsMapRef = useRef<Map<string, SearchResultItem>>(new Map());
@@ -410,7 +413,7 @@ export default function AddFoodScreen() {
   /**
    * INLINE SEARCH LOGIC — hybrid engine (local cache → Supabase → OpenFoodFacts)
    */
-  const performSearch = useCallback((query: string, category: SearchCategory) => {
+  const performSearch = useCallback((query: string, category: SearchCategory, forceRefresh = false) => {
     console.log('[AddFood] ========== PERFORM HYBRID SEARCH ==========');
     console.log('[AddFood] Query:', query);
 
@@ -424,21 +427,27 @@ export default function AddFoodScreen() {
     searchResultsMapRef.current = new Map();
     setSearchResults([]);
     setSearchError(null);
+    setSavedSearch(false);
+    setPartialSearch(false);
     setHasSearched(true);
     setIsSearching(true);
 
     let practicalScheduled=false;
+    let liveProducts: OpenFoodFactsProduct[] = [];
     hybridSearch(
       query,
       {
         onLocalCacheHit: (products) => {
           if (controller.signal.aborted) return;
+          setSavedSearch(true);
           console.log('[AddFood] onLocalCacheHit —', products.length, 'products');
           const merged = mergeProducts(searchResultsMapRef.current, products, 'local', query);
           setSearchResults(merged);
         },
         onSupabaseHit: (products) => {
           if (controller.signal.aborted) return;
+          setSavedSearch(false);
+          liveProducts=products;
           console.log('[AddFood] onSupabaseHit —', products.length, 'products');
           searchResultsMapRef.current = new Map(); // Server response replaces provisional cache, including [].
           const merged = mergeProducts(searchResultsMapRef.current, products, 'supabase', query);
@@ -458,20 +467,25 @@ export default function AddFoodScreen() {
             setSearchError(i18n.language.startsWith('es') ? 'Actualiza MacroGoal para revisar este alimento de forma segura. No se ha añadido nada.' : 'Update MacroGoal to review this food safely. Nothing has been added.');
             return;
           }
-          setSearchResults(prev => {
-            if (prev.length === 0) setSearchError(t('localization.screens.connectionError'));
-            return prev;
-          });
+          if (searchResultsMapRef.current.size === 0) setSearchError(t('localization.screens.connectionError'));
         },
-        onComplete: () => {
+        onComplete: (outcome) => {
           if (controller.signal.aborted) return;
-          if(!practicalScheduled){practicalScheduled=true;scheduleSearchPracticalPortion(searchResultsMapRef.current,controller.signal,()=>!controller.signal.aborted&&currentSearchQueryRef.current===query,setSearchResults);}
+          if(outcome==='live_partial')setPartialSearch(true);
+          if(outcome==='live_complete'&&!practicalScheduled){
+            practicalScheduled=true;
+            scheduleSearchPracticalPortion(searchResultsMapRef.current,controller.signal,()=>!controller.signal.aborted&&currentSearchQueryRef.current===query,setSearchResults,(original, hydrated, stillCurrent) => {
+              const expected=liveProducts.find(p=>p._db_id===original._db_id&&p.code===original.code);
+              if(expected)void cacheVerifiedSearchPortion(query,category,expected,hydrated,stillCurrent).catch(()=>{});
+            });
+          }
           console.log('[AddFood] Hybrid search complete for query:', query);
           setIsSearching(false);
         },
       },
       controller.signal,
       category,
+      { forceRefresh },
     );
   }, [t, i18n.language]);
 
@@ -484,6 +498,8 @@ export default function AddFoodScreen() {
     searchResultsMapRef.current = new Map();
     setSearchResults([]);
     setSearchError(null);
+    setSavedSearch(false);
+    setPartialSearch(false);
     setHasSearched(false);
     setSearchQuery(text);
 
@@ -494,6 +510,8 @@ export default function AddFoodScreen() {
       searchResultsMapRef.current = new Map();
       setSearchResults([]);
       setSearchError(null);
+      setSavedSearch(false);
+      setPartialSearch(false);
       setHasSearched(false);
       setIsSearching(false);
       return;
@@ -516,7 +534,7 @@ export default function AddFoodScreen() {
   const handleRetrySearch = useCallback(() => {
     console.log('[AddFood] Retrying search');
     const trimmed = searchQuery.trim();
-    if (trimmed.length >= 2) performSearch(trimmed,searchCategory);
+    if (trimmed.length >= 2) performSearch(trimmed,searchCategory,true);
   }, [searchQuery, searchCategory, performSearch]);
 
   const handleSearchCategory = useCallback((category: SearchCategory) => {
@@ -1694,6 +1712,13 @@ export default function AddFoodScreen() {
             <Text style={[styles.sectionLabel, { color: isDark ? colors.textSecondaryDark : colors.textSecondary }]}>
               {t('addFood.searchResults', { count: searchResults.length })}
             </Text>
+            {(savedSearch || partialSearch) && (
+              <TouchableOpacity accessibilityRole="button" disabled={isSearching} onPress={handleRetrySearch} style={{ paddingVertical: 10, paddingHorizontal: 12 }}>
+                <Text style={{ color: isDark ? colors.textSecondaryDark : colors.textSecondary }}>
+                  {savedSearch ? (i18n.language.startsWith('es') ? (isSearching ? 'Resultados guardados. Actualizando…' : 'Resultados guardados. Toca para actualizar.') : (isSearching ? 'Saved results. Refreshing…' : 'Saved results. Tap to refresh.')) : (i18n.language.startsWith('es') ? 'Puede haber más resultados. Toca para reintentar.' : 'More results may be available. Tap to retry.')}
+                </Text>
+              </TouchableOpacity>
+            )}
             {searchResults.map((item, index) => renderSearchResultItem(item, index))}
             {isSearching && (
               <View style={{ alignItems: 'center', paddingVertical: spacing.md }}>
@@ -1720,7 +1745,7 @@ export default function AddFoodScreen() {
         </Text>
       </View>
     );
-  }, [searchQuery, isSearching, searchError, searchResults, isDark, handleRetrySearch, renderSearchResultItem, t]);
+  }, [searchQuery, isSearching, searchError, searchResults, isDark, handleRetrySearch, renderSearchResultItem, t, savedSearch, partialSearch, i18n.language]);
 
   return (
     <SafeAreaView 
