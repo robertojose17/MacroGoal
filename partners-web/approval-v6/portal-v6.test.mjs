@@ -26,21 +26,21 @@ insert into public.users values('${id(1)}',true),('${id(2)}',false),('${id(3)}',
 insert into public.affiliate_profiles values('${id(100)}','${id(2)}','active'),('${id(200)}','${id(3)}','approved');
 insert into public.affiliate_commissions values('${id(100)}'),('${id(200)}'),('${id(200)}');
 insert into public.affiliate_payouts values('${id(100)}','paid',12),('${id(200)}','paid',98),('${id(100)}','pending',20);`);
-await db.exec(readFileSync(new URL('./partners-foundation.sql',import.meta.url),'utf8'));
+await db.exec(readFileSync(new URL('../partners-foundation.sql',import.meta.url),'utf8'));
 
-await db.exec(readFileSync(new URL('./partners-operations.sql',import.meta.url),'utf8'));
-await db.exec(readFileSync(new URL('./partners-payout-intents.sql',import.meta.url),'utf8'));
-await db.exec(readFileSync(new URL('./partners-clicks.sql',import.meta.url),'utf8'));
-await db.exec(readFileSync(new URL('./agreement-acceptance-v5.sql',import.meta.url),'utf8'));
-await db.exec(readFileSync(new URL('./approval-v6.sql',import.meta.url),'utf8'));
+await db.exec(readFileSync(new URL('../partners-operations.sql',import.meta.url),'utf8'));
+await db.exec(readFileSync(new URL('../partners-payout-intents.sql',import.meta.url),'utf8'));
+await db.exec(readFileSync(new URL('../partners-clicks.sql',import.meta.url),'utf8'));
+await db.exec(readFileSync(new URL('../agreement-acceptance-v5.sql',import.meta.url),'utf8'));
+await db.exec(readFileSync(new URL('../approval-v6.sql',import.meta.url),'utf8'));
 const apply=(name,handle,email,terms='v2')=>rpc('partners_apply_v2',["'"+name+"'","'"+handle+"'","'"+email+"'","'"+terms+"'"].join(','));
 const partner=id(5); const partner2=id(6);
 const schema='macrogoal_partners_private';
 const balance=n=>as('authenticated',n,()=>rpc('partners_dashboard_v2'));
 const payout=(n,amount,email,confirmation)=>rpc('partners_record_paid_v2', "'" + id(n) + "'," + amount + ",'" + email + "','" + confirmation + "'");
 
-const bundle=await build({entryPoints:[new URL('./portal.js',import.meta.url).pathname],bundle:true,write:false,format:'iife',platform:'browser',define:{__MG_PUBLIC_KEY__:JSON.stringify('fixture-only')},plugins:[{name:'test-only-backend',setup(b){b.onResolve({filter:/^@supabase\/supabase-js$/},()=>({path:'mock-db',namespace:'mock'}));b.onLoad({filter:/.*/,namespace:'mock'},()=>({contents:'export function createClient(){return window.fixture}',loader:'js'}));b.onResolve({filter:/^qrcode$/},()=>({path:'mock-qr',namespace:'qr'}));b.onLoad({filter:/.*/,namespace:'qr'},()=>({contents:'export default {toCanvas: async (canvas,link)=>{canvas.dataset.link=link}}',loader:'js'}))}}]});
-const html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
+const bundle=await build({entryPoints:[new URL('../portal.js',import.meta.url).pathname],bundle:true,write:false,format:'iife',platform:'browser',define:{__MG_PUBLIC_KEY__:JSON.stringify('fixture-only')},plugins:[{name:'test-only-backend',setup(b){b.onResolve({filter:/^@supabase\/supabase-js$/},()=>({path:'mock-db',namespace:'mock'}));b.onLoad({filter:/.*/,namespace:'mock'},()=>({contents:'export function createClient(){return window.fixture}',loader:'js'}));b.onResolve({filter:/^qrcode$/},()=>({path:'mock-qr',namespace:'qr'}));b.onLoad({filter:/.*/,namespace:'qr'},()=>({contents:'export default {toCanvas: async (canvas,link)=>{canvas.dataset.link=link}}',loader:'js'}))}}]});
+const html=readFileSync(new URL('../../public/partners/index.html',import.meta.url),'utf8');
 const endpoints={partners_program_v2:[],partners_dashboard_v6:[],partners_admin_v6:[],partners_revoke_v1:['p_partner','p_reason'],partners_click_v1:['p_slug','p_click','p_platform'],partners_apply_v3:['p_name','p_handle','p_paypal','p_terms','p_accept','p_locale'],partners_agreement_receipt_v1:[],partners_admin_agreement_status_v1:['p_partner'],partners_review_v2:['p_partner','p_decision'],partners_prepare_payout_v3:['p_partner','p_expected_cents','p_paypal'],partners_record_intent_v3:['p_intent','p_confirmation'],partners_resolve_v1:['slug_input'],partners_claim_v1:['slug_input']};
 const settle=async(fn)=>{for(let i=0;i<200;i++){if(fn())return;await new Promise(r=>setTimeout(r,10))}throw Error('UI did not reach expected state')};
 let calls=[];
