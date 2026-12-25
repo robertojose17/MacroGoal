@@ -1,0 +1,89 @@
+import assert from 'node:assert/strict';
+import {JSDOM} from 'jsdom';
+import {build} from 'esbuild';
+import QRCode from 'qrcode';
+import {readFileSync} from 'node:fs';
+import {PGlite} from '@electric-sql/pglite';
+const db=await PGlite.create();
+const id=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
+const q=async(sql)=> (await db.query(sql)).rows;
+let passed=0;
+async function check(label,fn){await fn(); console.log('PASS',label);passed++}
+async function as(role,n,fn){await db.exec(`set role ${role}; select set_config('test.user_id','${n?id(n):''}',false);`);try{return await fn()}finally{await db.exec('reset role')}}
+const rpc=(n,args='')=>q(`select public.${n}(${args}) result`).then(x=>x[0].result);
+try {
+await db.exec(`create role anon; create role authenticated; create schema auth; create table auth.users(id uuid primary key,email_confirmed_at timestamptz,created_at timestamptz default now()); create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('test.user_id',true),'')::uuid$$; grant usage on schema auth to authenticated,anon;
+create table public.users(id uuid primary key,is_admin boolean);
+create table public.affiliate_profiles(id uuid primary key,user_id uuid,status text);
+create table public.affiliate_applications(id uuid primary key);
+create table public.affiliate_attributions(customer_user_id uuid);
+create table public.affiliate_commissions(affiliate_profile_id uuid);
+create table public.affiliate_payouts(affiliate_profile_id uuid,status text,total_amount numeric);
+create table public.referrals(referred_id uuid);
+create table public.revenuecat_events(app_user_id text,environment text,event_type text,amount_usd numeric,revenue_usd numeric,raw_event jsonb);
+insert into auth.users(id,email_confirmed_at) values('${id(1)}',now()),('${id(2)}',now()),('${id(3)}',now()),('${id(4)}',null),('${id(5)}',now()),('${id(6)}',now()),('${id(7)}',now());
+insert into public.users values('${id(1)}',true),('${id(2)}',false),('${id(3)}',false);
+insert into public.affiliate_profiles values('${id(100)}','${id(2)}','active'),('${id(200)}','${id(3)}','approved');
+insert into public.affiliate_commissions values('${id(100)}'),('${id(200)}'),('${id(200)}');
+insert into public.affiliate_payouts values('${id(100)}','paid',12),('${id(200)}','paid',98),('${id(100)}','pending',20);`);
+await db.exec(readFileSync(new URL('./partners-foundation.sql',import.meta.url),'utf8'));
+
+await db.exec(readFileSync(new URL('./partners-operations.sql',import.meta.url),'utf8'));
+await db.exec(readFileSync(new URL('./partners-payout-intents.sql',import.meta.url),'utf8'));
+await db.exec(readFileSync(new URL('./partners-clicks.sql',import.meta.url),'utf8'));
+await db.exec(readFileSync(new URL('./agreement-acceptance-v5.sql',import.meta.url),'utf8'));
+await db.exec(readFileSync(new URL('./approval-v6.sql',import.meta.url),'utf8'));
+const apply=(name,handle,email,terms='v2')=>rpc('partners_apply_v2',["'"+name+"'","'"+handle+"'","'"+email+"'","'"+terms+"'"].join(','));
+const partner=id(5); const partner2=id(6);
+const schema='macrogoal_partners_private';
+const balance=n=>as('authenticated',n,()=>rpc('partners_dashboard_v2'));
+const payout=(n,amount,email,confirmation)=>rpc('partners_record_paid_v2', "'" + id(n) + "'," + amount + ",'" + email + "','" + confirmation + "'");
+
+const bundle=await build({entryPoints:[new URL('./portal.js',import.meta.url).pathname],bundle:true,write:false,format:'iife',platform:'browser',define:{__MG_PUBLIC_KEY__:JSON.stringify('fixture-only')},plugins:[{name:'test-only-backend',setup(b){b.onResolve({filter:/^@supabase\/supabase-js$/},()=>({path:'mock-db',namespace:'mock'}));b.onLoad({filter:/.*/,namespace:'mock'},()=>({contents:'export function createClient(){return window.fixture}',loader:'js'}));b.onResolve({filter:/^qrcode$/},()=>({path:'mock-qr',namespace:'qr'}));b.onLoad({filter:/.*/,namespace:'qr'},()=>({contents:'export default {toCanvas: async (canvas,link)=>{canvas.dataset.link=link}}',loader:'js'}))}}]});
+const html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
+const endpoints={partners_program_v2:[],partners_dashboard_v6:[],partners_admin_v6:[],partners_revoke_v1:['p_partner','p_reason'],partners_click_v1:['p_slug','p_click','p_platform'],partners_apply_v3:['p_name','p_handle','p_paypal','p_terms','p_accept','p_locale'],partners_agreement_receipt_v1:[],partners_admin_agreement_status_v1:['p_partner'],partners_review_v2:['p_partner','p_decision'],partners_prepare_payout_v3:['p_partner','p_expected_cents','p_paypal'],partners_record_intent_v3:['p_intent','p_confirmation'],partners_resolve_v1:['slug_input'],partners_claim_v1:['slug_input']};
+const settle=async(fn)=>{for(let i=0;i<200;i++){if(fn())return;await new Promise(r=>setTimeout(r,10))}throw Error('UI did not reach expected state')};
+let calls=[];
+function createPage(n,opts={}){let signed=null;const user={id:id(n),email_confirmed_at:new Date().toISOString()};const d=new JSDOM(html,{url:opts.url||'https://fixture.example.test/partners/index.html',runScripts:'outside-only'});
+const w=d.window;if(opts.verified)signed=user;if(opts.stored)w.localStorage.setItem('mg.partner.pendingReferral.v1',opts.stored);w.confirm=()=>true;w.HTMLDialogElement.prototype.showModal=function(){this.open=true};w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event('close'))};w.fixture={auth:{getSession:async()=>({data:{session:signed?{user:signed}:null}}),getUser:async()=>({data:{user:signed}}),signInWithPassword:async()=>{signed=user;return{}},signOut:async()=>{signed=null;return{}},signUp:async args=>{calls.push({name:'auth-signup',args:{returnUrl:args.options.emailRedirectTo}});if(opts.immediateSignup){signed=user;return{data:{session:{user:signed}}}}return{}}},rpc:async(name,args={})=>{calls.push({name,args});try{return{data:await as(signed?'authenticated':'anon',signed?n:null,async()=>{const a=endpoints[name];assert.ok(a,name);const rows=(await db.query('select public.'+name+'('+a.map((x,i)=>'$'+(i+1)).join(',')+') result',a.map(k=>args[k]))).rows;return rows[0].result})}}catch(error){return{error}}}};w.eval(bundle.outputFiles[0].text);return w}
+const g=(w,x)=>w.document.getElementById(x);
+const submit=(w,x)=>g(w,x).dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));
+async function login(w){g(w,'email').value='fixture@example.test';g(w,'password').value='fixture-password';submit(w,'login-form');await settle(()=>!g(w,'workspace').hidden&&g(w,'dash-status').textContent.includes('Macro Goal account'))}
+const closed=createPage(5);await settle(()=>g(closed,'program').textContent.includes('closed'));await check('closed public UI prevents signup and shows no dashboards',async()=>{assert.equal(g(closed,'signup').hidden,true);assert.equal(g(closed,'workspace').hidden,true);g(closed,'lang').click();assert.match(g(closed,'program').textContent,/cerradas/)});closed.close();
+await db.exec("insert into "+schema+".agreement_versions(version,terms_en,terms_es,rate,months,hold_days,minimum_payout) select 'v2','Fixture terms EN','Fixture terms ES',rate,months,hold_days,minimum_payout from "+schema+".control; update "+schema+".control set enrollment_open=true,attribution_open=true,terms_version='v2',terms_en='Fixture terms EN',terms_es='Fixture terms ES'");
+const partnerUI=createPage(5);await settle(()=>g(partnerUI,'program').textContent.includes('open'));await login(partnerUI);
+await check('affiliate form requires PayPal and hides admin from unprivileged user',async()=>{assert.equal(g(partnerUI,'admin-open').hidden,true);assert.equal(g(partnerUI,'apply-form').hidden,false);assert.match(g(partnerUI,'paypal-notice').textContent,/will not be processed/);g(partnerUI,'display-name').value='Fixture partner';g(partnerUI,'handle').value='@fixture';assert.equal(g(partnerUI,'accept-terms').checked,false);submit(partnerUI,'apply-form');assert.equal(calls.filter(x=>x.name==='partners_apply_v3').length,0);g(partnerUI,'accept-terms').checked=true;g(partnerUI,'lang').click();assert.equal(g(partnerUI,'accept-terms').checked,false);assert.match(g(partnerUI,'terms-content').textContent,/Fixture terms ES/);g(partnerUI,'lang').click();g(partnerUI,'accept-terms').checked=true;assert.equal(g(partnerUI,'apply-form').checkValidity(),false);g(partnerUI,'paypal').value='fixture@example.test';assert.equal(g(partnerUI,'apply-form').checkValidity(),true);submit(partnerUI,'apply-form');await settle(()=>g(partnerUI,'app-status').textContent==='Pending approval');assert.match(g(partnerUI,'application-detail').textContent,/within 24 hours/);assert.equal(g(partnerUI,'copy').hidden,true);assert.equal(calls.find(x=>x.name==='partners_apply_v3').args.p_accept,true);assert.equal(calls.find(x=>x.name==='partners_apply_v3').args.p_locale,'en');assert.equal(g(partnerUI,'download-accepted-agreement').hidden,false)});
+const adminUI=createPage(1);await settle(()=>g(adminUI,'program').textContent.includes('open'));await login(adminUI);g(adminUI,'admin-open').click();await settle(()=>g(adminUI,'applications-list').textContent.includes('Fixture partner'));
+await check('admin can inspect immutable receipt',async()=>{const btn=[...g(adminUI,'applications-list').querySelectorAll('button')].find(x=>x.textContent==='Acceptance');assert.ok(btn);btn.click();await settle(()=>g(adminUI,'admin-agreement-proof').textContent.includes('v2'))});
+await check('admin can review and approve from rendered table',async()=>{const btn=[...g(adminUI,'applications-list').querySelectorAll('button')].find(x=>x.textContent==='Approve');assert.ok(btn);btn.click();await settle(()=>g(adminUI,'applications-list').textContent.includes('Approved'));g(partnerUI,'retry').click();await settle(()=>!g(partnerUI,'copy').hidden);assert.ok(!g(partnerUI,'qr-box').hidden);assert.match(g(partnerUI,'link-text').textContent,/ref=[a-f0-9]{32}/);const png=await QRCode.toDataURL(g(partnerUI,'link-text').textContent);assert.match(png,/^data:image\/png;base64,/);});
+
+const buyerUrl=g(partnerUI,'link-text').textContent;assert.equal(new URL(buyerUrl).origin,'https://macro-goal--partners.expo.app');
+const customerUI=createPage(7,{url:buyerUrl});
+await settle(()=>!g(customerUI,'signup').hidden&&g(customerUI,'ref-status').textContent.includes('Verified'));
+await check('referral registration preserves exact return URL and opaque local hint',async()=>{
+ assert.equal(customerUI.localStorage.getItem('mg.partner.pendingReferral.v1'),null);
+ g(customerUI,'email').value='buyer@example.test';g(customerUI,'password').value='fixture-password';g(customerUI,'signup').click();
+ await settle(()=>calls.some(x=>x.name==='auth-signup'));
+ const c=calls.find(x=>x.name==='auth-signup');assert.equal(c.args.returnUrl,buyerUrl);
+ const raw=customerUI.localStorage.getItem('mg.partner.pendingReferral.v1');assert.ok(raw);assert.equal(JSON.parse(raw).slug,new URL(buyerUrl).searchParams.get('ref'));assert.ok(!raw.includes('buyer@'));
+ const reopened=createPage(7,{verified:true,stored:raw});
+ await settle(()=>!g(reopened,'claim').hidden);
+ assert.equal(calls.filter(x=>x.name==='partners_claim_v1').length,0);
+ g(reopened,'claim').click();await settle(()=>g(reopened,'ref-status').textContent.includes('Your account is linked'));
+ assert.equal(reopened.localStorage.getItem('mg.partner.pendingReferral.v1'),null);
+ reopened.close();customerUI.close();
+});
+
+
+await check('signup with existing production auto-confirm behavior opens authenticated workspace, not phantom email step',async()=>{
+ const instant=createPage(6,{url:buyerUrl,immediateSignup:true});await settle(()=>!g(instant,'signup').hidden);g(instant,'email').value='instant@example.test';g(instant,'password').value='fixture-password';g(instant,'signup').click();await settle(()=>!g(instant,'workspace').hidden&&g(instant,'dash-status').textContent.includes('Macro Goal account'));
+ assert.equal(g(instant,'login-error').hidden,true);assert.equal(g(instant,'claim').hidden,false);instant.close()});
+await db.exec("update "+schema+".control set reconciliation_live=true,payouts_open=true");await db.exec("insert into "+schema+".commission_entries(partner_user_id,attribution_customer_id,platform,transaction_id,original_transaction_id,kind,earned_at,amount_cents,settlement_reference,cash_received_at) values ('"+partner+"','"+id(7)+"','APP_STORE','fixture-transaction','fixture-original','initial',now()-interval '40 days',2700,'fixture-cleared',now()-interval '1 day')");
+g(adminUI,'retry').click();await settle(()=>g(adminUI,'applications-list').textContent.includes('Fixture partner'));g(adminUI,'tab-pay').click();await settle(()=>g(adminUI,'payout-list').textContent.includes('$27.00'));
+await check('rendered payout dialog requires confirmation and exact manual-payment acknowledgment',async()=>{const b=[...g(adminUI,'payout-list').querySelectorAll('button')].find(x=>x.textContent==='Prepare payout');b.click();await settle(()=>g(adminUI,'pay-dialog').open);assert.equal(g(adminUI,'pay-dialog').open,true);assert.equal(g(adminUI,'pay-form').checkValidity(),false);assert.match(g(adminUI,'pay-summary').textContent,/fixture@example.test.*\$27.00/);g(adminUI,'pay-cancel').click();const resume=[...g(adminUI,'payout-list').querySelectorAll('button')].find(x=>x.textContent==='Resume payout');assert.ok(resume);resume.click();assert.match(g(adminUI,'pay-summary').textContent,/\$27.00/);g(adminUI,'confirmation').value='FIXTUREPAY123';g(adminUI,'paid-confirm').checked=true;assert.equal(g(adminUI,'pay-form').checkValidity(),true);submit(adminUI,'pay-form');await settle(()=>g(adminUI,'admin-status').textContent==='Payment recorded.');g(adminUI,'tab-history').click();assert.match(g(adminUI,'admin-payments').textContent,/FIXTUREPAY123/);g(partnerUI,'retry').click();await settle(()=>g(partnerUI,'partner-payments').textContent.includes('FIXTUREPAY123'));assert.match(g(partnerUI,'partner-payments').textContent,/\$27.00/)});
+await check('actual UI RPC never requests payment or sends funds',async()=>{const c=calls.filter(x=>x.name==='partners_record_intent_v3');const p=calls.filter(x=>x.name==='partners_prepare_payout_v3');assert.equal(c.length,1);assert.equal(p.length,1);assert.equal(p[0].args.p_expected_cents,2700);assert.equal(c[0].args.p_confirmation,'FIXTUREPAY123');assert.equal(p[0].args.p_partner,partner);assert.ok(c[0].args.p_intent)});
+await check('admin revokes via confirmation form and affiliate sees disabled link',async()=>{
+ g(adminUI,'tab-apps').click();const b=[...g(adminUI,'applications-list').querySelectorAll('button')].find(x=>x.textContent==='Revoke affiliate');assert.ok(b);b.click();assert.equal(g(adminUI,'revoke-dialog').open,true);assert.equal(g(adminUI,'revoke-form').checkValidity(),false);g(adminUI,'revoke-reason').value='Synthetic policy test';submit(adminUI,'revoke-form');await settle(()=>g(adminUI,'applications-list').textContent.includes('Revoked'));g(partnerUI,'retry').click();await settle(()=>g(partnerUI,'application-detail').textContent.includes('terminated'));assert.equal(g(partnerUI,'copy').hidden,true);assert.match(g(partnerUI,'partner-payments').textContent,/FIXTUREPAY123/);assert.equal(calls.filter(x=>x.name==='partners_revoke_v1').length,1)
+});
+partnerUI.close();adminUI.close();console.log(passed+' rendered DOM integration tests passed (synthetic auth + real SQL fixtures; no production requests)');
+}finally{await db.close()}
