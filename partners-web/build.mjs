@@ -8,4 +8,5 @@ const url=process.env.EXPO_PUBLIC_SUPABASE_URL||env.EXPO_PUBLIC_SUPABASE_URL;
 if(url!=='https://esgptfiofoaeguslgvcq.supabase.co'||!key||key.startsWith('sb_secret_'))throw new Error('Expected production public credential');
 if(!key.startsWith('sb_publishable_')){const role=JSON.parse(Buffer.from(key.split('.')[1],'base64url').toString()).role;if(role!=='anon')throw new Error('Expected anonymous public JWT');}
 await build({entryPoints:[here+'portal.js'],outfile:here+'../public/partners/partners.js',bundle:true,minify:true,platform:'browser',target:['es2020'],define:{__MG_PUBLIC_KEY__:JSON.stringify(key)},legalComments:'inline'});
-console.log('Partner web bundle compiled');
+await build({entryPoints:[here+'download.js'],outfile:here+'../public/partners/download-v10.js',bundle:true,minify:true,platform:'browser',target:['es2020'],define:{__MG_PUBLIC_KEY__:JSON.stringify(key)},legalComments:'inline'});
+console.log('Partner web and download bundles compiled');
