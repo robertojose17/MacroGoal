@@ -28,16 +28,27 @@ export async function partnerInstallEnabled():Promise<boolean>{
   return value;
  }catch{return false;}
 }
+type PlayReadResult={status:'complete';referrer:string}|{status:'retryable'|'unavailable'};
 let playRead:Promise<PartnerInstallToken|null>|null=null;
 export function getAndroidPartnerToken():Promise<PartnerInstallToken|null>{
  if(Platform.OS!=='android')return Promise.resolve(null);
  if(!playRead)playRead=(async()=>{
-  try{
-   const module=requireOptionalNativeModule<{readReferrer():Promise<string|null>}>('MacroGoalInstallReferrer');
-   if(!module)return null;
-   const result=await deadline(module.readReferrer(),1500);
-   return parsePlayInstallReferrer(result);
-  }catch{return null}
+  let module:{readReferrer():Promise<PlayReadResult>}|null;
+  try{module=requireOptionalNativeModule<{readReferrer():Promise<PlayReadResult>}>('MacroGoalInstallReferrer');}
+  catch{return null}
+  if(!module)return null;
+  // Both screen entry and signup share one capture flight. Reconnect just once
+  // on a transient native failure/bridge deadline; a definitive/organic result
+  // is cached without retry. Signup never awaits this background flight.
+  for(let attempt=0;attempt<2;attempt++){
+   let result:PlayReadResult|null;
+   try{result=await deadline(module.readReferrer(),1500);}
+   catch{result={status:'retryable'};}
+   if(result?.status==='complete')return parsePlayInstallReferrer(result.referrer);
+   if(result!==null&&result?.status!=='retryable')return null;
+   if(attempt===0)await new Promise<void>(resolve=>setTimeout(resolve,150));
+  }
+  return null;
  })();
  return playRead;
 }

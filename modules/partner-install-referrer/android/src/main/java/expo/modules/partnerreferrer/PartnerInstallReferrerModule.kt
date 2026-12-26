@@ -15,41 +15,47 @@ class PartnerInstallReferrerModule : Module() {
     AsyncFunction("readReferrer") { promise: Promise ->
       val context = appContext.reactContext?.applicationContext
       if (context == null) {
-        promise.resolve(null)
+        promise.resolve(mapOf("status" to "retryable"))
         return@AsyncFunction
       }
       val handler = Handler(Looper.getMainLooper())
       val client = try {
         InstallReferrerClient.newBuilder(context).build()
       } catch (_: Exception) {
-        promise.resolve(null)
+        promise.resolve(mapOf("status" to "retryable"))
         return@AsyncFunction
       }
       val finished = AtomicBoolean(false)
-      fun finish(value: String?) {
+      fun finish(status: String, value: String? = null) {
         if (!finished.compareAndSet(false, true)) return
         handler.removeCallbacksAndMessages(null)
         try { client.endConnection() } catch (_: Exception) {}
-        promise.resolve(value)
+        promise.resolve(if (value == null) mapOf("status" to status) else mapOf("status" to status, "referrer" to value))
       }
-      handler.postDelayed({ finish(null) }, 1200L)
+      handler.postDelayed({ finish("retryable") }, 1200L)
       try {
         client.startConnection(object : InstallReferrerStateListener {
           override fun onInstallReferrerSetupFinished(code: Int) {
             if (finished.get()) return
-            if (code != InstallReferrerClient.InstallReferrerResponse.OK) {
-              finish(null)
-              return
+            when (code) {
+              InstallReferrerClient.InstallReferrerResponse.OK -> {
+                try {
+                  finish("complete", client.installReferrer.installReferrer ?: "")
+                } catch (_: Exception) {
+                  finish("retryable")
+                }
+              }
+              InstallReferrerClient.InstallReferrerResponse.SERVICE_DISCONNECTED,
+              InstallReferrerClient.InstallReferrerResponse.SERVICE_UNAVAILABLE -> finish("retryable")
+              else -> finish("unavailable")
             }
-            val value = try { client.installReferrer.installReferrer } catch (_: Exception) { null }
-            finish(value)
           }
           override fun onInstallReferrerServiceDisconnected() {
-            finish(null)
+            finish("retryable")
           }
         })
       } catch (_: Exception) {
-        finish(null)
+        finish("retryable")
       }
     }
   }
