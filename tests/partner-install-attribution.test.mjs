@@ -4,19 +4,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 const require=createRequire(import.meta.url);
-const {build}=require(process.env.MG_PARTNER_ESBUILD || 'esbuild');
-const root=process.cwd();
-const modules=await build({
- entryPoints:['utils/partnerInstallAttribution.ts'],bundle:true,write:false,format:'cjs',platform:'node',plugins:[{name:'fixture',setup(b){
-  b.onResolve({filter:/^(react-native|expo|expo-secure-store|@\/lib\/supabase\/client)$/},args=>({path:args.path,namespace:'fixture'}));
-  b.onLoad({filter:/.*/,namespace:'fixture'},args=>({contents: ({
-  'react-native':'export const Platform=globalThis.fixture.Platform;',
-  expo:'export const requireOptionalNativeModule=globalThis.fixture.requireOptionalNativeModule;',
-  'expo-secure-store':'export const setItemAsync=globalThis.fixture.setItemAsync,getItemAsync=globalThis.fixture.getItemAsync,deleteItemAsync=globalThis.fixture.deleteItemAsync;',
-  '@/lib/supabase/client':'export const supabase=globalThis.fixture.supabase;'
-  })[args.path],loader:'js'}));
- }}]
-});
+const ts=require(process.env.MG_PARTNER_TYPESCRIPT || 'typescript');
+const compile=file=>ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2020,module:ts.ModuleKind.CommonJS},reportDiagnostics:true}).outputText;
+const tokenSource=compile('utils/partnerInstallToken.ts');
+const moduleSource=compile('utils/partnerInstallAttribution.ts');
 const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const a=id(1),b=id(2),slug='0123456789abcdef0123456789abcdef',token={slug,click:id(10)};
 const raw='MGREF1:'+slug+':'+token.click;
@@ -24,7 +15,11 @@ function fixture({os='ios',owner=a,enabled=true,status='claimed',nativeResult='m
  const events=[],state={owner,enabled,status,nativeResult,fail:false};
  const f={Platform:{OS:os},requireOptionalNativeModule:()=>({readReferrer:async()=>{events.push('readPlay');return state.nativeResult}}),
  setItemAsync:async(k,v)=>{store.set(k,v);events.push('save:'+k)},getItemAsync:async k=>store.get(k)||null,deleteItemAsync:async k=>{store.delete(k);events.push('delete:'+k)},supabase:{auth:{getSession:async()=>({data:{session:state.owner?{user:{id:state.owner}}:null}})},rpc:async(name,args)=>{events.push({name,args});return state.fail?{error:Error('network')}:{error:null,data:name==='partners_install_enabled_v1'?state.enabled:{status:state.status}}}}};
- const ctx={fixture:f,module:{exports:{}},exports:{},console,setTimeout,clearTimeout,Date,Map,Set,Promise};vm.runInNewContext(modules.outputFiles[0].text,ctx);return{...ctx.module.exports,state,events,store};
+ const tokenModule={exports:{}};
+ vm.runInNewContext(tokenSource,{module:tokenModule,exports:tokenModule.exports,decodeURIComponent});
+ const mainModule={exports:{}};
+ const req=name=>({'react-native':{Platform:f.Platform},expo:{requireOptionalNativeModule:f.requireOptionalNativeModule},'expo-secure-store':{setItemAsync:f.setItemAsync,getItemAsync:f.getItemAsync,deleteItemAsync:f.deleteItemAsync},'@/lib/supabase/client':{supabase:f.supabase},'./partnerInstallToken':tokenModule.exports})[name];
+ const ctx={fixture:f,module:mainModule,exports:mainModule.exports,require:req,console,setTimeout,clearTimeout,Date,Map,Set,Promise};vm.runInNewContext(moduleSource,ctx);return{...mainModule.exports,state,events,store};
 }
 let n=0;const check=async(label,fn)=>{await fn();n++;console.log('PASS',label)};
 await check('signup gate hides inactive and unavailable partner program',async()=>{assert.equal(await fixture({enabled:false}).partnerInstallEnabled(),false);assert.equal(await fixture().partnerInstallEnabled(),true);const f=fixture();f.state.fail=true;assert.equal(await f.partnerInstallEnabled(),false)});
