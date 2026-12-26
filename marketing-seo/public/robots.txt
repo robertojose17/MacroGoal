@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://clear-macro-path.lovable.app/sitemap.xml
