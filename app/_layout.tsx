@@ -1,3 +1,4 @@
+import { retryPendingPartner } from '@/utils/partnerInstallAttribution';
 import { OnboardingEntry } from "@/features/onboarding/entryContext";
 import { mayOpenTabs, type EntryGate } from "@/features/onboarding/entryGate";
 import { authEntryDeadline } from "@/utils/authEntryDeadline";
@@ -112,6 +113,13 @@ function NormalRootLayout() {
   useCommunityPrivacyRolloutLifecycle();
   const [session, setSession] = useState<Session | null>(null);
   const [isReady, setIsReady] = useState(false);
+  const referralOwner=session?.user?.id;
+  useEffect(()=>{
+    if(!referralOwner||Platform.OS==='web')return;
+    void retryPendingPartner(referralOwner);
+    const subscription=AppState.addEventListener('change',state=>{if(state==='active')void retryPendingPartner(referralOwner)});
+    return ()=>subscription.remove();
+  },[referralOwner]);
   const [gate, setGate] = useState<EntryGate>({owner:null,state:'checking'});
   const pathAtEntry = usePathname();
   const pathRef = React.useRef(pathAtEntry);

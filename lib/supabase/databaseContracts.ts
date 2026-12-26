@@ -21,6 +21,8 @@ export type AppDatabase = Omit<Database, 'public'> & { public: Omit<Database['pu
     };
   };
   Functions: Omit<Database['public']['Functions'], 'save_accepted_nutrition_goal_v1' | 'restart_accepted_nutrition_journey_v1'> & {
+    partners_install_enabled_v1: { Args: Record<PropertyKey, never>; Returns: boolean };
+    partners_claim_install_v1: { Args: { p_slug: string; p_click: string; p_platform: string; p_expected_owner: string }; Returns: Json };
     confirm_food_reminder_copy_v1: { Args: { p_target_date: string; p_items: Json }; Returns: number };
     diary_day_review_v1: { Args: {
       p_expected_owner: string; p_action: string;

@@ -1,3 +1,6 @@
+import { PartnerPasteReferral } from '@/components/PartnerPasteReferral';
+import { getAndroidPartnerToken,queueNewSignupPartner,partnerInstallEnabled } from '@/utils/partnerInstallAttribution';
+import type { PartnerInstallToken } from '@/utils/partnerInstallToken';
 
 import React, { useState, useRef, useEffect } from 'react';
 import {
@@ -41,6 +44,11 @@ export default function SignUpScreen() {
   const confirmPasswordRef = useRef<View>(null);
   const screenTrackedRef = useRef(false);
   const authInFlight = useRef(false);
+  const [partnerEnabled,setPartnerEnabled]=useState(false);
+  useEffect(()=>{let live=true;if(Platform.OS==='ios')void partnerInstallEnabled().then(on=>{if(live)setPartnerEnabled(on)});return()=>{live=false};},[]);
+  const [partnerToken,setPartnerToken]=useState<PartnerInstallToken|null>(null);
+  const androidToken=useRef<PartnerInstallToken|null>(null);
+  useEffect(()=>{if(Platform.OS==='android')void getAndroidPartnerToken().then(token=>{androidToken.current=token});},[]);
 
   useEffect(() => {
     if (screenTrackedRef.current) return;
@@ -71,6 +79,7 @@ export default function SignUpScreen() {
 
     authInFlight.current = true;
     setLoading(true);
+    const signupPartner=Platform.OS==='ios'?partnerToken:null;
 
     try {
       console.log('[SignUp] Step 1: Creating auth user...');
@@ -106,6 +115,9 @@ export default function SignUpScreen() {
       void trackEvent('account_created').catch(() => {});
       trackOnboardingEvent('auth_signup_completed', undefined, { userId: authData.user.id });
 
+      // Owner comes from this exact signup response. Optional referral never blocks onboarding.
+      if(Platform.OS==='ios'&&signupPartner)void queueNewSignupPartner(authData.user.id,signupPartner,'APP_STORE');
+      if(Platform.OS==='android'){const owner=authData.user.id;void (async()=>{const token=androidToken.current||await getAndroidPartnerToken();if(token)await queueNewSignupPartner(owner,token,'PLAY_STORE')})();}
       const emailConfirmationRequired = !authData.session;
 
       if (emailConfirmationRequired) {
@@ -230,6 +242,8 @@ export default function SignUpScreen() {
                       onFocus={handleConfirmPasswordFocus}
                     />
                   </View>
+
+                  {partnerEnabled?<PartnerPasteReferral value={partnerToken} onChange={setPartnerToken} disabled={loading} />:null}
 
                   <TouchableOpacity
                     style={[styles.ctaButton, loading && styles.ctaButtonDisabled]}
