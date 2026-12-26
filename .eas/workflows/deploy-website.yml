@@ -1,0 +1,19 @@
+name: Deploy isolated Macro Goal website
+on:
+  workflow_dispatch: {}
+jobs:
+  deploy_website:
+    name: Deploy static official website at website alias only
+    if: ${{ github.ref_name == 'marketing/official-website-2026-12-26' }}
+    type: deploy
+    environment: production
+    env:
+      MG_MARKETING_ALIAS: website
+    params:
+      alias: website
+      prod: false
+      source_maps: false
+    hooks:
+      before_deploy:
+        - name: Replace disposable Expo export with verified static marketing website only
+          run: node marketing-web/prepare-deployment.mjs
