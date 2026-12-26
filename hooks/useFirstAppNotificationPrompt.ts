@@ -5,6 +5,7 @@ import Constants from 'expo-constants';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNotifications } from '@/contexts/NotificationContext';
 import { supabase } from '@/lib/supabase/client';
+import {getOneSignalReady} from '@/utils/oneSignalReady';
 import {
   createNotificationSessionEpoch, isFirstAppNotificationRoute, NOTIFICATION_PROMPT_KEY, promptFirstAppNotifications,
 } from '@/utils/firstAppNotificationPrompt';
@@ -30,8 +31,9 @@ export function useFirstAppNotificationPrompt(firstMealPromptShowing = false) {
         // Native-only imports: do not load native SDKs in the web bundle.
         // eslint-disable-next-line @typescript-eslint/no-require-imports
         const Notifications = require('expo-notifications');
-        // eslint-disable-next-line @typescript-eslint/no-require-imports
-        const { OneSignal } = require('react-native-onesignal');
+        const os=await getOneSignalReady();
+        if(!os||!isCurrent())return;
+        const {OneSignal}=os;
         await promptFirstAppNotifications({
           readMarker: () => AsyncStorage.getItem(NOTIFICATION_PROMPT_KEY),
           mark: () => AsyncStorage.setItem(NOTIFICATION_PROMPT_KEY, 'true'),

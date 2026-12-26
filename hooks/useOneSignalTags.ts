@@ -11,6 +11,7 @@
 
 import { useEffect } from "react";
 import { Platform } from "react-native";
+import {getOneSignalReady} from "@/utils/oneSignalReady";
 import type { StreakStatus } from "@/hooks/useStreakStatus";
 
 interface TagSyncParams {
@@ -23,24 +24,18 @@ export function useOneSignalTags({ streak, isPremium = false }: TagSyncParams) {
     if (Platform.OS === "web") return;
     if (!streak) return;
 
-    let OneSignal: any = null;
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      OneSignal = require("react-native-onesignal").OneSignal;
-    } catch {
-      return;
-    }
-
+    let live=true;
     const tags: Record<string, string> = {
       current_streak: String(streak.current_streak ?? 0),
       is_premium: String(isPremium),
     };
 
     console.log("[OneSignalTags] Syncing tags:", tags);
-    try {
-      OneSignal.User.addTags(tags);
-    } catch (e) {
-      console.warn("[OneSignalTags] Failed to sync tags (non-fatal):", e);
-    }
+    void getOneSignalReady().then(os=>{
+      if(!live||!os)return;
+      try{os.OneSignal.User.addTags(tags);}
+      catch(e){console.warn("[OneSignalTags] Failed to sync tags (non-fatal):",e);}
+    });
+    return()=>{live=false;};
   }, [streak, isPremium]);
 }

@@ -4,6 +4,7 @@ import { mayOpenTabs, type EntryGate } from "@/features/onboarding/entryGate";
 import { authEntryDeadline } from "@/utils/authEntryDeadline";
 import { initializeAds } from "@/utils/mobileAds";
 import { syncProfileTimezone } from '@/utils/profileTimezoneSync';
+import { getOneSignalReady } from "@/utils/oneSignalReady";
 import { initializeFoodReminderPreference } from "@/utils/foodReminderPreferences";
 import { revalidateCommunityPrivacyOwner, useCommunityPrivacyRolloutLifecycle } from '@/features/communityPrivacyV2/communityPrivacyRollout';
 
@@ -439,18 +440,16 @@ function NormalRootLayout() {
   }, [pendingFoodReminder, isReady, gate, pathAtEntry, entryNavigationEpoch]);
 
   // ─── OneSignal notification click handler ────────────────────────────────
-  // Deferred to ensure OneSignal.initialize() (called in NotificationContext)
-  // has completed before addEventListener is called — prevents the Android
-  // IllegalStateException: Must call 'initWithContext' before use crash.
+  // Shared readiness gates native listener registration; no arbitrary timer.
   useEffect(() => {
     if (Platform.OS === "web" || isExpoGo) return;
 
+    let live=true;
     let removeListener: (() => void) | null = null;
-    const task = InteractionManager.runAfterInteractions(() => {
-      const timer = setTimeout(() => {
+    void getOneSignalReady().then(os=>{
+        if(!live||!os)return;
         try {
-          // eslint-disable-next-line @typescript-eslint/no-require-imports
-          const { OneSignal: OS } = require("react-native-onesignal");
+          const OS=os.OneSignal;
           const clickHandler = (event: any) => {
             const data = event?.notification?.additionalData as
               | { screen?: string; action?: string }
@@ -485,14 +484,10 @@ function NormalRootLayout() {
         } catch (e) {
           console.warn("[OneSignal] click listener setup failed:", e);
         }
-      }, 500);
-      // Store timer cleanup on the task so the outer cleanup can reach it
-      (task as any)._timer = timer;
     });
 
     return () => {
-      task.cancel();
-      clearTimeout((task as any)._timer);
+      live=false;
       removeListener?.();
     };
   }, []);

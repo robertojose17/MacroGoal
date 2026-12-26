@@ -22,27 +22,13 @@ import React, {
 import { Platform, InteractionManager } from "react-native";
 import Constants from "expo-constants";
 import { supabase } from "@/lib/supabase/client";
-
-// Read App ID from app.json (expo.extra)
-const extra = Constants.expoConfig?.extra || {};
-const ONESIGNAL_APP_ID = extra.oneSignalAppId || "9249650b-d254-4323-9e5e-d1c0d99c194a";
+import {getOneSignalReady} from "@/utils/oneSignalReady";
 
 // Check if running on web
 const isWeb = Platform.OS === "web";
 
 // Detect Expo Go — OneSignal native module is not available there
 const isExpoGo = Constants.appOwnership === "expo";
-
-// Lazy getter: returns the react-native-onesignal module or null in Expo Go
-function getOneSignal(): any | null {
-  if (isExpoGo) return null;
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    return require("react-native-onesignal");
-  } catch {
-    return null;
-  }
-}
 
 interface NotificationContextType {
   /** Whether the user has granted notification permission */
@@ -96,34 +82,17 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
       return;
     }
 
-    if (!ONESIGNAL_APP_ID) {
-      console.warn(
-        "[OneSignal] App ID not provided. " +
-        "Please add oneSignalAppId to app.json extra."
-      );
-      setLoading(false);
-      return;
-    }
-
+    let live=true;
     interactionTaskRef.current = InteractionManager.runAfterInteractions(async () => {
-      const os = getOneSignal();
-      if (!os) {
-        setLoading(false);
-        return;
-      }
+      const os = await getOneSignalReady();
+      if (!live) return;
+      if (!os) { setLoading(false); return; }
 
       try {
-        // Set verbose logging in dev
-        if (__DEV__) {
-          os.OneSignal.Debug.setLogLevel(os.LogLevel.Verbose);
-        }
-
-        // Initialize OneSignal
-        os.OneSignal.initialize(ONESIGNAL_APP_ID);
-        console.log("[OneSignal] Initialized with App ID:", ONESIGNAL_APP_ID.substring(0, 8) + "...");
-
+        // SDK is initialized by the shared native gate.
         // Check current permission status
         const permissionStatus = await os.OneSignal.Notifications.getPermissionAsync();
+        if (!live) return;
         setHasPermission(permissionStatus);
 
         // Permission is requested only on the first eligible Food/Coach entry.
@@ -136,12 +105,12 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
           }
         }
 
-        // Foreground notification handler — always display
+        if (!live) return;
+        // Let the SDK display by default after all listeners have run.
+        // The root's recipient/date checks may legitimately prevent display.
         const foregroundHandler = (event: any) => {
+          if (!live) return;
           console.log("[OneSignal] Foreground notification received:", event.getNotification().title);
-          // Display the notification (don't preventDefault)
-          event.getNotification().display();
-
           const notification = event.getNotification();
           setLastNotification({
             title: notification.title,
@@ -153,6 +122,7 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
 
         // Listen for permission changes
         const permissionHandler = (granted: boolean) => {
+          if (!live) return;
           console.log("[OneSignal] Permission changed:", granted);
           setHasPermission(granted);
           setPermissionDenied(!granted);
@@ -167,11 +137,12 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
       } catch (error) {
         console.error("[OneSignal] Failed to initialize:", error);
       } finally {
-        setLoading(false);
+        if(live)setLoading(false);
       }
     });
 
     return () => {
+      live=false;
       // Cancel the pending task if the component unmounts before it fires
       interactionTaskRef.current?.cancel();
       // Remove event listeners if initialization already completed
@@ -183,61 +154,35 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
   useEffect(() => {
     if (isWeb || isExpoGo) return;
 
+    let live=true,revision=0;
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      const os = getOneSignal();
-      if (!os) return;
-
-      if (event === "SIGNED_IN" || event === "INITIAL_SESSION" || event === "TOKEN_REFRESHED") {
-        if (session?.user?.id) {
-          try {
-            console.log("[OneSignal] Linking user ID:", session.user.id);
-            os.OneSignal.login(session.user.id);
-            if (session.user.email) {
-              os.OneSignal.User.addEmail(session.user.email);
-            }
-            // After login, observe permission without prompting
-            // This ensures the push token gets linked to the external_id
-            setTimeout(async () => {
-              try {
-                const hasPerm = await os.OneSignal.Notifications.getPermissionAsync();
-                console.log("[OneSignal] Permission after login:", hasPerm);
-                setHasPermission(hasPerm);
-                if (hasPerm) {
-                  // Permission already granted — re-trigger opt-in to ensure token is linked
-                  // This is a no-op if already subscribed, but forces re-registration if not
-                  try {
-                    await os.OneSignal.User.pushSubscription.optIn();
-                    console.log("[OneSignal] optIn() called to ensure push token is linked");
-                  } catch (optInErr) {
-                    console.warn("[OneSignal] optIn() not available or failed (non-fatal):", optInErr);
-                  }
-                }
-              } catch (permErr) {
-                console.warn("[OneSignal] Post-login permission check failed (non-fatal):", permErr);
-              }
-            }, 1500); // 1.5s delay to let OneSignal.login() complete its async registration
-          } catch (e) {
-            console.warn("[OneSignal] login failed (non-fatal):", e);
-          }
-        }
-      } else if (event === "SIGNED_OUT") {
-        try {
-          console.log("[OneSignal] Unlinking user (logout)");
-          os.OneSignal.logout();
-        } catch (e) {
-          console.warn("[OneSignal] logout failed (non-fatal):", e);
-        }
-      }
+      if (!["SIGNED_IN","INITIAL_SESSION","TOKEN_REFRESHED","SIGNED_OUT"].includes(event)) return;
+      const captured=++revision;
+      const current=()=>live&&revision===captured;
+      const owner=session?.user?.id;
+      const email=session?.user?.email;
+      void getOneSignalReady().then(async os=>{
+        if(!os||!current())return;
+        try{
+          if(event==="SIGNED_OUT"){os.OneSignal.logout();return;}
+          if(!owner)return;
+          os.OneSignal.login(owner);
+          if(email)os.OneSignal.User.addEmail(email);
+          const hasPerm=await os.OneSignal.Notifications.getPermissionAsync();
+          if(!current())return;
+          setHasPermission(hasPerm);
+          if(hasPerm)await os.OneSignal.User.pushSubscription.optIn();
+        }catch(error){console.warn("[OneSignal] auth synchronization failed",error);}
+      });
     });
-
-    return () => subscription.unsubscribe();
+    return () => {live=false;revision+=1;subscription.unsubscribe();};
   }, []);
 
 
   const requestPermission = useCallback(async (): Promise<boolean> => {
     if (isWeb || isExpoGo) return false;
 
-    const os = getOneSignal();
+    const os = await getOneSignalReady();
     if (!os) return false;
 
     try {
@@ -253,9 +198,9 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
     }
   }, []);
 
-  const sendTag = useCallback((key: string, value: string) => {
+  const sendTag = useCallback(async (key: string, value: string) => {
     if (isWeb || isExpoGo) return;
-    const os = getOneSignal();
+    const os = await getOneSignalReady();
     if (!os) return;
     try {
       os.OneSignal.User.addTag(key, value);
@@ -264,9 +209,9 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
     }
   }, []);
 
-  const sendTags = useCallback((tags: Record<string, string>) => {
+  const sendTags = useCallback(async (tags: Record<string, string>) => {
     if (isWeb || isExpoGo) return;
-    const os = getOneSignal();
+    const os = await getOneSignalReady();
     if (!os) return;
     try {
       os.OneSignal.User.addTags(tags);
@@ -275,9 +220,9 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
     }
   }, []);
 
-  const deleteTag = useCallback((key: string) => {
+  const deleteTag = useCallback(async (key: string) => {
     if (isWeb || isExpoGo) return;
-    const os = getOneSignal();
+    const os = await getOneSignalReady();
     if (!os) return;
     try {
       os.OneSignal.User.removeTag(key);
