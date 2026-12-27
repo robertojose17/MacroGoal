@@ -7,7 +7,7 @@ import crypto from 'node:crypto';
 if(process.env.MG_MARKETING_ALIAS!=='website')throw new Error('Dedicated website alias required');
 const root=process.cwd(), src=path.join(root,'marketing-web','public'), dist=path.join(root,'dist');
 const target='https://macro-goal--website.expo.app';
-const entries=['index.html','es/index.html','guides/macro-tracker.html','es/guias/contador-macros.html','assets/site.css','robots.txt','sitemap.xml'];
+const entries=['index.html','es/index.html','guides/macro-tracker.html','es/guias/contador-macros.html','assets/site.css','robots.txt','sitemap.xml','app-ads.txt','google9618456e332066bc.html'];
 const html=['index.html','es/index.html','guides/macro-tracker.html','es/guias/contador-macros.html'];
 const storeLinks=['https://apps.apple.com/us/app/macro-goal/id6755788871','https://play.google.com/store/apps/details?id=com.robertojose.macrogoal'];
 const icon=path.join(root,'public','invite','macro-goal-icon.png');
@@ -27,7 +27,9 @@ for(const rel of html){
 }
 assert(inputs.get('robots.txt').toString('utf8')==='User-agent: *\nAllow: /\nSitemap: '+target+'/sitemap.xml\n');
 assert(html.every(rel=>inputs.get('sitemap.xml').toString('utf8').includes('<loc>'+target+(rel==='index.html'?'/':'/'+rel)+'</loc>')));
-if(process.argv.includes('--validate-only')){console.log('PASS: four HTML pages, crawler assets, store links, logo');process.exit(0);}
+assert(inputs.get('app-ads.txt').equals(Buffer.from("google.com, pub-5592015069000241, DIRECT, f08c47fec0942fa0\n",'utf8')),'Authorized seller text mismatch');
+assert(inputs.get('google9618456e332066bc.html').equals(Buffer.from("google-site-verification: google9618456e332066bc.html",'utf8')),'Google verification file mismatch');
+if(process.argv.includes('--validate-only')){console.log('PASS: four HTML pages, crawler assets, store links, logo, app-ads.txt, Google ownership file');process.exit(0);}
 const stage=await fs.mkdtemp(path.join(root,'dist-marketing-stage-'));
 try{
  for(const [rel,body] of inputs){const p=path.join(stage,rel);await fs.mkdir(path.dirname(p),{recursive:true});await fs.writeFile(p,body)}
@@ -40,6 +42,6 @@ try{
  if(existing)assert(existing.isDirectory()&&!existing.isSymbolicLink(),'Expected disposable Expo export directory');
  if(existing)await fs.rm(dist,{recursive:true,force:true});
  await fs.rename(stage,dist);
- console.log('Isolated website static export; 8 files only; no Expo app, partner portal, API routes, source maps or native build');
+ console.log('Isolated website static export; 10 files only; no Expo app, partner portal, API routes, source maps or native build');
  for(const [rel,body] of [...inputs,['assets/macro-goal-icon.png',logo]])console.log(crypto.createHash('sha256').update(body).digest('hex'),rel);
 }catch(e){await fs.rm(stage,{recursive:true,force:true});throw e}
