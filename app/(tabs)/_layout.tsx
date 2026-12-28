@@ -22,29 +22,34 @@ export default function TabLayout() {
     if (owner && gate.owner === owner && gate.state !== 'checking') return <Redirect href="/onboarding/complete" />;
     return <View style={{flex:1,justifyContent:'center'}}><ActivityIndicator /></View>;
   }
-  return <VerifiedTabs key={Platform.OS === 'android' ? owner! : undefined} owner={owner!} />;
+  const native = Platform.OS === 'android' || Platform.OS === 'ios';
+  return <VerifiedTabs key={native ? owner! : undefined} owner={owner!} />;
 }
 function VerifiedTabs({ owner }: { owner: string }) {
   const router = useRouter();
   const segments: readonly string[] = useSegments();
   const [, refreshFirstMeal] = useReducer((n: number) => n + 1, 0);
   const android = Platform.OS === 'android';
+  const native = android || Platform.OS === 'ios';
   const foodTab = segments[0] === '(tabs)' && segments[1] === '(home)' &&
     (segments.length === 2 || (segments.length === 3 && segments[2] === 'index'));
-  const showFirstMeal = android
-    ? foodTab && firstMealAutoOpen.available(owner)
-    : segments[0] === '(tabs)' && segments[1] === 'coach' && segments.length === 2 && firstMealOffer.available(owner);
+  const showFoodFirstMeal = native && foodTab && firstMealAutoOpen.available(owner);
+  const showLegacyFirstMeal = !android && segments[0] === '(tabs)' && segments[1] === 'coach' && segments.length === 2 && firstMealOffer.available(owner);
+  const showFirstMeal = showFoodFirstMeal || showLegacyFirstMeal;
   const hasCurrentOwner = useRef(false);
   useEffect(() => {
     hasCurrentOwner.current = true;
     return () => { hasCurrentOwner.current = false; };
   }, [owner]);
   const chooseFirstMeal = useCallback((action: FirstMealFoodAction) => {
-    if (!android || !foodTab || !hasCurrentOwner.current || !firstMealAutoOpen.consume(owner)) return;
+    if (!native || !foodTab || !hasCurrentOwner.current) return;
+    const accepted = firstMealAutoOpen.consume(owner);
     refreshFirstMeal();
+    if (!accepted) return;
+    firstMealOffer.consume(owner);
     const route = firstMealFoodActionRoute(action);
     if (route) router.push(route);
-  }, [android, foodTab, owner, router]);
+  }, [native, foodTab, owner, router]);
   const skipFirstMeal = useCallback(() => {
     firstMealOffer.consume(owner);
     refreshFirstMeal();
@@ -157,9 +162,8 @@ function VerifiedTabs({ owner }: { owner: string }) {
       </Tabs>
       <AdBannerFooter />
       </View>
-      {showFirstMeal && (android
-        ? <FirstMealFoodPrompt visible overlay onChoose={chooseFirstMeal} />
-        : <OnboardingFirstMealPrompt onLog={logFirstMeal} onSkip={skipFirstMeal} />)}
+      {showFoodFirstMeal && <FirstMealFoodPrompt visible overlay onChoose={chooseFirstMeal} />}
+      {showLegacyFirstMeal && <OnboardingFirstMealPrompt onLog={logFirstMeal} onSkip={skipFirstMeal} />}
     </View>
   );
 }

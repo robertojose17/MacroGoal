@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { BackHandler, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { BackHandler, Modal, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { FirstMealFoodAction } from '@/features/onboarding/firstMealOffer';
 import { colors } from '@/styles/commonStyles';
@@ -15,7 +15,7 @@ export default function FirstMealFoodPrompt({ visible, onChoose, onDismiss, over
   const { i18n } = useTranslation();
   const es = (i18n.resolvedLanguage || i18n.language || 'en').toLowerCase().startsWith('es');
   useEffect(() => {
-    if (!overlay || !visible) return;
+    if (Platform.OS !== 'android' || !overlay || !visible) return;
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => { onChoose('skip'); return true; });
     return () => subscription.remove();
   }, [overlay, visible, onChoose]);
@@ -36,7 +36,7 @@ export default function FirstMealFoodPrompt({ visible, onChoose, onDismiss, over
         </View>
       </ScrollView>
   );
-  // An Android overlay unmounts immediately, without relying on iOS's onDismiss callback.
+  // The native overlay unmounts immediately, without a modal dismissal/navigation race.
   if (overlay) return visible ? <View style={styles.overlay} accessibilityViewIsModal>{content}</View> : null;
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={() => onChoose('skip')} onDismiss={onDismiss}>

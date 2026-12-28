@@ -8,7 +8,7 @@ jobs:
     params:
       platform: android
       profile: production
-      message: "23.0.9 partner link and OneSignal startup recovery"
+      message: "23.0.9 partner link, OneSignal startup and first-meal parity"
     hooks:
       after_install_node_modules:
         - name: Verify optimizer and Android regressions
@@ -17,3 +17,5 @@ jobs:
           run: node tests/partner-install-attribution.test.mjs
         - name: Verify OneSignal startup and safe notification routing
           run: node tests/onesignal-readiness.integration.cjs
+        - name: Verify first-meal native routing parity
+          run: node tests/first-meal-native-parity.integration.cjs

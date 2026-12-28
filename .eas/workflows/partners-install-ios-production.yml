@@ -8,10 +8,12 @@ jobs:
     params:
       platform: ios
       profile: production
-      message: "23.0.9 partner link and OneSignal startup recovery"
+      message: "23.0.9 partner link, OneSignal startup and first-meal parity"
     hooks:
       after_install_node_modules:
         - name: Verify partner link and search recovery
           run: node tests/partner-install-attribution.test.mjs && node --test tests/search-local-recovery.test.cjs tests/food-search.test.cjs tests/food-search-deadline.test.cjs
         - name: Verify OneSignal startup and safe notification routing
           run: node tests/onesignal-readiness.integration.cjs
+        - name: Verify first-meal native routing parity
+          run: node tests/first-meal-native-parity.integration.cjs
