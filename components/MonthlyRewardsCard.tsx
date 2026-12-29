@@ -20,7 +20,9 @@ export default function MonthlyRewardsCard({userId,isDark}: {userId:string;isDar
   const remaining = remainingRewardDays(status);
   const fg = isDark?colors.textDark:colors.text, sub = isDark?colors.textSecondaryDark:colors.textSecondary;
   const background = isDark?colors.cardDark:colors.card, border = isDark?colors.cardBorderDark:colors.cardBorder;
-  const next = confirmed
+  const next = status.priorConfirmedNextChargeAt
+    ? (es?'Mes gratis anterior confirmado. Próximo cobro: ':'Previous free month confirmed. Next payment: ')+date(status.priorConfirmedNextChargeAt)
+    : confirmed
     ? (es?'Próximo cobro confirmado: ':'Confirmed next payment: ')+date(status.confirmedNextChargeAt)
     : earned ? (es?'Pendiente de confirmación de la tienda':'Awaiting store confirmation')
       : (es?'Renovación: ':'Renewal: ')+date(status.renewalAt);
@@ -33,6 +35,8 @@ export default function MonthlyRewardsCard({userId,isDark}: {userId:string;isDar
       </View>
       {!earned && remaining>0 && <Text style={[styles.sub,{color:sub}]}>{remaining} {es?'días válidos más para ganar':'more qualifying days to unlock'}</Text>}
       <Text style={[styles.sub,{color:sub}]}>{next}</Text>
+      {status.priorPendingRewards>0 && <Text style={[styles.sub,{color:sub}]}>{es?'Tienes una recompensa anterior pendiente.':'You have a previously earned reward pending.'}</Text>}
+
     </Pressable>
     <Modal visible={details} transparent animationType="fade" onRequestClose={()=>setDetails(false)}>
       <View style={styles.overlay}><View style={[styles.sheet,{backgroundColor:background}]}>
@@ -43,7 +47,7 @@ export default function MonthlyRewardsCard({userId,isDark}: {userId:string;isDar
         <Text style={[styles.title,{color:fg}]}>{es?'Días de este reto':'Challenge days'}</Text>
         {status.days.map(day=><View key={day.day} style={{flexDirection:'row',justifyContent:'space-between'}}>
           <Text style={[styles.sub,{color:sub}]}>{day.day}</Text>
-          <Text style={[styles.sub,{color:day.state==='closed' && (day.score??0)>=85?colors.primary:sub}]}>{day.state==='closed'?String(day.score):es?'Provisional':'Provisional'}</Text>
+          <Text style={[styles.sub,{color:day.state==='closed' && (day.score??0)>=85?colors.primary:sub}]}>{day.state==='closed'?(Number.isInteger(day.score)?String(day.score):day.score?.toFixed(1)):day.state==='unavailable'?(es?'No disponible':'Unavailable'):'Provisional'}</Text>
         </View>)}
         <Pressable accessibilityRole="button" onPress={()=>{void refresh();}}><Text style={[styles.title,{color:colors.primary}]}>{es?'Actualizar':'Refresh'}</Text></Pressable>
         <Pressable accessibilityRole="button" onPress={()=>setDetails(false)}><Text style={[styles.title,{color:colors.primary}]}>{es?'Cerrar':'Close'}</Text></Pressable>
