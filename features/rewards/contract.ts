@@ -8,7 +8,7 @@ export type RewardDay = {day:string;score:number|null;state:'closed'|'provisiona
 export type RewardStatus = {
   owner: string; offerEnabled: boolean; offerProductId: string | null; eligible: boolean; store: RewardStore;
   cycleId: string | null; qualifyingDays: number; windowDays: number; threshold: number;
-  days: RewardDay[]; priorPendingRewards:number; priorConfirmedNextChargeAt:string|null; renewalAt: string | null; rewardState: RewardState; confirmedNextChargeAt: string | null; claimReady: boolean;
+  days: RewardDay[]; priorPendingRewards:number; priorConfirmedNextChargeAt:string|null; renewalAt: string | null; cycleEndsAt:string|null; claimCutoffAt:string|null; fullDays:number|null; immediateDays:number|null; rewardState: RewardState; confirmedNextChargeAt: string | null; claimReady: boolean;
 };
 export const isRewardStore = (platform: string): platform is RewardStore => platform === 'ios' || platform === 'android';
 const states: RewardState[] = ['tracking','earned','awaiting_apple','processing','confirmed','review'];
@@ -29,7 +29,10 @@ export function parseRewardStatus(value: unknown, owner: string, store: RewardSt
     if (d.state === 'closed' ? typeof d.score !== 'number' || !Number.isFinite(d.score) || d.score < 0 || d.score > 100 : !['provisional','unavailable'].includes(d.state) || d.score !== null) return null;
   }
   if (v.eligible && v.days.filter(d=>d.state==='closed' && d.score>=REWARD_SCORE).length !== v.qualifyingDays) return null;
-  if (v.eligible && (typeof v.cycleId !== 'string' || !validDate(v.renewalAt))) return null;
+  if (v.eligible && (typeof v.cycleId !== 'string' || !validDate(v.renewalAt) || !validDate(v.cycleEndsAt) || !validDate(v.claimCutoffAt) ||
+    typeof v.fullDays!=='number' || !Number.isInteger(v.fullDays) || v.fullDays<0 || v.fullDays>REWARD_WINDOW ||
+    typeof v.immediateDays!=='number' || !Number.isInteger(v.immediateDays) || v.immediateDays<0 || v.immediateDays>v.fullDays ||
+    v.days.length>v.fullDays || Date.parse(v.claimCutoffAt)>Date.parse(v.renewalAt))) return null;
   if (v.rewardState === 'confirmed' && !validDate(v.confirmedNextChargeAt)) return null;
   if (v.rewardState !== 'confirmed' && v.confirmedNextChargeAt !== null) return null;
   if (v.claimReady && (!v.eligible || store !== 'ios' || v.rewardState !== 'awaiting_apple')) return null;
