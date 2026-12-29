@@ -918,7 +918,7 @@ export default function SubscriptionScreen() {
                       {i18n.language.startsWith('es')?'Gana tu próximo mes GRATIS':'Earn Your Next Month FREE'}
                     </Text>
                     <Text style={{color:'#ddd',fontSize:12,lineHeight:17}}>
-                      {i18n.language.startsWith('es')?'25 días válidos de 30 con score de 85+. Renueva al precio normal si no ganas; en iPhone debes aceptar la oferta.':'25 qualifying days out of 30 with a score of 85+. Regular renewal if not earned; on iPhone accept the offer.'}
+                      {i18n.language.startsWith('es')?'25 días válidos en el ciclo (hasta 30) con score de 85+. Renueva al precio normal si no ganas; en iPhone debes aceptar la oferta.':'25 qualifying days in your cycle (up to 30 days) with a score of 85+. Regular renewal if not earned; on iPhone accept the offer.'}
                     </Text>
                   </View>
                 )}
