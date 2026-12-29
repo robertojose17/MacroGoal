@@ -3114,7 +3114,7 @@
     "resetToJourneyStart": "Restablecer al inicio del viaje",
     "selectDateRange": "Seleccionar Rango de Fechas",
     "tooltipScoreTitle": "Puntuación de Consistencia",
-    "tooltipScoreExplanation": "Tu puntuación (0–100) refleja qué tan consistentemente registras comida y alcanzas tus objetivos de calorías y proteínas. Cada día que registras y alcanzas tus objetivos obtiene una puntuación diaria más alta, que se promedia en tu rango de fechas seleccionado.",
+    "tooltipScoreExplanation": "Tu puntuación (0–100) refleja qué tan consistentemente registras comida y alcanzas tus objetivos de calorías y proteínas. Cada día que registras y alcanzas tus objetivos obtiene una puntuación diaria más alta, que se promedia en tu rango de fechas seleccionado. Una puntuación diaria de 80 o más requiere que ambas metas estén entre el 70 y el 130%; es una medida de consistencia, no una recomendación de comer por debajo o por encima de tu meta.",
     "tooltipTodayTitle": "Estado de Hoy",
     "tooltipTodayExplanation": "Muestra si has registrado algún alimento hoy. Registra al menos una comida para marcar hoy como registrado.",
     "tooltipConsistencyTitle": "Días Registrados",
