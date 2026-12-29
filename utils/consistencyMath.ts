@@ -43,7 +43,12 @@ export function calcDailyScore(
   const calPct = Number.isFinite(calorieTarget) && calorieTarget > 0 ? (calories / calorieTarget) * 100 : 0;
   const protPct = Number.isFinite(proteinTarget) && proteinTarget > 0 ? (protein / proteinTarget) * 100 : 0;
 
-  return trackingPts + calcCalorieScore(calPct) + calcProteinScore(protPct);
+  const score = trackingPts + calcCalorieScore(calPct) + calcProteinScore(protPct);
+  // "Locked In" requires both targets within the existing 70%-130% band.
+  // One perfect target cannot compensate for a major miss on the other.
+  return targetCloseness(calPct) < 70 || targetCloseness(protPct) < 70
+    ? Math.min(79, score)
+    : score;
 }
 
 export function getLabel(score: number): ScoreLabel {
