@@ -17,7 +17,7 @@ export function planGoogleDeferral(intent: GoogleIntent, live: GoogleMonthlyPurc
   const seconds=(next-old)/1000;
   if (!intent.cycleId || !intent.expectedEtag || !Number.isFinite(now) ||
       !Number.isFinite(old) || !Number.isFinite(next) || old<=now ||
-      !Number.isInteger(seconds) || seconds<28*86400 || seconds>31*86400 ||
+      !Number.isInteger(seconds) || seconds<28*86400-7200 || seconds>31*86400+7200 ||
       live.testPurchase || live.state!=='SUBSCRIPTION_STATE_ACTIVE' || !live.autoRenew || live.lineItemCount!==1 ||
       live.lineageHash!==intent.lineageHash || live.productId!==intent.productId || live.basePlanId!==intent.basePlanId ||
       parse(live.expiry)!==old || live.etag!==intent.expectedEtag) return {outcome:'review' as Outcome};
