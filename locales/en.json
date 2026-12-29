@@ -157,6 +157,8 @@
     "verificationError2": "An error occurred during verification.",
     "signUpFailed": "Sign Up Failed",
     "failedToCreateAccount": "Failed to create account. Please try again.",
+    "signupEmailInvalid": "Enter a valid email address, such as name@example.com.",
+    "signupReviewFields": "Check your email and the other fields, then try again.",
     "checkYourEmailTitle": "✅ Check Your Email",
     "checkYourEmailBody": "We sent a confirmation email to {{email}}.\n\nOpen the email on this device and tap the link to verify your account.\n\n⚠️ Check your junk/spam folder if you don't see it.",
     "gotIt": "Got It",
