@@ -17,7 +17,7 @@ const vector=(await db.query("select c,p,rewards_private.score(c,100,p,100) scor
 for(const r of vector){const exact=scoreExports.calcDailyScore(true,r.c,100,r.p,100);assert.ok(Math.abs(r.score-exact)<1e-9,JSON.stringify(r));assert.equal(r.score>=85,exact>=85);}
 console.log('SQL/TS score threshold parity:',vector.length,'pairs');
 const serviceAcl=await db.query("select p.proname,has_function_privilege('anon',p.oid,'EXECUTE') a,has_function_privilege('authenticated',p.oid,'EXECUTE') u,has_function_privilege('service_role',p.oid,'EXECUTE') s from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname like 'rewards_worker_%'");
-assert.equal(serviceAcl.rows.length,9);for(const r of serviceAcl.rows){assert.equal(r.a,false);assert.equal(r.u,false);assert.equal(r.s,true);}
+assert.equal(serviceAcl.rows.length,10);for(const r of serviceAcl.rows){assert.equal(r.a,false);assert.equal(r.u,false);assert.equal(r.s,true);}
 const dst=await db.query("select extract(epoch from ('2027-03-15'::date::timestamp at time zone 'America/New_York')-('2027-03-14'::date::timestamp at time zone 'America/New_York'))/3600 spring,extract(epoch from ('2027-11-08'::date::timestamp at time zone 'America/New_York')-('2027-11-07'::date::timestamp at time zone 'America/New_York'))/3600 fall");assert.equal(Number(dst.rows[0].spring),23);assert.equal(Number(dst.rows[0].fall),25);
 // Real calendar clock fixtures stay separate from store-native accelerated test receipts.
 const calendar=async(a,b,cutoff)=>(await db.query("select count(*) n,count(*) filter(where closes_before_cutoff) immediate,min(day) first,max(day) last from rewards_private.cycle_calendar($1,$2,'America/New_York',$3)",[a,b,cutoff])).rows[0];
@@ -136,6 +136,43 @@ assert.equal((await read("select rewards_private.reconcile_apple_no_purchase($1,
 assert.equal((await read("select rewards_private.confirm_apple_award($1,$2,$3,$4) v",[appleCycle,times.b,times.b,'3'.repeat(64)])).v,false);
 assert.equal((await read("select rewards_private.confirm_apple_award($1,$2,$3,$4) v",[appleCycle,times.b,appleNew,'3'.repeat(64)])).v,true);
 assert.equal((await read("select state from rewards_private.apple_claim_attempts where id=$1",[lease.attemptId])).state,'consumed');
+// Rollover after a normal verified paid Apple renewal: never tapped, and canceled
+// or expired old signature. Fixtures deliberately skip real Apple calls.
+const rollOwners=['00000000-0000-0000-0000-000000000007','00000000-0000-0000-0000-000000000008'];
+for(let i=0;i<rollOwners.length;i++){
+ const owner=rollOwners[i],lineage=String(7+i).repeat(64),evidence=String(7+i).repeat(64);
+ await db.query('insert into public.users(id) values($1)',[owner]);
+ await db.query("insert into rewards_private.pilot_members(owner,treatment,assigned_at) values($1,true,now()-interval '90 days')",[owner]);
+ await db.query("insert into rewards_private.lineages(store,lineage_hash,owner,product_id) values('ios',$1,$2,'Monthly_MG')",[lineage,owner]);
+ const old=await read("insert into rewards_private.cycles(owner,store,product_id,lineage_hash,cycle_start,cycle_end,billing_at,timezone,status) values($1,'ios','Monthly_MG',$2,now()-interval '31 days',now()-interval '1 day',now()-interval '1 day','UTC','active') returning id,cycle_end",[owner,lineage]);
+ const paid=await read("select $1::timestamptz a,$1::timestamptz+interval '30 days' b,$1::timestamptz+interval '60 days' c",[old.cycle_end]);
+ await db.query("insert into rewards_private.earned(cycle_id,state,reserved_target_cycle_id,expected_old_expiry,expected_new_expiry) values($1,'awaiting_apple',$1,$2,$3)",[old.id,paid.a,paid.b]);
+ let oldAttempt=null;
+ if(i===1)oldAttempt=(await read("insert into rewards_private.apple_claim_attempts(cycle_id,target_cycle_id,issued_at,expires_at) values($1,$1,now()-interval '3 days',now()-interval '3 days'+interval '10 minutes') returning id",[old.id])).id;
+ const proof='paid-rollover-'+i;
+ const current=await beg(owner,proof,'ios','Monthly_MG',lineage,paid.a,paid.b);assert.ok(current);
+ await db.query("insert into rewards_private.earned(cycle_id) values($1)",[current]);
+ const retarget=async(patch={})=>{const v={source:old.id,old:old.id,target:current,proof,observed:new Date().toISOString(),evidence,noScheduled:true,noApplied:true,newExpiry:paid.c,...patch};return(read("select rewards_private.retarget_apple_award($1,$2,$3,$4,$5,$6,$7,$8,$9) v",Object.values(v))).then(r=>r.v)};
+ assert.equal((await read("select rewards_private.issue_apple_claim($1) v",[old.id])).v,null);
+ assert.equal(await retarget({noScheduled:false}),'review');
+ assert.equal(await retarget({noApplied:false}),'review');
+ assert.equal(await retarget({proof:'unknown'}),'review');
+ assert.equal(await retarget({observed:new Date(Date.now()-600000).toISOString()}),'review');
+ assert.equal(await retarget({target:appleCycle}),'review');
+ assert.equal((await read("select rewards_private.reserve_apple_award($1,$1,$2,$3) v",[current,paid.b,paid.c])).v,'review');
+ // Use database clock to prevent JS milliseconds from briefly leading SQL clock.
+ const obs=(await read("select now() v")).v;
+ assert.equal(await retarget({observed:obs}),'retargeted');
+ assert.equal(await retarget({observed:obs}),'already_retargeted');
+ assert.equal(Number((await read("select count(*) n from rewards_private.apple_rollovers where cycle_id=$1",[old.id])).n),1);
+ if(oldAttempt)assert.equal((await read("select state from rewards_private.apple_claim_attempts where id=$1",[oldAttempt])).state,'reconciled_no_purchase');
+ assert.equal((await read("select rewards_private.confirm_apple_award($1,$2,$3,$4) v",[old.id,paid.a,paid.b,'9'.repeat(64)])).v,false);
+ const fresh=(await read("select rewards_private.issue_apple_claim($1) v",[old.id])).v;assert.ok(fresh.nonce);
+ assert.equal((await read("select target_cycle_id from rewards_private.apple_claim_attempts where id=$1",[fresh.attemptId])).target_cycle_id,current);
+ assert.equal((await read("select rewards_private.issue_apple_claim($1) v",[old.id])).v,null);
+ assert.equal((await read("select rewards_private.reserve_apple_award($1,$1,$2,$3) v",[current,paid.b,paid.c])).v,'review');
+}
+console.log('Apple reserved-unclaimed rollover: no tap and expired lease, fresh negative proof, FIFO, history, replay and cross-owner rejection PASS');
 // Bounded tick settles already-due full local days, without creating a cron job.
 const due=(await read("select current_date-1 d")).d;
 await db.query("insert into rewards_private.days(cycle_id,day,starts_at,ends_at,target_calories,target_protein) values($1,$2,$2::date::timestamp at time zone 'UTC',($2::date+1)::timestamp at time zone 'UTC',2000,150)",[cycle,due]);

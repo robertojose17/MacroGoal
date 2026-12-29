@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto';
 import {executeReservedGoogleReward,createGoogleDeferralTransport,type DeferralResponse} from './google-worker';
 import type {GoogleIntent,GoogleMonthlyPurchase} from './billing';
-import {acceptPaidMonthly,acceptEarnedFreePeriod,type MonthlyPlan,type VerifiedReceipt,type GoogleObservation,type AppleObservation,type ConfirmedAwardPeriod,type CurrentStoreEvidence} from './lifecycle';
+import {acceptPaidMonthly,acceptEarnedFreePeriod,type MonthlyPlan,type VerifiedReceipt,type GoogleObservation,type AppleObservation,type ConfirmedAwardPeriod,type CurrentStoreEvidence,classifyAppleRollover,type AppleRolloverEvidence,type AppleRetiredReservation} from './lifecycle';
 
 export type ServiceRpc = {rpc:(name:string,args:Record<string,unknown>)=>PromiseLike<{data:unknown;error:unknown}>};
 const sha=(s:string)=>createHash('sha256').update(s,'utf8').digest('hex');
@@ -53,4 +53,15 @@ export async function applyGoogleReward(port:ServiceRpc,intent:GoogleIntent,targ
     defer,
     confirm:async(i,proof:DeferralResponse)=>await rpc(port,'rewards_worker_confirm_google_v1',{p_cycle:i.cycleId,p_expiry:i.newExpiry,p_ref_hash:sha(JSON.stringify({lineage:i.lineageHash,cycle:i.cycleId,target:targetCycleId,old:i.oldExpiry,next:i.newExpiry,proof}))})===true,
   },now);
+}
+
+// No live ingestion in this candidate: caller must supply independently verified
+// Apple history and signed renewal terms for a paid renewal already registered.
+export async function retargetAppleReward(port:ServiceRpc,reservation:AppleRetiredReservation,targetCycleId:string,
+  nextExpiry:string,plan:MonthlyPlan,receipt:VerifiedReceipt,apple:AppleObservation,evidence:AppleRolloverEvidence,now:number){
+  const result=classifyAppleRollover(reservation,plan,receipt,apple,evidence,now);
+  if(result!=='safe_to_retarget')return result;
+  return rpc(port,'rewards_worker_retarget_apple_v1',{p_cycle:reservation.cycleId,p_retired:reservation.targetCycleId,
+    p_target:targetCycleId,p_paid_proof:receipt.eventId,p_observed:evidence.observedAt,p_evidence_hash:evidence.evidenceHash,
+    p_no_scheduled:true,p_no_applied:true,p_new:nextExpiry});
 }

@@ -95,12 +95,24 @@ CREATE TABLE rewards_private.earned (
 CREATE TABLE rewards_private.apple_claim_attempts (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   cycle_id uuid NOT NULL REFERENCES rewards_private.earned(cycle_id) ON DELETE CASCADE,
+  target_cycle_id uuid NOT NULL REFERENCES rewards_private.cycles(id) ON DELETE CASCADE,
   nonce uuid NOT NULL UNIQUE DEFAULT gen_random_uuid(),
   issued_at timestamptz NOT NULL DEFAULT statement_timestamp(),
   expires_at timestamptz NOT NULL,
   state text NOT NULL DEFAULT 'issued' CHECK(state IN ('issued','reconciled_no_purchase','consumed','review'))
 );
 CREATE UNIQUE INDEX one_live_apple_claim ON rewards_private.apple_claim_attempts(cycle_id) WHERE state IN ('issued','review');
+-- Preserve every obsolete reservation and the verified negative evidence that
+-- released it. A new target never erases or reuses the original attempt.
+CREATE TABLE rewards_private.apple_rollovers (
+  cycle_id uuid NOT NULL REFERENCES rewards_private.earned(cycle_id) ON DELETE CASCADE,
+  retired_target_id uuid NOT NULL REFERENCES rewards_private.cycles(id) ON DELETE CASCADE,
+  new_target_id uuid NOT NULL REFERENCES rewards_private.cycles(id) ON DELETE CASCADE,
+  evidence_hash text NOT NULL UNIQUE CHECK(evidence_hash ~ '^[a-f0-9]{64}$'),
+  observed_at timestamptz NOT NULL,
+  PRIMARY KEY(cycle_id,retired_target_id)
+);
+ALTER TABLE rewards_private.apple_rollovers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE rewards_private.apple_claim_attempts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE rewards_private.program ENABLE ROW LEVEL SECURITY;
 ALTER TABLE rewards_private.products ENABLE ROW LEVEL SECURITY;
@@ -417,12 +429,56 @@ BEGIN
  IF NOT FOUND THEN RETURN NULL; END IF;
  SELECT * INTO target FROM rewards_private.cycles WHERE id=e.reserved_target_cycle_id AND store='ios' AND status='active';
  IF NOT FOUND OR e.expected_old_expiry IS NULL OR e.expected_old_expiry<=statement_timestamp()+interval '24 hours' THEN RETURN NULL; END IF;
- IF EXISTS(SELECT 1 FROM rewards_private.apple_claim_attempts WHERE cycle_id=p_cycle AND state IN ('issued','review','consumed')) THEN RETURN NULL; END IF;
+ IF EXISTS(SELECT 1 FROM rewards_private.apple_claim_attempts WHERE cycle_id=p_cycle AND target_cycle_id=target.id AND state IN ('issued','review','consumed')) THEN RETURN NULL; END IF;
  deadline:=least(statement_timestamp()+interval '10 minutes',e.expected_old_expiry-interval '24 hours');
  IF deadline<=statement_timestamp() THEN RETURN NULL; END IF;
- INSERT INTO rewards_private.apple_claim_attempts(cycle_id,expires_at) VALUES(p_cycle,deadline) RETURNING * INTO a;
+ INSERT INTO rewards_private.apple_claim_attempts(cycle_id,target_cycle_id,expires_at) VALUES(p_cycle,target.id,deadline) RETURNING * INTO a;
  RETURN jsonb_build_object('attemptId',a.id,'nonce',a.nonce,'issuedAtMs',floor(extract(epoch from a.issued_at)*1000)::bigint,'expiresAt',a.expires_at);
 EXCEPTION WHEN unique_violation THEN RETURN NULL;
+END $$;
+-- Atomic rollover for a reserved but unclaimed award. The trusted, independent
+-- Apple verifier must establish a real PAID renewal of the exact old lineage,
+-- complete history excluding an applied reward, and no active scheduled offer.
+-- The caller cannot use a client cancellation, expired lease or missing webhook.
+CREATE FUNCTION rewards_private.retarget_apple_award(p_cycle uuid,p_retired uuid,p_target uuid,
+ p_paid_proof text,p_observed timestamptz,p_evidence_hash text,p_no_scheduled boolean,p_no_applied boolean,p_new timestamptz)
+RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE src rewards_private.cycles%ROWTYPE; oldc rewards_private.cycles%ROWTYPE; dst rewards_private.cycles%ROWTYPE; e rewards_private.earned%ROWTYPE;
+BEGIN
+ IF NOT EXISTS(SELECT 1 FROM rewards_private.program WHERE singleton AND billing_enabled) THEN RETURN 'closed'; END IF;
+ IF p_no_scheduled IS DISTINCT FROM true OR p_no_applied IS DISTINCT FROM true OR
+    p_observed IS NULL OR p_observed<statement_timestamp()-interval '5 minutes' OR p_observed>statement_timestamp() OR
+    p_evidence_hash IS NULL OR p_evidence_hash !~ '^[a-f0-9]{64}$' OR p_paid_proof IS NULL OR
+    p_retired IS NULL OR p_target IS NULL OR p_retired=p_target THEN RETURN 'review'; END IF;
+ SELECT * INTO src FROM rewards_private.cycles WHERE id=p_cycle AND store='ios' AND status IN ('active','closed');
+ IF NOT FOUND THEN RETURN 'review'; END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended(src.owner::text,741829));
+ SELECT * INTO oldc FROM rewards_private.cycles WHERE id=p_retired AND store='ios' AND status='closed';
+ SELECT * INTO dst FROM rewards_private.cycles WHERE id=p_target AND store='ios' AND status='active' FOR UPDATE;
+ IF NOT FOUND OR oldc.id IS NULL OR oldc.owner<>src.owner OR dst.owner<>src.owner OR oldc.lineage_hash<>src.lineage_hash OR
+    dst.lineage_hash<>src.lineage_hash OR oldc.product_id<>src.product_id OR dst.product_id<>src.product_id OR
+    oldc.cycle_start<src.cycle_start OR dst.period_kind<>'paid' OR dst.cycle_start<>oldc.cycle_end OR
+    dst.proof_id IS DISTINCT FROM p_paid_proof OR p_observed<dst.cycle_start OR
+    dst.billing_at<=statement_timestamp()+interval '24 hours' OR p_new IS NULL OR
+    p_new-dst.billing_at<interval '27 days 22 hours' OR p_new-dst.billing_at>interval '31 days 2 hours' THEN RETURN 'review'; END IF;
+ SELECT * INTO e FROM rewards_private.earned WHERE cycle_id=p_cycle FOR UPDATE;
+ IF NOT FOUND THEN RETURN 'review'; END IF;
+ IF e.state='awaiting_apple' AND e.reserved_target_cycle_id=p_target AND e.expected_new_expiry=p_new AND
+    EXISTS(SELECT 1 FROM rewards_private.apple_rollovers WHERE cycle_id=p_cycle AND retired_target_id=p_retired AND new_target_id=p_target AND evidence_hash=p_evidence_hash)
+ THEN RETURN 'already_retargeted'; END IF;
+ IF e.state<>'awaiting_apple' OR e.reserved_target_cycle_id IS DISTINCT FROM p_retired OR e.expected_old_expiry IS DISTINCT FROM oldc.cycle_end OR
+    EXISTS(SELECT 1 FROM rewards_private.earned x WHERE x.reserved_target_cycle_id=p_target) OR
+    EXISTS(SELECT 1 FROM rewards_private.apple_claim_attempts a WHERE a.cycle_id=p_cycle AND a.target_cycle_id=p_retired AND
+       (a.state='consumed' OR a.expires_at>p_observed OR a.issued_at+interval '24 hours'>p_observed))
+ THEN RETURN 'review'; END IF;
+ INSERT INTO rewards_private.apple_rollovers(cycle_id,retired_target_id,new_target_id,evidence_hash,observed_at)
+ VALUES(p_cycle,p_retired,p_target,p_evidence_hash,p_observed);
+ UPDATE rewards_private.apple_claim_attempts SET state='reconciled_no_purchase'
+ WHERE cycle_id=p_cycle AND target_cycle_id=p_retired AND state IN ('issued','review');
+ UPDATE rewards_private.earned SET reserved_target_cycle_id=p_target,expected_old_expiry=dst.billing_at,
+   expected_new_expiry=p_new,expected_etag_hash=NULL WHERE cycle_id=p_cycle;
+ RETURN 'retargeted';
+EXCEPTION WHEN unique_violation THEN RETURN 'review';
 END $$;
 -- Only trusted store reconciliation (not client error/timeout) may release a claim.
 CREATE FUNCTION rewards_private.reconcile_apple_no_purchase(p_attempt uuid,p_verified_no_purchase boolean)
@@ -430,7 +486,7 @@ RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS 
 BEGIN
  IF p_verified_no_purchase IS DISTINCT FROM true THEN RETURN false; END IF;
  UPDATE rewards_private.apple_claim_attempts SET state='reconciled_no_purchase' WHERE id=p_attempt
-  AND state IN ('issued','review') AND expires_at<=statement_timestamp();
+  AND state IN ('issued','review') AND expires_at<=statement_timestamp() AND issued_at+interval '24 hours'<=statement_timestamp();
  RETURN FOUND;
 END $$;
 CREATE FUNCTION rewards_private.confirm_apple_award(p_cycle uuid,p_start timestamptz,p_expiry timestamptz,p_ref_hash text)
@@ -443,8 +499,8 @@ BEGIN
  SELECT * INTO e FROM rewards_private.earned WHERE cycle_id=p_cycle FOR UPDATE;
  IF NOT FOUND THEN RETURN false; END IF;
  IF e.state='confirmed' THEN RETURN e.expected_old_expiry=p_start AND e.confirmed_next_charge_at=p_expiry AND e.confirmation_ref_hash=p_ref_hash; END IF;
- IF e.state<>'awaiting_apple' OR e.expected_old_expiry IS DISTINCT FROM p_start OR e.expected_new_expiry IS DISTINCT FROM p_expiry OR NOT EXISTS(SELECT 1 FROM rewards_private.apple_claim_attempts WHERE cycle_id=p_cycle AND state IN ('issued','review')) THEN RETURN false; END IF;
- UPDATE rewards_private.apple_claim_attempts SET state='consumed' WHERE cycle_id=p_cycle AND state IN ('issued','review');
+ IF e.state<>'awaiting_apple' OR e.expected_old_expiry IS DISTINCT FROM p_start OR e.expected_new_expiry IS DISTINCT FROM p_expiry OR NOT EXISTS(SELECT 1 FROM rewards_private.apple_claim_attempts WHERE cycle_id=p_cycle AND target_cycle_id=e.reserved_target_cycle_id AND state IN ('issued','review')) THEN RETURN false; END IF;
+ UPDATE rewards_private.apple_claim_attempts SET state='consumed' WHERE cycle_id=p_cycle AND target_cycle_id=e.reserved_target_cycle_id AND state IN ('issued','review');
  UPDATE rewards_private.earned SET state='confirmed',confirmed_next_charge_at=p_expiry,confirmation_ref_hash=p_ref_hash WHERE cycle_id=p_cycle;
  RETURN true;
 EXCEPTION WHEN unique_violation THEN RETURN false;
@@ -504,7 +560,7 @@ REVOKE ALL ON ALL FUNCTIONS IN SCHEMA rewards_private FROM PUBLIC,anon,authentic
 GRANT USAGE ON SCHEMA rewards_private TO service_role;
 GRANT SELECT ON ALL TABLES IN SCHEMA rewards_private TO service_role;
 GRANT INSERT,UPDATE ON rewards_private.program,rewards_private.products TO service_role;
-GRANT EXECUTE ON FUNCTION rewards_private.assign_pilot_member(uuid),rewards_private.tick(integer),rewards_private.open_day(uuid,date,double precision,double precision),rewards_private.close_day(uuid,date),rewards_private.reserve_google_deferral(uuid,timestamptz,timestamptz,text,uuid),rewards_private.confirm_google_deferral(uuid,timestamptz,text),rewards_private.begin_cycle(uuid,text,text,text,text,timestamptz,timestamptz,text,text,uuid),rewards_private.reserve_apple_award(uuid,uuid,timestamptz,timestamptz),rewards_private.confirm_apple_award(uuid,timestamptz,timestamptz,text),rewards_private.issue_apple_claim(uuid),rewards_private.reconcile_apple_no_purchase(uuid,boolean) TO service_role;
+GRANT EXECUTE ON FUNCTION rewards_private.assign_pilot_member(uuid),rewards_private.tick(integer),rewards_private.open_day(uuid,date,double precision,double precision),rewards_private.close_day(uuid,date),rewards_private.reserve_google_deferral(uuid,timestamptz,timestamptz,text,uuid),rewards_private.confirm_google_deferral(uuid,timestamptz,text),rewards_private.begin_cycle(uuid,text,text,text,text,timestamptz,timestamptz,text,text,uuid),rewards_private.reserve_apple_award(uuid,uuid,timestamptz,timestamptz),rewards_private.confirm_apple_award(uuid,timestamptz,timestamptz,text),rewards_private.issue_apple_claim(uuid),rewards_private.reconcile_apple_no_purchase(uuid,boolean),rewards_private.retarget_apple_award(uuid,uuid,uuid,text,timestamptz,text,boolean,boolean,timestamptz) TO service_role;
 -- PostgREST-compatible server-only wrappers. These are denied to both anon and
 -- authenticated owners. Authenticated clients only use rewards_status_v1.
 CREATE FUNCTION public.rewards_worker_assign_v1(p_owner uuid) RETURNS text
@@ -543,4 +599,8 @@ REVOKE ALL ON FUNCTION public.rewards_worker_confirm_apple_v1(uuid,timestamptz,t
 GRANT EXECUTE ON FUNCTION public.rewards_worker_confirm_apple_v1(uuid,timestamptz,timestamptz,text) TO service_role;
 REVOKE ALL ON FUNCTION public.rewards_worker_reconcile_apple_v1(uuid,boolean) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.rewards_worker_reconcile_apple_v1(uuid,boolean) TO service_role;
+CREATE FUNCTION public.rewards_worker_retarget_apple_v1(p_cycle uuid,p_retired uuid,p_target uuid,p_paid_proof text,p_observed timestamptz,p_evidence_hash text,p_no_scheduled boolean,p_no_applied boolean,p_new timestamptz) RETURNS text
+LANGUAGE sql SET search_path=pg_catalog AS $$SELECT rewards_private.retarget_apple_award(p_cycle,p_retired,p_target,p_paid_proof,p_observed,p_evidence_hash,p_no_scheduled,p_no_applied,p_new)$$;
+REVOKE ALL ON FUNCTION public.rewards_worker_retarget_apple_v1(uuid,uuid,uuid,text,timestamptz,text,boolean,boolean,timestamptz) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.rewards_worker_retarget_apple_v1(uuid,uuid,uuid,text,timestamptz,text,boolean,boolean,timestamptz) TO service_role;
 COMMIT;

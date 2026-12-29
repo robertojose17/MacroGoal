@@ -65,3 +65,25 @@ test('calendar contract does not promise 5 misses in short cycle or accept inval
  assert.equal(c.parseRewardStatus({...short,immediateDays:28},'owner','ios'),null);
  assert.equal(c.parseRewardStatus({...short,claimCutoffAt:'2027-02-02T00:00:00Z'},'owner','ios'),null);
 });
+const rolloverPlan={store:'ios',rcProductId:'Monthly_MG',storeProductId:'Monthly_MG',bundleOrPackage:'com.example'};
+const rolloverReceipt={...rc,store:'ios',rcProductId:'Monthly_MG',storeOrderId:'apple-renewal',eventType:'RENEWAL'};
+const rolloverApple={kind:'ios',verifiedJws:true,bundleId:'com.example',productId:'Monthly_MG',transactionId:'apple-renewal',lineageHash:lineage,appAccountToken:owner,expiry:rc.periodEnd,environment:'Production',ownershipType:'PURCHASED',priceMinor:999,currency:'USD',revoked:false,renewalVerified:true,autoRenew:true};
+const retired={cycleId:'old',targetCycleId:'old',owner,productId:'Monthly_MG',lineageHash:lineage,expectedOldExpiry:rc.periodStart,expectedNewExpiry:rc.periodEnd,offerId:'free-month'};
+const rolloverEvidence={verifiedTransactionHistory:true,completeTransactionHistory:true,signedRenewalVerified:true,observedAt:new Date(current).toISOString(),evidenceHash:'f'.repeat(64),owner,productId:'Monthly_MG',lineageHash:lineage,environment:'Production',offerIdentifier:null,renewalPriceMinor:999,appliedRewardInHistory:false,paidTransactionId:'apple-renewal'};
+test('Apple signed scheduled discount is not a realized free transaction or a safe retarget',()=>{
+ assert.equal(lc.classifyAppleRollover(retired,rolloverPlan,rolloverReceipt,rolloverApple,{...rolloverEvidence,offerIdentifier:'free-month',renewalPriceMinor:0},current),'scheduled');
+ assert.equal(lc.classifyAppleRollover(retired,rolloverPlan,rolloverReceipt,rolloverApple,{...rolloverEvidence,appliedRewardInHistory:true},current),'applied');
+ assert.equal(lc.classifyAppleRollover(retired,rolloverPlan,rolloverReceipt,rolloverApple,rolloverEvidence,current),'safe_to_retarget');
+});
+test('Apple rollover refuses partial history, stale/absent renewal terms, other offer, mismatched account or lineage',()=>{
+ for(const patch of [{completeTransactionHistory:false},{verifiedTransactionHistory:false},{signedRenewalVerified:false},{observedAt:'2027-01-28T11:00:00Z'},{environment:'Sandbox'},{owner:'other'},{lineageHash:'b'.repeat(64)},{paidTransactionId:'other'},{offerIdentifier:'other'},{renewalPriceMinor:null},{renewalPriceMinor:0},{appliedRewardInHistory:undefined}]){
+   assert.equal(lc.classifyAppleRollover(retired,rolloverPlan,rolloverReceipt,rolloverApple,{...rolloverEvidence,...patch},current),'review');
+ }
+});
+test('Apple worker sends exact verified paid renewal and fresh negative evidence to atomic retarget only once per call',async()=>{
+ const calls=[];const port={rpc:async(name,args)=>{calls.push({name,args});return{data:'retargeted',error:null}}};
+ assert.equal(await ws.retargetAppleReward(port,retired,'next','2027-03-01T00:00:00Z',rolloverPlan,rolloverReceipt,rolloverApple,{...rolloverEvidence,offerIdentifier:'free-month',renewalPriceMinor:0},current),'scheduled');
+ assert.equal(calls.length,0);
+ assert.equal(await ws.retargetAppleReward(port,retired,'next','2027-03-01T00:00:00Z',rolloverPlan,rolloverReceipt,rolloverApple,rolloverEvidence,current),'retargeted');
+ assert.equal(calls.length,1);assert.equal(calls[0].name,'rewards_worker_retarget_apple_v1');assert.equal(calls[0].args.p_paid_proof,rolloverReceipt.eventId);
+});

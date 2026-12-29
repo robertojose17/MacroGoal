@@ -72,3 +72,35 @@ export function acceptEarnedFreePeriod(award:ConfirmedAwardPeriod,live:CurrentSt
   return {ok:true,value:{owner:award.owner,store:award.store,productId:award.productId,lineageHash:award.lineageHash,
     proofId:award.confirmationRefHash,startsAt:award.oldExpiry,endsAt:award.newExpiry,kind:'free',sourceRewardCycleId:award.cycleId}};
 }
+
+// Normalized exclusively by trusted Apple Server API verifier (signed transaction
+// AND signed renewal terms AND complete history, including revoked/refunded items).
+// A scheduled zero-price renewal is NOT an applied/realized reward.
+export type AppleRolloverEvidence = {
+  verifiedTransactionHistory:boolean; completeTransactionHistory:boolean;
+  signedRenewalVerified:boolean; observedAt:string; evidenceHash:string;
+  owner:string; productId:string; lineageHash:string; environment:'Production'|'Sandbox';
+  offerIdentifier:string|null; renewalPriceMinor:number|null;
+  appliedRewardInHistory:boolean; paidTransactionId:string;
+};
+export type AppleRetiredReservation = {cycleId:string;targetCycleId:string;owner:string;productId:string;lineageHash:string;
+  expectedOldExpiry:string;expectedNewExpiry:string;offerId:string};
+export function classifyAppleRollover(reservation:AppleRetiredReservation,plan:MonthlyPlan,receipt:VerifiedReceipt,
+  apple:AppleObservation,evidence:AppleRolloverEvidence,now:number):'safe_to_retarget'|'scheduled'|'applied'|'review'{
+  const paid=acceptPaidMonthly(plan,receipt,apple,now);
+  const observed=Date.parse(evidence.observedAt);
+  if(!paid.ok||receipt.eventType!=='RENEWAL'||plan.store!=='ios'||!reservation.offerId||
+    !evidence.verifiedTransactionHistory||!evidence.completeTransactionHistory||!evidence.signedRenewalVerified||
+    evidence.environment!=='Production'||!hash.test(evidence.evidenceHash)||!Number.isFinite(observed)||
+    observed>now||observed<now-300000||observed<Date.parse(receipt.periodStart)||
+    reservation.owner!==receipt.owner||reservation.productId!==receipt.rcProductId||reservation.lineageHash!==receipt.lineageHash||
+    evidence.owner!==reservation.owner||evidence.productId!==reservation.productId||evidence.lineageHash!==reservation.lineageHash||
+    evidence.paidTransactionId!==receipt.storeOrderId||Date.parse(receipt.periodStart)!==Date.parse(reservation.expectedOldExpiry))return 'review';
+  if(evidence.appliedRewardInHistory===true)return 'applied';
+  if(evidence.appliedRewardInHistory!==false)return 'review';
+  if(evidence.offerIdentifier===reservation.offerId && evidence.renewalPriceMinor===0)return 'scheduled';
+  // No verified offer data or a competing scheduled discount must fail closed.
+  if(evidence.offerIdentifier!==null||typeof evidence.renewalPriceMinor!=='number'||
+    !Number.isSafeInteger(evidence.renewalPriceMinor)||evidence.renewalPriceMinor<=0)return 'review';
+  return 'safe_to_retarget';
+}
