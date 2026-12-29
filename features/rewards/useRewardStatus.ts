@@ -20,6 +20,14 @@ export function useRewardStatus(enabled: boolean, expectedOwner: string | null, 
       const before = await supabase.auth.getUser();
       const owner = before.data.user?.id;
       if (before.error || !owner || (expectedOwner && expectedOwner !== owner)) return;
+      // Only the monthly paywall asks for preassignment. Dashboard reads
+      // never allocate a pilot slot. Ordinary checkout remains available.
+      if (productId) {
+        const session = await supabase.auth.getSession();
+        if (session.error || session.data.session?.user.id !== owner) return;
+        const {data:pilot,error:pilotError}=await supabase.functions.invoke('rewards-pilot',{body:{store,product:productId},headers:{Authorization:'Bearer '+session.data.session.access_token}});
+        if (!focused.current || request!==generation.current || pilotError || pilot?.owner!==owner || pilot?.decision!=='treatment') return;
+      }
       const {data,error} = await (supabase as unknown as RewardReadRpc).rpc('rewards_status_v1',{p_store:store,p_product_id:productId});
       const after = await supabase.auth.getUser();
       if (!focused.current || request !== generation.current || error || after.error || after.data.user?.id !== owner) return;

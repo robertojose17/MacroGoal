@@ -159,7 +159,7 @@ export default function SubscriptionScreen() {
     ['P1Y', 'P12M'].includes(pkg.product?.subscriptionPeriod) ||
     (!pkg.product?.subscriptionPeriod && pkg.packageType === 'ANNUAL')
   );
-  const {status: rewardOfferStatus} = useRewardStatus(!isPremium && Boolean(resolvedMonthlyPkg?.product?.identifier), null, resolvedMonthlyPkg?.product?.identifier ?? null);
+  const {status: rewardOfferStatus} = useRewardStatus(!isPremium && !premiumLoading && !purchasing && Boolean(resolvedMonthlyPkg?.product?.identifier), null, resolvedMonthlyPkg?.product?.identifier ?? null);
 
 
   // All native SDK identity mutations go through the shared coordinator.
