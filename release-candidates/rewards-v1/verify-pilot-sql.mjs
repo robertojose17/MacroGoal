@@ -46,15 +46,25 @@ await test('assignment stable, same exact platform, controlled cap',async()=>{
 const treated=choices.find(x=>x[1]==='treatment')[0];const control=choices.find(x=>x[1]==='control')?.[0]??A;
 const eventId='a0000000-0000-4000-8000-000000000001',row='a0000000-0000-4000-8000-000000000002';
 const now=Date.now();const start=new Date(now+2000).toISOString(),end=new Date(now+30*86400000+2000).toISOString();
-const ev={id:eventId,app_user_id:treated,original_app_user_id:treated,product_id:product,type:'INITIAL_PURCHASE',environment:'PRODUCTION',store:'PLAY_STORE',app_id:'app51c1b3abb7',purchased_at_ms:Date.parse(start),expiration_at_ms:Date.parse(end),price_in_purchased_currency:9.99};
-await db.query('insert into revenuecat_events values($1,$2,$3,$3,$4,$5,$6,null)',[row,ev.type,treated,product,ev.environment,{event:ev}]);
-const capture=async(r,e)=>(await read('select public.rewards_capture_google_paid_v1($1,$2) v',[r,e])).v;
+const ev={id:eventId,app_user_id:treated,original_app_user_id:treated,product_id:product,type:'INITIAL_PURCHASE',environment:'PRODUCTION',store:'PLAY_STORE',app_id:'app51c1b3abb7',purchased_at_ms:Date.parse(start),expiration_at_ms:Date.parse(end),price_in_purchased_currency:9.99,transaction_id:'GPA.1234-1234-1234-12345',currency:'USD'};
+const capture=async(event)=>(await read('select public.rewards_capture_google_paid_v2($1) v',[event])).v;
 const claim=async(id)=>(await read('select public.rewards_claim_google_paid_v1($1) v',[id])).v;
-await test('exact persisted authenticated capture and duplicate idempotent',async()=>{assert.equal(await capture(row,'wrong'),false);assert.equal(await capture(row,eventId),true);assert.equal(await capture(row,eventId),true);assert.equal(Number((await read('select count(*) n from rewards_private.paid_ingress')).n),1)});
-await test('paid ingress disallows anonymous roles',async()=>{assert.deepEqual(await read("select has_function_privilege('anon','public.rewards_capture_google_paid_v1(uuid,text)','execute') a,has_function_privilege('authenticated','public.rewards_claim_google_paid_v1(text)','execute') u,has_function_privilege('service_role','public.rewards_claim_google_paid_v1(text)','execute') s"),{a:false,u:false,s:true})});
+await test('durable authenticated notice before legacy insert; rollback then redelivery',async()=>{
+ assert.equal(await capture({...ev,product_id:'annual'}),'ignored');
+ await db.exec('begin');assert.equal(await capture(ev),'captured');await db.exec('rollback');
+ assert.equal(Number((await read('select count(*) n from rewards_private.paid_ingress')).n),0);
+ assert.equal(await capture(ev),'captured');
+ // Simulate loss/failure of normal webhook insert: queue persists independently.
+ assert.equal(Number((await read('select count(*) n from revenuecat_events')).n),0);
+ assert.equal(await capture(ev),'duplicate');
+ assert.equal(await capture({...ev,price_in_purchased_currency:19.99}),'conflict');
+ assert.equal(Number((await read('select count(*) n from rewards_private.paid_ingress')).n),1);
+ assert.equal((await read('select notice from rewards_private.paid_ingress')).notice.price_in_purchased_currency,9.99);
+});
+await test('paid ingress disallows anonymous roles',async()=>{assert.deepEqual(await read("select has_function_privilege('anon','public.rewards_capture_google_paid_v2(jsonb)','execute') a,has_function_privilege('authenticated','public.rewards_claim_google_paid_v1(text)','execute') u,has_function_privilege('service_role','public.rewards_claim_google_paid_v1(text)','execute') s"),{a:false,u:false,s:true})});
 let q;
 await test('one active lease; no unproven claimant',async()=>{q=await claim(eventId);assert.equal(q.owner,treated);assert.equal(q.timezone,'UTC');assert.equal(await claim(eventId),null);assert.equal(await claim('other'),null)});
 await new Promise(r=>setTimeout(r,2100));
-const begin=async(lease,who=treated,proof=eventId)=> (await read('select public.rewards_begin_google_claimed_v1($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,null) v',[eventId,lease,who,'android',product,'a'.repeat(64),proof,start,end,'UTC','paid'])).v;
-await test('wrong lease, owner, proof denied; exact claimed cycle inserted once',async()=>{assert.equal(await begin('a0000000-0000-4000-8000-000000000003'),null);assert.equal(await begin(q.lease,control),null);assert.equal(await begin(q.lease,treated,'wrong'),null);const id=await begin(q.lease);assert.ok(id);assert.equal(await begin(q.lease),id);assert.equal(await claim(eventId),null);assert.equal(Number((await read('select count(*) n from rewards_private.cycles where owner=$1',[treated])).n),1)});
+const begin=async(lease,who=treated,proof=eventId)=> (await read('select public.rewards_begin_google_claimed_v1($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,null,true) v',[eventId,lease,who,'android',product,'a'.repeat(64),proof,start,end,'UTC','paid'])).v;
+await test('wrong lease, owner, proof denied; exact claimed cycle inserted once',async()=>{assert.equal(await begin('a0000000-0000-4000-8000-000000000003'),null);assert.equal(await begin(q.lease,control),null);assert.equal(await begin(q.lease,treated,'wrong'),null);const id=await begin(q.lease);assert.ok(id);assert.equal(await begin(q.lease),id);assert.equal(await claim(eventId),null);assert.equal(Number((await read('select count(*) n from rewards_private.cycles where owner=$1',[treated])).n),1);assert.equal((await read('select renewal_opted_out_at_enrollment from rewards_private.cycles where owner=$1',[treated])).renewal_opted_out_at_enrollment,true)});
 await db.close();console.log('PILOT SQL TOTAL',n);

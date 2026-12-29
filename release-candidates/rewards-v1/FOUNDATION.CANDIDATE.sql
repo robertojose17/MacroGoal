@@ -44,6 +44,7 @@ CREATE TABLE rewards_private.cycles (
   billing_at timestamptz NOT NULL,
   timezone text NOT NULL,
   proof_id text UNIQUE,
+  renewal_opted_out_at_enrollment boolean NOT NULL DEFAULT false,
   period_kind text NOT NULL DEFAULT 'paid' CHECK(period_kind IN ('paid','free')),
   source_reward_cycle_id uuid UNIQUE REFERENCES rewards_private.cycles(id) ON DELETE CASCADE,
   CHECK(period_kind='free' AND source_reward_cycle_id IS NOT NULL OR period_kind='paid' AND source_reward_cycle_id IS NULL),
@@ -551,7 +552,7 @@ BEGIN
  END IF;
  RETURN jsonb_build_object('owner',actor,'store',p_store,'offerEnabled',offer,'offerProductId',CASE WHEN offer THEN p_product_id ELSE NULL END,
   'eligible',c.id IS NOT NULL,'cycleId',c.id,'qualifyingDays',n,'windowDays',30,'threshold',85,'renewalAt',c.billing_at,'cycleEndsAt',c.cycle_end,'claimCutoffAt',cutoff_at,'fullDays',full_days,'immediateDays',immediate_days,
-  'rewardState',coalesce(e.state,'tracking'),'confirmedNextChargeAt',e.confirmed_next_charge_at,
+  'renewalOptedOutAtEnrollment',coalesce(c.renewal_opted_out_at_enrollment,false),'rewardState',coalesce(e.state,'tracking'),'confirmedNextChargeAt',e.confirmed_next_charge_at,
   'claimReady',false,'days',history,'priorPendingRewards',carry_count,'priorConfirmedNextChargeAt',CASE WHEN applied.cycle_id IS DISTINCT FROM c.id THEN applied.confirmed_next_charge_at ELSE NULL END);
 END $$;
 REVOKE ALL ON FUNCTION public.rewards_status_v1(text,text) FROM PUBLIC,anon,authenticated;

@@ -64,7 +64,7 @@ async function bind(n:Notice,credentials:Credentials,now:number):Promise<Bound|n
   if(!s||s.object!=='subscription'||s.customer_id!==e.app_user_id||s.original_customer_id!==e.app_user_id||
      s.product_id!==plan.rcCatalogProductId||s.store_subscription_identifier!==e.transaction_id||
      s.store!=='play_store'||s.environment!=='production'||s.ownership!=='purchased'||s.pending_payment!==false||
-     s.gives_access!==true||s.status!=='active'||s.auto_renewal_status!=='will_renew'||s.pending_changes!=null||
+     s.gives_access!==true||s.status!=='active'||!['will_renew','will_not_renew'].includes(s.auto_renewal_status)||s.pending_changes!=null||
      s.current_period_starts_at!==e.purchased_at_ms||s.current_period_ends_at!==e.expiration_at_ms)return null;
   const base='https://androidpublisher.googleapis.com/androidpublisher/v3/applications/'+encodeURIComponent(plan.bundleOrPackage);
   const order=await getJson(fetcher,base+'/orders/'+encodeURIComponent(e.transaction_id),credentials.playAccessToken,signal);
@@ -81,12 +81,22 @@ async function bind(n:Notice,credentials:Credentials,now:number):Promise<Bound|n
   const token=order.purchaseToken;
   const sub=await getJson(fetcher,base+'/purchases/subscriptionsv2/tokens/'+encodeURIComponent(token),credentials.playAccessToken,signal);
   if(!sub||sub.kind!=='androidpublisher#subscriptionPurchaseV2'||sub.testPurchase!=null||sub.linkedPurchaseToken!=null||
-     sub.subscriptionState!=='SUBSCRIPTION_STATE_ACTIVE'||sub.acknowledgementState!=='ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED'||typeof sub.etag!=='string'||!sub.etag||
+     !['SUBSCRIPTION_STATE_ACTIVE','SUBSCRIPTION_STATE_CANCELED'].includes(sub.subscriptionState)||sub.acknowledgementState!=='ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED'||typeof sub.etag!=='string'||!sub.etag||
      !Array.isArray(sub.lineItems)||sub.lineItems.length!==1)return null;
   const currentLine=object(sub.lineItems[0]);if(!currentLine||currentLine.productId!==plan.storeProductId||
      currentLine.offerDetails?.basePlanId!==plan.basePlanId||currentLine.latestSuccessfulOrderId!==e.transaction_id||
-     !matchTime(currentLine.expiryTime,e.expiration_at_ms)||currentLine.autoRenewingPlan?.autoRenewEnabled!==true||
+     !matchTime(currentLine.expiryTime,e.expiration_at_ms)||
      currentLine.deferredItemReplacement!=null||currentLine.prepaidPlan!=null)return null;
+  const cancel=sub.canceledStateContext;
+  const userCancel=object(cancel?.userInitiatedCancellation);
+  const cancelTime=typeof userCancel?.cancelTime==='string'?Date.parse(userCancel.cancelTime):NaN;
+  const optedOut=s.auto_renewal_status==='will_not_renew'&&sub.subscriptionState==='SUBSCRIPTION_STATE_CANCELED'&&
+      currentLine.autoRenewingPlan?.autoRenewEnabled===false&&userCancel!==null&&
+      Number.isFinite(cancelTime)&&cancelTime>=e.purchased_at_ms&&cancelTime<=now&&
+      cancel?.systemInitiatedCancellation==null&&cancel?.developerInitiatedCancellation==null&&cancel?.replacementCancellation==null;
+  const renewing=s.auto_renewal_status==='will_renew'&&sub.subscriptionState==='SUBSCRIPTION_STATE_ACTIVE'&&currentLine.autoRenewingPlan?.autoRenewEnabled===true&&cancel==null;
+  if(!renewing&&!optedOut)return null;
+
   const lineageHash=hash(token);
   const receipt:VerifiedReceipt={owner:e.app_user_id,store:'android',rcProductId:plan.rcProductId,storeOrderId:e.transaction_id,
      lineageHash,eventId:e.id,eventType:e.type,environment:'PRODUCTION',paidAmountMinor,currency:e.currency,
@@ -94,7 +104,7 @@ async function bind(n:Notice,credentials:Credentials,now:number):Promise<Bound|n
      authenticatedWebhook:true,recipientVerified:true,notRefunded:true};
   const observation:GoogleObservation={kind:'android',retrievedFromPlay:true,tokenHash:lineageHash,packageName:plan.bundleOrPackage,
      latestSuccessfulOrderId:e.transaction_id,storeProductId:plan.storeProductId,basePlanId:plan.basePlanId,lineItemCount:1,
-     expiry:currentLine.expiryTime,state:sub.subscriptionState,autoRenew:true,testPurchase:false};
+     expiry:currentLine.expiryTime,state:sub.subscriptionState,autoRenew:renewing,userOptedOut:optedOut,testPurchase:false};
   if(!acceptPaidMonthly(plan,receipt,observation,now).ok)return null;
   return {receipt,observation,token};
  } catch{return null;}

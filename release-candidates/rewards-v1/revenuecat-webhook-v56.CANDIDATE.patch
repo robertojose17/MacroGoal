@@ -1,21 +1,31 @@
 --- revenuecat-webhook-v56/index.ts
 +++ revenuecat-webhook-v56/index.ts
-@@ -242,6 +242,18 @@
-       const { data: inserted, error: eventError } = await eventInsert.select('id').maybeSingle();
-       if (eventError) return fencedReply(503, false);
-       if (!inserted) return fencedReply(200, true);
-+      // Candidate integration: only authenticated, fenced, persisted events.
-+      // A reward capture failure must not fail a customer's payment.
-+      if (Deno.env.get('REWARDS_PAID_CAPTURE_ENABLED') === 'true' &&
-+          event.environment === 'PRODUCTION' && event.store === 'PLAY_STORE' &&
-+          event.product_id === 'macrogoal_premium:01-monthly' &&
-+          ['INITIAL_PURCHASE','RENEWAL'].includes(eventType)) {
-+        try {
-+          const {error: captureError} = await supabase.rpc('rewards_capture_google_paid_v1',
-+            {p_row: inserted.id, p_event_id: event.id});
-+          if (captureError) console.error('[Rewards] capture unavailable');
-+        } catch { console.error('[Rewards] capture unavailable'); }
+@@ -230,6 +230,28 @@
+       if (decision !== 'pass') return fencedReply(200, true);
+     }
+ 
++    // Rewards candidate: durable minimal notice before existing writes. Only
++    // the already-authenticated and erasure-fenced event can enter this queue.
++    // If durable capture fails, return a retryable acknowledgement *before*
++    // event insertion/subscription/commission effects. No store mutation.
++    if (Deno.env.get('REWARDS_PAID_CAPTURE_ENABLED') === 'true' &&
++        event.environment === 'PRODUCTION' && event.store === 'PLAY_STORE' &&
++        event.product_id === 'macrogoal_premium:01-monthly' &&
++        ['INITIAL_PURCHASE','RENEWAL'].includes(eventType)) {
++      if (!protectErasure) return fencedReply(503, false);
++      try {
++        const {data: capture, error: captureError} = await supabase.rpc('rewards_capture_google_paid_v2',
++          {p_event: event});
++        if (captureError || !['captured','duplicate','ignored'].includes(capture)) {
++          console.error('[Rewards] durable capture unavailable');
++          return fencedReply(503, false);
++        }
++      } catch {
++        console.error('[Rewards] durable capture unavailable');
++        return fencedReply(503, false);
 +      }
-     } else {
-       const { error: eventError } = await eventInsert;
-       if (eventError) console.error('[RC Webhook] Error storing event');
++    }
++
+     const priceInPurchasedCurrency = event.price_in_purchased_currency || 0;
+     const currency = event.currency || 'USD';
+     const amountUSD = getAmountUSD(event);

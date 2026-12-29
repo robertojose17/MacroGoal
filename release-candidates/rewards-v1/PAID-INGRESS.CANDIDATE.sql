@@ -2,7 +2,8 @@
 begin;
 create table rewards_private.paid_ingress (
  event_id text primary key check(length(event_id) between 1 and 200),
- event_row uuid unique not null references public.revenuecat_events(id) on delete cascade,
+ -- Authenticated webhook stores a minimal immutable notice BEFORE legacy writes.
+ notice jsonb not null,
  owner uuid not null references public.users(id) on delete cascade,
  captured_at timestamptz not null default statement_timestamp(),
  lease uuid,
@@ -13,37 +14,46 @@ create table rewards_private.paid_ingress (
 alter table rewards_private.paid_ingress enable row level security;
 revoke all on rewards_private.paid_ingress from public,anon,authenticated,service_role;
 
--- This RPC is called only on the existing authenticated webhook server after a
--- successful persisted insert. Never backfill arbitrary historical rows.
-create function public.rewards_capture_google_paid_v1(p_row uuid,p_event_id text)
-returns boolean language plpgsql security definer set search_path=pg_catalog as $$
-declare e record; a uuid; member rewards_private.pilot_members%rowtype;
+-- Only the authenticated/fenced webhook may call this service-only RPC,
+-- before its existing insert or other effects. An RPC failure returns a
+-- retryable webhook error before normal processing. Duplicate deliveries
+-- reuse the same immutable notice; no historical event row is trusted.
+create function public.rewards_capture_google_paid_v2(p_event jsonb)
+returns text language plpgsql security definer set search_path=pg_catalog as $$
+declare a uuid; member rewards_private.pilot_members%rowtype; event_id_v text; notice_v jsonb; existing rewards_private.paid_ingress%rowtype;
 begin
- if p_event_id is null or p_event_id !~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' or not exists(select 1 from rewards_private.program where singleton and capture_enabled) then return false;end if;
- select id,event_type,app_user_id,original_app_user_id,product_id,environment,raw_event->'event' as ev into e
-  from public.revenuecat_events where id=p_row;
- if not found or e.product_id is distinct from 'macrogoal_premium:01-monthly' or e.environment is distinct from 'PRODUCTION'
-  or e.event_type not in ('INITIAL_PURCHASE','RENEWAL') or e.ev->>'type' is distinct from e.event_type
-  or e.ev->>'id' is distinct from p_event_id or e.ev->>'app_user_id' is distinct from e.app_user_id
-  or e.original_app_user_id is distinct from e.app_user_id or e.ev->>'original_app_user_id' is distinct from e.app_user_id
-  or e.ev->>'store' is distinct from 'PLAY_STORE' or e.ev->>'app_id' is distinct from 'app51c1b3abb7'
-  or e.ev->>'product_id' is distinct from e.product_id or e.ev->>'environment' is distinct from 'PRODUCTION'
-  or coalesce(e.app_user_id,'') !~ '^[0-9a-fA-F-]{36}$' or jsonb_typeof(e.ev->'price_in_purchased_currency') is distinct from 'number'
-  or jsonb_typeof(e.ev->'purchased_at_ms') is distinct from 'number' then return false;end if;
- if (e.ev->>'price_in_purchased_currency')::numeric<=0 then return false;end if;
- a:=e.app_user_id::uuid;
+ if not exists(select 1 from rewards_private.program where singleton and capture_enabled) then return 'ignored';end if;
+ if jsonb_typeof(p_event) is distinct from 'object' or p_event->>'product_id' is distinct from 'macrogoal_premium:01-monthly'
+  or p_event->>'environment' is distinct from 'PRODUCTION' or p_event->>'store' is distinct from 'PLAY_STORE'
+  or p_event->>'app_id' is distinct from 'app51c1b3abb7' or coalesce(p_event->>'type','') not in ('INITIAL_PURCHASE','RENEWAL')
+  or p_event->>'app_user_id' is distinct from p_event->>'original_app_user_id'
+  or coalesce(p_event->>'app_user_id','') !~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+  or coalesce(p_event->>'id','') !~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+  or jsonb_typeof(p_event->'price_in_purchased_currency') is distinct from 'number'
+  or jsonb_typeof(p_event->'purchased_at_ms') is distinct from 'number'
+  or jsonb_typeof(p_event->'expiration_at_ms') is distinct from 'number'
+  or coalesce(p_event->>'transaction_id','') !~ '^GPA[.][0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{5}([.][.][0-9]+)?$'
+  or coalesce(p_event->>'currency','') !~ '^[A-Z]{3}$' then return 'ignored';end if;
+ if (p_event->>'price_in_purchased_currency')::numeric<=0 then return 'ignored';end if;
+ a:=(p_event->>'app_user_id')::uuid;event_id_v:=p_event->>'id';
  perform 1 from auth.users where id=a and is_anonymous=false for key share;
- if not found then return false;end if;
+ if not found then return 'ignored';end if;
  perform macrogoal_erasure_private.billing_locks(array[a::text]);
- if not public.account_erasure_media_allowed_v1(a) or exists(select 1 from macrogoal_erasure_private.requests where user_id=a) then return false;end if;
+ if not public.account_erasure_media_allowed_v1(a) or exists(select 1 from macrogoal_erasure_private.requests where user_id=a) then return 'ignored';end if;
  select * into member from rewards_private.pilot_members where owner=a and treatment;
- if not found or member.initial_store is distinct from 'android' or member.initial_product is distinct from e.product_id
-  or member.eligibility_checked_at is null or member.assigned_at>to_timestamp((e.ev->>'purchased_at_ms')::double precision/1000)
-  or (e.event_type='RENEWAL' and not exists(select 1 from rewards_private.lineages where owner=a and store='android' and product_id=e.product_id))
- then return false;end if;
- insert into rewards_private.paid_ingress(event_id,event_row,owner) values(p_event_id,p_row,a) on conflict do nothing;
- return exists(select 1 from rewards_private.paid_ingress where event_id=p_event_id and owner=a);
-exception when invalid_text_representation or numeric_value_out_of_range or datetime_field_overflow then return false;
+ if not found or member.initial_store is distinct from 'android' or member.initial_product is distinct from p_event->>'product_id'
+  or member.eligibility_checked_at is null or member.assigned_at>to_timestamp((p_event->>'purchased_at_ms')::double precision/1000)
+  or (p_event->>'type'='RENEWAL' and not exists(select 1 from rewards_private.lineages where owner=a and store='android' and product_id=p_event->>'product_id'))
+ then return 'ignored';end if;
+ notice_v:=jsonb_build_object('id',p_event->'id','type',p_event->'type','app_user_id',p_event->'app_user_id','app_id',p_event->'app_id',
+  'product_id',p_event->'product_id','store',p_event->'store','environment',p_event->'environment','transaction_id',p_event->'transaction_id',
+  'purchased_at_ms',p_event->'purchased_at_ms','expiration_at_ms',p_event->'expiration_at_ms',
+  'price_in_purchased_currency',p_event->'price_in_purchased_currency','currency',p_event->'currency');
+ insert into rewards_private.paid_ingress(event_id,notice,owner) values(event_id_v,notice_v,a) on conflict do nothing;
+ if found then return 'captured';end if;
+ select * into existing from rewards_private.paid_ingress where event_id=event_id_v;
+ if existing.owner=a and existing.notice=notice_v then return 'duplicate';end if;
+ return 'conflict';
 end $$;
 
 -- Scheduler is private, bounded and not installed. Return only a claimed event
@@ -59,7 +69,7 @@ begin
  if not public.account_erasure_media_allowed_v1(q.owner) or exists(select 1 from macrogoal_erasure_private.requests where user_id=q.owner) then return null;end if;
  select timezone into t from public.users where id=q.owner;
  if t is null or not exists(select 1 from pg_timezone_names where name=t) then return null;end if;
- select raw_event->'event' into e from public.revenuecat_events where id=q.event_row;
+ e:=q.notice;
  if e->>'id' is distinct from q.event_id or e->>'app_user_id' is distinct from q.owner::text then return null;end if;
  update rewards_private.paid_ingress set lease=gen_random_uuid(),leased_until=statement_timestamp()+interval '5 minutes',attempts=attempts+1
  where event_id=q.event_id returning * into q;
@@ -70,7 +80,7 @@ begin
   'owner',q.owner,'lease',q.lease,'timezone',t);
 end $$;
 create function public.rewards_begin_google_claimed_v1(p_event_id text,p_lease uuid,p_owner uuid,p_store text,p_product text,p_lineage text,
- p_proof text,p_start timestamptz,p_end timestamptz,p_timezone text,p_kind text,p_source_reward uuid)
+ p_proof text,p_start timestamptz,p_end timestamptz,p_timezone text,p_kind text,p_source_reward uuid,p_renewal_opted_out boolean default false)
 returns uuid language plpgsql security definer set search_path=pg_catalog as $$
 declare q rewards_private.paid_ingress%rowtype; e jsonb; actual uuid;
 begin
@@ -84,16 +94,20 @@ begin
     and leased_until>statement_timestamp() for update;
  if not found then return null;end if;
  if not exists(select 1 from public.users where id=p_owner and timezone=p_timezone) then return null;end if;
- select raw_event->'event' into e from public.revenuecat_events where id=q.event_row;
+ e:=q.notice;
  if e->>'id' is distinct from p_proof or e->>'app_user_id' is distinct from p_owner::text or e->>'product_id' is distinct from p_product
   or to_timestamp((e->>'purchased_at_ms')::double precision/1000) is distinct from p_start
   or to_timestamp((e->>'expiration_at_ms')::double precision/1000) is distinct from p_end
   or (e->>'type'='RENEWAL' and not exists(select 1 from rewards_private.lineages where owner=p_owner and store=p_store and product_id=p_product and lineage_hash=p_lineage))
  then return null;end if;
  actual:=rewards_private.begin_cycle(p_owner,p_store,p_product,p_lineage,p_proof,p_start,p_end,p_timezone,p_kind,p_source_reward);
- if actual is not null then update rewards_private.paid_ingress set cycle_id=actual where event_id=p_event_id;end if;
+ if actual is not null then
+  -- Immutable enrollment observation; do not change after duplicate capture.
+  if q.cycle_id is null then update rewards_private.cycles set renewal_opted_out_at_enrollment=p_renewal_opted_out where id=actual;end if;
+  update rewards_private.paid_ingress set cycle_id=actual where event_id=p_event_id;
+ end if;
  return actual;
 end $$;
-revoke all on function public.rewards_capture_google_paid_v1(uuid,text),public.rewards_claim_google_paid_v1(text),public.rewards_begin_google_claimed_v1(text,uuid,uuid,text,text,text,text,timestamptz,timestamptz,text,text,uuid) from public,anon,authenticated;
-grant execute on function public.rewards_capture_google_paid_v1(uuid,text),public.rewards_claim_google_paid_v1(text),public.rewards_begin_google_claimed_v1(text,uuid,uuid,text,text,text,text,timestamptz,timestamptz,text,text,uuid) to service_role;
+revoke all on function public.rewards_capture_google_paid_v2(jsonb),public.rewards_claim_google_paid_v1(text),public.rewards_begin_google_claimed_v1(text,uuid,uuid,text,text,text,text,timestamptz,timestamptz,text,text,uuid,boolean) from public,anon,authenticated;
+grant execute on function public.rewards_capture_google_paid_v2(jsonb),public.rewards_claim_google_paid_v1(text),public.rewards_begin_google_claimed_v1(text,uuid,uuid,text,text,text,text,timestamptz,timestamptz,text,text,uuid,boolean) to service_role;
 commit;

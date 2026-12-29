@@ -163,7 +163,19 @@ test('pilot forged owner, annual, raw invalid body and no bearer rejected',async
 function historyFake(patch={}){let calls=[];const fetcher=async(url,opts)=>{calls.push({url,opts});const u=new URL(url),part=u.pathname.split('/').at(-1);const def=part===owner?{object:'customer',id:owner}:{object:'list',items:part==='aliases'?[{object:'customer.alias',id:owner}]:[],next_page:null};const response=patch[part]?.(u,def,calls)??{status:200,body:def};return {status:response.status,json:async()=>response.body}};return {calls,fetcher}}
 test('history exact customer, all environments and aliases twice, no writes',async()=>{const f=historyFake();assert.deepEqual(await pilot.verifyEmptyRevenueCatHistory(owner,'fixture',f.fetcher,()=>1000),{owner,checkedAt:1000,complete:true,empty:true});assert.equal(f.calls.length,7);assert.ok(f.calls.every(x=>x.opts.method==='GET'&&x.url.startsWith('https://api.revenuecat.com/v2/projects/proj0d801cfa/customers/'+owner)));assert.equal(f.calls.filter(x=>x.url.includes('environment=production')).length,2);assert.equal(f.calls.filter(x=>x.url.includes('environment=sandbox')).length,2)});
 for(const [label,patch] of [['expired annual',{subscriptions:(u,d)=>({status:200,body:{...d,items:[{id:'old',status:'expired'}]}})}],['prior non-renewing',{purchases:(u,d)=>({status:200,body:{...d,items:[{id:'old'}]}})}],['ambiguous alias',{aliases:(u,d)=>({status:200,body:{...d,items:[{object:'customer.alias',id:'$RCAnonymousID:abc'}]}})}],['paged alias',{aliases:(u,d)=>({status:200,body:{...d,next_page:'https://example.invalid'}})}],['404 customer',{[owner]:()=>({status:404,body:null})}],['denied',{subscriptions:()=>({status:403,body:null})}],['identity mismatch',{[owner]:()=>({status:200,body:{object:'customer',id:'other'}})}],['alias changed',{aliases:(u,d,calls)=>({status:200,body:{...d,items:calls.length>2?[]:d.items}})}]])test('history fails closed: '+label,async()=>{const f=historyFake(patch);assert.equal(await pilot.verifyEmptyRevenueCatHistory(owner,'key',f.fetcher,()=>1000),null)});
-test('paid internal capture disabled/no annual/no unsupported event',async()=>{const calls=[];const port={rpc:async(n,a)=>{calls.push([n,a]);return {data:true,error:null}}};const e={id:'event',environment:'PRODUCTION',product_id:slot.product,type:'INITIAL_PURCHASE'};assert.equal(await paidIngress.captureAuthenticatedGooglePaid(port,'row',e,false),false);assert.equal(await paidIngress.captureAuthenticatedGooglePaid(port,'row',{...e,product_id:'annual'},true),false);assert.equal(await paidIngress.captureAuthenticatedGooglePaid(port,'row',e,true),true);assert.deepEqual(calls,[['rewards_capture_google_paid_v1',{p_row:'row',p_event_id:'event'}]])});
+test('paid internal capture disabled/no annual/no unsupported event',async()=>{const calls=[];const port={rpc:async(n,a)=>{calls.push([n,a]);return {data:'captured',error:null}}};const e={id:'event',environment:'PRODUCTION',product_id:slot.product,type:'INITIAL_PURCHASE'};assert.equal(await paidIngress.captureAuthenticatedGooglePaid(port,e,false),'ignored');assert.equal(await paidIngress.captureAuthenticatedGooglePaid(port,{...e,product_id:'annual'},true),'ignored');assert.equal(await paidIngress.captureAuthenticatedGooglePaid(port,e,true),'captured');assert.deepEqual(calls,[['rewards_capture_google_paid_v2',{p_event:e}]])});
+test('capture failure before legacy insert then retry and replay: exactly one durable reward item',async()=>{
+ const set=new Set(),calls=[];const e={id:'event',environment:'PRODUCTION',product_id:slot.product,type:'INITIAL_PURCHASE'};let failure=true;
+ const port={rpc:async(n,a)=>{calls.push(n);if(failure){failure=false;return {data:null,error:'transient'}};const k=a.p_event.id;if(set.has(k))return {data:'duplicate',error:null};set.add(k);return {data:'captured',error:null}}};
+ assert.equal(await paidIngress.captureAuthenticatedGooglePaid(port,e,true),'retry');assert.equal(set.size,0);
+ assert.equal(await paidIngress.captureAuthenticatedGooglePaid(port,e,true),'captured');
+ assert.equal(await paidIngress.captureAuthenticatedGooglePaid(port,e,true),'duplicate');assert.equal(set.size,1);assert.equal(calls.length,3);
+});
+test('capture response lost after commit retry returns duplicate and keeps original item',async()=>{
+ const e={id:'x',environment:'PRODUCTION',product_id:slot.product,type:'INITIAL_PURCHASE'};let stored=false;
+ const port={rpc:async()=>{if(!stored){stored=true;throw Error('lost response')}return {data:'duplicate',error:null}}};
+ assert.equal(await paidIngress.captureAuthenticatedGooglePaid(port,e,true),'retry');assert.equal(await paidIngress.captureAuthenticatedGooglePaid(port,e,true),'duplicate');
+});
 test('worker does not call provider without exact persisted claimed owner and event',async()=>{let called=0;const port={rpc:async()=>({data:{owner,event:{id:'different',app_user_id:owner},lease:'lease',timezone:'UTC'},error:null})};assert.equal(await paidIngress.processCapturedGooglePaid(port,'id',{rcReadKey:'key',playAccessToken:'tok',fetcher:async()=>{called++;throw Error('unexpected')}},1000),null);assert.equal(called,0)});
 test('paid worker exact claimed event invokes 3 independent provider reads and lease-bound cycle RPC',async()=>{
  const f=ingressFixture(),calls=[];const e=f.notice.event,lease='00000000-0000-4000-8000-000000000098';
@@ -171,4 +183,27 @@ test('paid worker exact claimed event invokes 3 independent provider reads and l
  const creds={rcReadKey:'fixture-rc',playAccessToken:'fixture-play',fetcher:async()=>({ok:true,json:async()=>f.responses[reads++]})};
  assert.equal(await paidIngress.processCapturedGooglePaid(p,e.id,creds,e.purchased_at_ms+86400000),'verified-cycle');
  assert.equal(reads,3);assert.equal(calls.length,2);assert.equal(calls[1].name,'rewards_begin_google_claimed_v1');assert.equal(calls[1].args.p_lease,lease);assert.equal(calls[1].args.p_event_id,e.id);assert.ok(!JSON.stringify(calls).includes(f.token));
+});
+
+test('paid user opt-out before worker enrollment retains paid challenge, no renewal mutation',async()=>{
+ const f=ingressFixture();f.rc.items[0].auto_renewal_status='will_not_renew';f.sub.subscriptionState='SUBSCRIPTION_STATE_CANCELED';f.sub.lineItems[0].autoRenewingPlan.autoRenewEnabled=false;
+ f.sub.canceledStateContext={userInitiatedCancellation:{cancelTime:new Date(f.notice.event.purchased_at_ms+1000).toISOString()}};
+ assert.equal(await f.run(),'cycle');assert.equal(f.requests.length,3);assert.ok(f.requests.every(x=>x.init.method==='GET'));assert.equal(f.rpcs[0].name,'rewards_worker_begin_opted_out_v1');
+ assert.equal(b.planGoogleDeferral(intent,{...live,state:'SUBSCRIPTION_STATE_CANCELED',autoRenew:false},now).outcome,'review');
+});
+for(const [name,modify] of [['system cancellation',f=>{f.sub.canceledStateContext={systemInitiatedCancellation:{}}}],['replacement',f=>{f.sub.canceledStateContext.replacementCancellation={}}],['not confirmed by RC',f=>{f.rc.items[0].auto_renewal_status='will_renew'}],['refund',f=>{f.order.orderHistory.refundEvent={}}],['future cancellation',f=>{f.sub.canceledStateContext.userInitiatedCancellation.cancelTime='2099-01-01T00:00:00Z'}]])test('paid opt-out excludes '+name,async()=>{
+ const f=ingressFixture();f.rc.items[0].auto_renewal_status='will_not_renew';f.sub.subscriptionState='SUBSCRIPTION_STATE_CANCELED';f.sub.lineItems[0].autoRenewingPlan.autoRenewEnabled=false;f.sub.canceledStateContext={userInitiatedCancellation:{cancelTime:new Date(f.notice.event.purchased_at_ms+1000).toISOString()}};modify(f);assert.equal(await f.run(),null);assert.equal(f.rpcs.length,0);
+});
+test('acknowledgement lag defers enrollment without weakening receipt proof; retry after ack works',async()=>{
+ const a=ingressFixture();a.sub.acknowledgementState='ACKNOWLEDGEMENT_STATE_PENDING';assert.equal(await a.run(),null);assert.equal(a.rpcs.length,0);
+ const next=ingressFixture();assert.equal(await next.run(),'cycle');assert.equal(next.rpcs.length,1);
+});
+test('claimed opt-out event enrolls through the same lease-bound RPC, not a billing mutation',async()=>{
+ const f=ingressFixture(),calls=[];const e=f.notice.event,lease='00000000-0000-4000-8000-000000000098';
+ f.rc.items[0].auto_renewal_status='will_not_renew';f.sub.subscriptionState='SUBSCRIPTION_STATE_CANCELED';f.sub.lineItems[0].autoRenewingPlan.autoRenewEnabled=false;f.sub.canceledStateContext={userInitiatedCancellation:{cancelTime:new Date(e.purchased_at_ms+1000).toISOString()}};
+ let reads=0;const p={rpc:async(name,args)=>{calls.push({name,args});return name==='rewards_claim_google_paid_v1'?{data:{event:e,owner:e.app_user_id,lease,timezone:'UTC'},error:null}:{data:'cycle',error:null}}};
+ const creds={rcReadKey:'fixture-rc',playAccessToken:'fixture-play',fetcher:async(url,init)=>{assert.equal(init.method,'GET');return {ok:true,json:async()=>f.responses[reads++]}}};
+ assert.equal(await paidIngress.processCapturedGooglePaid(p,e.id,creds,e.purchased_at_ms+86400000),'cycle');
+ assert.equal(calls[1].name,'rewards_begin_google_claimed_v1');assert.equal(calls[1].args.p_renewal_opted_out,true);assert.equal(calls[1].args.p_lease,lease);
+ assert.equal(reads,3);assert.equal(calls.length,2);
 });

@@ -7,7 +7,7 @@ export type RewardState = 'tracking' | 'earned' | 'awaiting_apple' | 'processing
 export type RewardDay = {day:string;score:number|null;state:'closed'|'provisional'|'unavailable'};
 export type RewardStatus = {
   owner: string; offerEnabled: boolean; offerProductId: string | null; eligible: boolean; store: RewardStore;
-  cycleId: string | null; qualifyingDays: number; windowDays: number; threshold: number;
+  renewalOptedOutAtEnrollment?: boolean; cycleId: string | null; qualifyingDays: number; windowDays: number; threshold: number;
   days: RewardDay[]; priorPendingRewards:number; priorConfirmedNextChargeAt:string|null; renewalAt: string | null; cycleEndsAt:string|null; claimCutoffAt:string|null; fullDays:number|null; immediateDays:number|null; rewardState: RewardState; confirmedNextChargeAt: string | null; claimReady: boolean;
 };
 export const isRewardStore = (platform: string): platform is RewardStore => platform === 'ios' || platform === 'android';
@@ -28,6 +28,7 @@ export function parseRewardStatus(value: unknown, owner: string, store: RewardSt
     seen.add(d.day);
     if (d.state === 'closed' ? typeof d.score !== 'number' || !Number.isFinite(d.score) || d.score < 0 || d.score > 100 : !['provisional','unavailable'].includes(d.state) || d.score !== null) return null;
   }
+  if (v.renewalOptedOutAtEnrollment!==undefined && (typeof v.renewalOptedOutAtEnrollment!=='boolean'||(v.renewalOptedOutAtEnrollment&&store!=='android')))return null;
   if (v.eligible && v.days.filter(d=>d.state==='closed' && d.score>=REWARD_SCORE).length !== v.qualifyingDays) return null;
   if (v.eligible && (typeof v.cycleId !== 'string' || !validDate(v.renewalAt) || !validDate(v.cycleEndsAt) || !validDate(v.claimCutoffAt) ||
     typeof v.fullDays!=='number' || !Number.isInteger(v.fullDays) || v.fullDays<0 || v.fullDays>REWARD_WINDOW ||

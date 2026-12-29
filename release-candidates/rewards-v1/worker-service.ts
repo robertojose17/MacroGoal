@@ -13,7 +13,7 @@ export async function registerPaidMonthly(port:ServiceRpc,plan:MonthlyPlan,recei
   const result=acceptPaidMonthly(plan,receipt,verified,now);
   if(!result.ok)return null;
   const v=result.value;
-  return await rpc(port,'rewards_worker_begin_v1',{p_owner:v.owner,p_store:v.store,p_product:v.productId,p_lineage:v.lineageHash,p_proof:v.proofId,p_start:v.startsAt,p_end:v.endsAt,p_timezone:timezone,p_kind:v.kind,p_source_reward:null});
+  return await rpc(port,v.renewalOptedOutAtEnrollment?'rewards_worker_begin_opted_out_v1':'rewards_worker_begin_v1',{p_owner:v.owner,p_store:v.store,p_product:v.productId,p_lineage:v.lineageHash,p_proof:v.proofId,p_start:v.startsAt,p_end:v.endsAt,p_timezone:timezone,p_kind:v.kind,p_source_reward:null});
 }
 export async function registerFreeMonthly(port:ServiceRpc,award:ConfirmedAwardPeriod,verified:CurrentStoreEvidence,timezone:string,now:number){
   const result=acceptEarnedFreePeriod(award,verified,now);

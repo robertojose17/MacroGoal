@@ -13,8 +13,9 @@ export default function MonthlyRewardsCard({userId,isDark}: {userId:string;isDar
   if (!status?.eligible) return null;
   const confirmed = status.rewardState === 'confirmed';
   const earned = status.rewardState !== 'tracking';
+  const optedOut = status.renewalOptedOutAtEnrollment===true;
   const title = confirmed ? (es?'¡Mes gratis confirmado!':'Free month confirmed!') :
-    earned ? (es?'¡Ganaste un mes gratis!':'You earned a free month!') :
+    earned ? (optedOut?(es?'Recompensa ganada; renovación pendiente':'Reward earned; renewal pending'):(es?'¡Ganaste un mes gratis!':'You earned a free month!')) :
       (es?'Gana tu próximo mes GRATIS':'Earn Your Next Month FREE');
   const date = (value: string | null) => value ? new Date(value).toLocaleDateString(es?'es':'en',{month:'short',day:'numeric',year:'numeric'}) : '';
   const dateTime = (value:string|null) => value ? new Date(value).toLocaleString(es?'es':'en',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'}) : '';
@@ -25,6 +26,7 @@ export default function MonthlyRewardsCard({userId,isDark}: {userId:string;isDar
     ? (es?'Mes gratis anterior confirmado. Próximo cobro: ':'Previous free month confirmed. Next payment: ')+date(status.priorConfirmedNextChargeAt)
     : confirmed
     ? (es?'Próximo cobro confirmado: ':'Confirmed next payment: ')+date(status.confirmedNextChargeAt)
+    : optedOut ? (es?'La renovación estaba desactivada al iniciar. La tienda debe verificar elegibilidad.':'Auto-renew was off at enrollment. The store must verify eligibility.')
     : earned ? (es?'Pendiente de confirmación de la tienda':'Awaiting store confirmation')
       : (es?'Renovación: ':'Renewal: ')+date(status.renewalAt);
   return <>
@@ -45,6 +47,7 @@ export default function MonthlyRewardsCard({userId,isDark}: {userId:string;isDar
         <Text style={[styles.sub,{color:sub}]}>{es?'25 días completos del ciclo mensual (hasta 30 días), con una puntuación diaria de 85 o más. Los días no tienen que ser consecutivos. Hoy es provisional hasta terminar el día.':'25 full days in your monthly challenge window (up to 30 days) with a daily score of 85 or higher. Days do not need to be consecutive. Today is provisional until the day closes.'}</Text>
         <Text style={[styles.sub,{color:sub}]}>{es?'Una recompensa por ciclo. Si no cumples, tu suscripción renueva al precio normal si sigue activa. No hay penalidades. En iPhone debes aceptar la oferta de Apple; un premio tardío puede aplicarse al siguiente cobro elegible.':'One reward per cycle. If you miss the goal, your subscription renews at its regular price if still active. No penalties. On iPhone, accept the Apple offer; a late reward may apply to the next eligible payment.'}</Text>
         <Text style={[styles.sub,{color:sub}]}>{next}</Text>
+        {optedOut&&<Text style={[styles.sub,{color:sub}]}>{es?'Puedes completar el reto durante el mes pagado. No reactivaremos tu suscripción; un mes gratis requiere una renovación elegible y confirmada por la tienda.':'You can complete your challenge during the paid month. We will not reactivate your subscription; a free month requires an eligible store-confirmed renewal.'}</Text>}
         <Text style={[styles.sub,{color:sub}]}>{es?'Días completos de este ciclo: ':'Full qualifying-calendar days this cycle: '}{status.fullDays}</Text>
         <Text style={[styles.sub,{color:sub}]}>{(es?'Fin del ciclo: ':'Cycle ends: ')+dateTime(status.cycleEndsAt)}</Text>
         {status.store==='ios' && <Text style={[styles.sub,{color:sub}]}>{(es?'Para el cobro próximo, acepta la oferta antes de: ':'For the upcoming payment, accept the offer before: ')+dateTime(status.claimCutoffAt)}. {es?'Si la ganas más tarde, se conserva para otro cobro elegible.':'If earned later, the reward carries forward to another eligible payment.'}</Text>}

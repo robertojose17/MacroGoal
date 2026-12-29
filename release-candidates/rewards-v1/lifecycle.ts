@@ -12,7 +12,7 @@ export type VerifiedReceipt = {
 export type GoogleObservation = {
   kind:'android'; retrievedFromPlay:boolean; tokenHash:string; packageName:string; latestSuccessfulOrderId:string;
   storeProductId:string; basePlanId:string; lineItemCount:number;
-  expiry:string; state:string; autoRenew:boolean; testPurchase:boolean;
+  expiry:string; state:string; autoRenew:boolean; testPurchase:boolean; userOptedOut?:boolean;
 };
 export type AppleObservation = {
   kind:'ios'; verifiedJws:boolean; bundleId:string; productId:string; transactionId:string;
@@ -22,7 +22,7 @@ export type AppleObservation = {
 };
 export type VerifiedPaidPeriod = {
   owner:string;store:'ios'|'android';productId:string;lineageHash:string;proofId:string;
-  startsAt:string;endsAt:string;kind:'paid';sourceRewardCycleId:null;
+  startsAt:string;endsAt:string;kind:'paid';sourceRewardCycleId:null;renewalOptedOutAtEnrollment?:boolean;
 };
 type Pass<T> = {ok:true;value:T};
 type Stop = {ok:false;reason:string};
@@ -41,10 +41,12 @@ export function acceptPaidMonthly(plan:MonthlyPlan,receipt:VerifiedReceipt,store
   if(plan.store!==receipt.store||store.kind!==receipt.store||plan.rcProductId!==receipt.rcProductId)return fail('wrong_plan');
   if(!period(receipt.periodStart,receipt.periodEnd,now)||Date.parse(store.expiry)!==Date.parse(receipt.periodEnd))return fail('period_mismatch');
   if(store.kind==='android'){
+    const active=store.state==='SUBSCRIPTION_STATE_ACTIVE'&&store.autoRenew===true;
+    const optedOut=store.state==='SUBSCRIPTION_STATE_CANCELED'&&store.autoRenew===false&&store.userOptedOut===true;
     if(!plan.basePlanId||!store.retrievedFromPlay||store.testPurchase||store.packageName!==plan.bundleOrPackage||
        store.storeProductId!==plan.storeProductId||store.basePlanId!==plan.basePlanId||store.lineItemCount!==1||
        store.latestSuccessfulOrderId!==receipt.storeOrderId||store.tokenHash!==receipt.lineageHash||
-       store.state!=='SUBSCRIPTION_STATE_ACTIVE'||!store.autoRenew)return fail('google_purchase_unverified');
+       (!active&&!optedOut))return fail('google_purchase_unverified');
   }else{
     if(!store.verifiedJws||!store.renewalVerified||store.revoked||!store.autoRenew||store.environment!=='Production'||
        store.bundleId!==plan.bundleOrPackage||store.productId!==plan.storeProductId||store.transactionId!==receipt.storeOrderId||
@@ -52,7 +54,7 @@ export function acceptPaidMonthly(plan:MonthlyPlan,receipt:VerifiedReceipt,store
        store.ownershipType!=='PURCHASED'||store.priceMinor!==receipt.paidAmountMinor||store.currency!==receipt.currency)return fail('apple_purchase_unverified');
   }
   return {ok:true,value:{owner:receipt.owner,store:receipt.store,productId:receipt.rcProductId,lineageHash:receipt.lineageHash,
-    proofId:receipt.eventId,startsAt:receipt.periodStart,endsAt:receipt.periodEnd,kind:'paid',sourceRewardCycleId:null}};
+    proofId:receipt.eventId,startsAt:receipt.periodStart,endsAt:receipt.periodEnd,kind:'paid',sourceRewardCycleId:null,...(store.kind==='android'&&store.userOptedOut===true&&store.autoRenew===false?{renewalOptedOutAtEnrollment:true}:{})}};
 }
 
 export type ConfirmedAwardPeriod={owner:string;store:'ios'|'android';productId:string;lineageHash:string;
