@@ -1,6 +1,6 @@
 
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Alert, ActivityIndicator } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, Alert, ActivityIndicator, Linking, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -8,76 +8,50 @@ import { colors, spacing, borderRadius, typography } from '@/styles/commonStyles
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { IconSymbol } from '@/components/IconSymbol';
 import { TouchableOpacity } from 'react-native';
-import { supabase } from '@/lib/supabase/client';
-import { clearOnboardingSession } from '@/utils/onboardingAnalytics';
+import { currentErasureSession, erasureReceipts } from '@/utils/erasureReceiptNative';
+import { ErasureReceiptStatus, receiptMessage } from '@/components/ErasureReceiptStatus';
 
 export default function DeleteAccountScreen() {
   const router = useRouter();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const es=i18n.language.startsWith('es');
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
   const [deleting, setDeleting] = useState(false);
   const insets = useSafeAreaInsets();
 
-  console.log('[DeleteAccount] Screen loaded');
-
-  const handleDeleteAccount = async () => {
-    Alert.alert(
-      t('deleteAccount.confirmTitle'),
-      t('deleteAccount.confirmBody'),
-      [
-        { text: t('deleteAccount.cancel'), style: 'cancel' },
-        {
-          text: t('deleteAccount.delete'),
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              setDeleting(true);
-              console.log('[DeleteAccount] User confirmed account deletion');
-
-              const { data: { user } } = await supabase.auth.getUser();
-              if (!user) {
-                Alert.alert(t('common.error'), t('deleteAccount.noUserFound'));
-                return;
-              }
-
-              console.log('[DeleteAccount] Deleting user data for:', user.id);
-
-              // Delete user data from all tables
-              // Note: This assumes RLS policies allow users to delete their own data
-              await supabase.from('meal_items').delete().eq('user_id', user.id);
-              await supabase.from('meals').delete().eq('user_id', user.id);
-              await supabase.from('check_ins').delete().eq('user_id', user.id);
-              await supabase.from('goals').delete().eq('user_id', user.id);
-              await supabase.from('subscriptions').delete().eq('user_id', user.id);
-              await supabase.from('users').delete().eq('id', user.id);
-
-              console.log('[DeleteAccount] User data deleted, signing out');
-
-              // Sign out the user
-              await clearOnboardingSession();
-              await supabase.auth.signOut();
-
-              Alert.alert(
-                t('deleteAccount.accountDeleted'),
-                t('deleteAccount.accountDeletedMessage'),
-                [
-                  {
-                    text: t('common.ok'),
-                    onPress: () => router.replace('/auth/welcome'),
-                  },
-                ]
-              );
-            } catch (error: any) {
-              console.error('[DeleteAccount] Error deleting account:', error);
-              Alert.alert(t('common.error'), t('deleteAccount.failedToDelete'));
-            } finally {
-              setDeleting(false);
-            }
-          },
-        },
-      ]
-    );
+  const active=useRef(false);const busy=useRef(false);
+  const [status,setStatus]=useState<'pending'|'processed'|null>(null);
+  useEffect(()=>{active.current=true;void erasureReceipts.check().then(states=>{
+    if(active.current){if(states.includes('processed'))setStatus('processed');else if(states.includes('pending'))setStatus('pending');}
+  });return()=>{active.current=false;};},[]);
+  const handleDeleteAccount=async()=>{
+    if(busy.current||status)return;
+    busy.current=true;
+    let owner:string|undefined;
+    try{owner=(await currentErasureSession())?.owner;}catch{}
+    if(!owner||!active.current){busy.current=false;if(active.current)Alert.alert(t('common.error'),receiptMessage('owner_changed',es));return;}
+    const expected=owner;
+    Alert.alert(t('deleteAccount.confirmTitle'),
+      es?'Solicitarás el borrado permanente de esta cuenta. Esto no cancela tu suscripción.':'You are requesting permanent deletion of this account. This does not cancel your subscription.',[
+      {text:t('deleteAccount.cancel'),style:'cancel',onPress:()=>{busy.current=false;}},
+      {text:t('deleteAccount.delete'),style:'destructive',onPress:async()=>{
+        if(!active.current){busy.current=false;return;}
+        setDeleting(true);
+        try{
+          const result=await erasureReceipts.submit(expected);
+          if(active.current){
+            if(result==='pending'||result==='processed')setStatus(result);
+            Alert.alert(es?'Estado del borrado':'Deletion status',receiptMessage(result,es));
+          }
+        }finally{busy.current=false;if(active.current)setDeleting(false);}
+      }}
+    ],{cancelable:false});
+  };
+  const manageSubscription=async()=>{
+    const url=Platform.OS==='ios'?'https://apps.apple.com/account/subscriptions':
+      'https://play.google.com/store/account/subscriptions?package=com.robertojose.macrogoal';
+    try{await Linking.openURL(url);}catch{Alert.alert(t('common.error'),es?'Abre la tienda para gestionar tu suscripción.':'Open your store to manage your subscription.');}
   };
 
   return (
@@ -128,11 +102,11 @@ export default function DeleteAccountScreen() {
               {t('deleteAccount.listGoals')}
             </Text>
             <Text style={[styles.listItem, { color: isDark ? colors.textSecondaryDark : colors.textSecondary }]}>
-              {t('deleteAccount.listSubscription')}
+              {es?'El acceso a tu perfil Premium se elimina. La suscripción de la tienda se gestiona por separado.':'Your Premium profile access is deleted. Your store subscription is managed separately.'}
             </Text>
           </View>
           <Text style={[styles.warningText, { color: isDark ? colors.textSecondaryDark : colors.textSecondary }]}>
-            {t('deleteAccount.warningFooter')}
+            {es?'El proceso es permanente una vez completado.':'Deletion is permanent once completed.'}
           </Text>
         </View>
 
@@ -145,10 +119,16 @@ export default function DeleteAccountScreen() {
           </Text>
         </View>
 
+        <TouchableOpacity onPress={manageSubscription} accessibilityRole="button" style={styles.infoCard}>
+          <Text style={[styles.infoTitle,{color:isDark?colors.textDark:colors.text}]}>{es?'Gestionar suscripción':'Manage subscription'}</Text>
+          <Text style={{color:isDark?colors.textSecondaryDark:colors.textSecondary}}>{es?'El borrado no cancela ni reembolsa pagos de la tienda.':'Account deletion does not cancel or refund store payments.'}</Text>
+        </TouchableOpacity>
+        {status&&<Text style={[styles.infoText,{color:isDark?colors.textDark:colors.text}]}>{receiptMessage(status,es)}</Text>}
+        <ErasureReceiptStatus/>
         <TouchableOpacity
           style={[styles.deleteButton, { backgroundColor: colors.error }]}
           onPress={handleDeleteAccount}
-          disabled={deleting}
+          disabled={deleting||status!==null}
         >
           {deleting ? (
             <ActivityIndicator size="small" color="#FFFFFF" />
@@ -160,7 +140,7 @@ export default function DeleteAccountScreen() {
                 size={20}
                 color="#FFFFFF"
               />
-              <Text style={styles.deleteButtonText}>{t('deleteAccount.deleteMyAccount')}</Text>
+              <Text style={styles.deleteButtonText}>{status?(es?'Solicitud recibida':'Request received'):t('deleteAccount.deleteMyAccount')}</Text>
             </React.Fragment>
           )}
         </TouchableOpacity>
@@ -255,3 +235,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
 });
+

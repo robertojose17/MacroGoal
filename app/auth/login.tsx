@@ -1,3 +1,4 @@
+import { ErasureReceiptStatus } from '@/components/ErasureReceiptStatus';
 import { authEntryDeadline } from '@/utils/authEntryDeadline';
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -211,6 +212,7 @@ export default function LoginScreen() {
                 </View>
               </BlurView>
             </View>
+            <ErasureReceiptStatus/>
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
@@ -311,3 +313,4 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
 });
+
