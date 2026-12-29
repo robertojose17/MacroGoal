@@ -10,7 +10,7 @@ type AuthorizedClaim = {
 export function signReservedAppleOffer(claim: AuthorizedClaim,keyId:string,privatePkcs8Pem:string,nowMs:number=Date.now(),nonce:string=randomUUID()){
   const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
   if(claim.state!=='awaiting_apple'||claim.verifiedProductionMonthly!==true||claim.verifiedZeroOffer!==true||
-     !uuid.test(claim.owner)||!uuid.test(claim.appAccountToken)||!uuid.test(nonce)||!claim.lineage||!claim.cycleId||
+     !uuid.test(claim.owner)||!uuid.test(claim.appAccountToken)||claim.owner!==claim.appAccountToken||!uuid.test(nonce)||!claim.lineage||!claim.cycleId||
      !Number.isSafeInteger(nowMs)||!Number.isSafeInteger(claim.claimDeadlineMs)||nowMs>=claim.claimDeadlineMs)
     throw Error('reward_claim_not_authorized');
   const parts=[claim.bundleId,keyId,claim.productId,claim.offerId,claim.appAccountToken,nonce,String(nowMs)];
