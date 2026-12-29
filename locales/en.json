@@ -3157,15 +3157,15 @@
     "resetToJourneyStart": "Reset to journey start",
     "selectDateRange": "Select Date Range",
     "tooltipScoreTitle": "Consistency Score",
-    "tooltipScoreExplanation": "Your score (0–100) reflects how consistently you log food and hit your calorie and protein targets. Each day you track and hit your goals earns a higher daily score, which is averaged across your selected date range.",
+    "tooltipScoreExplanation": "Your score (0–100) reflects how consistently you log food and hit your calorie and protein targets. Each day you track and hit your goals earns a higher daily score, which is averaged across your selected date range. A daily score of 80 or higher requires both targets within 70–130%; this is a consistency score, not a recommendation to eat below or above your goal.",
     "tooltipTodayTitle": "Today's Status",
     "tooltipTodayExplanation": "Shows whether you have logged any food today. Log at least one meal to mark today as tracked.",
     "tooltipConsistencyTitle": "Days Tracked",
     "tooltipConsistencyExplanation": "The number of days you logged food out of the total days in your selected range. Missing days count as zero toward your score.",
     "tooltipCaloriesTitle": "Calorie Target",
-    "tooltipCaloriesExplanation": "Days where your logged calories were within a healthy range of your daily calorie goal. Hitting 80–110% of your target earns full points.",
+    "tooltipCaloriesExplanation": "Days where your logged calories were within 95–105% of your daily calorie goal. This earns all 30 calorie points; farther from the goal earns fewer points.",
     "tooltipProteinTitle": "Protein Target",
-    "tooltipProteinExplanation": "Days where your logged protein met or exceeded your daily protein goal. Protein is the most important macro for body composition."
+    "tooltipProteinExplanation": "Days where your logged protein was within 95–105% of your daily protein goal. This earns all 20 protein points; farther from the goal earns fewer points. This measures closeness, not a medical nutrition assessment."
   },
   "progressCard": {
     "title": "Progress",
