@@ -31,6 +31,8 @@ import Constants from 'expo-constants';
 import Purchases, { LOG_LEVEL, isPurchasesAvailable, withRevenueCatUser, revenueCatLeaseCurrent, getRevenueCatOffering } from '@/utils/purchases';
 import type { RevenueCatLease } from '@/utils/purchases';
 import { usePremium } from '@/hooks/usePremium';
+import { useRewardStatus } from '@/features/rewards/useRewardStatus';
+import { mayAdvertiseReward } from '@/features/rewards/contract';
 import { premiumEntitlement } from '@/utils/premiumEntitlement';
 import { validateAndAttributeCode } from '@/utils/affiliateApi';
 import { syncPremiumMembership } from '@/utils/premiumSync';
@@ -157,6 +159,8 @@ export default function SubscriptionScreen() {
     ['P1Y', 'P12M'].includes(pkg.product?.subscriptionPeriod) ||
     (!pkg.product?.subscriptionPeriod && pkg.packageType === 'ANNUAL')
   );
+  const {status: rewardOfferStatus} = useRewardStatus(!isPremium && Boolean(resolvedMonthlyPkg?.product?.identifier), null, resolvedMonthlyPkg?.product?.identifier ?? null);
+
 
   // All native SDK identity mutations go through the shared coordinator.
   const initializationRef = React.useRef(0);
@@ -908,6 +912,16 @@ export default function SubscriptionScreen() {
                 <Text style={styles.nativePlanPeriod}>
                   {t(plan === 'yearly' ? 'subscription.billedYearly' : 'subscription.billedMonthly')}
                 </Text>
+                {plan === 'monthly' && mayAdvertiseReward(rewardOfferStatus, pkg.product?.subscriptionPeriod, pkg.product?.identifier) && (
+                  <View style={{marginTop:8,gap:4}}>
+                    <Text style={{color:'#77D9A0',fontSize:15,fontWeight:'700'}}>
+                      {i18n.language.startsWith('es')?'Gana tu próximo mes GRATIS':'Earn Your Next Month FREE'}
+                    </Text>
+                    <Text style={{color:'#ddd',fontSize:12,lineHeight:17}}>
+                      {i18n.language.startsWith('es')?'25 días válidos de 30 con score de 85+. Renueva al precio normal si no ganas; en iPhone debes aceptar la oferta.':'25 qualifying days out of 30 with a score of 85+. Regular renewal if not earned; on iPhone accept the offer.'}
+                    </Text>
+                  </View>
+                )}
                 {plan === 'yearly' && yearlyMonthlyEquiv && (
                   <Text style={styles.nativePlanEquivalent}>
                     {'≈ '}{yearlyMonthlyEquiv}{t('subscription.perMonth')}
