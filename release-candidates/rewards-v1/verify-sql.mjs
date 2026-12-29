@@ -19,6 +19,15 @@ console.log('SQL/TS score threshold parity:',vector.length,'pairs');
 const serviceAcl=await db.query("select p.proname,has_function_privilege('anon',p.oid,'EXECUTE') a,has_function_privilege('authenticated',p.oid,'EXECUTE') u,has_function_privilege('service_role',p.oid,'EXECUTE') s from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname like 'rewards_worker_%'");
 assert.equal(serviceAcl.rows.length,9);for(const r of serviceAcl.rows){assert.equal(r.a,false);assert.equal(r.u,false);assert.equal(r.s,true);}
 const dst=await db.query("select extract(epoch from ('2027-03-15'::date::timestamp at time zone 'America/New_York')-('2027-03-14'::date::timestamp at time zone 'America/New_York'))/3600 spring,extract(epoch from ('2027-11-08'::date::timestamp at time zone 'America/New_York')-('2027-11-07'::date::timestamp at time zone 'America/New_York'))/3600 fall");assert.equal(Number(dst.rows[0].spring),23);assert.equal(Number(dst.rows[0].fall),25);
+// Real calendar clock fixtures stay separate from store-native accelerated test receipts.
+const calendar=async(a,b,cutoff)=>(await db.query("select count(*) n,count(*) filter(where closes_before_cutoff) immediate,min(day) first,max(day) last from rewards_private.cycle_calendar($1,$2,'America/New_York',$3)",[a,b,cutoff])).rows[0];
+const short=await calendar('2027-01-31T20:00Z','2027-02-28T20:00Z','2027-02-27T20:00Z');
+assert.equal(Number(short.n),27);assert.equal(Number(short.immediate),26);
+const exact=await calendar('2027-02-01T05:00Z','2027-03-01T05:00Z','2027-02-28T05:00Z');
+assert.equal(Number(exact.n),28);assert.equal(Number(exact.immediate),26); // equality at cutoff is ineligible
+const long=await calendar('2027-01-01T05:00Z','2027-02-01T05:00Z','2027-01-31T05:00Z');
+assert.equal(Number(long.n),30);assert.equal(Number(long.immediate),28);
+console.log('Calendar edge cases: month-end afternoon, strict cutoff equality, 30-day cap PASS');
 const A='00000000-0000-0000-0000-000000000001',B='00000000-0000-0000-0000-000000000002';
 const read=async(sql,params=[])=> (await db.query(sql,params)).rows[0];
 await db.query('insert into public.users(id) values($1),($2)',[A,B]);
@@ -92,6 +101,7 @@ await db.query("insert into rewards_private.pilot_members(owner,treatment,assign
 await db.exec('update rewards_private.program set enrollment_enabled=true,capture_enabled=true,billing_enabled=true');
 const times=await read("select (now()-interval '2 days')::timestamptz as a,(now()+interval '28 days')::timestamptz as b");
 const beg=async(owner,proof,store='android',product='monthly-fixture',lineage='c'.repeat(64),a=times.a,b=times.b,kind='paid',reward=null)=>(await read("select rewards_private.begin_cycle($1,$2,$3,$4,$5,$6,$7,'UTC',$8,$9) v",[owner,store,product,lineage,proof,a,b,kind,reward])).v;
+assert.equal(await beg(C,'short-clock','android','monthly-fixture','c'.repeat(64),new Date(Date.now()-60000).toISOString(),new Date(Date.now()+240000).toISOString()),null);
 const cycle=await beg(C,'proofC');assert.ok(cycle);assert.equal(await beg(C,'proofC'),cycle);
 assert.equal(await beg(D,'proofC'),null);assert.equal(await beg(D,'different-proof'),null);
 assert.equal(await beg(C,'overlap-proof'),null);assert.equal(await beg(D,'annual-proof','android','annual'),null);
