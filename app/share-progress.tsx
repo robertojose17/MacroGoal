@@ -25,7 +25,7 @@ import { supabase, SUPABASE_PROJECT_URL } from '@/lib/supabase/client';
 import { TouchableOpacity } from 'react-native';
 import * as Sharing from 'expo-sharing';
 import { toLocalDateString } from '@/utils/dateUtils';
-import { calcDailyScore } from '@/utils/consistencyMath';
+import { asCalendarDate, consistencyHistory, type DiaryMeal } from '@/utils/dashboardNutrition';
 import { readShareGoalWeight } from '@/utils/shareCanonicalGoalWeight';
 
 const PHOTOS_ENDPOINT = `${SUPABASE_PROJECT_URL}/functions/v1/check-in-photos`;
@@ -94,97 +94,47 @@ export default function ShareProgressScreen() {
   const [username, setUsername] = useState<string | null>(null);
   const viewShotRef = useRef<ShareableProgressCardHandle>(null);
 
-  const calculateConsistencyScore = useCallback(async (userId: string, startDate: string, _proteinTarget: number): Promise<number> => {
-    try {
-      const today = toLocalDateString();
-
-      console.log('[ShareProgress] Calculating consistency score for range:', startDate, '→', today);
-
-      // Fetch meals and active goal in parallel (same as ConsistencyScore.tsx)
-      const [{ data: allMeals, error: mealsError }, { data: goalData, error: goalError }] =
-        await Promise.all([
-          supabase
-            .from('meals')
-            .select('id, date, meal_items(id, calories, protein, is_scheduled)')
-            .eq('user_id', userId)
-            .gte('date', startDate)
-            .lte('date', today)
-            .order('date', { ascending: true }),
-          supabase
-            .from('goals')
-            .select('daily_calories, protein_g')
-            .eq('user_id', userId)
-            .eq('is_active', true)
-            .order('created_at', { ascending: false })
-            .limit(1)
-            .maybeSingle(),
-        ]);
-
-      if (mealsError) {
-        console.error('[ShareProgress] Error loading meals:', mealsError);
-        return 0;
+  const calculateConsistencyScore = useCallback(async (userId: string, startDate: string, timezone: string): Promise<number> => {
+    // Preserve the share card's chosen start date; use the same target history and
+    // profile-local date as the Dashboard. Do not synthesize missing targets.
+    const parts = new Intl.DateTimeFormat('en-US', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+    const at = (type: string) => parts.find(p => p.type === type)?.value;
+    const today = [at('year'), at('month'), at('day')].join('-');
+    if (!timezone || !asCalendarDate(startDate) || startDate > today) throw Error('consistency_scope_unavailable');
+    const queryPages = async <T,>(page: (first: number, last: number) => PromiseLike<{ data: T[] | null; error: unknown }>) => {
+      const rows: T[] = [];
+      for (let first = 0; first < 50_000; first += 500) {
+        const { data, error } = await page(first, first + 499);
+        if (error || !data) throw error ?? Error('consistency_history_unavailable');
+        rows.push(...data);
+        if (data.length < 500) return rows;
       }
-      if (goalError) {
-        console.error('[ShareProgress] Error loading goal:', goalError);
-      }
-
-      const calorieTarget = goalData?.daily_calories || 2000;
-      const proteinTarget = goalData?.protein_g || 150;
-      console.log('[ShareProgress] Targets — calories:', calorieTarget, 'protein:', proteinTarget);
-
-      // Build per-day totals map
-      const dailyData: Record<string, { calories: number; protein: number; hasMeals: boolean }> = {};
-
-      for (const meal of allMeals ?? []) {
-        if (!dailyData[meal.date]) {
-          dailyData[meal.date] = { calories: 0, protein: 0, hasMeals: false };
-        }
-        for (const item of meal.meal_items ?? []) {
-          if (item.is_scheduled === true) continue;
-          const cal = parseFloat(String(item.calories || '0'));
-          const prot = parseFloat(String(item.protein || '0'));
-          if (cal > 0 || prot > 0) {
-            dailyData[meal.date].hasMeals = true;
-          }
-          dailyData[meal.date].calories += cal;
-          dailyData[meal.date].protein += prot;
-        }
-      }
-
-      // Generate every date in range
-      const allDates: string[] = [];
-      const cur = new Date(startDate + 'T00:00:00');
-      const end = new Date(today + 'T00:00:00');
-      while (cur <= end) {
-        allDates.push(toLocalDateString(cur));
-        cur.setDate(cur.getDate() + 1);
-      }
-
-      const totalDays = allDates.length;
-      let sumDailyScore = 0;
-
-      for (const date of allDates) {
-        const day = dailyData[date];
-        const hasTracking = day?.hasMeals ?? false;
-        const dayScore = calcDailyScore(
-          hasTracking,
-          day?.calories ?? 0,
-          calorieTarget,
-          day?.protein ?? 0,
-          proteinTarget,
-        );
-        sumDailyScore += dayScore;
-        console.log(`[ShareProgress] ${date}: tracked=${hasTracking}, score=${dayScore.toFixed(1)}`);
-      }
-
-      const score = totalDays > 0 ? Math.round(sumDailyScore / totalDays) : 0;
-      const finalScore = Math.max(0, Math.min(100, score));
-      console.log('[ShareProgress] Final consistency score:', finalScore);
-      return finalScore;
-    } catch (error) {
-      console.error('[ShareProgress] Error calculating consistency score:', error);
-      return 0;
-    }
+      throw Error('consistency_history_limit');
+    };
+    const now = new Date().toISOString();
+    const [meals, goals, adjustments] = await Promise.all([
+      queryPages<DiaryMeal>((a,b) => supabase.from('meals')
+        .select('date,meal_items(calories,protein,is_scheduled)')
+        .eq('user_id',userId).gte('date',startDate).lte('date',today).order('id').range(a,b)),
+      queryPages((a,b) => supabase.from('goals')
+        .select('id,daily_calories,protein_g,base_daily_calories,created_at,is_active,last_adaptive_update')
+        .eq('user_id',userId).lte('created_at',now).order('id').range(a,b)),
+      queryPages((a,b) => supabase.from('tdee_estimates')
+        .select('id,week_start,created_at,prescribed_calories,adjustment_amount,adjustment_applied,skip_reason')
+        .eq('user_id',userId).eq('adjustment_applied',true).lte('created_at',now).order('id').range(a,b)),
+    ]);
+    const timestamp = (value: string | null) => {
+      if (!value || !Number.isFinite(Date.parse(value))) throw Error('consistency_history_timestamp_unverified');
+      return value;
+    };
+    const value = consistencyHistory({
+      meals,
+      goals: goals.map(goal => ({...goal,created_at:timestamp(goal.created_at),is_active:goal.is_active===true})),
+      adjustments: adjustments.map(adjustment => ({...adjustment,created_at:timestamp(adjustment.created_at),adjustment_applied:adjustment.adjustment_applied===true})),
+      start:startDate,end:today,today,timezone,
+    });
+    if (value.score === null) throw Error('consistency_score_unavailable');
+    return value.score;
   }, []);
 
   const calculateRecentDeficit = async (userId: string): Promise<number> => {
@@ -291,6 +241,7 @@ export default function ShareProgressScreen() {
   const loadCardData = useCallback(async () => {
     try {
       setLoading(true);
+      setCardData(null);
       console.log('[ShareProgress] Loading card data...');
 
       const { data: { user: authUser } } = await supabase.auth.getUser();
@@ -310,15 +261,6 @@ export default function ShareProgressScreen() {
         setUsername(userData.username);
       }
 
-      const goal = goalData || {
-        daily_calories: 2000,
-        protein_g: 150,
-        carbs_g: 200,
-        fats_g: 65,
-        fiber_g: 30,
-        start_date: toLocalDateString(),
-      };
-
       let startDate: string;
       if (goalData?.start_date) {
         startDate = goalData.start_date;
@@ -332,7 +274,7 @@ export default function ShareProgressScreen() {
 
       // Run independent calculations in parallel
       const [consistencyScore, weightResult, dayStreak, calorieDeficit] = await Promise.all([
-        calculateConsistencyScore(authUser.id, startDate, goal.protein_g || 150),
+        calculateConsistencyScore(authUser.id, startDate, userData?.timezone ?? ''),
         readShareGoalWeight(supabase, authUser.id, userData).catch(() => ({weightGoalProgress:null,weightLost:0})),
         calculateDayStreak(authUser.id, startDate),
         calculateRecentDeficit(authUser.id),

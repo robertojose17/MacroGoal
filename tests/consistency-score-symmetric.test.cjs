@@ -10,6 +10,22 @@ test('no free points for empty meal containers or no activity',()=>{assert.equal
 test('nonfinite or negative ratios earn zero points; no NaN or negative scores',()=>{for(const k of [-Infinity,-20,NaN,Infinity]){assert.equal(calcCalorieScore(k),0);assert.equal(calcProteinScore(k),0);}assert.equal(calcDailyScore(true,NaN,2000,150,150),70);assert.equal(calcDailyScore(true,100,NaN,0,0),50);});
 test('real examples and labels',()=>{assert.equal(calcDailyScore(true,1400,2000,105,150),80);assert.equal(calcDailyScore(true,2600,2000,195,150),80);assert.equal(calcDailyScore(true,2500,2000,150,150),88);assert.equal(calcDailyScore(true,4000,2000,300,150),50);assert.equal(getLabel(80),'Locked In');});
 test('dashboard entrypoint: scheduled items excluded; historical range average unchanged',()=>{const end='2026-12-28',start='2026-12-26';const g={id:'1',created_at:'2026-12-01T00:00Z',daily_calories:2000,base_daily_calories:2000,protein_g:150,is_active:true};const meals=[{date:start,meal_items:[{calories:1400,protein:105,is_scheduled:false},{calories:600,protein:45,is_scheduled:true}]},{date:'2026-12-27',meal_items:[{calories:2600,protein:195,is_scheduled:false}]},{date:end,meal_items:[{calories:2000,protein:150,is_scheduled:true}]}];const result=consistencyHistory({meals,goals:[g],adjustments:[],start,end,today:end,timezone:'UTC'});assert.equal(result.score,53);assert.equal(result.trackedDays,2);assert.equal(result.totalDays,3);});
-test('share progress uses only logged items, not scheduled meals',()=>{const source=fs.readFileSync(path.join(root,'app/share-progress.tsx'),'utf8');assert.match(source,/meal_items\(id, calories, protein, is_scheduled\)/);const start=source.indexOf('      // Build per-day totals map');const stop=source.indexOf('      // Generate every date in range',start);assert.ok(start>=0&&stop>start);const js=ts.transpileModule(source.slice(start,stop),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;const build=new Function('allMeals',js+'\nreturn dailyData;');const data=build([{date:'2026-12-28',meal_items:[{calories:400,protein:30,is_scheduled:false},{calories:800,protein:60,is_scheduled:true}]},{date:'2026-12-29',meal_items:[{calories:500,protein:34,is_scheduled:true}]}]);assert.deepEqual(data['2026-12-28'],{calories:400,protein:30,hasMeals:true});assert.deepEqual(data['2026-12-29'],{calories:0,protein:0,hasMeals:false});});
+test('Share Progress actual score callback uses matching historical goals and scheduled filtering',async()=>{
+ const source=fs.readFileSync(path.join(root,'app/share-progress.tsx'),'utf8');
+ const start=source.indexOf('  const calculateConsistencyScore = useCallback('),end=source.indexOf('  const calculateRecentDeficit',start);
+ assert.ok(start>=0&&end>start);
+ const js=ts.transpileModule(source.slice(start,end),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+ const today=new Date().toISOString().slice(0,10),yesterday=new Date(Date.parse(today+'T00:00:00Z')-86400000).toISOString().slice(0,10);
+ const goals=[{id:'1',created_at:yesterday+'T00:00:00Z',daily_calories:2000,protein_g:150,base_daily_calories:2000,is_active:false,last_adaptive_update:null},{id:'2',created_at:today+'T00:00:00Z',daily_calories:3000,protein_g:225,base_daily_calories:3000,is_active:true,last_adaptive_update:null}];
+ const meals=[{date:yesterday,meal_items:[{calories:2000,protein:150,is_scheduled:false},{calories:2000,protein:150,is_scheduled:true}]},{date:today,meal_items:[{calories:3000,protein:225,is_scheduled:false}]}];
+ const rows={meals,goals,tdee_estimates:[]}; const calls=[];
+ const db={from:table=>{const query={select(fields){calls.push({table,fields});return this},eq(k,v){assert.ok(k!=='user_id'||v==='owner');return this},gte(){return this},lte(){return this},order(){return this},range(a,b){return Promise.resolve({data:rows[table].slice(a,b+1),error:null})}};return query;}};
+ const {asCalendarDate}=load(path.join(root,'utils/dashboardNutrition.ts'));
+ const run=new Function('supabase','consistencyHistory','asCalendarDate','useCallback',js+'\nreturn calculateConsistencyScore;')(db,consistencyHistory,asCalendarDate,f=>f);
+ assert.equal(await run('owner',yesterday,'UTC'),100);
+ assert.equal(calls.length,3);
+ rows.tdee_estimates=[{id:'bad',created_at:'not-a-date',adjustment_applied:true}];
+ await assert.rejects(run('owner',yesterday,'UTC'));
+});
 
 test('Locked In cannot be earned through a major miss on either target',()=>{for(const pct of [0,50,69,131,150,200]){assert.ok(calcDailyScore(true,pct,100,100,100)<80);assert.ok(calcDailyScore(true,100,100,pct,100)<80);}assert.equal(calcDailyScore(true,70,100,70,100),80);assert.equal(calcDailyScore(true,130,100,130,100),80);assert.equal(calcDailyScore(true,100,100,100,100),100);});
