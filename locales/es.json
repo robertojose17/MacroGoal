@@ -3114,15 +3114,15 @@
     "resetToJourneyStart": "Restablecer al inicio del viaje",
     "selectDateRange": "Seleccionar Rango de Fechas",
     "tooltipScoreTitle": "Puntuación de Consistencia",
-    "tooltipScoreExplanation": "Tu puntuación (0–100) refleja qué tan consistentemente registras comida y alcanzas tus objetivos de calorías y proteínas. Cada día que registras y alcanzas tus objetivos obtiene una puntuación diaria más alta, que se promedia en tu rango de fechas seleccionado.",
+    "tooltipScoreExplanation": "Tu puntuación (0–100) refleja qué tan consistentemente registras comida y alcanzas tus objetivos de calorías y proteínas. Cada día que registras y alcanzas tus objetivos obtiene una puntuación diaria más alta, que se promedia en tu rango de fechas seleccionado. Una puntuación diaria de 80 o más requiere que ambas metas estén entre el 70 y el 130%; es una medida de consistencia, no una recomendación de comer por debajo o por encima de tu meta.",
     "tooltipTodayTitle": "Estado de Hoy",
     "tooltipTodayExplanation": "Muestra si has registrado algún alimento hoy. Registra al menos una comida para marcar hoy como registrado.",
     "tooltipConsistencyTitle": "Días Registrados",
     "tooltipConsistencyExplanation": "El número de días que registraste alimentos del total de días en tu rango seleccionado. Los días sin registro cuentan como cero en tu puntuación.",
     "tooltipCaloriesTitle": "Objetivo de Calorías",
-    "tooltipCaloriesExplanation": "Días en que tus calorías registradas estuvieron dentro de un rango saludable de tu objetivo diario de calorías. Alcanzar el 80–110% de tu objetivo obtiene puntos completos.",
+    "tooltipCaloriesExplanation": "Días en que tus calorías registradas estuvieron entre el 95 y el 105% de tu meta diaria. Esto obtiene los 30 puntos de calorías; alejarte de la meta obtiene menos puntos.",
     "tooltipProteinTitle": "Objetivo de Proteína",
-    "tooltipProteinExplanation": "Días en que tu proteína registrada alcanzó o superó tu objetivo diario de proteína. La proteína es el macro más importante para la composición corporal."
+    "tooltipProteinExplanation": "Días en que tu proteína registrada estuvo entre el 95 y el 105% de tu meta diaria. Esto obtiene los 20 puntos de proteína; alejarte de la meta obtiene menos puntos. Mide cercanía a la meta, no una evaluación médica de nutrición."
   },
   "progressCard": {
     "title": "Progreso",

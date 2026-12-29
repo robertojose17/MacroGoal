@@ -105,7 +105,7 @@ export default function ShareProgressScreen() {
         await Promise.all([
           supabase
             .from('meals')
-            .select('id, date, meal_items(id, calories, protein)')
+            .select('id, date, meal_items(id, calories, protein, is_scheduled)')
             .eq('user_id', userId)
             .gte('date', startDate)
             .lte('date', today)
@@ -140,6 +140,7 @@ export default function ShareProgressScreen() {
           dailyData[meal.date] = { calories: 0, protein: 0, hasMeals: false };
         }
         for (const item of meal.meal_items ?? []) {
+          if (item.is_scheduled === true) continue;
           const cal = parseFloat(String(item.calories || '0'));
           const prot = parseFloat(String(item.protein || '0'));
           if (cal > 0 || prot > 0) {
