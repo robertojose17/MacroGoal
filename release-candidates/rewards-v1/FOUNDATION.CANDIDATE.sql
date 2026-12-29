@@ -8,7 +8,8 @@ CREATE TABLE rewards_private.program (
   singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton),
   enrollment_enabled boolean NOT NULL DEFAULT false,
   capture_enabled boolean NOT NULL DEFAULT false,
-  marketing_enabled boolean NOT NULL DEFAULT false
+  marketing_enabled boolean NOT NULL DEFAULT false,
+  billing_enabled boolean NOT NULL DEFAULT false
 );
 INSERT INTO rewards_private.program(singleton) VALUES(true);
 CREATE TABLE rewards_private.products (
@@ -70,6 +71,7 @@ CREATE TABLE rewards_private.earned (
   earned_at timestamptz NOT NULL DEFAULT statement_timestamp(),
   state text NOT NULL DEFAULT 'earned' CHECK(state IN ('earned','awaiting_apple','processing','confirmed','review')),
   expected_old_expiry timestamptz,
+  expected_etag_hash text CHECK(expected_etag_hash IS NULL OR length(expected_etag_hash)=64),
   expected_new_expiry timestamptz,
   confirmed_next_charge_at timestamptz,
   -- Store evidence, never a click or a generic extension webhook.
@@ -193,6 +195,41 @@ BEGIN
   RETURN true;
 END $$;
 
+-- Store mutation reservation. Trusted worker must hold this state before calling
+-- Google. Repeated attempts return already_reserved; transport may only act on a
+-- newly reserved intent. The direct API's raw ETag is never exposed to the client.
+CREATE FUNCTION rewards_private.reserve_google_deferral(p_cycle uuid,p_old timestamptz,p_new timestamptz,p_etag_hash text)
+RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE c rewards_private.cycles%ROWTYPE; e rewards_private.earned%ROWTYPE;
+BEGIN
+ IF NOT EXISTS(SELECT 1 FROM rewards_private.program WHERE singleton AND billing_enabled) THEN RETURN 'closed'; END IF;
+ IF p_old IS NULL OR p_new IS NULL OR p_etag_hash IS NULL OR length(p_etag_hash)<>64 OR
+    p_new-p_old<interval '28 days' OR p_new-p_old>interval '31 days' THEN RETURN 'review'; END IF;
+ SELECT * INTO c FROM rewards_private.cycles WHERE id=p_cycle AND status='active' AND store='android' FOR UPDATE;
+ IF NOT FOUND OR c.billing_at<>p_old OR p_old<=statement_timestamp() THEN RETURN 'review'; END IF;
+ SELECT * INTO e FROM rewards_private.earned WHERE cycle_id=p_cycle FOR UPDATE;
+ IF NOT FOUND THEN RETURN 'review'; END IF;
+ IF e.state='processing' AND e.expected_old_expiry=p_old AND e.expected_new_expiry=p_new AND e.expected_etag_hash=p_etag_hash THEN RETURN 'already_reserved'; END IF;
+ IF e.state<>'earned' THEN RETURN 'review'; END IF;
+ UPDATE rewards_private.earned SET state='processing',expected_old_expiry=p_old,expected_new_expiry=p_new,expected_etag_hash=p_etag_hash WHERE cycle_id=p_cycle;
+ RETURN 'reserved';
+END $$;
+CREATE FUNCTION rewards_private.confirm_google_deferral(p_cycle uuid,p_expiry timestamptz,p_ref_hash text)
+RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE c rewards_private.cycles%ROWTYPE; e rewards_private.earned%ROWTYPE;
+BEGIN
+ IF p_expiry IS NULL OR p_ref_hash IS NULL OR length(p_ref_hash)<>64 THEN RETURN false; END IF;
+ SELECT * INTO c FROM rewards_private.cycles WHERE id=p_cycle AND store='android' FOR UPDATE;
+ IF NOT FOUND THEN RETURN false; END IF;
+ SELECT * INTO e FROM rewards_private.earned WHERE cycle_id=p_cycle FOR UPDATE;
+ IF NOT FOUND THEN RETURN false; END IF;
+ IF e.state='confirmed' THEN RETURN e.confirmed_next_charge_at=p_expiry AND e.confirmation_ref_hash=p_ref_hash; END IF;
+ IF e.state<>'processing' OR e.expected_new_expiry IS DISTINCT FROM p_expiry THEN RETURN false; END IF;
+ UPDATE rewards_private.earned SET state='confirmed',confirmed_next_charge_at=p_expiry,confirmation_ref_hash=p_ref_hash WHERE cycle_id=p_cycle;
+ RETURN true;
+EXCEPTION WHEN unique_violation THEN RETURN false;
+END $$;
+
 -- Authenticated read only. Signed-in owners cannot forge cycle state or awards.
 -- Product selector is only used to decide whether to advertise a verified SKU.
 CREATE FUNCTION public.rewards_status_v1(p_store text,p_product_id text DEFAULT NULL) RETURNS jsonb
@@ -220,5 +257,5 @@ GRANT EXECUTE ON FUNCTION public.rewards_status_v1(text,text) TO authenticated;
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA rewards_private FROM PUBLIC,anon,authenticated;
 GRANT USAGE ON SCHEMA rewards_private TO service_role;
 GRANT SELECT,INSERT,UPDATE ON ALL TABLES IN SCHEMA rewards_private TO service_role;
-GRANT EXECUTE ON FUNCTION rewards_private.open_day(uuid,date,double precision,double precision),rewards_private.close_day(uuid,date) TO service_role;
+GRANT EXECUTE ON FUNCTION rewards_private.open_day(uuid,date,double precision,double precision),rewards_private.close_day(uuid,date),rewards_private.reserve_google_deferral(uuid,timestamptz,timestamptz,text),rewards_private.confirm_google_deferral(uuid,timestamptz,text) TO service_role;
 COMMIT;
