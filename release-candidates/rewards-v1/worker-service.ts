@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto';
-import {executeReservedGoogleReward,createGoogleDeferralTransport,type DeferralResponse} from './google-worker';
-import type {GoogleIntent,GoogleMonthlyPurchase} from './billing';
-import {acceptPaidMonthly,acceptEarnedFreePeriod,type MonthlyPlan,type VerifiedReceipt,type GoogleObservation,type AppleObservation,type ConfirmedAwardPeriod,type CurrentStoreEvidence,classifyAppleRollover,type AppleRolloverEvidence,type AppleRetiredReservation} from './lifecycle';
+import {executeReservedGoogleReward,createGoogleDeferralTransport,type DeferralResponse} from './google-worker.ts';
+import type {GoogleIntent,GoogleMonthlyPurchase} from './billing.ts';
+import {acceptPaidMonthly,acceptEarnedFreePeriod,type MonthlyPlan,type VerifiedReceipt,type GoogleObservation,type AppleObservation,type ConfirmedAwardPeriod,type CurrentStoreEvidence,classifyAppleRollover,type AppleRolloverEvidence,type AppleRetiredReservation} from './lifecycle.ts';
 
 export type ServiceRpc = {rpc:(name:string,args:Record<string,unknown>)=>PromiseLike<{data:unknown;error:unknown}>};
 const sha=(s:string)=>createHash('sha256').update(s,'utf8').digest('hex');

@@ -1,4 +1,4 @@
-import {RC_PROJECT,GOOGLE_MONTHLY,APPLE_MONTHLY} from './verified-catalog';
+import {RC_PROJECT,GOOGLE_MONTHLY,APPLE_MONTHLY} from './verified-catalog.ts';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const object=(v:unknown):Record<string,unknown>|null=>v&&typeof v==='object'&&!Array.isArray(v)?v as Record<string,unknown>:null;
 export type PilotSlot={store:'ios'|'android';product:string};

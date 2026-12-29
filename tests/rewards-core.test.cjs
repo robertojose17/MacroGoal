@@ -213,3 +213,50 @@ test('Android-first separate compile flags leave both platforms closed unless ex
  assert.match(code,/Platform\.OS === 'android' \? process\.env\.EXPO_PUBLIC_REWARDS_ANDROID_UI === 'true'/);
  assert.match(code,/Platform\.OS === 'ios' \? process\.env\.EXPO_PUBLIC_REWARDS_IOS_UI === 'true'/);
 });
+const oauthReader=load(path.join(root,'release-candidates/rewards-v1/google-service-token.ts'));
+const fixtureService=()=>{
+ const {generateKeyPairSync}=require('node:crypto'),{privateKey,publicKey}=generateKeyPairSync('rsa',{modulusLength:2048});
+ const email='macrogoal-rewards-worker@fixture-project.iam.gserviceaccount.com';
+ return {email,expectedEmail:email,privateKey:privateKey.export({format:'pem',type:'pkcs8'}),publicKey};
+};
+test('service OAuth assertion uses exact credential, audience and limited Android Publisher scope; no client subject',async()=>{
+ const k=fixtureService();let calls=0;const time=Date.parse('2027-01-01T00:00Z');
+ const read=oauthReader.createGooglePlayAccessTokenReader(()=>k,async(url,init)=>{
+  calls++;assert.equal(url,'https://oauth2.googleapis.com/token');assert.equal(init.method,'POST');assert.equal(init.redirect,'error');
+  const p=new URLSearchParams(init.body);assert.equal(p.get('grant_type'),'urn:ietf:params:oauth:grant-type:jwt-bearer');
+  const [a,b,sig]=p.get('assertion').split('.');const body=JSON.parse(Buffer.from(b,'base64url'));assert.equal(body.iss,k.email);assert.equal(body.scope,'https://www.googleapis.com/auth/androidpublisher');assert.equal(body.aud,url);assert.equal(body.exp-body.iat,300);assert.equal(body.sub,undefined);
+  assert.ok(require('node:crypto').verify('RSA-SHA256',Buffer.from(a+'.'+b),k.publicKey,Buffer.from(sig,'base64url')));
+  assert.ok(!String(init.body).includes('PRIVATE KEY'));return {status:200,json:async()=>({access_token:'synthetic-token',token_type:'Bearer',expires_in:3600})};
+ },()=>time);
+ assert.deepEqual(await Promise.all([read(),read(),read()]),['synthetic-token','synthetic-token','synthetic-token']);assert.equal(calls,1);assert.equal(await read(),'synthetic-token');assert.equal(calls,1);
+});
+test('OAuth wrong email, malformed key and provider rejection fail closed without exposing credentials',async()=>{
+ const k=fixtureService();let calls=0;const fetcher=async()=>{calls++;return {status:403,json:async()=>({})}};
+ assert.equal(await oauthReader.createGooglePlayAccessTokenReader(()=>({...k,expectedEmail:'wrong'}),fetcher)(),null);assert.equal(calls,0);
+ assert.equal(await oauthReader.createGooglePlayAccessTokenReader(()=>({...k,privateKey:'invalid'}),fetcher)(),null);assert.equal(calls,0);
+ assert.equal(await oauthReader.createGooglePlayAccessTokenReader(()=>k,fetcher)(),null);assert.equal(calls,1);
+});
+test('OAuth short-lived token expires and is not reused; invalid response never becomes authority',async()=>{
+ const k=fixtureService();let t=Date.parse('2027-01-01T00:00Z'),n=0;
+ const read=oauthReader.createGooglePlayAccessTokenReader(()=>k,async()=>({status:200,json:async()=>({access_token:'token-'+(++n),token_type:'Bearer',expires_in:120})}),()=>t);
+ assert.equal(await read(),'token-1');t+=61000;assert.equal(await read(),'token-2');assert.equal(n,2);
+ const invalid=oauthReader.createGooglePlayAccessTokenReader(()=>k,async()=>({status:200,json:async()=>({access_token:'x',token_type:'Basic',expires_in:3600})}),()=>t);assert.equal(await invalid(),null);
+});
+const paidRunner=load(path.join(root,'release-candidates/rewards-v1/google-paid-runner.ts'));
+test('paid worker idle never requests OAuth credentials; queue bounded to 3',async()=>{
+ let tokens=0;const rpc=async(n,a)=>{assert.equal(n,'rewards_due_google_paid_v1');assert.equal(a.p_limit,3);return {data:[],error:null}};
+ assert.deepEqual(await paidRunner.runDueGooglePaid({rpc},{rcReadKey:'secret',readToken:async()=>{tokens++;return 'token'}}),{state:'idle',eligible:0,registered:0,pending:0});assert.equal(tokens,0);
+});
+test('malformed or oversized due queue and unavailable OAuth never claim events',async()=>{
+ for(const rows of [['bad'],Array.from({length:4},(_,i)=>'00000000-0000-4000-8000-00000000000'+(i+1)),[owner,owner]]){
+  let token=0,calls=0;const p={rpc:async()=>{calls++;return {data:rows,error:null}}};
+  assert.equal((await paidRunner.runDueGooglePaid(p,{rcReadKey:'secret',readToken:async()=>{token++;return null}})).state,'unavailable');assert.equal(token,0);assert.equal(calls,1);
+ }
+ let calls=0;const p={rpc:async()=>{calls++;return {data:[owner],error:null}}};assert.equal((await paidRunner.runDueGooglePaid(p,{rcReadKey:'secret',readToken:async()=>null})).state,'unavailable');assert.equal(calls,1);
+});
+test('due paid runner binds exact single claim and only 3 provider reads; output aggregate only',async()=>{
+ const f=ingressFixture(),e=f.notice.event,cycle='00000000-0000-4000-8000-000000000099',lease='00000000-0000-4000-8000-000000000098';
+ let reads=0,tokens=0;const calls=[];const p={rpc:async(n,a)=>{calls.push(n);return n==='rewards_due_google_paid_v1'?{data:[e.id],error:null}:n==='rewards_claim_google_paid_v1'?{data:{event:e,owner:e.app_user_id,lease,timezone:'UTC'},error:null}:{data:cycle,error:null}}};
+ const result=await paidRunner.runDueGooglePaid(p,{rcReadKey:'secret',readToken:async()=>{tokens++;return 'token'},fetcher:async(url,init)=>{assert.equal(init.method,'GET');return {ok:true,json:async()=>f.responses[reads++]}}},()=>e.purchased_at_ms+86400000);
+ assert.deepEqual(result,{state:'checked',eligible:1,registered:1,pending:0});assert.equal(tokens,1);assert.equal(reads,3);assert.deepEqual(calls,['rewards_due_google_paid_v1','rewards_claim_google_paid_v1','rewards_begin_google_claimed_v1']);assert.ok(!JSON.stringify(result).includes(e.app_user_id));
+});

@@ -1,4 +1,4 @@
-import type {MonthlyPlan} from './lifecycle';
+import type {MonthlyPlan} from './lifecycle.ts';
 // Read-only catalog observations Dec 29. No activation or provider credentials.
 // Google Play's two active base plans share the same parent subscription.
 export const GOOGLE_MONTHLY=Object.freeze({

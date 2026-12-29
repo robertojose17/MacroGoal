@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto';
-import {GOOGLE_MONTHLY as plan,RC_PROJECT} from './verified-catalog';
-import {acceptPaidMonthly,type GoogleObservation,type VerifiedReceipt} from './lifecycle';
-import {registerPaidMonthly,type ServiceRpc} from './worker-service';
+import {GOOGLE_MONTHLY as plan,RC_PROJECT} from './verified-catalog.ts';
+import {acceptPaidMonthly,type GoogleObservation,type VerifiedReceipt} from './lifecycle.ts';
+import {registerPaidMonthly,type ServiceRpc} from './worker-service.ts';
 
 // Accept only an internal authenticated RevenueCat paid event. No client endpoint
 // or user-supplied order/token. The authenticated production webhook's persistent

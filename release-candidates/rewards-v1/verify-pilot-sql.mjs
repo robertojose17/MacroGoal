@@ -18,7 +18,7 @@ create function public.common_premium_qa_scope_v1(uuid) returns jsonb language s
 create schema entitlement_cache_candidate;create table entitlement_cache_candidate.scopes(owner_id uuid,environment text,version bigint,proof jsonb,primary key(owner_id,environment));
 create function public.common_premium_read_scope_v1(uuid,text) returns jsonb language sql as $$select jsonb_build_object('version',coalesce((select version from entitlement_cache_candidate.scopes where owner_id=$1 and environment=$2),0)::text,'evidence',(select proof from entitlement_cache_candidate.scopes where owner_id=$1 and environment=$2))$$;
 `);
-for(const f of ['FOUNDATION','PILOT','PAID-INGRESS'])await db.exec(fs.readFileSync(new URL('./'+f+'.CANDIDATE.sql',import.meta.url),'utf8'));
+for(const f of ['FOUNDATION','PILOT','PAID-INGRESS','PAID-WORKER'])await db.exec(fs.readFileSync(new URL('./'+f+'.CANDIDATE.sql',import.meta.url),'utf8'));
 let n=0;async function test(name,f){await f();console.log('PASS',name);n++}
 const read=async(q,p=[])=> (await db.query(q,p)).rows[0];
 const owners=(await db.query("select gen_random_uuid() id from generate_series(1,30)")).rows.map(x=>x.id);
@@ -62,8 +62,9 @@ await test('durable authenticated notice before legacy insert; rollback then red
  assert.equal((await read('select notice from rewards_private.paid_ingress')).notice.price_in_purchased_currency,9.99);
 });
 await test('paid ingress disallows anonymous roles',async()=>{assert.deepEqual(await read("select has_function_privilege('anon','public.rewards_capture_google_paid_v2(jsonb)','execute') a,has_function_privilege('authenticated','public.rewards_claim_google_paid_v1(text)','execute') u,has_function_privilege('service_role','public.rewards_claim_google_paid_v1(text)','execute') s"),{a:false,u:false,s:true})});
+await test('due selector service-only, one pending exact ID and limit',async()=>{assert.deepEqual((await read('select public.rewards_due_google_paid_v1(3) v')).v,[eventId]);assert.equal((await read("select has_function_privilege('authenticated','public.rewards_due_google_paid_v1(integer)','execute') a")).a,false);});
 let q;
-await test('one active lease; no unproven claimant',async()=>{q=await claim(eventId);assert.equal(q.owner,treated);assert.equal(q.timezone,'UTC');assert.equal(await claim(eventId),null);assert.equal(await claim('other'),null)});
+await test('one active lease; no unproven claimant',async()=>{q=await claim(eventId);assert.equal(q.owner,treated);assert.equal(q.timezone,'UTC');assert.equal(await claim(eventId),null);assert.equal(await claim('other'),null);assert.deepEqual((await read('select public.rewards_due_google_paid_v1(3) v')).v,[])});
 await new Promise(r=>setTimeout(r,2100));
 const begin=async(lease,who=treated,proof=eventId)=> (await read('select public.rewards_begin_google_claimed_v1($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,null,true) v',[eventId,lease,who,'android',product,'a'.repeat(64),proof,start,end,'UTC','paid'])).v;
 await test('wrong lease, owner, proof denied; exact claimed cycle inserted once',async()=>{assert.equal(await begin('a0000000-0000-4000-8000-000000000003'),null);assert.equal(await begin(q.lease,control),null);assert.equal(await begin(q.lease,treated,'wrong'),null);const id=await begin(q.lease);assert.ok(id);assert.equal(await begin(q.lease),id);assert.equal(await claim(eventId),null);assert.equal(Number((await read('select count(*) n from rewards_private.cycles where owner=$1',[treated])).n),1);assert.equal((await read('select renewal_opted_out_at_enrollment from rewards_private.cycles where owner=$1',[treated])).renewal_opted_out_at_enrollment,true)});

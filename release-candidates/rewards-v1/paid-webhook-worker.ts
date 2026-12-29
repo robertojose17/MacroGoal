@@ -1,5 +1,5 @@
-import {enrollGoogleMonthlyOrder} from './google-order-ingress';
-import type {ServiceRpc} from './worker-service';
+import {enrollGoogleMonthlyOrder} from './google-order-ingress.ts';
+import type {ServiceRpc} from './worker-service.ts';
 // Called before the legacy insert, only inside the authenticated and fenced
 // webhook. A failed enqueue must be retried by RevenueCat, not acknowledged.
 export async function captureAuthenticatedGooglePaid(port:ServiceRpc,event:{id?:unknown;type?:unknown;product_id?:unknown;environment?:unknown},enabled:boolean){

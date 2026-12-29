@@ -1,4 +1,4 @@
-import {planGoogleDeferral,confirmGoogleDeferral,type GoogleIntent,type GoogleMonthlyPurchase} from './billing';
+import {planGoogleDeferral,confirmGoogleDeferral,type GoogleIntent,type GoogleMonthlyPurchase} from './billing.ts';
 export type DeferralResponse={itemExpiryTimeDetails?:{productId:string;expiryTime:string}[]};
 export type GoogleWorkerPort={
   // Read from Google using a server-held verified token bound to this lineage.
