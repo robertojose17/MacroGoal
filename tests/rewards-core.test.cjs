@@ -87,3 +87,64 @@ test('Apple worker sends exact verified paid renewal and fresh negative evidence
  assert.equal(await ws.retargetAppleReward(port,retired,'next','2027-03-01T00:00:00Z',rolloverPlan,rolloverReceipt,rolloverApple,rolloverEvidence,current),'retargeted');
  assert.equal(calls.length,1);assert.equal(calls[0].name,'rewards_worker_retarget_apple_v1');assert.equal(calls[0].args.p_paid_proof,rolloverReceipt.eventId);
 });
+
+const ingress=load(path.join(root,'release-candidates/rewards-v1/google-order-ingress.ts'));
+const catalog=load(path.join(root,'release-candidates/rewards-v1/verified-catalog.ts'));
+function ingressFixture(){
+ const p=catalog.GOOGLE_MONTHLY,start=Date.parse('2027-01-01T00:00:00Z'),end=Date.parse('2027-02-01T00:00:00Z'),now=start+86400000;
+ const owner='00000000-0000-0000-0000-000000000001',id='00000000-0000-0000-0000-000000000002',orderId='GPA.1234-1234-1234-12345..1',token='synthetic-private-purchase-token';
+ const money={currencyCode:'USD',units:'9',nanos:990000000};
+ const notice={authenticatedWebhook:true,event:{app_id:p.rcAppId,product_id:p.rcProductId,store:'PLAY_STORE',environment:'PRODUCTION',type:'RENEWAL',id,app_user_id:owner,transaction_id:orderId,purchased_at_ms:start,expiration_at_ms:end,price_in_purchased_currency:9.99,currency:'USD'}};
+ const rc={object:'list',next_page:null,items:[{object:'subscription',customer_id:owner,original_customer_id:owner,product_id:p.rcCatalogProductId,store_subscription_identifier:orderId,store:'play_store',environment:'production',ownership:'purchased',pending_payment:false,gives_access:true,status:'active',auto_renewal_status:'will_renew',pending_changes:null,current_period_starts_at:start,current_period_ends_at:end}]};
+ const order={orderId,state:'PROCESSED',purchaseToken:token,total:money,lineItems:[{productId:p.storeProductId,total:money,subscriptionDetails:{basePlanId:p.basePlanId,servicePeriodStartTime:new Date(start).toISOString(),servicePeriodEndTime:new Date(end).toISOString()}}],orderHistory:{processedEvent:{eventTime:new Date(start).toISOString()}}};
+ const sub={kind:'androidpublisher#subscriptionPurchaseV2',subscriptionState:'SUBSCRIPTION_STATE_ACTIVE',acknowledgementState:'ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED',etag:'synthetic-etag',lineItems:[{productId:p.storeProductId,offerDetails:{basePlanId:p.basePlanId},expiryTime:new Date(end).toISOString(),latestSuccessfulOrderId:orderId,autoRenewingPlan:{autoRenewEnabled:true}}]};
+ const requests=[],rpcs=[],responses=[rc,order,sub];
+ const port={rpc:async(name,args)=>{rpcs.push({name,args});return {data:'cycle',error:null}}};
+ const creds={rcReadKey:'synthetic-rc-key',playAccessToken:'synthetic-play-key',fetcher:async(url,init)=>{requests.push({url,init});const payload=responses[requests.length-1];if(payload instanceof Error)throw payload;if(typeof payload==='number')return {ok:false,status:payload};return {ok:true,json:async()=>payload}}};
+ return {notice,rc,order,sub,requests,rpcs,token,responses,run:()=>ingress.enrollGoogleMonthlyOrder(port,notice,creds,'America/New_York',now)};
+}
+test('Google paid order joins exact current RC owner, paid Play order and current subscription, stores only token hash',async()=>{
+ const f=ingressFixture();assert.equal(await f.run(),'cycle');assert.equal(f.requests.length,3);assert.equal(f.rpcs.length,1);
+ assert.ok(f.requests.every(r=>r.init.method==='GET'&&r.init.redirect==='error'));
+ assert.match(f.requests[0].url,/store_subscription_identifier=GPA/);
+ assert.match(f.requests[1].url,/\/orders\/GPA/);
+ assert.match(f.requests[2].url,/\/subscriptionsv2\/tokens\//);
+ assert.equal(f.rpcs[0].name,'rewards_worker_begin_v1');
+ assert.equal(f.rpcs[0].args.p_lineage,require('node:crypto').createHash('sha256').update(f.token).digest('hex'));
+ assert.equal(f.rpcs[0].args.p_product,catalog.GOOGLE_MONTHLY.rcProductId);
+ assert.ok(!JSON.stringify(f.rpcs).includes(f.token));assert.ok(!JSON.stringify(f.rpcs).includes('synthetic-rc-key'));
+});
+for(const [name,mutate] of [
+ ['annual event',f=>f.notice.event.product_id='macrogoal_premium:02-yearly'],
+ ['untrusted origin',f=>f.notice.authenticatedWebhook=false],
+ ['sandbox',f=>f.notice.event.environment='SANDBOX'],
+ ['zero-price event',f=>f.notice.event.price_in_purchased_currency=0],
+ ['accelerated period',f=>f.notice.event.expiration_at_ms=f.notice.event.purchased_at_ms+300000]
+])test('Google ingress rejects '+name+' before provider calls',async()=>{const f=ingressFixture();mutate(f);assert.equal(await f.run(),null);assert.equal(f.requests.length,0);assert.equal(f.rpcs.length,0);});
+for(const [name,mutate] of [
+ ['wrong owner',f=>f.rc.items[0].customer_id='different'],
+ ['transferred original owner',f=>f.rc.items[0].original_customer_id='different'],
+ ['historical order',f=>f.rc.items[0].store_subscription_identifier='older'],
+ ['wrong catalog product',f=>f.rc.items[0].product_id='annual'],
+ ['RC pending payment',f=>f.rc.items[0].pending_payment=true],
+ ['ambiguous RC list',f=>f.rc.items.push({...f.rc.items[0]})],
+ ['RC paginated result',f=>f.rc.next_page='next'],
+ ['unprocessed order',f=>f.order.state='PENDING'],
+ ['full refund',f=>f.order.orderHistory.refundEvent={eventTime:'later'}],
+ ['partial refund',f=>f.order.orderHistory.partialRefundEvents=[{}]],
+ ['cancellation',f=>f.order.orderHistory.cancellationEvent={}],
+ ['wrong annual base plan',f=>f.order.lineItems[0].subscriptionDetails.basePlanId='02-yearly'],
+ ['different order',f=>f.order.orderId='GPA.9876-9876-9876-98765'],
+ ['missing token',f=>delete f.order.purchaseToken],
+ ['zero money',f=>f.order.total={currencyCode:'USD',units:'0',nanos:0}],
+ ['fractional cent',f=>f.order.total={currencyCode:'USD',units:'9',nanos:991000000}],
+ ['current order mismatch',f=>f.sub.lineItems[0].latestSuccessfulOrderId='old'],
+ ['current expiry mismatch',f=>f.sub.lineItems[0].expiryTime='2027-03-01T00:00:00Z'],
+ ['cancelled auto renewal',f=>f.sub.lineItems[0].autoRenewingPlan.autoRenewEnabled=false],
+ ['unacknowledged',f=>f.sub.acknowledgementState='ACKNOWLEDGEMENT_STATE_PENDING'],
+ ['test purchase',f=>f.sub.testPurchase={}],
+ ['replacement token',f=>f.sub.linkedPurchaseToken='old'],
+ ['wrong current base plan',f=>f.sub.lineItems[0].offerDetails.basePlanId='02-yearly'],
+ ['403',f=>f.responses[1]=403],
+ ['timeout',f=>f.responses[2]=new Error('timeout')]
+])test('Google ingress rejects '+name+' without registration',async()=>{const f=ingressFixture();mutate(f);assert.equal(await f.run(),null);assert.equal(f.rpcs.length,0);});
