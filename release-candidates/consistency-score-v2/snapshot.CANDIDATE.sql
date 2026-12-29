@@ -40,7 +40,9 @@ BEGIN
    WHEN cal_pct>=70 THEN 18 WHEN cal_pct>=50 THEN 12 ELSE least(6,cal_pct/50*6) END;
   protein_points:=CASE WHEN protein_pct>=95 THEN 20 WHEN protein_pct>=85 THEN 16
    WHEN protein_pct>=70 THEN 12 WHEN protein_pct>=50 THEN 8 ELSE least(4,protein_pct/50*4) END;
-  total:=total+50+cal_points+protein_points;
+  total:=total+CASE WHEN cal_pct<70 OR protein_pct<70
+   THEN least(79::double precision,50+cal_points+protein_points)
+   ELSE 50+cal_points+protein_points END;
  END LOOP;
  -- Scores are nonnegative; floor(x+0.5) is JavaScript Math.round parity.
  RETURN floor(total/30+0.5)::integer;
