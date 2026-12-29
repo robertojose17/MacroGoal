@@ -17,6 +17,7 @@ export default function MonthlyRewardsCard({userId,isDark}: {userId:string;isDar
     earned ? (es?'¡Ganaste un mes gratis!':'You earned a free month!') :
       (es?'Gana tu próximo mes GRATIS':'Earn Your Next Month FREE');
   const date = (value: string | null) => value ? new Date(value).toLocaleDateString(es?'es':'en',{month:'short',day:'numeric',year:'numeric'}) : '';
+  const dateTime = (value:string|null) => value ? new Date(value).toLocaleString(es?'es':'en',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'}) : '';
   const remaining = remainingRewardDays(status);
   const fg = isDark?colors.textDark:colors.text, sub = isDark?colors.textSecondaryDark:colors.textSecondary;
   const background = isDark?colors.cardDark:colors.card, border = isDark?colors.cardBorderDark:colors.cardBorder;
@@ -41,9 +42,12 @@ export default function MonthlyRewardsCard({userId,isDark}: {userId:string;isDar
     <Modal visible={details} transparent animationType="fade" onRequestClose={()=>setDetails(false)}>
       <View style={styles.overlay}><View style={[styles.sheet,{backgroundColor:background}]}>
         <ScrollView contentContainerStyle={{gap:12}}><Text style={[styles.title,{color:fg}]}>{title}</Text>
-        <Text style={[styles.sub,{color:sub}]}>{es?'25 días del ciclo mensual, con una puntuación diaria de 85 o más. Los días no tienen que ser consecutivos. Hoy es provisional hasta terminar el día.':'25 days in your monthly challenge window with a daily score of 85 or higher. Days do not need to be consecutive. Today is provisional until the day closes.'}</Text>
+        <Text style={[styles.sub,{color:sub}]}>{es?'25 días completos del ciclo mensual (hasta 30 días), con una puntuación diaria de 85 o más. Los días no tienen que ser consecutivos. Hoy es provisional hasta terminar el día.':'25 full days in your monthly challenge window (up to 30 days) with a daily score of 85 or higher. Days do not need to be consecutive. Today is provisional until the day closes.'}</Text>
         <Text style={[styles.sub,{color:sub}]}>{es?'Una recompensa por ciclo. Si no cumples, tu suscripción renueva al precio normal si sigue activa. No hay penalidades. En iPhone debes aceptar la oferta de Apple; un premio tardío puede aplicarse al siguiente cobro elegible.':'One reward per cycle. If you miss the goal, your subscription renews at its regular price if still active. No penalties. On iPhone, accept the Apple offer; a late reward may apply to the next eligible payment.'}</Text>
         <Text style={[styles.sub,{color:sub}]}>{next}</Text>
+        <Text style={[styles.sub,{color:sub}]}>{es?'Días completos de este ciclo: ':'Full qualifying-calendar days this cycle: '}{status.fullDays}</Text>
+        <Text style={[styles.sub,{color:sub}]}>{(es?'Fin del ciclo: ':'Cycle ends: ')+dateTime(status.cycleEndsAt)}</Text>
+        {status.store==='ios' && <Text style={[styles.sub,{color:sub}]}>{(es?'Para el cobro próximo, acepta la oferta antes de: ':'For the upcoming payment, accept the offer before: ')+dateTime(status.claimCutoffAt)}. {es?'Si la ganas más tarde, se conserva para otro cobro elegible.':'If earned later, the reward carries forward to another eligible payment.'}</Text>}
         <Text style={[styles.title,{color:fg}]}>{es?'Días de este reto':'Challenge days'}</Text>
         {status.days.map(day=><View key={day.day} style={{flexDirection:'row',justifyContent:'space-between'}}>
           <Text style={[styles.sub,{color:sub}]}>{day.day}</Text>
