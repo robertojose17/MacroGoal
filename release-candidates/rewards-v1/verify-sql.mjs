@@ -7,6 +7,7 @@ const db=new PGlite();
 await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;
 create schema auth;create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
 create table public.users(id uuid primary key);
+create table public.goals(user_id uuid not null,daily_calories int not null,protein_g int not null,is_active boolean);
 create table public.meals(id uuid primary key default gen_random_uuid(),user_id uuid not null,date date not null);
 create table public.meal_items(id uuid primary key default gen_random_uuid(),meal_id uuid not null references meals(id),quantity numeric not null,calories numeric not null,protein numeric not null,is_scheduled boolean not null);
 grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;`);
@@ -15,6 +16,9 @@ const ratios=[0,49,50,69,70,84,85,94,95,100,105,106,115,116,130,131,150,151,200]
 const vector=(await db.query("select c,p,rewards_private.score(c,100,p,100) score from unnest($1::float8[]) c cross join unnest($1::float8[]) p",[ratios])).rows;
 for(const r of vector){const exact=scoreExports.calcDailyScore(true,r.c,100,r.p,100);assert.ok(Math.abs(r.score-exact)<1e-9,JSON.stringify(r));assert.equal(r.score>=85,exact>=85);}
 console.log('SQL/TS score threshold parity:',vector.length,'pairs');
+const serviceAcl=await db.query("select p.proname,has_function_privilege('anon',p.oid,'EXECUTE') a,has_function_privilege('authenticated',p.oid,'EXECUTE') u,has_function_privilege('service_role',p.oid,'EXECUTE') s from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname like 'rewards_worker_%'");
+assert.equal(serviceAcl.rows.length,9);for(const r of serviceAcl.rows){assert.equal(r.a,false);assert.equal(r.u,false);assert.equal(r.s,true);}
+const dst=await db.query("select extract(epoch from ('2027-03-15'::date::timestamp at time zone 'America/New_York')-('2027-03-14'::date::timestamp at time zone 'America/New_York'))/3600 spring,extract(epoch from ('2027-11-08'::date::timestamp at time zone 'America/New_York')-('2027-11-07'::date::timestamp at time zone 'America/New_York'))/3600 fall");assert.equal(Number(dst.rows[0].spring),23);assert.equal(Number(dst.rows[0].fall),25);
 const A='00000000-0000-0000-0000-000000000001',B='00000000-0000-0000-0000-000000000002';
 const read=async(sql,params=[])=> (await db.query(sql,params)).rows[0];
 await db.query('insert into public.users(id) values($1),($2)',[A,B]);
@@ -56,7 +60,7 @@ for(let i=1;i<=25;i++){
  const count=Number((await read("select count(*) n from rewards_private.earned")).n);assert.equal(count,i===25?1:0);
  assert.equal((await read("select rewards_private.close_day($1,$2) v",[id,day])).v,false);
 }
-status=(await read("select public.rewards_status_v1('ios','Monthly_MG') value")).value;assert.equal(status.qualifyingDays,25);assert.equal(status.days.length,26);assert.equal(status.rewardState,'earned');assert.equal(status.confirmedNextChargeAt,null);assert.equal(status.claimReady,false);
+status=(await read("select public.rewards_status_v1('ios','Monthly_MG') value")).value;assert.equal(status.qualifyingDays,25);assert.equal(status.days.length,28);assert.equal(status.days.filter(d=>d.state==='unavailable').length,2);assert.equal(status.rewardState,'earned');assert.equal(status.confirmedNextChargeAt,null);assert.equal(status.claimReady,false);
 await db.query("select set_config('request.jwt.claim.sub',$1,false)",[B]);
 status=(await read("select public.rewards_status_v1('ios','Monthly_MG') value")).value;assert.equal(status.eligible,false);assert.equal(status.offerEnabled,false);assert.equal(status.qualifyingDays,0);assert.equal(status.rewardState,'tracking');
 // Exact once-only Google intent reservation; no actual store request.
@@ -81,4 +85,59 @@ assert.equal(Number((await read('select count(*) n from rewards_private.cycles')
 assert.equal(Number((await read('select count(*) n from rewards_private.entries')).n),0);
 assert.equal(Number((await read('select count(*) n from rewards_private.earned')).n),0);
 console.log('SQL candidate closed-default, ACL, scoped marketing, owner isolation, schedule/retroactivity/delete gates, daily settlement and exactly-once reward PASS (25 settlements plus repeat attempts)');
+// Enrollment, transfer resistance, late carry-forward and no-overlap rollover.
+const C='00000000-0000-0000-0000-000000000003',D='00000000-0000-0000-0000-000000000004',E='00000000-0000-0000-0000-000000000005';
+await db.query('insert into public.users(id) values($1),($2),($3)',[C,D,E]);
+await db.query("insert into rewards_private.pilot_members(owner,treatment,assigned_at) values($1,true,now()-interval '90 days'),($2,true,now()-interval '90 days'),($3,true,now()-interval '90 days')",[C,D,E]);
+await db.exec('update rewards_private.program set enrollment_enabled=true,capture_enabled=true,billing_enabled=true');
+const times=await read("select (now()-interval '2 days')::timestamptz as a,(now()+interval '28 days')::timestamptz as b");
+const beg=async(owner,proof,store='android',product='monthly-fixture',lineage='c'.repeat(64),a=times.a,b=times.b,kind='paid',reward=null)=>(await read("select rewards_private.begin_cycle($1,$2,$3,$4,$5,$6,$7,'UTC',$8,$9) v",[owner,store,product,lineage,proof,a,b,kind,reward])).v;
+const cycle=await beg(C,'proofC');assert.ok(cycle);assert.equal(await beg(C,'proofC'),cycle);
+assert.equal(await beg(D,'proofC'),null);assert.equal(await beg(D,'different-proof'),null);
+assert.equal(await beg(C,'overlap-proof'),null);assert.equal(await beg(D,'annual-proof','android','annual'),null);
+assert.equal(await beg(C,'unearned-free','android','monthly-fixture','c'.repeat(64),times.a,times.b,'free',cycle),null);
+const previous=(await read("insert into rewards_private.cycles(owner,store,product_id,lineage_hash,cycle_start,cycle_end,billing_at,timezone,status) values($1,'android','monthly-fixture',repeat('c',64),$2::timestamptz-interval '30 days',$2,$2,'UTC','closed') returning id",[C,times.a])).id;
+await db.query("insert into rewards_private.earned(cycle_id) values($1),($2)",[previous,cycle]);
+const nextC=new Date(Date.parse(times.b)+30*86400000).toISOString(),etag='d'.repeat(64),receipt='e'.repeat(64);
+const reserveC=async(src)=>(await read("select rewards_private.reserve_google_deferral($1,$2,$3,$4,$5) v",[src,times.b,nextC,etag,cycle])).v;
+assert.equal(await reserveC(cycle),'review');assert.equal(await reserveC(previous),'reserved');assert.equal(await reserveC(previous),'already_reserved');assert.equal(await reserveC(cycle),'review');
+assert.equal((await read("select rewards_private.confirm_google_deferral($1,$2,$3) v",[previous,nextC,receipt])).v,true);
+await db.query("select set_config('request.jwt.claim.sub',$1,false)",[C]);
+const carry=(await read("select public.rewards_status_v1('android','monthly-fixture') v")).v;assert.equal(Date.parse(carry.priorConfirmedNextChargeAt),Date.parse(nextC));
+// Separate synthetic already-completed boundary for free-cycle entry, paired with confirmed award.
+const f=await read("select (now()-interval '1 day')::timestamptz a,(now()+interval '29 days')::timestamptz b");
+await db.query("insert into rewards_private.lineages(store,lineage_hash,owner,product_id) values('android',repeat('f',64),$1,'monthly-fixture')",[E]);
+const prevE=(await read("insert into rewards_private.cycles(owner,store,product_id,lineage_hash,cycle_start,cycle_end,billing_at,timezone,status) values($1,'android','monthly-fixture',repeat('f',64),$2::timestamptz-interval '30 days',$2,$2,'UTC','active') returning id",[E,f.a])).id;
+const freeProof='1'.repeat(64);
+await db.query("insert into rewards_private.earned(cycle_id,state,reserved_target_cycle_id,expected_old_expiry,expected_new_expiry,confirmed_next_charge_at,confirmation_ref_hash) values($1,'confirmed',$1,$2,$3,$3,$4)",[prevE,f.a,f.b,freeProof]);
+const free=await beg(E,freeProof,'android','monthly-fixture','f'.repeat(64),f.a,f.b,'free',prevE);assert.ok(free);
+assert.equal(await beg(E,freeProof,'android','monthly-fixture','f'.repeat(64),f.a,f.b,'free',prevE),free);
+assert.equal((await read("select status from rewards_private.cycles where id=$1",[prevE])).status,'closed');
+assert.equal((await read("select period_kind from rewards_private.cycles where id=$1",[free])).period_kind,'free');
+// Native Apple offer gate: claim nonce must be issued once before trusted confirmation.
+const appleCycle=await beg(D,'apple-paid-proof','ios','Monthly_MG','2'.repeat(64));assert.ok(appleCycle);
+await db.query("insert into rewards_private.earned(cycle_id) values($1)",[appleCycle]);
+const appleNew=new Date(Date.parse(times.b)+30*86400000).toISOString();
+const reserveApple=async()=> (await read("select rewards_private.reserve_apple_award($1,$1,$2,$3) v",[appleCycle,times.b,appleNew])).v;
+assert.equal(await reserveApple(),'reserved');assert.equal(await reserveApple(),'already_reserved');
+assert.equal((await read("select rewards_private.confirm_apple_award($1,$2,$3,$4) v",[appleCycle,times.b,appleNew,'3'.repeat(64)])).v,false);
+const lease=(await read("select rewards_private.issue_apple_claim($1) v",[appleCycle])).v;assert.ok(lease.nonce);assert.equal((await read("select rewards_private.issue_apple_claim($1) v",[appleCycle])).v,null);
+assert.equal((await read("select rewards_private.reconcile_apple_no_purchase($1,true) v",[lease.attemptId])).v,false);
+assert.equal((await read("select rewards_private.confirm_apple_award($1,$2,$3,$4) v",[appleCycle,times.b,times.b,'3'.repeat(64)])).v,false);
+assert.equal((await read("select rewards_private.confirm_apple_award($1,$2,$3,$4) v",[appleCycle,times.b,appleNew,'3'.repeat(64)])).v,true);
+assert.equal((await read("select state from rewards_private.apple_claim_attempts where id=$1",[lease.attemptId])).state,'consumed');
+// Bounded tick settles already-due full local days, without creating a cron job.
+const due=(await read("select current_date-1 d")).d;
+await db.query("insert into rewards_private.days(cycle_id,day,starts_at,ends_at,target_calories,target_protein) values($1,$2,$2::date::timestamp at time zone 'UTC',($2::date+1)::timestamp at time zone 'UTC',2000,150)",[cycle,due]);
+const tick=(await read("select rewards_private.tick(1) v")).v;assert.equal(tick.enabled,true);assert.equal(tick.settled,1);
+assert.equal((await read("select score from rewards_private.days where cycle_id=$1 and day=$2",[cycle,due])).score,0);
+console.log('Apple one-use claim lease/confirmation and bounded settlement tick passed');
+const F='00000000-0000-0000-0000-000000000006';
+await db.query('insert into public.users(id) values($1)',[F]);
+await db.exec("update rewards_private.program set marketing_enabled=true,pilot_cap=50");
+const variant=(await read("select rewards_private.assign_pilot_member($1) v",[F])).v;assert.ok(['control','treatment'].includes(variant));assert.equal((await read("select rewards_private.assign_pilot_member($1) v",[F])).v,variant);
+await db.exec("update rewards_private.program set capture_enabled=false,marketing_enabled=false,enrollment_enabled=false");
+assert.equal((await read("select rewards_private.tick(100) v")).v.enabled,false);
+console.log('Trusted enrollment, account transfer protection, late award priority, next FREE cycle and disabled scheduler checks passed');
+
 await db.close();
