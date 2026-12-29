@@ -59,6 +59,21 @@ for(let i=1;i<=25;i++){
 status=(await read("select public.rewards_status_v1('ios','Monthly_MG') value")).value;assert.equal(status.qualifyingDays,25);assert.equal(status.days.length,26);assert.equal(status.rewardState,'earned');assert.equal(status.confirmedNextChargeAt,null);assert.equal(status.claimReady,false);
 await db.query("select set_config('request.jwt.claim.sub',$1,false)",[B]);
 status=(await read("select public.rewards_status_v1('ios','Monthly_MG') value")).value;assert.equal(status.eligible,false);assert.equal(status.offerEnabled,false);assert.equal(status.qualifyingDays,0);assert.equal(status.rewardState,'tracking');
+// Exact once-only Google intent reservation; no actual store request.
+await db.exec("insert into rewards_private.products values('android','monthly-fixture',true)");
+const google=(await read("insert into rewards_private.cycles(owner,store,product_id,lineage_hash,cycle_start,cycle_end,billing_at,timezone) values($1,'android','monthly-fixture',repeat('b',64),now()-interval '26 days',now()+interval '4 days',now()+interval '4 days','UTC') returning id,billing_at",[B]));
+await db.query("insert into rewards_private.earned(cycle_id) values($1)",[google.id]);
+const old=google.billing_at,next=new Date(Date.parse(old)+30*86400000).toISOString(),tag='a'.repeat(64),proof='b'.repeat(64);
+const reserve=async()=> (await read("select rewards_private.reserve_google_deferral($1,$2,$3,$4) value",[google.id,old,next,tag])).value;
+assert.equal(await reserve(),'closed');
+await db.exec("update rewards_private.program set billing_enabled=true");
+assert.equal(await reserve(),'reserved');assert.equal(await reserve(),'already_reserved');
+assert.equal((await read("select rewards_private.confirm_google_deferral($1,$2,$3) value",[google.id,old,proof])).value,false);
+assert.equal((await read("select rewards_private.confirm_google_deferral($1,$2,$3) value",[google.id,next,proof])).value,true);
+assert.equal((await read("select rewards_private.confirm_google_deferral($1,$2,$3) value",[google.id,next,proof])).value,true);
+assert.equal(await reserve(),'review');
+await db.exec("update rewards_private.program set billing_enabled=false");
+await db.query('delete from public.users where id=$1',[B]);
 await db.exec("update rewards_private.program set capture_enabled=false,marketing_enabled=false,enrollment_enabled=false");
 status=(await read("select public.rewards_status_v1('ios','Monthly_MG') value")).value;assert.equal(status.offerEnabled,false);
 await db.query('delete from public.users where id=$1',[A]);
