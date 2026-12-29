@@ -19,6 +19,7 @@ import { useColorScheme } from '@/hooks/useColorScheme';
 import { IconSymbol } from '@/components/IconSymbol';
 import PhotoProgressCard from '@/components/PhotoProgressCard';
 import ConsistencyScore from '@/components/ConsistencyScore';
+import MonthlyRewardsCard from '@/components/MonthlyRewardsCard';
 import GoalWeightCard from '@/components/GoalWeightCard';
 import ObservedActivityCard from '@/components/ObservedActivityCard';
 import { subscribeGoalChanged } from '@/utils/goalChangeEvents';
@@ -503,6 +504,12 @@ export default function DashboardScreen() {
         {user && (
           <CardErrorBoundary label="CoachInsightCard">
             <CoachInsightCard userId={user.id} isDark={isDark} isPremium={isPremium} />
+          </CardErrorBoundary>
+        )}
+
+        {user && isPremium && (
+          <CardErrorBoundary label="MonthlyRewardsCard">
+            <MonthlyRewardsCard key={user.id} userId={user.id} isDark={isDark} />
           </CardErrorBoundary>
         )}
 
