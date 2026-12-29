@@ -450,11 +450,25 @@ BEGIN
 EXCEPTION WHEN unique_violation THEN RETURN false;
 END $$;
 
+-- Shared calendar for the visible challenge and strict current-bill deadline.
+-- Only full local days in the last (at most) 30 dates are eligible.
+CREATE FUNCTION rewards_private.cycle_calendar(p_start timestamptz,p_end timestamptz,p_zone text,p_cutoff timestamptz)
+RETURNS TABLE(day date,starts_at timestamptz,ends_at timestamptz,closes_before_cutoff boolean)
+LANGUAGE sql STABLE SET search_path=pg_catalog AS $$
+ SELECT x.day,x.day::timestamp AT TIME ZONE p_zone,(x.day+1)::timestamp AT TIME ZONE p_zone,
+   p_cutoff IS NULL OR ((x.day+1)::timestamp AT TIME ZONE p_zone)<p_cutoff
+ FROM (SELECT generate_series(
+   greatest((p_end AT TIME ZONE p_zone)::date-30,
+     (p_start AT TIME ZONE p_zone)::date+CASE WHEN (p_start AT TIME ZONE p_zone)::time=time '00:00' THEN 0 ELSE 1 END),
+   (p_end AT TIME ZONE p_zone)::date-1,interval '1 day')::date AS day) x
+ WHERE x.day::timestamp AT TIME ZONE p_zone>=p_start AND (x.day+1)::timestamp AT TIME ZONE p_zone<=p_end;
+$$;
+
 -- Authenticated read only. Signed-in owners cannot forge cycle state or awards.
 -- Product selector is only used to decide whether to advertise a verified SKU.
 CREATE FUNCTION public.rewards_status_v1(p_store text,p_product_id text DEFAULT NULL) RETURNS jsonb
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
-DECLARE actor uuid:=auth.uid(); c rewards_private.cycles%ROWTYPE; n integer:=0; e rewards_private.earned%ROWTYPE; offer boolean:=false; history jsonb:='[]'::jsonb; carry_count integer:=0; applied rewards_private.earned%ROWTYPE;
+DECLARE actor uuid:=auth.uid(); c rewards_private.cycles%ROWTYPE; n integer:=0; e rewards_private.earned%ROWTYPE; offer boolean:=false; history jsonb:='[]'::jsonb; carry_count integer:=0; applied rewards_private.earned%ROWTYPE; full_days integer; immediate_days integer; cutoff_at timestamptz;
 BEGIN
  IF actor IS NULL OR p_store IS NULL OR p_store NOT IN ('ios','android') THEN RETURN NULL; END IF;
  SELECT EXISTS(SELECT 1 FROM rewards_private.program g JOIN rewards_private.products p ON p.ready
@@ -468,20 +482,19 @@ BEGIN
     WHERE oc.owner=actor AND oc.store=c.store AND oc.product_id=c.product_id AND oc.lineage_hash=c.lineage_hash
       AND oc.cycle_start<c.cycle_start AND old.state IN ('earned','awaiting_apple','processing','review');
   SELECT * INTO applied FROM rewards_private.earned WHERE reserved_target_cycle_id=c.id AND state='confirmed';
-  -- Missing snapshots are disclosed separately from valid days with zero food.
-  -- Generate at most the 30 full dates of this cycle, including a provisional today.
+  -- The Apple claim must arrive strictly before the 24-hour reservation gate;
+  -- actual store acceptance is still required, and late rewards carry forward.
+  cutoff_at:=CASE WHEN p_store='ios' THEN c.billing_at-interval '24 hours' ELSE c.billing_at END;
+  SELECT count(*),count(*) FILTER(WHERE closes_before_cutoff) INTO full_days,immediate_days
+    FROM rewards_private.cycle_calendar(c.cycle_start,c.cycle_end,c.timezone,cutoff_at);
   SELECT COALESCE(jsonb_agg(jsonb_build_object('day',x.day,'score',d.score,'state',
      CASE WHEN d.closed_at IS NOT NULL THEN 'closed' WHEN d.day IS NOT NULL OR x.day=(statement_timestamp() AT TIME ZONE c.timezone)::date THEN 'provisional' ELSE 'unavailable' END) ORDER BY x.day),'[]'::jsonb)
-    INTO history FROM (
-      SELECT generate_series(
-        greatest((c.cycle_end AT TIME ZONE c.timezone)::date-30,
-          (c.cycle_start AT TIME ZONE c.timezone)::date+CASE WHEN (c.cycle_start AT TIME ZONE c.timezone)::time=time '00:00' THEN 0 ELSE 1 END),
-        least((c.cycle_end AT TIME ZONE c.timezone)::date-1,(statement_timestamp() AT TIME ZONE c.timezone)::date),
-        interval '1 day')::date AS day
-    ) x LEFT JOIN rewards_private.days d ON d.cycle_id=c.id AND d.day=x.day;
+    INTO history FROM rewards_private.cycle_calendar(c.cycle_start,c.cycle_end,c.timezone,cutoff_at) x
+    LEFT JOIN rewards_private.days d ON d.cycle_id=c.id AND d.day=x.day
+    WHERE x.day<=(statement_timestamp() AT TIME ZONE c.timezone)::date;
  END IF;
  RETURN jsonb_build_object('owner',actor,'store',p_store,'offerEnabled',offer,'offerProductId',CASE WHEN offer THEN p_product_id ELSE NULL END,
-  'eligible',c.id IS NOT NULL,'cycleId',c.id,'qualifyingDays',n,'windowDays',30,'threshold',85,'renewalAt',c.billing_at,
+  'eligible',c.id IS NOT NULL,'cycleId',c.id,'qualifyingDays',n,'windowDays',30,'threshold',85,'renewalAt',c.billing_at,'cycleEndsAt',c.cycle_end,'claimCutoffAt',cutoff_at,'fullDays',full_days,'immediateDays',immediate_days,
   'rewardState',coalesce(e.state,'tracking'),'confirmedNextChargeAt',e.confirmed_next_charge_at,
   'claimReady',false,'days',history,'priorPendingRewards',carry_count,'priorConfirmedNextChargeAt',CASE WHEN applied.cycle_id IS DISTINCT FROM c.id THEN applied.confirmed_next_charge_at ELSE NULL END);
 END $$;
