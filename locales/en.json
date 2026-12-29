@@ -3114,7 +3114,7 @@
     "resetToJourneyStart": "Reset to journey start",
     "selectDateRange": "Select Date Range",
     "tooltipScoreTitle": "Consistency Score",
-    "tooltipScoreExplanation": "Your score (0–100) reflects how consistently you log food and hit your calorie and protein targets. Each day you track and hit your goals earns a higher daily score, which is averaged across your selected date range.",
+    "tooltipScoreExplanation": "Your score (0–100) reflects how consistently you log food and hit your calorie and protein targets. Each day you track and hit your goals earns a higher daily score, which is averaged across your selected date range. A daily score of 80 or higher requires both targets within 70–130%; this is a consistency score, not a recommendation to eat below or above your goal.",
     "tooltipTodayTitle": "Today's Status",
     "tooltipTodayExplanation": "Shows whether you have logged any food today. Log at least one meal to mark today as tracked.",
     "tooltipConsistencyTitle": "Days Tracked",
