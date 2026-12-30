@@ -135,7 +135,7 @@ export default function CompleteOnboardingScreen() {
     const slower=result.reason==='below_product_reference'?slowerOnboardingRates(inspected,onboarding.snapshot,now):[];
     const canMaintain=slower.length===0 && !!result.reason && canOfferOnboardingMaintenance(inspected,onboarding.snapshot,now);
     return {...result,slower,canMaintain,message:result.reason?onboardingIssue(result.reason,spanish,slower.length>0).message:null};
-  }, [step, onboarding.snapshot, onboarding.pending, onboarding.saved, form, activityLevel, dislikedFoods, proteinPreferences, dietaryRestrictions, spanish]);
+  }, [step, onboarding.snapshot, onboarding.pending, form, activityLevel, dislikedFoods, proteinPreferences, dietaryRestrictions, spanish]);
   const diagnosticReasons=useRef(new Set<string>());
   useEffect(()=>{
     if(onboarding.pending||onboarding.saved||!activityLevel||!entry.owner||!(step===6||step===9)||!previewResult.reason)return;
@@ -260,7 +260,7 @@ export default function CompleteOnboardingScreen() {
     if (onboarding.saving || onboarding.pending || onboarding.saved || onboarding.error || recoveredPresentation.error || !previewResult.reason) return void reviewFromStart();
     const {step:target}=onboardingIssue(previewResult.reason,spanish,previewResult.slower.length>0);
     if (target===null) return void reviewFromStart();
-    goToStep(previewResult.reason==='below_product_reference'&&previewResult.slower.length>0?6:previewResult.reason==='invalid_preferences'?8:target);
+    goToStep(previewResult.reason==='below_product_reference'&&previewResult.slower.length>0?6:target);
   };
 
   // ─── Purchase / finish ─────────────────────────────────────────────────────
@@ -456,6 +456,9 @@ export default function CompleteOnboardingScreen() {
             setRecipeStyle={(item) => setRecipeStyles(item?[item]:[])}
             dislikedFoods={dislikedFoods}
             setDislikedFoods={setDislikedFoods}
+            validationIssue={previewResult.message}
+            canBuild={!!previewResult.prepared}
+            onReviewIssue={reviewLocalIssue}
             onNext={()=>{
               if (!previewResult.prepared) { reviewLocalIssue(); return; }
               if(recipeStyleForSave(recipeStyles,styleEligibility.availableStyles)===undefined){
@@ -1321,6 +1324,7 @@ function Step8({
   setRecipeStyle,
   dislikedFoods,
   setDislikedFoods,
+  validationIssue, canBuild, onReviewIssue,
   onNext,
 }: {
   recipeStyles: string[];
@@ -1330,6 +1334,7 @@ function Step8({
   setRecipeStyle: (item: string|null) => void;
   dislikedFoods: string;
   setDislikedFoods: React.Dispatch<React.SetStateAction<string>>;
+  validationIssue: string|null; canBuild:boolean; onReviewIssue:()=>void;
   onNext: () => void;
 }) {
   const { t } = useTranslation();
@@ -1375,13 +1380,17 @@ function Step8({
           {es?'Si no encontramos un plan para tus restricciones, puedes continuar manualmente.':'If no plan matches your restrictions, you can continue manually.'}
         </Text> : null}
 
+        {validationIssue && <View accessibilityLiveRegion="polite" style={styles.validationCard}>
+          <Text style={styles.validationTitle}>{es?'Revisa tu configuración':'Review your setup'}</Text>
+          <Text style={styles.validationText}>{validationIssue}</Text>
+          <TouchableOpacity accessibilityRole="button" style={styles.validationLink} onPress={onReviewIssue}>
+            <Text style={styles.validationLinkText}>{es?'Revisar respuestas':'Review answers'}</Text>
+          </TouchableOpacity>
+        </View>}
         <TouchableOpacity
-          style={styles.primaryBtn}
-          onPress={() => {
-            const message=foodExclusionMessage(checkFoodExclusions(dislikedFoods),getAppLocale().startsWith('es'));
-            if(message){Alert.alert(t('onboarding.neverWantInPlan'),usesNativeOnboarding(Platform.OS)?(es?'Aclara la lista anterior antes de continuar.':'Resolve the previous list before continuing.'):message);return;}
-            onNext();
-          }}
+          style={[styles.primaryBtn,!canBuild&&styles.primaryBtnDisabled]}
+          disabled={!canBuild}
+          onPress={()=>{if(canBuild)onNext();}}
         >
           <Text style={styles.primaryBtnText}>{t('onboarding.buildMyPlanArrow')}</Text>
         </TouchableOpacity>

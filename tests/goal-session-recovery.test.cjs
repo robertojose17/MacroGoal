@@ -13,7 +13,7 @@ function goal() { return { id: oldId, user_id: owner, is_active: true, created_a
 function fixture({ reject = null, platform = 'ios', secureUnavailable = false, webReady = false } = {}) {
   const secure = new Map(), witness = new Map(), calls = [], authListeners = new Set();
   let actor = owner, row = goal(), lose = true, paused = null;
-  const profile = { id: owner, updated_at: '2026-11-01T01:02:03.123456+00:00', activity_level: 'moderate', goal_weight: 70, onboarding_completed: false };
+  const profile = { id: owner, updated_at: '2026-11-01T01:02:03.123456+00:00', activity_level: 'moderate', goal_weight: 70, onboarding_completed: false, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone };
   const client = {
     auth: {
       async getUser() { return { data: { user: actor ? { id: actor } : null }, error: null }; },

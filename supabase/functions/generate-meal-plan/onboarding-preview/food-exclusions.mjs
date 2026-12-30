@@ -37,6 +37,8 @@ export const normalizedKey=s=>{const k=key(s);return aliases.get(k)??k;};
 
 /** Same hard-exclusion vocabulary and limits on the client and on the server.
  * Keep the user's original terms in storage; never silently omit an unknown food.
+ * @param {unknown} value
+ * @returns {{ok:true,keys:string[],text:string}|{ok:false,reason:'length'|'count'|'term-length'}|{ok:false,reason:'unknown',unknown:string[]}}
  */
 export function checkFoodExclusions(value) {
  if(typeof value!=='string'||value.length>600)return {ok:false,reason:'length'};
