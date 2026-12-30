@@ -25,6 +25,12 @@ export function useOnboardingReviewedPreview(owner:string|null,es:boolean){
      if(current)set({...request,...value});
    };
    write({loading:true,preview:null});
+   // Preserve the manual exit and show retry even when a provider never settles.
+   // The original request is never replayed automatically; late reads cannot
+   // update previews or issue a subsequent owner verification.
+   const deadline=setTimeout(()=>{
+     if(current){write({loading:false,preview:null});current=false;}
+   },20000);
    void (async()=>{
      try{
        const before=await supabase.auth.getUser();
@@ -34,6 +40,7 @@ export function useOnboardingReviewedPreview(owner:string|null,es:boolean){
        const result=await supabase.functions.invoke('generate-meal-plan',{body:{
          reviewed_daily_contract:1,reviewed_style_contract:1,entrypoint:'onboarding_preview',expected_goal,language:es?'es':'en',
        }});
+       if(!current)return;
        const after=await supabase.auth.getUser();
        if(!current||after.error||after.data.user?.id!==owner)return;
        if(result.error){
@@ -45,11 +52,12 @@ export function useOnboardingReviewedPreview(owner:string|null,es:boolean){
          dayTotals:readOnboardingDayTotals(result.data)??undefined}});
      }catch{/* Keep manual mode available without substituting an unverified meal. */}
      finally{
+       clearTimeout(deadline);
        if(current)set(prev=>prev?.owner===owner&&prev.es===es&&prev.attempt===attempt&&prev.loading
          ? {...prev,loading:false} : prev);
      }
    })();
-   return ()=>{current=false;};
+   return ()=>{current=false;clearTimeout(deadline);};
  },[owner,es,attempt]);
  const enabled=!!owner&&onboardingReviewedEnabled;
  const scoped=enabled&&state?.owner===owner&&state.es===es&&state.attempt===attempt?state:null;

@@ -11,7 +11,7 @@ import type { PlanningSurfacePalette } from '@/utils/planningSurfaceTheme';
 import { onboardingSurfacePalette, usesNativeOnboarding } from '@/utils/onboardingSurfaceTheme';
 import FoodPreferenceChip from '@/components/FoodPreferenceChip';
 import OnboardingBirthCalendar from '@/components/OnboardingBirthCalendar';
-import { calendarAge, profileCalendarToday } from '@/utils/birthDate';
+import { calendarAge, dateYearsAgo, profileCalendarToday } from '@/utils/birthDate';
 import { OnboardingEntry } from '@/features/onboarding/entryContext';
 import { firstMealAutoOpen } from '@/features/onboarding/firstMealOffer';
 import { metricLossRateLabel } from '@/utils/weightUnits';
@@ -47,7 +47,8 @@ import { StatusBar } from 'expo-status-bar';
 import { supabase } from '@/lib/supabase/client';
 import { trackEvent } from '@/utils/analytics';
 import { trackOnboardingEvent, trackPaywallActionOnce, getOrCreateSessionId } from '@/utils/onboardingAnalytics';
-import { prepareOnboardingNutrition, recoveredOnboardingPresentation } from '@/utils/onboardingNutrition';
+import { onboardingGoalDirectionValid, onboardingMeasurementsValid, recoveredOnboardingPresentation } from '@/utils/onboardingNutrition';
+import { inspectOnboardingTargets, slowerOnboardingRates, canOfferOnboardingMaintenance, onboardingIssue, onboardingAccountIssue } from '@/utils/onboardingRecovery';
 import { useInitialOnboarding } from '@/hooks/useInitialOnboarding';
 import { Sex, GoalType, ActivityLevel } from '@/types';
 import Purchases, { isPurchasesAvailable } from '@/utils/purchases';
@@ -118,19 +119,31 @@ export default function CompleteOnboardingScreen() {
   };
   // Preview is read-only. The user must explicitly accept these targets before
   // the atomic production RPC can write profile + goal together.
+  const form = useMemo(() => ({dateOfBirth, sex, units, heightFeet, heightInches, heightCm, weight, goalWeight,
+    goalType, lossRateLbsPerWeek, activityLevel, dietaryRestrictions, proteinPreferences, recipeStyles, dislikedFoods}),
+    [dateOfBirth, sex, units, heightFeet, heightInches, heightCm, weight, goalWeight, goalType, lossRateLbsPerWeek, activityLevel, dietaryRestrictions, proteinPreferences, recipeStyles, dislikedFoods]);
   const previewResult = useMemo(() => {
-    if (step < 8 || !onboarding.snapshot) return { prepared: null, error: null };
+    if (step < 6 || !onboarding.snapshot || !activityLevel || onboarding.pending) return { prepared: null, reason: null, message: null, slower: [] as number[], canMaintain:false };
     const exclusions=checkFoodExclusions(dislikedFoods);
-    if(!exclusions.ok)return {prepared:null,error:foodExclusionMessage(exclusions,spanish)};
-    try {
-      return { prepared: prepareOnboardingNutrition({ dateOfBirth, sex, units, heightFeet, heightInches, heightCm,
-        weight, goalWeight, goalType, lossRateLbsPerWeek, activityLevel, dietaryRestrictions,
-        proteinPreferences:compatibleProteins(proteinPreferences,dietaryRestrictions,exclusions.keys), recipeStyles, dislikedFoods }, onboarding.snapshot, new Date()), error: null };
-    } catch (failure) {
-      return { prepared: null, error: failure instanceof Error ? failure.message : 'Please review your information.' };
-    }
-  }, [step, onboarding.snapshot, dateOfBirth, sex, units, heightFeet, heightInches, heightCm, weight, goalWeight,
-    goalType, lossRateLbsPerWeek, activityLevel, dietaryRestrictions, proteinPreferences, recipeStyles, dislikedFoods, spanish]);
+    if(!exclusions.ok && step>=8)return {prepared:null,reason:'invalid_preferences' as const,message:foodExclusionMessage(exclusions,spanish),slower:[] as number[],canMaintain:false};
+    const normalized={...form,proteinPreferences:compatibleProteins(proteinPreferences,dietaryRestrictions,exclusions.ok?exclusions.keys:[])};
+    const now=new Date();
+    // Early preflight validates the same profile/goal inputs, not stale preferences
+    // from a prior visit to later screens. Final review validates all preferences.
+    const inspected=step<8?{...normalized,recipeStyles:[],dislikedFoods:'',dietaryRestrictions:[],proteinPreferences:[]}:normalized;
+    const result=inspectOnboardingTargets(inspected,onboarding.snapshot,now);
+    const slower=result.reason==='below_product_reference'?slowerOnboardingRates(inspected,onboarding.snapshot,now):[];
+    const canMaintain=slower.length===0 && !!result.reason && canOfferOnboardingMaintenance(inspected,onboarding.snapshot,now);
+    return {...result,slower,canMaintain,message:result.reason?onboardingIssue(result.reason,spanish,slower.length>0).message:null};
+  }, [step, onboarding.snapshot, onboarding.pending, form, activityLevel, dislikedFoods, proteinPreferences, dietaryRestrictions, spanish]);
+  const diagnosticReasons=useRef(new Set<string>());
+  useEffect(()=>{
+    if(onboarding.pending||onboarding.saved||!activityLevel||!entry.owner||!(step===6||step===9)||!previewResult.reason)return;
+    const key=`${step}:${previewResult.reason}`;
+    if(diagnosticReasons.current.has(key)||diagnosticReasons.current.size>=4)return;
+    diagnosticReasons.current.add(key);
+    trackOnboardingEvent('onboarding_validation_blocked',step,{reason:previewResult.reason});
+  },[step,previewResult.reason,onboarding.pending,onboarding.saved,activityLevel,entry.owner]);
   const draftGoal=previewResult.prepared?.preview;
   const styleEligibility=useReviewedStyleEligibility(step===8||step===9?entry.owner:null,spanish,{
     dietary_restrictions:dietaryRestrictions,protein_preferences:proteinPreferences,disliked_foods:dislikedFoods,
@@ -218,7 +231,7 @@ export default function CompleteOnboardingScreen() {
   }, [step]);
 
   const acceptPreparedGoal = async () => {
-    if (!previewResult.prepared || onboarding.pending || onboarding.saving) return;
+    if (!previewResult.prepared || onboarding.pending || onboarding.saving || onboarding.saved) return;
     const validStyle=recipeStyleForSave(recipeStyles,styleEligibility.availableStyles);
     if(validStyle===undefined){
       Alert.alert(spanish?'Estilo no verificado':'Cooking style not verified',spanish?'Reintenta o elige Sin preferencia.':'Retry or choose No preference.');
@@ -229,18 +242,25 @@ export default function CompleteOnboardingScreen() {
     if (await onboarding.run({ goal: previewResult.prepared.goal, profile })) goNext();
   };
   const retryOriginalRequest = async () => {
-    if (!onboarding.canRetry || onboarding.saving || recoveredPresentation.error) return;
+    if (!onboarding.canRetry || onboarding.saving || onboarding.saved || recoveredPresentation.error) return;
     if (await onboarding.run()) goNext();
   };
   const reviewFromStart = async () => {
-    if (recoveredPresentation.error) { Alert.alert('Request needs review', 'The original request cannot be replaced while its result is uncertain. Please contact support to reconcile it.'); return; }
-    if (onboarding.saving || (onboarding.pending && onboarding.canRetry)) return;
+    if (recoveredPresentation.error) { Alert.alert(spanish?'Solicitud pendiente':'Request needs review',spanish?'No se puede reemplazar la solicitud original mientras su resultado sea incierto. Comunícate con soporte para verificarla.':'The original request cannot be replaced while its result is uncertain. Please contact support to reconcile it.'); return; }
+    if (onboarding.saved || onboarding.saving || (onboarding.pending && onboarding.canRetry)) return;
     // A newly read CAS must not silently legitimize an old form. Review begins
     // with explicit inputs again, never an automatic recalculation/retry.
     setSex(null); setDateOfBirth(''); setHeightFeet(''); setHeightInches(''); setHeightCm('');
     setWeight(''); setGoalWeight(''); setActivityLevel(null); setDietChoices({dietary_restrictions:[],protein_preferences:[]}); setRecipeStyles([]); setDislikedFoods('');
     goToStep(3);
     await onboarding.review();
+  };
+
+  const reviewLocalIssue = () => {
+    if (onboarding.saving || onboarding.pending || onboarding.saved || onboarding.error || recoveredPresentation.error || !previewResult.reason) return void reviewFromStart();
+    const {step:target}=onboardingIssue(previewResult.reason,spanish,previewResult.slower.length>0);
+    if (target===null) return void reviewFromStart();
+    goToStep(previewResult.reason==='below_product_reference'&&previewResult.slower.length>0?6:target);
   };
 
   // ─── Purchase / finish ─────────────────────────────────────────────────────
@@ -283,14 +303,8 @@ export default function CompleteOnboardingScreen() {
 
   // ─── Step 4 validation ─────────────────────────────────────────────────────
 
-  const step4Valid = (() => {
-    const number = (value: string) => /^\d+(?:\.\d+)?$/.test(value.trim()) ? Number(value.trim()) : NaN;
-    const height = units === 'imperial' ? (number(heightFeet) * 12 + number(heightInches)) * 2.54 : number(heightCm);
-    const kilos = number(weight) * (units === 'imperial' ? 0.453592 : 1);
-    const target = number(goalWeight) * (units === 'imperial' ? 0.453592 : 1);
-    return height >= 100 && height <= 250 && kilos >= 20 && kilos <= 500 && target >= 20 && target <= 500
-      && (units !== 'imperial' || (Number.isInteger(number(heightFeet)) && number(heightInches) < 12));
-  })();
+  const step4Valid = onboardingMeasurementsValid(form);
+  const directionValid = onboardingGoalDirectionValid(form);
 
   // ─── Goal projection text ──────────────────────────────────────────────────
 
@@ -308,7 +322,7 @@ export default function CompleteOnboardingScreen() {
     return <View style={[styles.root, { justifyContent: 'center', padding: 24 }]}>
       {usesNativeOnboarding(Platform.OS) && <StatusBar style="light" />}
       {onboarding.loading ? <ActivityIndicator size="large" color={finalPalette.action} /> : <>
-        <Text style={styles.s9ErrorText}>{onboarding.priorComplete ? t('onboarding.setupAlreadyVerified',{defaultValue:'Your setup was already saved.'}) : onboarding.error}</Text>
+        <Text style={styles.s9ErrorText}>{onboarding.priorComplete ? t('onboarding.setupAlreadyVerified',{defaultValue:'Your setup was already saved.'}) : onboardingAccountIssue(spanish,onboarding.pending)}</Text>
         <TouchableOpacity style={styles.primaryBtn} onPress={() => onboarding.priorComplete ? void enterSavedAccount() : void onboarding.review()}>
           <Text style={styles.primaryBtnText}>{onboarding.priorComplete ? t('onboarding.continueArrow') : t('onboarding.retryProfile',{defaultValue:'Verify account again'})}</Text>
         </TouchableOpacity>
@@ -360,7 +374,12 @@ export default function CompleteOnboardingScreen() {
             today={birthToday()}
             setDateOfBirth={setDateOfBirth}
             units={units}
-            setUnits={setUnits}
+            setUnits={(value)=>{
+              if(value!==units){
+                // Do not reinterpret old kg/lb or cm/ft values after a unit change.
+                setHeightFeet('');setHeightInches('');setHeightCm('');setWeight('');setGoalWeight('');setUnits(value);
+              }
+            }}
             onNext={goNext}
           />
         )}
@@ -389,14 +408,33 @@ export default function CompleteOnboardingScreen() {
             lossRateLbsPerWeek={lossRateLbsPerWeek}
             setLossRateLbsPerWeek={setLossRateLbsPerWeek}
             units={units}
-            onNext={goNext}
+            directionValid={directionValid}
+            onEditWeights={()=>goToStep(4)}
+            onNext={()=>{if(directionValid)goNext();}}
           />
         )}
         {step === 6 && (
           <Step6
             activityLevel={activityLevel}
             setActivityLevel={setActivityLevel}
-            onNext={goNext}
+            issue={previewResult.message}
+            slowerRates={previewResult.slower}
+            chosenRate={goalType==='lose'?lossRateLbsPerWeek:null}
+            units={units}
+            onSelectRate={setLossRateLbsPerWeek}
+            canMaintain={previewResult.canMaintain}
+            onMaintain={()=>{
+              if(!previewResult.canMaintain||onboarding.pending||onboarding.saved||onboarding.saving)return;
+              setGoalWeight(weight);setGoalType('maintain');
+            }}
+            onReview={()=>{
+              if (!previewResult.reason) return;
+              const target=onboardingIssue(previewResult.reason,spanish).step;
+              if (target===null) return void reviewFromStart();
+              goToStep(target===6?5:target);
+            }}
+            canContinue={!!previewResult.prepared}
+            onNext={()=>{if(previewResult.prepared)goNext();}}
           />
         )}
         {step === 7 && (
@@ -415,10 +453,15 @@ export default function CompleteOnboardingScreen() {
             availableStyles={styleEligibility.availableStyles}
             checkingStyles={styleEligibility.loading}
             standardPlanAvailable={styleEligibility.standardPlanAvailable}
+            onRetryStyles={styleEligibility.retry}
             setRecipeStyle={(item) => setRecipeStyles(item?[item]:[])}
             dislikedFoods={dislikedFoods}
             setDislikedFoods={setDislikedFoods}
+            validationIssue={previewResult.message}
+            canBuild={!!previewResult.prepared}
+            onReviewIssue={reviewLocalIssue}
             onNext={()=>{
+              if (!previewResult.prepared) { reviewLocalIssue(); return; }
               if(recipeStyleForSave(recipeStyles,styleEligibility.availableStyles)===undefined){
                 Alert.alert(spanish?'Estilo no verificado':'Cooking style not verified',spanish?'Reintenta o elige Sin preferencia.':'Retry or choose No preference.');
                 return;
@@ -430,7 +473,7 @@ export default function CompleteOnboardingScreen() {
         {step === 9 && (
           <Step9
             saving={onboarding.saving||(!onboarding.pending&&styleEligibility.loading&&recipeStyles.length>0)}
-            saveError={onboarding.error ?? recoveredPresentation.error ?? (onboarding.pending ? null : previewResult.error)}
+            saveError={onboarding.error || recoveredPresentation.error ? onboardingAccountIssue(spanish,onboarding.pending) : (onboarding.pending ? null : previewResult.message)}
             calories={previewResult.prepared?.preview.calories ?? null}
             protein={previewResult.prepared?.preview.protein ?? null}
             carbs={previewResult.prepared?.preview.carbs ?? null}
@@ -439,7 +482,7 @@ export default function CompleteOnboardingScreen() {
             pending={onboarding.pending}
             canRetry={onboarding.canRetry && !recoveredPresentation.error}
             onRetry={retryOriginalRequest}
-            onReview={reviewFromStart}
+            onReview={reviewLocalIssue}
             onNext={acceptPreparedGoal}
           />
         )}
@@ -729,7 +772,7 @@ function Step3({
   const { t } = useTranslation();
   const {styles} = useOnboardingTheme();
   const age = calendarAge(dateOfBirth,today);
-  const ctaDisabled = !sex || age === null || age < 18 || age > 120;
+  const ctaDisabled = !sex || age === null || age < 18 || age > 120 || dateOfBirth < dateYearsAgo(today,120);
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.flex1}>
       <PremiumCheckpointScrollView
@@ -968,6 +1011,8 @@ function Step5({
   lossRateLbsPerWeek,
   setLossRateLbsPerWeek,
   units,
+  directionValid,
+  onEditWeights,
   onNext,
 }: {
   goalType: GoalType;
@@ -975,6 +1020,8 @@ function Step5({
   lossRateLbsPerWeek: number;
   setLossRateLbsPerWeek: (v: number) => void;
   units: 'metric' | 'imperial';
+  directionValid: boolean;
+  onEditWeights: () => void;
   onNext: () => void;
 }) {
   const { t } = useTranslation();
@@ -1053,8 +1100,16 @@ function Step5({
           </View>
         )}
 
+        {!directionValid && <View accessibilityLiveRegion="polite" style={styles.validationCard}>
+          <Text style={styles.validationTitle}>{getAppLocale().toLowerCase().startsWith('es')?'Ajusta tu objetivo':'Adjust your goal'}</Text>
+          <Text style={styles.validationText}>{onboardingIssue('inconsistent_goal_targets',getAppLocale().toLowerCase().startsWith('es')).message}</Text>
+          <TouchableOpacity accessibilityRole="button" style={styles.primaryBtn} onPress={onEditWeights}>
+            <Text style={styles.primaryBtnText}>{getAppLocale().toLowerCase().startsWith('es')?'Editar pesos':'Edit weights'}</Text>
+          </TouchableOpacity>
+        </View>}
         <TouchableOpacity
-          style={styles.primaryBtn}
+          style={[styles.primaryBtn,!directionValid&&styles.primaryBtnDisabled]}
+          disabled={!directionValid}
           onPress={() => {
             console.log('[Onboarding] Step 5: Continue pressed');
             onNext();
@@ -1079,13 +1134,17 @@ const ACTIVITY_CARDS = [
 function Step6({
   activityLevel,
   setActivityLevel,
+  issue, slowerRates, chosenRate, units, onSelectRate, canMaintain, onMaintain, onReview, canContinue,
   onNext,
 }: {
   activityLevel: ActivityLevel | null;
   setActivityLevel: (v: ActivityLevel) => void;
+  issue: string | null; slowerRates: number[]; chosenRate: number | null; units: 'metric' | 'imperial';
+  onSelectRate:(rate:number)=>void; canMaintain:boolean; onMaintain:()=>void; onReview:()=>void; canContinue:boolean;
   onNext: () => void;
 }) {
   const { t } = useTranslation();
+  const es=getAppLocale().toLowerCase().startsWith('es');
   const {palette,styles} = useOnboardingTheme();
   const activityCards = [
     { value: 'sedentary' as ActivityLevel, emoji: '🪑', title: t('onboarding.sedentary'), subtitle: t('onboarding.sedentarySub') },
@@ -1126,9 +1185,28 @@ function Step6({
           })}
         </View>
 
+        {canContinue && chosenRate!==null && <Text style={styles.stepSubtitle}>{es?'Ritmo seleccionado: ':'Selected pace: '}{(units==='metric'?metricLossRateLabel(chosenRate):chosenRate).toLocaleString(getAppLocale())} {t(units==='metric'?'localization.screens.kgWeek':'localization.screens.lbsWeek')}</Text>}
+        {activityLevel && issue && <View accessibilityLiveRegion="polite" style={styles.validationCard}>
+          <Text style={styles.validationTitle}>{es?'Ajustemos tu objetivo':'Let’s adjust your goal'}</Text>
+          <Text style={styles.validationText}>{issue}</Text>
+          {slowerRates.length>0 && <View style={styles.speedGrid}>
+            {slowerRates.map(rate=><TouchableOpacity key={rate} accessibilityRole="button" style={styles.speedChip} onPress={()=>onSelectRate(rate)}>
+              <Text style={styles.speedChipLabel}>{(units==='metric'?metricLossRateLabel(rate):rate).toLocaleString(getAppLocale())} {t(units==='metric'?'localization.screens.kgWeek':'localization.screens.lbsWeek')}</Text>
+            </TouchableOpacity>)}
+          </View>}
+          {canMaintain && <>
+            <Text style={styles.fieldHelper}>{es?'Puedes comenzar manteniendo tu peso y revisar tu objetivo más adelante.':'You can start by maintaining your weight and review your goal later.'}</Text>
+            <TouchableOpacity accessibilityRole="button" onPress={onMaintain} style={styles.primaryBtn}>
+              <Text style={styles.primaryBtnText}>{es?'Mantener por ahora':'Maintain for now'}</Text>
+            </TouchableOpacity>
+          </>}
+          <TouchableOpacity accessibilityRole="button" onPress={onReview} style={slowerRates.length>0||canMaintain?styles.validationLink:styles.primaryBtn}>
+            <Text style={slowerRates.length>0||canMaintain?styles.validationLinkText:styles.primaryBtnText}>{es?'Revisar objetivo':'Review goal'}</Text>
+          </TouchableOpacity>
+        </View>}
         <TouchableOpacity
-          style={[styles.primaryBtn, !activityLevel && styles.primaryBtnDisabled]}
-          disabled={!activityLevel}
+          style={[styles.primaryBtn, !canContinue && styles.primaryBtnDisabled]}
+          disabled={!canContinue}
           onPress={() => {
             console.log('[Onboarding] Step 6: Continue pressed');
             onNext();
@@ -1244,18 +1322,22 @@ function Step8({
   availableStyles,
   checkingStyles,
   standardPlanAvailable,
+  onRetryStyles,
   setRecipeStyle,
   dislikedFoods,
   setDislikedFoods,
+  validationIssue, canBuild, onReviewIssue,
   onNext,
 }: {
   recipeStyles: string[];
   availableStyles: string[];
   checkingStyles: boolean;
   standardPlanAvailable: boolean|null;
+  onRetryStyles: ()=>void;
   setRecipeStyle: (item: string|null) => void;
   dislikedFoods: string;
   setDislikedFoods: React.Dispatch<React.SetStateAction<string>>;
+  validationIssue: string|null; canBuild:boolean; onReviewIssue:()=>void;
   onNext: () => void;
 }) {
   const { t } = useTranslation();
@@ -1299,15 +1381,24 @@ function Step8({
           {es?'Verificando estilos para tu meta…':'Checking cooking styles for your goal…'}
         </Text> : standardPlanAvailable===false ? <Text style={styles.stepSubtitle} accessibilityLiveRegion="polite">
           {es?'Si no encontramos un plan para tus restricciones, puedes continuar manualmente.':'If no plan matches your restrictions, you can continue manually.'}
-        </Text> : null}
+        </Text> : standardPlanAvailable===null && canBuild ? <View style={styles.validationCard} accessibilityLiveRegion="polite">
+          <Text style={styles.validationText}>{es?'Los estilos no están disponibles por ahora. Puedes continuar con Sin preferencia o reintentar.':'Cooking styles are temporarily unavailable. Continue with No preference or try again.'}</Text>
+          <TouchableOpacity accessibilityRole="button" style={styles.validationLink} onPress={onRetryStyles}>
+            <Text style={styles.validationLinkText}>{es?'Reintentar estilos':'Retry cooking styles'}</Text>
+          </TouchableOpacity>
+        </View> : null}
 
+        {validationIssue && <View accessibilityLiveRegion="polite" style={styles.validationCard}>
+          <Text style={styles.validationTitle}>{es?'Revisa tu configuración':'Review your setup'}</Text>
+          <Text style={styles.validationText}>{validationIssue}</Text>
+          <TouchableOpacity accessibilityRole="button" style={styles.validationLink} onPress={onReviewIssue}>
+            <Text style={styles.validationLinkText}>{es?'Revisar respuestas':'Review answers'}</Text>
+          </TouchableOpacity>
+        </View>}
         <TouchableOpacity
-          style={styles.primaryBtn}
-          onPress={() => {
-            const message=foodExclusionMessage(checkFoodExclusions(dislikedFoods),getAppLocale().startsWith('es'));
-            if(message){Alert.alert(t('onboarding.neverWantInPlan'),usesNativeOnboarding(Platform.OS)?(es?'Aclara la lista anterior antes de continuar.':'Resolve the previous list before continuing.'):message);return;}
-            onNext();
-          }}
+          style={[styles.primaryBtn,!canBuild&&styles.primaryBtnDisabled]}
+          disabled={!canBuild}
+          onPress={()=>{if(canBuild)onNext();}}
         >
           <Text style={styles.primaryBtnText}>{t('onboarding.buildMyPlanArrow')}</Text>
         </TouchableOpacity>
@@ -1347,6 +1438,7 @@ function Step9({
 }) {
   const { t } = useTranslation();
   const {palette,styles} = useOnboardingTheme();
+  const es=getAppLocale().toLowerCase().startsWith('es');
   return (
     <View style={styles.fullScreen}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.flex1}>
@@ -1363,12 +1455,13 @@ function Step9({
               <Text style={styles.s9LoadingText}>{t('onboarding.buildingPlan')}</Text>
             </View>
           ) : saveError || pending ? (
-            <View style={styles.s9ErrorBlock}>
-              <Text style={styles.s9ErrorText}>{saveError ?? 'The previous result is unresolved. Verify that same request before continuing.'}</Text>
+            <View style={styles.validationCard}>
+              <Text style={styles.validationTitle}>{pending?(es?'Verifica tu solicitud':'Verify your request'):(es?'Terminemos tu configuración':'Let’s finish your setup')}</Text>
+              <Text style={styles.validationText}>{saveError ?? onboardingAccountIssue(es,pending)}</Text>
               {canRetry ? <TouchableOpacity style={styles.primaryBtn} onPress={onRetry}>
-                <Text style={styles.primaryBtnText}>Retry original request</Text>
+                <Text style={styles.primaryBtnText}>{es?'Verificar solicitud anterior':'Retry original request'}</Text>
               </TouchableOpacity> : <TouchableOpacity style={styles.primaryBtn} onPress={onReview}>
-                <Text style={styles.primaryBtnText}>Review information again</Text>
+                <Text style={styles.primaryBtnText}>{es?'Revisar información':'Review information'}</Text>
               </TouchableOpacity>}
             </View>
           ) : (
@@ -1475,8 +1568,8 @@ function Step10({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const currentWeightNum = parseFloat(currentWeight) || 0;
-  const goalWeightNum = parseFloat(goalWeight) || 0;
+  const currentWeightNum = Number(currentWeight.replace(',','.')) || 0;
+  const goalWeightNum = Number(goalWeight.replace(',','.')) || 0;
   const goalWeightInt = Math.round(goalWeightNum);
 
   const rateInUserUnit = units === 'imperial'
@@ -2024,6 +2117,15 @@ function makeOnboardingStyles(palette: PlanningSurfacePalette) {
     marginBottom: 8,
     marginTop: -6,
   },
+
+  validationCard: {
+    marginTop: 16, padding: 16, borderRadius: 16, gap: 12,
+    backgroundColor: palette.card, borderColor: palette.border, borderWidth: 1,
+  },
+  validationTitle: {color: palette.text, fontSize: 18, fontWeight: '700'},
+  validationText: {color: palette.secondaryText, fontSize: 15, lineHeight: 22},
+  validationLink: {minHeight: 44, alignItems: 'center', justifyContent: 'center'},
+  validationLinkText: {color: palette.action, fontSize: 15, fontWeight: '600'},
 
   // Primary button
   primaryBtn: {

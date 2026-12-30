@@ -13,11 +13,34 @@ export type OnboardingNutritionForm = {
 };
 export type OnboardingNutritionSnapshot = { profile: UserRow; goal: Database['public']['Tables']['goals']['Row'] | null };
 function numberText(text: string, min: number, max: number) {
-  if (typeof text !== 'string' || !/^\d+(?:\.\d+)?$/.test(text.trim())) fail('invalid_numeric_input');
-  const value = Number(text.trim());
+  if (typeof text !== 'string' || !/^\d+(?:\.\d+|,\d{1,2})?$/.test(text.trim())) fail('invalid_numeric_input');
+  // Decimal comma from a localized mobile keyboard; never accept ambiguous grouping.
+  const value = Number(text.trim().replace(',','.'));
   if (!Number.isFinite(value) || value < min || value > max) fail('invalid_numeric_input');
   return value;
 }
+export type OnboardingMeasurements = Pick<OnboardingNutritionForm, 'units' | 'heightFeet' | 'heightInches' | 'heightCm' | 'weight' | 'goalWeight'>;
+export function readOnboardingMeasurements(form: OnboardingMeasurements) {
+  if (form.units !== 'metric' && form.units !== 'imperial') fail('invalid_goal_input');
+  if (form.units === 'imperial' && !Number.isInteger(numberText(form.heightFeet, 0, 8))) fail('invalid_height');
+  const height = form.units === 'metric' ? numberText(form.heightCm, 100, 250) : (numberText(form.heightFeet, 0, 8) * 12 + numberText(form.heightInches, 0, 11.999)) * 2.54;
+  if (!Number.isFinite(height) || height < 100 || height > 250) fail('invalid_height');
+  const factor = form.units === 'imperial' ? 0.453592 : 1;
+  const weight = numberText(form.weight, 0, 2000) * factor;
+  const target = numberText(form.goalWeight, 0, 2000) * factor;
+  if (weight < 20 || weight > 500 || target < 20 || target > 500) fail('invalid_weight');
+  return {height, weight, target};
+}
+export function onboardingMeasurementsValid(form: OnboardingMeasurements) {
+  try { readOnboardingMeasurements(form); return true; } catch { return false; }
+}
+export function onboardingGoalDirectionValid(form: Pick<OnboardingNutritionForm, 'goalType'> & OnboardingMeasurements) {
+  try {
+    const {weight,target}=readOnboardingMeasurements(form);
+    return form.goalType==='lose'?target<weight:form.goalType==='gain'?target>weight:form.goalType==='maintain'&&target===weight;
+  } catch { return false; }
+}
+
 /** Balanced fallback keeps the accepted calorie target exact in whole grams. */
 export function balancedOnboardingMacros(calories: number) {
   if (!Number.isInteger(calories) || calories < 1200 || calories > 10000) return fail('below_product_reference');
@@ -42,13 +65,7 @@ export function prepareOnboardingNutrition(form: OnboardingNutritionForm, snapsh
   if (form.sex !== 'male' && form.sex !== 'female') fail('sex_required');
   if (!form.activityLevel || !['sedentary', 'light', 'moderate', 'active', 'very_active'].includes(form.activityLevel)) fail('activity_required');
   if (!['lose', 'gain', 'maintain'].includes(form.goalType) || !['metric', 'imperial'].includes(form.units)) fail('invalid_goal_input');
-  if (form.units === 'imperial' && !Number.isInteger(numberText(form.heightFeet, 0, 8))) fail('invalid_height');
-  const height = form.units === 'metric' ? numberText(form.heightCm, 100, 250) : (numberText(form.heightFeet, 0, 8) * 12 + numberText(form.heightInches, 0, 11.999)) * 2.54;
-  if (!Number.isFinite(height) || height < 100 || height > 250) fail('invalid_height');
-  const factor = form.units === 'imperial' ? 0.453592 : 1;
-  const weight = numberText(form.weight, 0, 2000) * factor;
-  const target = numberText(form.goalWeight, 0, 2000) * factor;
-  if (weight < 20 || weight > 500 || target < 20 || target > 500) fail('invalid_weight');
+  const {height, weight, target} = readOnboardingMeasurements(form);
   if ((form.goalType === 'lose' && target >= weight) || (form.goalType === 'gain' && target <= weight) || (form.goalType === 'maintain' && target !== weight)) fail('inconsistent_goal_targets');
   if (form.goalType === 'lose' && ![0.5, 1, 1.5, 2].includes(form.lossRateLbsPerWeek)) fail('invalid_loss_rate');
   const journeyDate = stored.journey_start_date, journeyWeight = stored.journey_start_weight;
@@ -60,7 +77,9 @@ export function prepareOnboardingNutrition(form: OnboardingNutritionForm, snapsh
   }
   if (typeof form.dislikedFoods !== 'string' || form.dislikedFoods.length > 2000) fail('invalid_preferences');
   const calories = calculateTargetCalories(calculateTDEE(calculateBMR(weight, height, age, form.sex), form.activityLevel), form.goalType, form.goalType === 'lose' ? form.lossRateLbsPerWeek : undefined);
-  if (!Number.isInteger(calories) || calories < (form.sex === 'female' ? 1200 : 1500) || calories > 10000) fail('below_product_reference');
+  if (!Number.isInteger(calories)) fail('invalid_calorie_estimate');
+  if (calories < (form.sex === 'female' ? 1200 : 1500)) fail('below_product_reference');
+  if (calories > 10000) fail('above_product_reference');
   if (snapshot.goal && calories < snapshot.goal.daily_calories) fail('goal_reduction_requires_review');
   const fits = (m: ReturnType<typeof calculateMacrosWithPreset>) =>
     Object.values(m).every(n => Number.isInteger(n) && n >= 0 && n <= 10000) &&
