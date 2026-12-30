@@ -9,7 +9,7 @@ import { useColorScheme } from '@/hooks/useColorScheme';
 import { IconSymbol } from '@/components/IconSymbol';
 import { TouchableOpacity } from 'react-native';
 import { currentErasureSession, erasureReceipts } from '@/utils/erasureReceiptNative';
-import { ErasureReceiptStatus, receiptMessage } from '@/components/ErasureReceiptStatus';
+import { ErasureReceiptStatus, receiptMessage, openErasureHelp, erasureHelpLabel } from '@/components/ErasureReceiptStatus';
 
 export default function DeleteAccountScreen() {
   const router = useRouter();
@@ -42,7 +42,11 @@ export default function DeleteAccountScreen() {
           const result=await erasureReceipts.submit(expected);
           if(active.current){
             if(result==='pending'||result==='processed')setStatus(result);
-            Alert.alert(es?'Estado del borrado':'Deletion status',receiptMessage(result,es));
+            Alert.alert(es?'Estado del borrado':'Deletion status',receiptMessage(result,es),
+              result==='device_full'||result==='unavailable'||result==='unknown'?[
+                {text:erasureHelpLabel(es),onPress:()=>{void openErasureHelp(es);}},
+                {text:'OK',style:'cancel'}
+              ]:undefined);
           }
         }finally{busy.current=false;if(active.current)setDeleting(false);}
       }}
@@ -117,6 +121,9 @@ export default function DeleteAccountScreen() {
           <Text style={[styles.infoText, { color: isDark ? colors.textSecondaryDark : colors.textSecondary }]}>
             {t('deleteAccount.needHelpText')}
           </Text>
+          <TouchableOpacity accessibilityRole="link" onPress={()=>{void openErasureHelp(es);}} style={{paddingVertical:12}}>
+            <Text style={[styles.infoText,{color:isDark?colors.textDark:colors.text,fontWeight:'600',textDecorationLine:'underline'}]}>{erasureHelpLabel(es)}</Text>
+          </TouchableOpacity>
         </View>
 
         <TouchableOpacity onPress={manageSubscription} accessibilityRole="button" style={styles.infoCard}>

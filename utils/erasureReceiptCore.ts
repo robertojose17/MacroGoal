@@ -1,4 +1,4 @@
-export type ReceiptState='pending'|'processed'|'unknown'|'unavailable'|'owner_changed';
+export type ReceiptState='pending'|'processed'|'unknown'|'unavailable'|'owner_changed'|'device_full';
 type Receipt={owner:string;receipt:string};
 type Reply={status:number;body:unknown};
 type Session={owner:string;token:string};
@@ -45,17 +45,26 @@ export function createReceiptManager(d:Dependencies){
         const saved=await records();
         let r=saved.find(x=>x.owner===session.owner);
         if(!r){
-          if(saved.length>=MAX)return 'unavailable';
+          if(saved.length>=MAX)return 'device_full';
           const receipt=d.random().toLowerCase();
           if(!v4(receipt)||saved.some(x=>x.receipt===receipt))return 'unavailable';
+          // A prospective receipt has not been used. Check the exact endpoint first
+          // so an outage or old server cannot permanently consume a local slot.
+          const before=await state(receipt);
+          if(!await stillOwner(session.owner))return 'owner_changed';
+          // A non-null status on an unsaved receipt is not evidence for this owner.
+          if(before!=='unknown')return 'unavailable';
           r={owner:session.owner,receipt};
           const encoded=JSON.stringify([...saved,r]);
           await d.write(encoded);if(await d.read()!==encoded)return 'unavailable';
+        }else{
+          // An existing receipt must be reconciled before any expressly confirmed retry.
+          const before=await state(r.receipt);
+          if(!await stillOwner(session.owner))return 'owner_changed';
+          if(before!=='unknown')return before;
         }
-        // Valid v2 response is mandatory before sending any mutating request.
-        const before=await state(r.receipt);
+        // Storage itself can be slow; recheck owner after write/readback, before intake.
         if(!await stillOwner(session.owner))return 'owner_changed';
-        if(before!=='unknown')return before;
         // Use exact verified token, never an automatically substituted current bearer.
         let reply:Reply|undefined;
         try{reply=await d.request('intake',r.receipt,session.token);}catch{}

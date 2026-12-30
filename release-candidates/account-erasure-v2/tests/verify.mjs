@@ -27,6 +27,65 @@ await test('readback mismatch fails closed',async()=>{const f=fixture({write:asy
 await test('corrupt storage never overwritten',async()=>{const f=fixture();f.setStored('broken');assert.equal(await f.manager().submit(A),'unavailable');assert.equal(f.writes(),0)});
 await test('double tap serialized',async()=>{const f=fixture();const m=f.manager();assert.deepEqual(await Promise.all([m.submit(A),m.submit(A)]),['pending','pending']);assert.equal(f.intakes(),1)});
 await test('invalid local auth fails closed',async()=>{const f=fixture({verify:async()=>false});assert.equal(await f.manager().submit(A),'owner_changed');assert.equal(f.writes(),0)});
+const ownerN=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
+const receiptN=n=>'aaaaaaaa-aaaa-4aaa-8aaa-'+String(n).padStart(12,'0');
+await test('six unavailable preflights cannot fill store; healthy seventh submits',async()=>{
+ const f=fixture();let n=0;f.d.random=()=>receiptN(++n);const orig=f.d.request;
+ f.d.request=async()=>({status:503,body:null});const m=f.manager();
+ for(let j=1;j<=6;j++){f.setOwner(ownerN(j));assert.equal(await m.submit(ownerN(j)),'unavailable');}
+ assert.equal(f.writes(),0);assert.equal(f.stored(),null);assert.equal(f.intakes(),0);
+ f.d.request=orig;f.setOwner(ownerN(7));assert.equal(await m.submit(ownerN(7)),'pending');
+ assert.equal(f.writes(),1);assert.equal(f.intakes(),1);assert.deepEqual(JSON.parse(f.stored()),[{owner:ownerN(7),receipt:receiptN(7)}]);
+});
+await test('new receipt with non-null status never persisted or shown as owner proof',async()=>{
+ for(const status of ['pending','processed']){const f=fixture({request:async()=>({status:200,body:{version:'v2',status}})});
+ assert.equal(await f.manager().submit(A),'unavailable');assert.equal(f.writes(),0);assert.equal(f.intakes(),0);}
+});
+await test('preflight rejects malformed successful status even with null',async()=>{
+ for(const body of [{version:'v1',status:null},{version:'v2',status:null,extra:1},{version:'v2'},{version:'v2',status:'accepted'}]){
+ const f=fixture({request:async()=>({status:200,body})});assert.equal(await f.manager().submit(A),'unavailable');
+ assert.equal(f.writes(),0);assert.equal(f.intakes(),0);}
+});
+await test('genuinely full store never overwrites or evicts pending, unknown or processed receipts',async()=>{
+ const f=fixture();const existing=Array.from({length:6},(_,i)=>({owner:ownerN(i+1),receipt:receiptN(i+1)}));const fixed=JSON.stringify(existing);
+ f.setStored(fixed);f.receipts.set(existing[0].receipt,'pending');f.receipts.set(existing[1].receipt,'processed');f.setOwner(ownerN(7));
+ const m=f.manager();assert.equal(await m.submit(ownerN(7)),'device_full');assert.equal(f.stored(),fixed);assert.equal(f.writes(),0);assert.deepEqual(f.calls,[]);
+ f.setOwner(null);assert.deepEqual(await m.check(),['pending','processed','unknown','unknown','unknown','unknown']);assert.equal(f.stored(),fixed);
+ f.setOwner(existing[0].owner);assert.equal(await m.submit(existing[0].owner),'pending');assert.equal(f.intakes(),0);
+ f.setOwner(existing[2].owner);assert.equal(await m.submit(existing[2].owner),'pending');assert.equal(f.intakes(),1);assert.equal(f.stored(),fixed);
+});
+await test('full queue offline stays intact and distinct device_full state',async()=>{
+ const f=fixture({request:async()=>{throw Error('offline')}});const fixed=JSON.stringify(Array.from({length:6},(_,i)=>({owner:ownerN(i+1),receipt:receiptN(i+1)})));
+ f.setStored(fixed);f.setOwner(ownerN(7));assert.equal(await f.manager().submit(ownerN(7)),'device_full');assert.equal(f.stored(),fixed);assert.equal(f.writes(),0);
+ f.setOwner(null);assert.deepEqual(await f.manager().check(),Array(6).fill('unavailable'));assert.equal(f.stored(),fixed);
+});
+await test('owner switch during new preflight cannot allocate or intake',async()=>{
+ const f=fixture();f.d.request=async()=>{f.setOwner(B);return {status:200,body:{version:'v2',status:null}}};
+ assert.equal(await f.manager().submit(A),'owner_changed');assert.equal(f.writes(),0);assert.equal(f.intakes(),0);
+});
+await test('owner switch during receipt persistence blocks intake and preserves own proof',async()=>{
+ const f=fixture(),orig=f.d.write;f.d.write=async x=>{await orig(x);f.setOwner(B)};
+ assert.equal(await f.manager().submit(A),'owner_changed');assert.equal(f.intakes(),0);assert.deepEqual(JSON.parse(f.stored()),[{owner:A,receipt:R}]);assert.deepEqual(await f.manager().check(),[]);
+});
+await test('new preflight and exact durable readback precede intake',async()=>{
+ const f=fixture();const trace=[],read=f.d.read,write=f.d.write,request=f.d.request;
+ f.d.read=async()=>{trace.push('read');return read()};f.d.write=async x=>{trace.push('write');return write(x)};
+ f.d.request=async(...args)=>{trace.push(args[0]);return request(...args)};
+ assert.equal(await f.manager().submit(A),'pending');assert.deepEqual(trace,['read','status','write','read','intake']);
+});
+await test('static native UI has actionable bilingual public help, no data in URL, no automatic open',async()=>{
+ const base=new URL('../../../',import.meta.url);
+ const component=fs.readFileSync(new URL('components/ErasureReceiptStatus.tsx',base),'utf8');
+ const screen=fs.readFileSync(new URL('app/delete-account.tsx',base),'utf8');
+ assert.ok(component.includes("Linking.openURL('https://clear-macro-path.lovable.app/help')"));
+ assert.ok(component.includes('device_full:es?'));assert.ok(component.includes('onPress:()=>{void openErasureHelp(es);}'));
+ assert.ok(component.includes('Account deletion help')&&component.includes('Ayuda para eliminar cuenta'));
+ assert.ok(screen.includes("result==='device_full'")&&screen.includes('accessibilityRole="link" onPress={()=>{void openErasureHelp(es);}}'));
+ assert.ok(screen.includes('manageSubscription')&&screen.includes('disabled={deleting||status!==null}'));
+ for(const [file,source] of [['component.tsx',component],['screen.tsx',screen]]){
+  const m=ts.transpileModule(source,{fileName:file,compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},reportDiagnostics:true});assert.equal(m.diagnostics.length,0);
+ }
+});
 let enqueued=0;
 const h=createErasureHandler({allowed:()=>[A],getUser:async t=>t==='token'?{id:A,is_anonymous:false}:t==='other'?{id:B,is_anonymous:false}:t==='anon'?{id:A,is_anonymous:true}:null,enqueue:async(a,r)=>{assert.equal(a,A);assert.equal(r,R);enqueued++;return C},statusV2:createReceiptStatusHandler(async r=>r===R?'pending':null,'v2')});
 const req=(headers={},body={receipt:R})=>new Request('https://example.invalid/functions/v1/account-erasure-v2',{method:'POST',headers:{'content-type':'application/json',...headers},body:JSON.stringify(body)});
