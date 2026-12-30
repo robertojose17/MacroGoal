@@ -44,13 +44,13 @@ function screenActions({saved=true,confirmed=true,premium=false,previewOwner='ow
     assert.ok(i>=0&&j>i,'screen action source must exist');
     return src.slice(i,j);
   };
-  const code=section('  const enterSavedAccount =','  // Preview is read-only')+
+  const code=section('  const entryRetry =','  // Preview is read-only')+
     section('  const handleChoosePlanDays =','  // ─── Helpers')+
     '\n;globalThis.actions={handleChoosePlanDays,handleStartTrial,handleSkipTrial};';
   const events=[];
   const context={
     entry:{owner:'owner',confirmOnboarding:async owner=>{events.push(['verify',owner]);return confirmed;}},
-    onboarding:{saved},canChooseDays:premium,reviewed:{preview:previewOwner?{owner:previewOwner,id:'pinned-plan'}:null},
+    onboarding:{saved},exitOwner:{current:'owner'},exitInFlight:{current:false},completedExitOwner:{current:null},authEntryDeadline:p=>p,canChooseDays:premium,reviewed:{preview:previewOwner?{owner:previewOwner,id:'pinned-plan'}:null},
     onboardingReviewedEnabled:true,trackPaywallActionOnce:async action=>{if(action==='trial')events.push(['legacy-trial',action]);},sessionIdRef:{},console:{log(){}},t:key=>key,
     Alert:{alert:()=>events.push(['alert'])},supabase:{auth:{getUser:async()=>({data:{user:{id:actor}}})}},
     AsyncStorage:{setItem:async()=>{}},firstMealAutoOpen:{stage:owner=>events.push(['stage-food',owner])},
@@ -78,7 +78,7 @@ test('manual exit stages first meal only for the verified signed-in owner; block
   assert.deepEqual(manual.result(),[['verify','owner'],['stage-food','owner'],['replace','/(tabs)/(home)']]);
   const other=screenActions({actor:'another-owner'});
   await other.handleSkipTrial();
-  assert.deepEqual(other.result(),[]);
+  assert.deepEqual(other.result(),[['alert']]);
   const denied=screenActions({confirmed:false,premium:true});
   await denied.handleStartTrial({});
   assert.deepEqual(denied.result(),[['verify','owner'],['alert']]);
