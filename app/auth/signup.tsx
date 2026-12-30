@@ -1,3 +1,4 @@
+import { ErasureReceiptStatus } from '@/components/ErasureReceiptStatus';
 import { PartnerPasteReferral } from '@/components/PartnerPasteReferral';
 import { getAndroidPartnerToken,queueNewSignupPartner,partnerInstallEnabled } from '@/utils/partnerInstallAttribution';
 import type { PartnerInstallToken } from '@/utils/partnerInstallToken';
@@ -267,6 +268,7 @@ export default function SignUpScreen() {
                 </View>
               </BlurView>
             </View>
+            <ErasureReceiptStatus/>
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
@@ -358,3 +360,4 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
 });
+
