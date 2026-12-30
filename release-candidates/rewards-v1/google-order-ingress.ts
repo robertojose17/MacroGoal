@@ -10,6 +10,8 @@ type Notice={authenticatedWebhook:boolean;event:unknown};
 type Credentials={rcReadKey:string;playAccessToken:string;fetcher?:typeof fetch};
 type Bound={receipt:VerifiedReceipt;observation:GoogleObservation;token:string};
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+// RevenueCat event IDs are exact retry keys; allow hex in either case without normalizing.
+const eventIdPattern=/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 const orderPattern=/^GPA\.\d{4}-\d{4}-\d{4}-\d{5}(?:\.\.\d+)?$/;
 const hash=(s:string)=>createHash('sha256').update(s,'utf8').digest('hex');
 const object=(v:unknown):Record<string,any>|null=>typeof v==='object'&&v!==null&&!Array.isArray(v)?v as Record<string,any>:null;
@@ -33,7 +35,7 @@ function positiveMoneyMinor(raw:unknown,currency:string):number|null{
 function preflight(n:Notice,now:number){
  const e=object(n.event);if(n.authenticatedWebhook!==true||!e||e.app_id!==plan.rcAppId||e.product_id!==plan.rcProductId||
    e.store!=='PLAY_STORE'||e.environment!=='PRODUCTION'||!['INITIAL_PURCHASE','RENEWAL'].includes(e.type)||
-   typeof e.id!=='string'||!uuid.test(e.id)||typeof e.app_user_id!=='string'||!uuid.test(e.app_user_id)||
+   typeof e.id!=='string'||!eventIdPattern.test(e.id)||typeof e.app_user_id!=='string'||!uuid.test(e.app_user_id)||
    typeof e.transaction_id!=='string'||!orderPattern.test(e.transaction_id)||
    !validTime(e.purchased_at_ms)||!validTime(e.expiration_at_ms)||!Number.isFinite(now)||
    e.purchased_at_ms>now||e.expiration_at_ms<=now||e.expiration_at_ms-e.purchased_at_ms<27*86400000||

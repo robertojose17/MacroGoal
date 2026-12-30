@@ -260,3 +260,37 @@ test('due paid runner binds exact single claim and only 3 provider reads; output
  const result=await paidRunner.runDueGooglePaid(p,{rcReadKey:'secret',readToken:async()=>{tokens++;return 'token'},fetcher:async(url,init)=>{assert.equal(init.method,'GET');return {ok:true,json:async()=>f.responses[reads++]}}},()=>e.purchased_at_ms+86400000);
  assert.deepEqual(result,{state:'checked',eligible:1,registered:1,pending:0});assert.equal(tokens,1);assert.equal(reads,3);assert.deepEqual(calls,['rewards_due_google_paid_v1','rewards_claim_google_paid_v1','rewards_begin_google_claimed_v1']);assert.ok(!JSON.stringify(result).includes(e.app_user_id));
 });
+
+test('uppercase RevenueCat ID survives capture, due claim, exact paid proof and duplicate delivery',async()=>{
+ const f=ingressFixture(),e=f.notice.event,cycle='00000000-0000-4000-8000-000000000099',lease='00000000-0000-4000-8000-000000000098';
+ e.id='ABCDEF12-AB34-4CD5-8EF6-ABCDEF123456';
+ let stored=null,completed=false,reads=0,registrations=0;
+ const p={rpc:async(name,args)=>{
+  if(name==='rewards_capture_google_paid_v2'){
+   assert.equal(args.p_event.id,e.id);
+   if(stored)return {data:'duplicate',error:null};
+   stored=structuredClone(args.p_event);return {data:'captured',error:null};
+  }
+  if(name==='rewards_due_google_paid_v1')return {data:stored&&!completed?[stored.id]:[],error:null};
+  if(name==='rewards_claim_google_paid_v1'){
+   assert.equal(args.p_event_id,e.id);
+   return {data:{event:stored,owner:stored.app_user_id,lease,timezone:'UTC'},error:null};
+  }
+  assert.equal(name,'rewards_begin_google_claimed_v1');
+  assert.equal(args.p_event_id,e.id);assert.equal(args.p_proof,e.id);
+  assert.equal(args.p_lease,lease);assert.equal(args.p_owner,e.app_user_id);
+  registrations++;completed=true;return {data:cycle,error:null};
+ }};
+ const creds={rcReadKey:'fixture-rc',readToken:async()=> 'fixture-play',fetcher:async()=>({ok:true,json:async()=>f.responses[reads++]})};
+ const now=()=>e.purchased_at_ms+86400000;
+ assert.equal(await paidIngress.captureAuthenticatedGooglePaid(p,e,true),'captured');
+ assert.equal(await paidIngress.captureAuthenticatedGooglePaid(p,e,true),'duplicate');
+ assert.deepEqual(await paidRunner.runDueGooglePaid(p,creds,now),{state:'checked',eligible:1,registered:1,pending:0});
+ assert.equal(await paidIngress.captureAuthenticatedGooglePaid(p,e,true),'duplicate');
+ assert.deepEqual(await paidRunner.runDueGooglePaid(p,creds,now),{state:'idle',eligible:0,registered:0,pending:0});
+ assert.equal(reads,3);assert.equal(registrations,1);
+});
+test('non-hex RevenueCat event ID is rejected before provider reads',async()=>{
+ const f=ingressFixture();f.notice.event.id='GBCDEF12-AB34-4CD5-8EF6-ABCDEF123456';
+ assert.equal(await f.run(),null);assert.equal(f.requests.length,0);assert.equal(f.rpcs.length,0);
+});
