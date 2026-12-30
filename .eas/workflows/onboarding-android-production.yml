@@ -1,0 +1,16 @@
+name: Build Macro Goal Android onboarding stabilization
+on:
+  workflow_dispatch: {}
+jobs:
+  build_android:
+    name: Build signed Android production only
+    if: ${{ github.ref_name == 'release/onboarding-stability-20261230' }}
+    type: build
+    params:
+      platform: android
+      profile: production
+      message: "23.0.9 Onboarding and signup stabilization"
+    hooks:
+      after_install_node_modules:
+        - name: Verify onboarding and signup recovery
+          run: node --test tests/signup-validation.test.cjs tests/goal-session-recovery.test.cjs tests/onboarding*.cjs tests/onboarding-ios-food-options.test.mjs

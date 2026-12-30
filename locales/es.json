@@ -157,6 +157,8 @@
     "verificationError2": "Ocurrió un error durante la verificación.",
     "signUpFailed": "Error al Registrarse",
     "failedToCreateAccount": "Error al crear la cuenta. Por favor intenta de nuevo.",
+    "signupEmailInvalid": "Ingresa un correo electrónico válido, como nombre@ejemplo.com.",
+    "signupReviewFields": "Revisa el correo y los demás campos e inténtalo de nuevo.",
     "checkYourEmailTitle": "✅ Revisa Tu Correo",
     "checkYourEmailBody": "Enviamos un correo de confirmación a {{email}}.\n\nAbre el correo en este dispositivo y toca el enlace para verificar tu cuenta.\n\n⚠️ Revisa tu carpeta de spam si no lo ves.",
     "gotIt": "Entendido",

@@ -21,6 +21,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { authEntryDeadline } from '@/utils/authEntryDeadline';
+import { normalizeSignupEmail, signupEmailLooksPlausible, signupFailureClass } from '@/utils/signupValidation';
 import { supabase } from '@/lib/supabase/client';
 import { trackEvent } from '@/utils/analytics';
 import { trackOnboardingEvent } from '@/utils/onboardingAnalytics';
@@ -36,11 +37,13 @@ export default function SignUpScreen() {
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [emailIssue, setEmailIssue] = useState(false);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
 
   const scrollViewRef = useRef<ScrollView>(null);
+  const emailInputRef = useRef<TextInput>(null);
   const confirmPasswordRef = useRef<View>(null);
   const screenTrackedRef = useRef(false);
   const authInFlight = useRef(false);
@@ -62,7 +65,15 @@ export default function SignUpScreen() {
     console.log('[SignUp] Button pressed — starting signup process');
     trackOnboardingEvent('auth_signup_attempted');
 
-    if (!name || !email || !password || !confirmPassword) {
+    const normalizedEmail = normalizeSignupEmail(email);
+    if (!signupEmailLooksPlausible(normalizedEmail)) {
+      setEmailIssue(true);
+      emailInputRef.current?.focus();
+      return;
+    }
+    setEmailIssue(false);
+
+    if (!name || !password || !confirmPassword) {
       Alert.alert(t('common.error'), t('auth.fillAllFields'));
       return;
     }
@@ -88,7 +99,7 @@ export default function SignUpScreen() {
       console.log('[SignUp] Email verification redirect URL:', redirectUrl);
 
       const response = await authEntryDeadline(supabase.auth.signUp({
-        email:email.trim().toLowerCase(),
+        email:normalizedEmail,
         password,
         options:{data:{name:name.trim()},emailRedirectTo:redirectUrl},
       }).finally(()=>{authInFlight.current=false;}),15000);
@@ -99,8 +110,9 @@ export default function SignUpScreen() {
       const {data:authData,error:authError}=response;
 
       if (authError) {
-        console.error('[SignUp] Auth error:', authError);
-        Alert.alert(t('auth.signUpFailed'), t('auth.failedToCreateAccount'));
+        const failure = signupFailureClass(authError);
+        console.warn('[SignUp] Auth signup failed:', failure);
+        Alert.alert(t('auth.signUpFailed'), t(failure === 'validation' ? 'auth.signupReviewFields' : 'auth.failedToCreateAccount'));
         setLoading(false);
         return;
       }
@@ -124,7 +136,7 @@ export default function SignUpScreen() {
         console.log('[SignUp] ⚠️ Email confirmation required — no session returned');
         Alert.alert(
           t('auth.checkYourEmailTitle'),
-          t('auth.checkYourEmailBody', { email }),
+          t('auth.checkYourEmailBody', { email: normalizedEmail }),
           [
             {
               text: t('auth.gotIt'),
@@ -141,7 +153,7 @@ export default function SignUpScreen() {
 
       // The authenticated entry gate sends this owner to onboarding. It provisions and confirms the profile once.
     } catch (error: any) {
-      console.error('[SignUp] Unexpected error:', error);
+      console.warn('[SignUp] Unexpected sign up error');
       Alert.alert(t('common.error'), t('auth.unexpectedSignUpError'));
     } finally {
       setLoading(false);
@@ -208,15 +220,19 @@ export default function SignUpScreen() {
                   />
 
                   <TextInput
-                    style={styles.input}
+                    ref={emailInputRef}
+                    style={[styles.input, emailIssue && styles.invalidInput]}
                     placeholder={t('auth.emailAddress')}
                     placeholderTextColor="rgba(255,255,255,0.5)"
                     keyboardType="email-address"
                     autoCapitalize="none"
                     autoCorrect={false}
                     value={email}
-                    onChangeText={setEmail}
+                    onChangeText={value => { setEmail(value); setEmailIssue(false); }}
+                    accessibilityLabel={t('auth.emailAddress')}
+                    accessibilityHint={emailIssue ? t('auth.signupEmailInvalid') : undefined}
                   />
+                  {emailIssue && <Text style={styles.inputError} accessibilityLiveRegion="polite" accessibilityRole="alert">{t('auth.signupEmailInvalid')}</Text>}
 
                   <TextInput
                     style={styles.input}
@@ -320,6 +336,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     fontSize: 16,
     color: '#FFFFFF',
+    marginBottom: 12,
+  },
+  invalidInput: {
+    borderColor: '#FF8A80',
+  },
+  inputError: {
+    color: '#FFB4AB',
+    fontSize: 13,
+    marginTop: -6,
     marginBottom: 12,
   },
   ctaButton: {
