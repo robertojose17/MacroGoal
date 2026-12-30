@@ -196,6 +196,7 @@ test('Android overlay handles system Back without a native iOS dismissal depende
     react:{useEffect:fn=>cleanup.push(fn())},
     'react/jsx-runtime':{jsx:node,jsxs:node},
     'react-native':{
+      Platform:{OS:'android'},
       BackHandler:{addEventListener:(event,fn)=>{subscriptions.push([event,fn]);return {remove:()=>choices.push('removed')};}},
       Modal:'Modal', ScrollView:'ScrollView', StyleSheet:{create:x=>x}, Text:'Text', TouchableOpacity:'Button', View:'View',
     },
