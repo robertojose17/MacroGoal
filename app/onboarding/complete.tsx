@@ -453,6 +453,7 @@ export default function CompleteOnboardingScreen() {
             availableStyles={styleEligibility.availableStyles}
             checkingStyles={styleEligibility.loading}
             standardPlanAvailable={styleEligibility.standardPlanAvailable}
+            onRetryStyles={styleEligibility.retry}
             setRecipeStyle={(item) => setRecipeStyles(item?[item]:[])}
             dislikedFoods={dislikedFoods}
             setDislikedFoods={setDislikedFoods}
@@ -1321,6 +1322,7 @@ function Step8({
   availableStyles,
   checkingStyles,
   standardPlanAvailable,
+  onRetryStyles,
   setRecipeStyle,
   dislikedFoods,
   setDislikedFoods,
@@ -1331,6 +1333,7 @@ function Step8({
   availableStyles: string[];
   checkingStyles: boolean;
   standardPlanAvailable: boolean|null;
+  onRetryStyles: ()=>void;
   setRecipeStyle: (item: string|null) => void;
   dislikedFoods: string;
   setDislikedFoods: React.Dispatch<React.SetStateAction<string>>;
@@ -1378,7 +1381,12 @@ function Step8({
           {es?'Verificando estilos para tu meta…':'Checking cooking styles for your goal…'}
         </Text> : standardPlanAvailable===false ? <Text style={styles.stepSubtitle} accessibilityLiveRegion="polite">
           {es?'Si no encontramos un plan para tus restricciones, puedes continuar manualmente.':'If no plan matches your restrictions, you can continue manually.'}
-        </Text> : null}
+        </Text> : standardPlanAvailable===null && canBuild ? <View style={styles.validationCard} accessibilityLiveRegion="polite">
+          <Text style={styles.validationText}>{es?'Los estilos no están disponibles por ahora. Puedes continuar con Sin preferencia o reintentar.':'Cooking styles are temporarily unavailable. Continue with No preference or try again.'}</Text>
+          <TouchableOpacity accessibilityRole="button" style={styles.validationLink} onPress={onRetryStyles}>
+            <Text style={styles.validationLinkText}>{es?'Reintentar estilos':'Retry cooking styles'}</Text>
+          </TouchableOpacity>
+        </View> : null}
 
         {validationIssue && <View accessibilityLiveRegion="polite" style={styles.validationCard}>
           <Text style={styles.validationTitle}>{es?'Revisa tu configuración':'Review your setup'}</Text>

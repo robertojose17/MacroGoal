@@ -17,7 +17,10 @@ export function useReviewedStyleEligibility(owner:string|null,es:boolean,draft:D
  useEffect(()=>{
    if(!requestKey)return;
    let active=true;
-   const finish=(value:Eligibility)=>{if(active)setState({requestKey,value});};
+   // No indefinite spinner or automatic duplicate request. Discard late results
+   // and allow an explicit retry or No preference after the read deadline.
+   const finish=(value:Eligibility)=>{if(active){active=false;clearTimeout(deadline);setState({requestKey,value});}};
+   const deadline=setTimeout(()=>finish(failClosed),12000);
    const timer=setTimeout(()=>{
      void (async()=>{
        try{
@@ -25,6 +28,7 @@ export function useReviewedStyleEligibility(owner:string|null,es:boolean,draft:D
          const before=await supabase.auth.getUser();
          if(!active||before.error||before.data.user?.id!==requestedOwner){finish(failClosed);return;}
          const {data,error}=await supabase.functions.invoke('generate-meal-plan',{body:{language,draft_preferences,goal,entrypoint:'reviewed_style_eligibility'}});
+         if(!active)return;
          const after=await supabase.auth.getUser();
          if(!active||after.error||after.data.user?.id!==requestedOwner||error||!Array.isArray(data?.available_styles)||
            typeof data?.standard_plan_available!=='boolean'){finish(failClosed);return;}
@@ -33,7 +37,7 @@ export function useReviewedStyleEligibility(owner:string|null,es:boolean,draft:D
        }catch{finish(failClosed);}
      })();
    },320);
-   return ()=>{active=false;clearTimeout(timer);};
+   return ()=>{active=false;clearTimeout(timer);clearTimeout(deadline);};
  },[requestKey]);
  const result=!requestKey?failClosed:state?.requestKey===requestKey?state.value:{...failClosed,loading:true};
  return {...result,retry};
