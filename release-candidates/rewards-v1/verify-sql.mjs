@@ -17,7 +17,7 @@ const vector=(await db.query("select c,p,rewards_private.score(c,100,p,100) scor
 for(const r of vector){const exact=scoreExports.calcDailyScore(true,r.c,100,r.p,100);assert.ok(Math.abs(r.score-exact)<1e-9,JSON.stringify(r));assert.equal(r.score>=85,exact>=85);}
 console.log('SQL/TS score threshold parity:',vector.length,'pairs');
 const serviceAcl=await db.query("select p.proname,has_function_privilege('anon',p.oid,'EXECUTE') a,has_function_privilege('authenticated',p.oid,'EXECUTE') u,has_function_privilege('service_role',p.oid,'EXECUTE') s from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname like 'rewards_worker_%'");
-assert.equal(serviceAcl.rows.length,10);for(const r of serviceAcl.rows){assert.equal(r.a,false);assert.equal(r.u,false);assert.equal(r.s,true);}
+assert.equal(serviceAcl.rows.length,12);for(const r of serviceAcl.rows){assert.equal(r.a,false);assert.equal(r.u,false);assert.equal(r.s,true);}
 const dst=await db.query("select extract(epoch from ('2027-03-15'::date::timestamp at time zone 'America/New_York')-('2027-03-14'::date::timestamp at time zone 'America/New_York'))/3600 spring,extract(epoch from ('2027-11-08'::date::timestamp at time zone 'America/New_York')-('2027-11-07'::date::timestamp at time zone 'America/New_York'))/3600 fall");assert.equal(Number(dst.rows[0].spring),23);assert.equal(Number(dst.rows[0].fall),25);
 // Real calendar clock fixtures stay separate from store-native accelerated test receipts.
 const calendar=async(a,b,cutoff)=>(await db.query("select count(*) n,count(*) filter(where closes_before_cutoff) immediate,min(day) first,max(day) last from rewards_private.cycle_calendar($1,$2,'America/New_York',$3)",[a,b,cutoff])).rows[0];
@@ -77,15 +77,34 @@ await db.exec("insert into rewards_private.products values('android','monthly-fi
 const google=(await read("insert into rewards_private.cycles(owner,store,product_id,lineage_hash,cycle_start,cycle_end,billing_at,timezone) values($1,'android','monthly-fixture',repeat('b',64),now()-interval '26 days',now()+interval '4 days',now()+interval '4 days','UTC') returning id,billing_at",[B]));
 await db.query("insert into rewards_private.earned(cycle_id) values($1)",[google.id]);
 const old=google.billing_at,next=new Date(Date.parse(old)+30*86400000).toISOString(),tag='a'.repeat(64),proof='b'.repeat(64);
-const reserve=async()=> (await read("select rewards_private.reserve_google_deferral($1,$2,$3,$4) value",[google.id,old,next,tag])).value;
+const orderHash='d'.repeat(64),lineageB='b'.repeat(64);
+const reserve=async()=> (await read("select public.rewards_worker_reserve_google_v1($1,$2,$3,$4,$1,$5,$6) value",[google.id,old,next,tag,lineageB,orderHash])).value;
+const attempt=async(patch={})=>(await read("select public.rewards_worker_google_attempt_v1($1,$1,$2,$3,$4,$5) value",[google.id,patch.old??old,patch.next??next,patch.tag??tag,patch.lineage??lineageB])).value;
+const record=async(patch={})=>(await read("select public.rewards_worker_record_google_v1($1,$1,$2,$3,$4,$5,$6,$7) value",[google.id,patch.old??old,patch.next??next,patch.tag??tag,patch.lineage??lineageB,patch.order??orderHash,patch.proof??proof])).value;
+await db.exec('set role service_role');
 assert.equal(await reserve(),'closed');
+assert.equal((await attempt()).state,'closed');assert.equal(await record(),false);
 await db.exec("update rewards_private.program set billing_enabled=true");
-assert.equal(await reserve(),'reserved');assert.equal(await reserve(),'already_reserved');
-assert.equal((await read("select rewards_private.confirm_google_deferral($1,$2,$3) value",[google.id,old,proof])).value,false);
-assert.equal((await read("select rewards_private.confirm_google_deferral($1,$2,$3) value",[google.id,next,proof])).value,true);
-assert.equal((await read("select rewards_private.confirm_google_deferral($1,$2,$3) value",[google.id,next,proof])).value,true);
-assert.equal(await reserve(),'review');
+assert.equal((await attempt()).state,'unreserved');assert.equal(await reserve(),'reserved');assert.equal(await reserve(),'already_reserved');
+assert.equal((await attempt()).state,'unknown');
+assert.equal((await read("select public.rewards_worker_confirm_google_v1($1,$2,$3) value",[google.id,next,proof])).value,false);
+assert.equal(await record({order:'e'.repeat(64)}),false);
+assert.equal(await record({lineage:'f'.repeat(64)}),false);
+assert.equal(await record({tag:'f'.repeat(64)}),false);
+assert.equal((await attempt({tag:'f'.repeat(64)})).state,'review');
 await db.exec("update rewards_private.program set billing_enabled=false");
+assert.equal(await record(),true);assert.equal(await record(),true);assert.equal(await record({proof:'c'.repeat(64)}),false);
+assert.deepEqual(await attempt(),{state:'receipt',orderHash,proofHash:proof});
+const stillPending=await read("select state,confirmed_next_charge_at from rewards_private.earned where cycle_id=$1",[google.id]);assert.deepEqual(stillPending,{state:'processing',confirmed_next_charge_at:null});
+assert.equal((await read("select public.rewards_worker_confirm_google_v1($1,$2,$3) value",[google.id,old,proof])).value,false);
+assert.equal((await read("select public.rewards_worker_confirm_google_v1($1,$2,$3) value",[google.id,next,'c'.repeat(64)])).value,false);
+assert.equal((await read("select public.rewards_worker_confirm_google_v1($1,$2,$3) value",[google.id,next,proof])).value,true);
+assert.equal((await read("select public.rewards_worker_confirm_google_v1($1,$2,$3) value",[google.id,next,proof])).value,true);
+assert.equal(await reserve(),'closed');
+await db.exec("update rewards_private.program set billing_enabled=true");assert.equal(await reserve(),'review');
+assert.equal((await attempt()).state,'confirmed');
+await db.exec("update rewards_private.program set billing_enabled=false");
+await db.exec('reset role');
 await db.query('delete from public.users where id=$1',[B]);
 await db.exec("update rewards_private.program set capture_enabled=false,marketing_enabled=false,enrollment_enabled=false");
 status=(await read("select public.rewards_status_v1('ios','Monthly_MG') value")).value;assert.equal(status.offerEnabled,false);
@@ -109,8 +128,10 @@ assert.equal(await beg(C,'unearned-free','android','monthly-fixture','c'.repeat(
 const previous=(await read("insert into rewards_private.cycles(owner,store,product_id,lineage_hash,cycle_start,cycle_end,billing_at,timezone,status) values($1,'android','monthly-fixture',repeat('c',64),$2::timestamptz-interval '30 days',$2,$2,'UTC','closed') returning id",[C,times.a])).id;
 await db.query("insert into rewards_private.earned(cycle_id) values($1),($2)",[previous,cycle]);
 const nextC=new Date(Date.parse(times.b)+30*86400000).toISOString(),etag='d'.repeat(64),receipt='e'.repeat(64);
-const reserveC=async(src)=>(await read("select rewards_private.reserve_google_deferral($1,$2,$3,$4,$5) v",[src,times.b,nextC,etag,cycle])).v;
+const orderC='f'.repeat(64),lineageC='c'.repeat(64);
+const reserveC=async(src)=>(await read("select rewards_private.reserve_google_deferral($1,$2,$3,$4,$5,$6,$7) v",[src,times.b,nextC,etag,cycle,lineageC,orderC])).v;
 assert.equal(await reserveC(cycle),'review');assert.equal(await reserveC(previous),'reserved');assert.equal(await reserveC(previous),'already_reserved');assert.equal(await reserveC(cycle),'review');
+assert.equal((await read("select rewards_private.record_google_deferral($1,$2,$3,$4,$5,$6,$7,$8) v",[previous,cycle,times.b,nextC,etag,lineageC,orderC,receipt])).v,true);
 assert.equal((await read("select rewards_private.confirm_google_deferral($1,$2,$3) v",[previous,nextC,receipt])).v,true);
 await db.query("select set_config('request.jwt.claim.sub',$1,false)",[C]);
 const carry=(await read("select public.rewards_status_v1('android','monthly-fixture') v")).v;assert.equal(Date.parse(carry.priorConfirmedNextChargeAt),Date.parse(nextC));

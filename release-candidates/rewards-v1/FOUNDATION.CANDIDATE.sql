@@ -89,6 +89,10 @@ CREATE TABLE rewards_private.earned (
   expected_etag_hash text CHECK(expected_etag_hash IS NULL OR length(expected_etag_hash)=64),
   expected_new_expiry timestamptz,
   confirmed_next_charge_at timestamptz,
+  google_order_hash text CHECK(google_order_hash IS NULL OR google_order_hash ~ '^[a-f0-9]{64}$'),
+  google_response_hash text UNIQUE CHECK(google_response_hash IS NULL OR google_response_hash ~ '^[a-f0-9]{64}$'),
+  google_response_at timestamptz,
+  CHECK((google_response_hash IS NULL)=(google_response_at IS NULL)),
   -- Store evidence, never a click or a generic extension webhook.
   confirmation_ref_hash text UNIQUE,
   CHECK (state <> 'confirmed' OR (confirmed_next_charge_at IS NOT NULL AND confirmation_ref_hash IS NOT NULL))
@@ -353,14 +357,15 @@ END $$;
 -- Store mutation reservation. Trusted worker must hold this state before calling
 -- Google. Repeated attempts return already_reserved; transport may only act on a
 -- newly reserved intent. The direct API's raw ETag is never exposed to the client.
-CREATE FUNCTION rewards_private.reserve_google_deferral(p_cycle uuid,p_old timestamptz,p_new timestamptz,p_etag_hash text,p_target uuid DEFAULT NULL)
+CREATE FUNCTION rewards_private.reserve_google_deferral(p_cycle uuid,p_old timestamptz,p_new timestamptz,p_etag_hash text,p_target uuid,p_lineage text,p_order_hash text)
 RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
-DECLARE src rewards_private.cycles%ROWTYPE; c rewards_private.cycles%ROWTYPE; e rewards_private.earned%ROWTYPE; target uuid:=coalesce(p_target,p_cycle);
+DECLARE src rewards_private.cycles%ROWTYPE; c rewards_private.cycles%ROWTYPE; e rewards_private.earned%ROWTYPE; target uuid:=p_target;
 BEGIN
  IF NOT EXISTS(SELECT 1 FROM rewards_private.program WHERE singleton AND billing_enabled) THEN RETURN 'closed'; END IF;
- IF p_old IS NULL OR p_new IS NULL OR p_etag_hash IS NULL OR length(p_etag_hash)<>64 OR
+ IF p_old IS NULL OR p_new IS NULL OR p_etag_hash IS NULL OR p_etag_hash !~ '^[a-f0-9]{64}$' OR
+    p_lineage IS NULL OR p_lineage !~ '^[a-f0-9]{64}$' OR p_order_hash IS NULL OR p_order_hash !~ '^[a-f0-9]{64}$' OR
     p_new-p_old<interval '27 days 22 hours' OR p_new-p_old>interval '31 days 2 hours' THEN RETURN 'review'; END IF;
- SELECT * INTO src FROM rewards_private.cycles WHERE id=p_cycle AND store='android' AND status IN ('active','closed');
+ SELECT * INTO src FROM rewards_private.cycles WHERE id=p_cycle AND store='android' AND lineage_hash=p_lineage AND status IN ('active','closed');
  IF NOT FOUND THEN RETURN 'review'; END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended(src.owner::text,741829));
  SELECT * INTO c FROM rewards_private.cycles WHERE id=target AND status='active' AND store='android' FOR UPDATE;
@@ -368,27 +373,73 @@ BEGIN
    c.cycle_start<src.cycle_start OR c.billing_at<>p_old OR p_old<=statement_timestamp() THEN RETURN 'review'; END IF;
  SELECT * INTO e FROM rewards_private.earned WHERE cycle_id=p_cycle FOR UPDATE;
  IF NOT FOUND THEN RETURN 'review'; END IF;
- IF e.state='processing' AND e.reserved_target_cycle_id=target AND e.expected_old_expiry=p_old AND e.expected_new_expiry=p_new AND e.expected_etag_hash=p_etag_hash THEN RETURN 'already_reserved'; END IF;
+ IF e.state='processing' AND e.reserved_target_cycle_id=target AND e.expected_old_expiry=p_old AND e.expected_new_expiry=p_new AND e.expected_etag_hash=p_etag_hash AND e.google_order_hash=p_order_hash THEN RETURN 'already_reserved'; END IF;
  IF e.state<>'earned' OR EXISTS(SELECT 1 FROM rewards_private.earned other WHERE other.reserved_target_cycle_id=target) THEN RETURN 'review'; END IF;
  -- A previously earned pending award takes priority; no double extension of one renewal.
  IF EXISTS(SELECT 1 FROM rewards_private.earned older JOIN rewards_private.cycles oc ON oc.id=older.cycle_id
    WHERE oc.owner=src.owner AND oc.store=src.store AND oc.product_id=src.product_id AND oc.lineage_hash=src.lineage_hash
     AND oc.cycle_start<src.cycle_start AND older.state IN ('earned','processing','awaiting_apple','review')) THEN RETURN 'review'; END IF;
- UPDATE rewards_private.earned SET state='processing',reserved_target_cycle_id=target,expected_old_expiry=p_old,expected_new_expiry=p_new,expected_etag_hash=p_etag_hash WHERE cycle_id=p_cycle;
+ UPDATE rewards_private.earned SET state='processing',reserved_target_cycle_id=target,expected_old_expiry=p_old,expected_new_expiry=p_new,expected_etag_hash=p_etag_hash,google_order_hash=p_order_hash WHERE cycle_id=p_cycle;
  RETURN 'reserved';
 EXCEPTION WHEN unique_violation THEN RETURN 'review';
 END $$;
+-- Read exact original attempt before any provider operation.
+CREATE FUNCTION rewards_private.google_attempt(p_cycle uuid,p_target uuid,p_old timestamptz,p_new timestamptz,p_etag_hash text,p_lineage text)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE src rewards_private.cycles%ROWTYPE; dst rewards_private.cycles%ROWTYPE; e rewards_private.earned%ROWTYPE;
+BEGIN
+ SELECT * INTO src FROM rewards_private.cycles WHERE id=p_cycle AND store='android' AND status IN ('active','closed') AND lineage_hash=p_lineage;
+ IF NOT FOUND THEN RETURN jsonb_build_object('state','review'); END IF;
+ SELECT * INTO dst FROM rewards_private.cycles WHERE id=p_target AND store='android' AND status IN ('active','closed');
+ IF NOT FOUND OR dst.owner<>src.owner OR dst.lineage_hash<>src.lineage_hash OR dst.product_id<>src.product_id OR dst.cycle_start<src.cycle_start OR dst.billing_at IS DISTINCT FROM p_old
+ OR p_new IS NULL OR p_new-p_old<interval '27 days 22 hours' OR p_new-p_old>interval '31 days 2 hours' OR p_etag_hash IS NULL OR p_etag_hash !~ '^[a-f0-9]{64}$' THEN RETURN jsonb_build_object('state','review'); END IF;
+ SELECT * INTO e FROM rewards_private.earned WHERE cycle_id=p_cycle;
+ IF NOT FOUND THEN RETURN jsonb_build_object('state','review'); END IF;
+ IF e.state='earned' AND e.reserved_target_cycle_id IS NULL AND dst.status='active' AND e.google_response_hash IS NULL THEN
+  IF NOT EXISTS(SELECT 1 FROM rewards_private.program WHERE singleton AND billing_enabled) THEN RETURN jsonb_build_object('state','closed'); END IF;
+  RETURN jsonb_build_object('state','unreserved');
+ END IF;
+ IF e.reserved_target_cycle_id IS DISTINCT FROM p_target OR e.expected_old_expiry IS DISTINCT FROM p_old OR e.expected_new_expiry IS DISTINCT FROM p_new OR
+ e.expected_etag_hash IS DISTINCT FROM p_etag_hash OR e.google_order_hash IS NULL THEN RETURN jsonb_build_object('state','review'); END IF;
+ IF e.state='confirmed' AND e.google_response_hash IS NOT NULL AND e.confirmation_ref_hash=e.google_response_hash AND e.confirmed_next_charge_at=p_new THEN RETURN jsonb_build_object('state','confirmed','orderHash',e.google_order_hash,'proofHash',e.google_response_hash); END IF;
+ IF e.state<>'processing' THEN RETURN jsonb_build_object('state','review'); END IF;
+ IF e.google_response_hash IS NULL THEN RETURN jsonb_build_object('state','unknown'); END IF;
+ RETURN jsonb_build_object('state','receipt','orderHash',e.google_order_hash,'proofHash',e.google_response_hash);
+END $$;
+
+-- Persist a successful apply response before attempting a second provider GET.
+-- Not a confirmed award. No caller may construct a receipt from a webhook/date.
+CREATE FUNCTION rewards_private.record_google_deferral(p_cycle uuid,p_target uuid,p_old timestamptz,p_new timestamptz,p_etag_hash text,p_lineage text,p_order_hash text,p_ref_hash text)
+RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE src rewards_private.cycles%ROWTYPE; e rewards_private.earned%ROWTYPE; a jsonb;
+BEGIN
+ IF p_ref_hash IS NULL OR p_ref_hash !~ '^[a-f0-9]{64}$' OR p_order_hash IS NULL OR p_order_hash !~ '^[a-f0-9]{64}$' THEN RETURN false; END IF;
+ SELECT * INTO src FROM rewards_private.cycles WHERE id=p_cycle AND store='android' AND lineage_hash=p_lineage AND status IN ('active','closed');
+ IF NOT FOUND THEN RETURN false; END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended(src.owner::text,741829));
+ SELECT * INTO e FROM rewards_private.earned WHERE cycle_id=p_cycle FOR UPDATE;
+ IF NOT FOUND OR e.google_order_hash IS DISTINCT FROM p_order_hash THEN RETURN false; END IF;
+ a:=rewards_private.google_attempt(p_cycle,p_target,p_old,p_new,p_etag_hash,p_lineage);
+ IF a->>'state' IN ('receipt','confirmed') THEN RETURN e.google_response_hash=p_ref_hash; END IF;
+ IF a->>'state'<>'unknown' THEN RETURN false; END IF;
+ UPDATE rewards_private.earned SET google_response_hash=p_ref_hash,google_response_at=statement_timestamp() WHERE cycle_id=p_cycle AND state='processing' AND google_response_hash IS NULL;
+ RETURN FOUND;
+EXCEPTION WHEN unique_violation THEN RETURN false;
+END $$;
+
 CREATE FUNCTION rewards_private.confirm_google_deferral(p_cycle uuid,p_expiry timestamptz,p_ref_hash text)
 RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
-DECLARE c rewards_private.cycles%ROWTYPE; e rewards_private.earned%ROWTYPE;
+DECLARE c rewards_private.cycles%ROWTYPE; e rewards_private.earned%ROWTYPE; a jsonb;
 BEGIN
- IF p_expiry IS NULL OR p_ref_hash IS NULL OR length(p_ref_hash)<>64 THEN RETURN false; END IF;
- SELECT * INTO c FROM rewards_private.cycles WHERE id=p_cycle AND store='android' FOR UPDATE;
+ IF p_expiry IS NULL OR p_ref_hash IS NULL OR p_ref_hash !~ '^[a-f0-9]{64}$' THEN RETURN false; END IF;
+ SELECT * INTO c FROM rewards_private.cycles WHERE id=p_cycle AND store='android' AND status IN ('active','closed');
  IF NOT FOUND THEN RETURN false; END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended(c.owner::text,741829));
  SELECT * INTO e FROM rewards_private.earned WHERE cycle_id=p_cycle FOR UPDATE;
- IF NOT FOUND THEN RETURN false; END IF;
- IF e.state='confirmed' THEN RETURN e.confirmed_next_charge_at=p_expiry AND e.confirmation_ref_hash=p_ref_hash; END IF;
- IF e.state<>'processing' OR e.reserved_target_cycle_id IS NULL OR e.expected_new_expiry IS DISTINCT FROM p_expiry THEN RETURN false; END IF;
+ IF NOT FOUND OR e.google_response_hash IS DISTINCT FROM p_ref_hash OR e.expected_new_expiry IS DISTINCT FROM p_expiry THEN RETURN false; END IF;
+ a:=rewards_private.google_attempt(p_cycle,e.reserved_target_cycle_id,e.expected_old_expiry,e.expected_new_expiry,e.expected_etag_hash,c.lineage_hash);
+ IF a->>'state'='confirmed' THEN RETURN e.confirmed_next_charge_at=p_expiry AND e.confirmation_ref_hash=p_ref_hash; END IF;
+ IF a->>'state'<>'receipt' THEN RETURN false; END IF;
  UPDATE rewards_private.earned SET state='confirmed',confirmed_next_charge_at=p_expiry,confirmation_ref_hash=p_ref_hash WHERE cycle_id=p_cycle;
  RETURN true;
 EXCEPTION WHEN unique_violation THEN RETURN false;
@@ -561,7 +612,7 @@ REVOKE ALL ON ALL FUNCTIONS IN SCHEMA rewards_private FROM PUBLIC,anon,authentic
 GRANT USAGE ON SCHEMA rewards_private TO service_role;
 GRANT SELECT ON ALL TABLES IN SCHEMA rewards_private TO service_role;
 GRANT INSERT,UPDATE ON rewards_private.program,rewards_private.products TO service_role;
-GRANT EXECUTE ON FUNCTION rewards_private.assign_pilot_member(uuid),rewards_private.tick(integer),rewards_private.open_day(uuid,date,double precision,double precision),rewards_private.close_day(uuid,date),rewards_private.reserve_google_deferral(uuid,timestamptz,timestamptz,text,uuid),rewards_private.confirm_google_deferral(uuid,timestamptz,text),rewards_private.begin_cycle(uuid,text,text,text,text,timestamptz,timestamptz,text,text,uuid),rewards_private.reserve_apple_award(uuid,uuid,timestamptz,timestamptz),rewards_private.confirm_apple_award(uuid,timestamptz,timestamptz,text),rewards_private.issue_apple_claim(uuid),rewards_private.reconcile_apple_no_purchase(uuid,boolean),rewards_private.retarget_apple_award(uuid,uuid,uuid,text,timestamptz,text,boolean,boolean,timestamptz) TO service_role;
+GRANT EXECUTE ON FUNCTION rewards_private.assign_pilot_member(uuid),rewards_private.tick(integer),rewards_private.open_day(uuid,date,double precision,double precision),rewards_private.close_day(uuid,date),rewards_private.reserve_google_deferral(uuid,timestamptz,timestamptz,text,uuid,text,text),rewards_private.google_attempt(uuid,uuid,timestamptz,timestamptz,text,text),rewards_private.record_google_deferral(uuid,uuid,timestamptz,timestamptz,text,text,text,text),rewards_private.confirm_google_deferral(uuid,timestamptz,text),rewards_private.begin_cycle(uuid,text,text,text,text,timestamptz,timestamptz,text,text,uuid),rewards_private.reserve_apple_award(uuid,uuid,timestamptz,timestamptz),rewards_private.confirm_apple_award(uuid,timestamptz,timestamptz,text),rewards_private.issue_apple_claim(uuid),rewards_private.reconcile_apple_no_purchase(uuid,boolean),rewards_private.retarget_apple_award(uuid,uuid,uuid,text,timestamptz,text,boolean,boolean,timestamptz) TO service_role;
 -- PostgREST-compatible server-only wrappers. These are denied to both anon and
 -- authenticated owners. Authenticated clients only use rewards_status_v1.
 CREATE FUNCTION public.rewards_worker_assign_v1(p_owner uuid) RETURNS text
@@ -570,8 +621,12 @@ CREATE FUNCTION public.rewards_worker_tick_v1(p_limit integer DEFAULT 50) RETURN
 LANGUAGE sql SET search_path=pg_catalog AS $$SELECT rewards_private.tick(p_limit)$$;
 CREATE FUNCTION public.rewards_worker_begin_v1(p_owner uuid,p_store text,p_product text,p_lineage text,p_proof text,p_start timestamptz,p_end timestamptz,p_timezone text,p_kind text,p_source_reward uuid DEFAULT NULL) RETURNS uuid
 LANGUAGE sql SET search_path=pg_catalog AS $$SELECT rewards_private.begin_cycle(p_owner,p_store,p_product,p_lineage,p_proof,p_start,p_end,p_timezone,p_kind,p_source_reward)$$;
-CREATE FUNCTION public.rewards_worker_reserve_google_v1(p_cycle uuid,p_old timestamptz,p_new timestamptz,p_etag_hash text,p_target uuid) RETURNS text
-LANGUAGE sql SET search_path=pg_catalog AS $$SELECT rewards_private.reserve_google_deferral(p_cycle,p_old,p_new,p_etag_hash,p_target)$$;
+CREATE FUNCTION public.rewards_worker_reserve_google_v1(p_cycle uuid,p_old timestamptz,p_new timestamptz,p_etag_hash text,p_target uuid,p_lineage text,p_order_hash text) RETURNS text
+LANGUAGE sql SET search_path=pg_catalog AS $$SELECT rewards_private.reserve_google_deferral(p_cycle,p_old,p_new,p_etag_hash,p_target,p_lineage,p_order_hash)$$;
+CREATE FUNCTION public.rewards_worker_google_attempt_v1(p_cycle uuid,p_target uuid,p_old timestamptz,p_new timestamptz,p_etag_hash text,p_lineage text) RETURNS jsonb
+LANGUAGE sql STABLE SET search_path=pg_catalog AS $$SELECT rewards_private.google_attempt(p_cycle,p_target,p_old,p_new,p_etag_hash,p_lineage)$$;
+CREATE FUNCTION public.rewards_worker_record_google_v1(p_cycle uuid,p_target uuid,p_old timestamptz,p_new timestamptz,p_etag_hash text,p_lineage text,p_order_hash text,p_ref_hash text) RETURNS boolean
+LANGUAGE sql SET search_path=pg_catalog AS $$SELECT rewards_private.record_google_deferral(p_cycle,p_target,p_old,p_new,p_etag_hash,p_lineage,p_order_hash,p_ref_hash)$$;
 CREATE FUNCTION public.rewards_worker_confirm_google_v1(p_cycle uuid,p_expiry timestamptz,p_ref_hash text) RETURNS boolean
 LANGUAGE sql SET search_path=pg_catalog AS $$SELECT rewards_private.confirm_google_deferral(p_cycle,p_expiry,p_ref_hash)$$;
 CREATE FUNCTION public.rewards_worker_reserve_apple_v1(p_cycle uuid,p_target uuid,p_old timestamptz,p_new timestamptz) RETURNS text
@@ -588,8 +643,8 @@ REVOKE ALL ON FUNCTION public.rewards_worker_tick_v1(integer) FROM PUBLIC,anon,a
 GRANT EXECUTE ON FUNCTION public.rewards_worker_tick_v1(integer) TO service_role;
 REVOKE ALL ON FUNCTION public.rewards_worker_begin_v1(uuid,text,text,text,text,timestamptz,timestamptz,text,text,uuid) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.rewards_worker_begin_v1(uuid,text,text,text,text,timestamptz,timestamptz,text,text,uuid) TO service_role;
-REVOKE ALL ON FUNCTION public.rewards_worker_reserve_google_v1(uuid,timestamptz,timestamptz,text,uuid) FROM PUBLIC,anon,authenticated;
-GRANT EXECUTE ON FUNCTION public.rewards_worker_reserve_google_v1(uuid,timestamptz,timestamptz,text,uuid) TO service_role;
+REVOKE ALL ON FUNCTION public.rewards_worker_reserve_google_v1(uuid,timestamptz,timestamptz,text,uuid,text,text),public.rewards_worker_google_attempt_v1(uuid,uuid,timestamptz,timestamptz,text,text),public.rewards_worker_record_google_v1(uuid,uuid,timestamptz,timestamptz,text,text,text,text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.rewards_worker_reserve_google_v1(uuid,timestamptz,timestamptz,text,uuid,text,text),public.rewards_worker_google_attempt_v1(uuid,uuid,timestamptz,timestamptz,text,text),public.rewards_worker_record_google_v1(uuid,uuid,timestamptz,timestamptz,text,text,text,text) TO service_role;
 REVOKE ALL ON FUNCTION public.rewards_worker_confirm_google_v1(uuid,timestamptz,text) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.rewards_worker_confirm_google_v1(uuid,timestamptz,text) TO service_role;
 REVOKE ALL ON FUNCTION public.rewards_worker_reserve_apple_v1(uuid,uuid,timestamptz,timestamptz) FROM PUBLIC,anon,authenticated;

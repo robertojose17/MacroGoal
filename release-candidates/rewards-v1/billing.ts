@@ -5,6 +5,7 @@ export type GoogleMonthlyPurchase = {
   lineageHash: string; productId: string; basePlanId: string; expiry: string;
   etag: string; state: string; autoRenew: boolean; lineItemCount: number;
   testPurchase: boolean;
+  latestOrderHash?:string; // SHA-256 of independently verified current paid order
 };
 export type GoogleIntent = {
   cycleId: string; lineageHash: string; productId: string; basePlanId: string;
@@ -33,11 +34,23 @@ export function confirmGoogleDeferral(intent: GoogleIntent, result: {itemExpiryT
     parse(item[0].expiryTime)===parse(intent.newExpiry) &&
     live.lineItemCount===1 && live.lineageHash===intent.lineageHash && live.productId===intent.productId &&
     live.basePlanId===intent.basePlanId && parse(live.expiry)===parse(intent.newExpiry) &&
-    live.etag!==intent.expectedEtag && !live.testPurchase);
+    live.etag!==intent.expectedEtag && !live.testPurchase &&
+    live.state==='SUBSCRIPTION_STATE_ACTIVE' && live.autoRenew);
 }
 export function classifyAppleConfirmation(expected:{productId:string;offerId:string;lineage:string;nextStart:string},
   transaction:{productId:string;offerId:string;lineage:string;startsAt:string;price:number;environment:string;verified:boolean}) {
   return transaction.verified && transaction.environment==='Production' && transaction.price===0 &&
     transaction.productId===expected.productId && transaction.offerId===expected.offerId &&
     transaction.lineage===expected.lineage && parse(transaction.startsAt)===parse(expected.nextStart);
+}
+
+export function exactGoogleResponse(intent:GoogleIntent,result:{itemExpiryTimeDetails?:{productId:string;expiryTime:string}[]}|null) {
+  const items=result?.itemExpiryTimeDetails;
+  return Boolean(Array.isArray(items)&&items.length===1&&items[0]?.productId===intent.productId&&Number.isFinite(parse(intent.newExpiry))&&parse(items[0].expiryTime)===parse(intent.newExpiry));
+}
+export function verifyRecordedGoogleReceipt(intent:GoogleIntent,orderHash:string,live:GoogleMonthlyPurchase){
+  return /^[a-f0-9]{64}$/.test(orderHash)&&live.latestOrderHash===orderHash&&
+    live.state==='SUBSCRIPTION_STATE_ACTIVE'&&live.autoRenew===true&&live.lineItemCount===1&&!live.testPurchase&&
+    live.lineageHash===intent.lineageHash&&live.productId===intent.productId&&live.basePlanId===intent.basePlanId&&
+    Number.isFinite(parse(intent.newExpiry))&&parse(live.expiry)===parse(intent.newExpiry)&&Boolean(live.etag)&&live.etag!==intent.expectedEtag;
 }

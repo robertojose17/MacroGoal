@@ -36,11 +36,38 @@ test('trusted Google monthly enrollment needs paid webhook AND exact store evide
 test('Apple monthly enrollment binds verified transaction, production account token and actual positive payment',()=>{const ap={store:'ios',rcProductId:'Monthly_MG',storeProductId:'Monthly_MG',bundleOrPackage:'com.example'};const receipt={...rc,store:'ios',rcProductId:'Monthly_MG',storeOrderId:'apple-fixture'};const apple={kind:'ios',verifiedJws:true,bundleId:'com.example',productId:'Monthly_MG',transactionId:'apple-fixture',lineageHash:lineage,appAccountToken:owner,expiry:rc.periodEnd,environment:'Production',ownershipType:'PURCHASED',priceMinor:999,currency:'USD',revoked:false,renewalVerified:true,autoRenew:true};assert.equal(lc.acceptPaidMonthly(ap,receipt,apple,current).ok,true);for(const patch of [{verifiedJws:false},{appAccountToken:'00000000-0000-0000-0000-000000000004'},{priceMinor:0},{ownershipType:'FAMILY_SHARED'},{environment:'Sandbox'},{revoked:true},{renewalVerified:false}])assert.equal(lc.acceptPaidMonthly(ap,receipt,{...apple,...patch},current).ok,false);});
 test('free-period rollover at original charge date requires confirmed award plus authoritative current entitlement',()=>{const a={owner,store:'android',productId:'plan:monthly',lineageHash:lineage,cycleId:'source',targetCycleId:'target',oldExpiry:'2027-02-01T00:00:00Z',newExpiry:'2027-03-01T00:00:00Z',confirmationRefHash:'b'.repeat(64),state:'confirmed'};const live={verified:true,production:true,active:true,autoRenew:true,lineageHash:lineage,productId:a.productId,owner,expiry:a.newExpiry,store:a.store,noRefundOrRevocation:true};assert.equal(lc.acceptEarnedFreePeriod(a,live,Date.parse('2027-01-31T23:59:59Z')).ok,false);assert.equal(lc.acceptEarnedFreePeriod(a,live,Date.parse(a.oldExpiry)).ok,true);for(const patch of [{verified:false},{production:false},{autoRenew:false},{owner:'another'},{noRefundOrRevocation:false},{expiry:'2027-03-02T00:00:00Z'}])assert.equal(lc.acceptEarnedFreePeriod(a,{...live,...patch},Date.parse(a.oldExpiry)).ok,false);});
 const gw=load(path.join(root,'release-candidates/rewards-v1/google-worker.ts'));
-function workerPort(patch={}){const calls=[];const result={itemExpiryTimeDetails:[{productId:intent.productId,expiryTime:intent.newExpiry}]};let reads=0;const port={read:async()=>{calls.push('read');return ++reads===1?live:{...live,expiry:intent.newExpiry,etag:'e1'};},reserve:async()=>{calls.push('reserve');return 'reserved';},defer:async(body)=>{calls.push(body.deferralContext.validateOnly?'dry':'apply');return result;},confirm:async()=>{calls.push('confirm');return true;},...patch};return {calls,port,result};}
-test('Google worker dry run, durable unique reservation, one mutation, readback before confirmation',async()=>{const f=workerPort();assert.equal(await gw.executeReservedGoogleReward(intent,f.port,now),'confirmed');assert.deepEqual(f.calls,['read','dry','reserve','apply','read','confirm']);});
-test('Google worker already reserved or closed cannot mutate',async()=>{const f=workerPort({reserve:async()=> 'already_reserved'});assert.equal(await gw.executeReservedGoogleReward(intent,f.port,now),'review');assert.deepEqual(f.calls,['read','dry']);});
-test('lost response invokes readback and never repeats or confirms blindly',async()=>{const f=workerPort();f.port.defer=async(body)=>{f.calls.push(body.deferralContext.validateOnly?'dry':'apply');if(!body.deferralContext.validateOnly)throw Error('lost response');return f.result;};assert.equal(await gw.executeReservedGoogleReward(intent,f.port,now),'ambiguous');assert.deepEqual(f.calls,['read','dry','reserve','apply','read']);});
-test('dry-run unexpected item fails closed before any mutation or reservation',async()=>{const f=workerPort({defer:async()=>({itemExpiryTimeDetails:[{productId:'annual',expiryTime:intent.newExpiry}]})});assert.equal(await gw.executeReservedGoogleReward(intent,f.port,now),'review');assert.deepEqual(f.calls,['read']);});
+function workerPort(patch={}){
+ const calls=[],orderHash='d'.repeat(64),proofHash='e'.repeat(64),result={itemExpiryTimeDetails:[{productId:intent.productId,expiryTime:intent.newExpiry}]};
+ let state={state:'unreserved'},applied=false;
+ const port={attempt:async()=>{calls.push('attempt');return state;},read:async()=>{calls.push('read');return {...live,latestOrderHash:orderHash,...(applied?{expiry:intent.newExpiry,etag:'e1'}:{})};},
+ reserve:async()=>{calls.push('reserve');state={state:'unknown'};return 'reserved';},
+ defer:async body=>{calls.push(body.deferralContext.validateOnly?'dry':'apply');if(!body.deferralContext.validateOnly)applied=true;return result;},
+ record:async()=>{calls.push('record');state={state:'receipt',orderHash,proofHash};return true;},
+ confirm:async()=>{calls.push('confirm');state={state:'confirmed'};return true;},...patch};
+ return {calls,port,result,orderHash,proofHash};
+}
+test('Google worker persists exact successful response before fresh readback and confirmation',async()=>{const f=workerPort();assert.equal(await gw.executeReservedGoogleReward(intent,f.port,now),'confirmed');assert.deepEqual(f.calls,['attempt','read','dry','reserve','apply','record','attempt','read','confirm']);});
+test('Google worker already reserved or closed cannot mutate',async()=>{const f=workerPort({reserve:async()=> 'already_reserved'});assert.equal(await gw.executeReservedGoogleReward(intent,f.port,now),'review');assert.deepEqual(f.calls,['attempt','read','dry']);});
+test('lost apply response never confirms or retries despite moved date',async()=>{const f=workerPort(),defer=f.port.defer;f.port.defer=async body=>{const p=await defer(body);if(!body.deferralContext.validateOnly)throw Error('lost apply');return p;};assert.equal(await gw.executeReservedGoogleReward(intent,f.port,now),'ambiguous');assert.equal(await gw.executeReservedGoogleReward(intent,f.port,now),'ambiguous');assert.equal(f.calls.filter(c=>c==='apply').length,1);assert.ok(!f.calls.includes('record'));assert.ok(!f.calls.includes('confirm'));});
+test('dry-run unexpected item fails closed before any mutation or reservation',async()=>{const f=workerPort({defer:async()=>({itemExpiryTimeDetails:[{productId:'annual',expiryTime:intent.newExpiry}]})});assert.equal(await gw.executeReservedGoogleReward(intent,f.port,now),'review');assert.deepEqual(f.calls,['attempt','read']);});
+for(const failure of ['readback','confirmation','receipt-reply','confirmation-reply'])test('Recover persisted deferral after '+failure+' without another apply',async()=>{
+ const f=workerPort();const read=f.port.read,confirm=f.port.confirm,record=f.port.record;let reads=0;
+ if(failure==='readback')f.port.read=async()=>{if(++reads===2)throw Error('read timeout');return read();};
+ if(failure==='confirmation')f.port.confirm=async()=>{throw Error('DB not committed');};
+ if(failure==='receipt-reply')f.port.record=async()=>{await record();throw Error('reply lost');};
+ if(failure==='confirmation-reply')f.port.confirm=async()=>{await confirm();throw Error('reply lost');};
+ assert.equal(await gw.executeReservedGoogleReward(intent,f.port,now),'ambiguous');
+ f.port.read=read;f.port.confirm=confirm;f.port.record=record;
+ assert.equal(await gw.executeReservedGoogleReward(intent,f.port,now),'confirmed');
+ assert.equal(f.calls.filter(x=>x==='apply').length,1);
+ assert.equal(f.calls.filter(x=>x==='dry').length,1);
+});
+for(const patch of [{latestOrderHash:'f'.repeat(64)},{autoRenew:false},{state:'SUBSCRIPTION_STATE_CANCELED'},{basePlanId:'annual'},{testPurchase:true},{expiry:intent.oldExpiry},{etag:intent.expectedEtag}])test('Durable response still requires fresh exact verified subscription '+JSON.stringify(patch),async()=>{
+ const f=workerPort(),read=f.port.read;let count=0;f.port.read=async()=>{const row=await read();return ++count===1?row:{...row,...patch};};
+ assert.equal(await gw.executeReservedGoogleReward(intent,f.port,now),'ambiguous');
+ assert.equal(await gw.executeReservedGoogleReward(intent,f.port,now),'ambiguous');
+ assert.equal(f.calls.filter(x=>x==='apply').length,1);assert.ok(!f.calls.includes('confirm'));
+});
 test('Google transport uses documented endpoint and JSON body; fake fetch only',async()=>{let args;const api=gw.createGoogleDeferralTransport({packageName:'com.example',token:'synthetic token',accessToken:'fixture',fetcher:async(url,options)=>{args={url,options};return{ok:true,json:async()=>({itemExpiryTimeDetails:[]})};}});const body={deferralContext:{etag:'fixture',deferDuration:'2592000s',validateOnly:true}};await api(body);assert.equal(args.url,'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.example/purchases/subscriptionsv2/tokens/synthetic%20token:defer');assert.equal(args.options.method,'POST');assert.deepEqual(JSON.parse(args.options.body),body);});
 const claimFlow=load(path.join(root,'release-candidates/rewards-v1/apple-claim-flow.ts'));
 const claimLease={attemptId:'00000000-0000-0000-0000-000000000005',owner,cycleId:'c',productId:'Monthly_MG',offerId:'reward',keyIdentifier:'K',nonce:'00000000-0000-0000-0000-000000000006',signature:'fixture',timestamp:1000,appAccountToken:owner,originalTransactionId:'123',expiresAt:'2027-02-01T00:00:00Z'};
@@ -294,3 +321,50 @@ test('non-hex RevenueCat event ID is rejected before provider reads',async()=>{
  const f=ingressFixture();f.notice.event.id='GBCDEF12-AB34-4CD5-8EF6-ABCDEF123456';
  assert.equal(await f.run(),null);assert.equal(f.requests.length,0);assert.equal(f.rpcs.length,0);
 });
+
+// Real candidate adapter with fake API/RPC ports: verify canonical receipt identity,
+// provider order recheck and write ordering, without any real payment.
+function recoveryFixture(){
+ const crypto=require('node:crypto'),hash=x=>crypto.createHash('sha256').update(x).digest('hex');
+ const token='synthetic_private_token',orderId='GPA.1234-1234-1234-12345..1',p=catalog.GOOGLE_MONTHLY;
+ const i={...intent,productId:p.storeProductId,basePlanId:p.basePlanId,lineageHash:hash(token)};
+ const calls=[],args=[],target='target',order={orderId,state:'PROCESSED',purchaseToken:token,total:{currencyCode:'USD',units:'9',nanos:990000000},lineItems:[{productId:p.storeProductId,subscriptionDetails:{basePlanId:p.basePlanId}}],orderHistory:{processedEvent:{eventTime:'fixture'}}};
+ let state={state:'unreserved'},applied=false,failReadback=false,loseConfirm=false;
+ const port={rpc:async(name,a)=>{
+  calls.push(name);args.push({name,a});
+  if(name==='rewards_worker_google_attempt_v1')return{data:state,error:null};
+  if(name==='rewards_worker_reserve_google_v1'){assert.equal(a.p_order_hash,hash(orderId));state={state:'unknown'};return{data:'reserved',error:null};}
+  if(name==='rewards_worker_record_google_v1'){assert.equal(a.p_order_hash,hash(orderId));state={state:'receipt',orderHash:a.p_order_hash,proofHash:a.p_ref_hash};return{data:true,error:null};}
+  if(name==='rewards_worker_confirm_google_v1'){assert.equal(a.p_ref_hash,state.proofHash);state={...state,state:'confirmed'};if(loseConfirm){loseConfirm=false;throw Error('commit succeeded; response lost');}return{data:true,error:null};}
+  throw Error('unexpected RPC');
+ }};
+ const creds={packageName:p.bundleOrPackage,token,accessToken:'fixture_secret',fetcher:async(url,init)=>{
+  assert.equal(init.redirect,'error');assert.ok(init.signal);
+  if(init.method==='POST'){const body=JSON.parse(init.body);calls.push(body.deferralContext.validateOnly?'dry':'apply');if(!body.deferralContext.validateOnly)applied=true;return{ok:true,json:async()=>({itemExpiryTimeDetails:[{productId:p.storeProductId,expiryTime:i.newExpiry}]})};}
+  if(url.includes('/orders/')){calls.push('order');return{ok:true,json:async()=>order};}
+  calls.push('subscription');if(applied&&failReadback){failReadback=false;throw Error('fixture timeout');}
+  return {ok:true,json:async()=>({kind:'androidpublisher#subscriptionPurchaseV2',acknowledgementState:'ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED',subscriptionState:'SUBSCRIPTION_STATE_ACTIVE',etag:applied?'e1':i.expectedEtag,lineItems:[{productId:p.storeProductId,offerDetails:{basePlanId:p.basePlanId},expiryTime:applied?i.newExpiry:i.oldExpiry,autoRenewingPlan:{autoRenewEnabled:true},latestSuccessfulOrderId:orderId}]})};
+ }};
+ return {i,port,creds,order,calls,args,token,orderId,setReadFail:()=>{failReadback=true;},setConfirmLost:()=>{loseConfirm=true;},run:()=>ws.applyGoogleReward(port,i,target,creds,now)};
+}
+test('Actual service adapter preserves receipt across failed provider reread; no duplicate apply; no raw token/order or credential in RPC',async()=>{
+ const f=recoveryFixture();f.setReadFail();assert.equal(await f.run(),'ambiguous');assert.equal(await f.run(),'confirmed');
+ assert.equal(f.calls.filter(x=>x==='apply').length,1);assert.equal(f.calls.filter(x=>x==='dry').length,1);
+ assert.ok(f.calls.indexOf('rewards_worker_record_google_v1')<f.calls.lastIndexOf('subscription'));
+ assert.equal(f.calls.filter(x=>x==='order').length,2);
+ for(const raw of [f.token,f.orderId,f.creds.accessToken])assert.ok(!JSON.stringify(f.args).includes(raw));
+});
+test('Actual service adapter does not repeat provider work after lost successful DB confirmation reply',async()=>{
+ const f=recoveryFixture();f.setConfirmLost();assert.equal(await f.run(),'ambiguous');const count=f.calls.length;
+ assert.equal(await f.run(),'confirmed');assert.deepEqual(f.calls.slice(count),['rewards_worker_google_attempt_v1']);
+});
+for(const badOrder of [{refundEvent:{}},{partialRefundEvents:[{}]},{cancellationEvent:{}}])test('Actual recovery refuses refunded or cancelled paid order '+JSON.stringify(badOrder),async()=>{
+ const f=recoveryFixture();f.setReadFail();assert.equal(await f.run(),'ambiguous');Object.assign(f.order.orderHistory,badOrder);
+ assert.equal(await f.run(),'ambiguous');assert.equal(f.calls.filter(x=>x==='apply').length,1);assert.ok(!f.calls.includes('rewards_worker_confirm_google_v1'));
+});
+test('Actual adapter rejects wrong token/base plan/package before provider or DB call',async()=>{
+ const f=recoveryFixture();for(const [i,c] of [[{...f.i,basePlanId:'02-yearly'},f.creds],[f.i,{...f.creds,token:'other'}],[f.i,{...f.creds,packageName:'other'}]])assert.equal(await ws.applyGoogleReward(f.port,i,'target',c,now),'review');
+ assert.deepEqual(f.calls,[]);
+});
+
+test('Disabled program short-circuits before provider calls',async()=>{const f=workerPort({attempt:async()=>({state:'closed'})});assert.equal(await gw.executeReservedGoogleReward(intent,f.port,now),'closed');assert.deepEqual(f.calls,[]);});
