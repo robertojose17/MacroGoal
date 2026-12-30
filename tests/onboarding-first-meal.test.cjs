@@ -141,9 +141,9 @@ test('verified new Free exit and onboarding purchase success stage the same offe
   const complete = read('app/onboarding/complete.tsx');
   const subscription = read('app/subscription.tsx');
   const hook = read('hooks/useFirstAppNotificationPrompt.ts');
-  assert.match(complete, /const enterSavedAccount = async \(offerFirstMeal = false\) =>/);
-  assert.match(complete, /!entry\.owner \|\| !await entry\.confirmOnboarding\(entry\.owner\)[\s\S]+if \(offerFirstMeal\) firstMealAutoOpen\.stage\(entry\.owner\)/);
-  assert.match(complete, /!onboarding\.saved \|\| user\?\.id !== entry\.owner \|\| !await enterSavedAccount\(true\)/);
+  assert.match(complete, /const enterSavedAccount = async \(offerFirstMeal = false\) => runVerifiedExit\(/);
+  assert.match(complete, /await entry\.confirmOnboarding\(owner\)[\s\S]+if \(offerFirstMeal\) firstMealAutoOpen\.stage\(owner\)/);
+  assert.match(complete, /const handleSkipTrial = async \(\) => \{\s*await enterSavedAccount\(true\)/);
   assert.match(complete, /onboarding\.priorComplete \? void enterSavedAccount\(\)/);
   assert.match(subscription, /const finishOnboardingWithoutPlan = async[\s\S]+owner !== entry\.owner \|\| !mayOpenTabs\(owner, entry\.gate\)[\s\S]+firstMealAutoOpen\.stage\(owner\)/);
   assert.match(hook, /firstMealPromptShowing \|\| !eligible \|\| loading/);

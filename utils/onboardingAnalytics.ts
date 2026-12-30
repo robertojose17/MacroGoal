@@ -131,7 +131,8 @@ export function trackOnboardingEvent(
  */
 export async function trackPaywallActionOnce(
   action: 'trial' | 'skip',
-  sessionId?: string
+  sessionId?: string,
+  verifiedOwner?: string
 ): Promise<void> {
   try {
     const session_id = sessionId ?? await getOrCreateSessionId();
@@ -145,8 +146,9 @@ export async function trackPaywallActionOnce(
     }
     await AsyncStorage.setItem(guardKey, action);
 
-    const { data: { user } } = await supabase.auth.getUser().catch(() => ({ data: { user: null } }));
-    const user_id = user?.id ?? null;
+    // The verified exit may supply its captured owner, avoiding a second auth
+    // request after navigation and accidental attribution to a later account.
+    const user_id = verifiedOwner ?? (await supabase.auth.getUser().catch(() => ({ data: { user: null } }))).data.user?.id ?? null;
 
     console.log('[Analytics] trackPaywallActionOnce: recording first action:', action, { session_id, user_id });
 

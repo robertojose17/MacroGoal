@@ -13,6 +13,7 @@ import FoodPreferenceChip from '@/components/FoodPreferenceChip';
 import OnboardingBirthCalendar from '@/components/OnboardingBirthCalendar';
 import { calendarAge, dateYearsAgo, profileCalendarToday } from '@/utils/birthDate';
 import { OnboardingEntry } from '@/features/onboarding/entryContext';
+import { authEntryDeadline } from '@/utils/authEntryDeadline';
 import { firstMealAutoOpen } from '@/features/onboarding/firstMealOffer';
 import { metricLossRateLabel } from '@/utils/weightUnits';
 import { PremiumCheckpointInline } from '@/components/PremiumCheckpointInline';
@@ -108,15 +109,63 @@ export default function CompleteOnboardingScreen() {
     try { return profileCalendarToday(onboarding.snapshot?.profile.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone); }
     catch { return profileCalendarToday('UTC'); }
   };
-  const enterSavedAccount = async (offerFirstMeal = false) => {
-    if (!entry.owner || !await entry.confirmOnboarding(entry.owner)) {
-      Alert.alert(t('common.error'),t('onboarding.entryNotVerified',{defaultValue:'We could not verify your setup. Please try again.'}));
+  const exitOwner = useRef<string | null>(entry.owner);
+  exitOwner.current = entry.owner;
+  const exitInFlight = useRef(false);
+  const completedExitOwner = useRef<string | null>(null);
+  useEffect(() => {
+    exitOwner.current = entry.owner;
+    return () => { exitOwner.current = null; };
+  }, [entry.owner]);
+
+  const entryRetry = () => Alert.alert(t('common.error'),t('onboarding.entryNotVerified',{defaultValue:'We could not verify your setup. Please try again.'}));
+  // All exit paths share an in-flight gate. Only an already verified owner may
+  // navigate; optional metrics/storage must never delay that navigation.
+  const runVerifiedExit = async (
+    requireSaved: boolean, verifyAuth: boolean, terminal: boolean,
+    onVerified: (owner: string) => boolean,
+  ) => {
+    const owner = entry.owner;
+    if (exitInFlight.current || (owner && completedExitOwner.current === owner)) return false;
+    if (!owner || (requireSaved && !onboarding.saved)) { entryRetry(); return false; }
+    exitInFlight.current = true;
+    try {
+      if (verifyAuth) {
+        const result = await authEntryDeadline(supabase.auth.getUser(), 7000);
+        if (exitOwner.current !== owner) return false;
+        if (!result || result.error || result.data.user?.id !== owner) { entryRetry(); return false; }
+      }
+      if (exitOwner.current !== owner) return false;
+      if (!await entry.confirmOnboarding(owner)) {
+        if (exitOwner.current === owner) entryRetry();
+        return false;
+      }
+      if (exitOwner.current !== owner) return false;
+      const navigated = onVerified(owner);
+      if (navigated && terminal) completedExitOwner.current = owner;
+      return navigated;
+    } catch {
+      if (exitOwner.current === owner) entryRetry();
       return false;
+    } finally {
+      exitInFlight.current = false;
     }
-    if (offerFirstMeal) firstMealAutoOpen.stage(entry.owner);
-    router.replace('/(tabs)/(home)');
-    return true;
   };
+  const recordPaywallExit = (action: 'trial' | 'skip', owner: string) => {
+    const sessionId = sessionIdRef.current;
+    if (sessionId) void trackPaywallActionOnce(action, sessionId, owner).catch(() => {});
+  };
+  const enterSavedAccount = async (offerFirstMeal = false) => runVerifiedExit(
+    offerFirstMeal, offerFirstMeal, true, owner => {
+      if (offerFirstMeal) firstMealAutoOpen.stage(owner);
+      router.replace('/(tabs)/(home)');
+      if (offerFirstMeal) {
+        recordPaywallExit('skip', owner);
+        void Promise.resolve().then(() => AsyncStorage.setItem(`first_launch_done_${owner}`, 'true')).catch(() => {});
+      }
+      return true;
+    },
+  );
   // Preview is read-only. The user must explicitly accept these targets before
   // the atomic production RPC can write profile + goal together.
   const form = useMemo(() => ({dateOfBirth, sex, units, heightFeet, heightInches, heightCm, weight, goalWeight,
@@ -267,34 +316,31 @@ export default function CompleteOnboardingScreen() {
 
   const handleChoosePlanDays = async () => {
     const preview = reviewed.preview;
-    if (!onboarding.saved || !canChooseDays || !preview || preview.owner !== entry.owner ||
-        !await entry.confirmOnboarding(preview.owner)) return;
-    router.replace(reviewedPlanningRoute(preview.id));
+    if (!canChooseDays || !preview || preview.owner !== entry.owner) return;
+    await runVerifiedExit(true, false, true, owner => {
+      if (preview.owner !== owner) return false;
+      router.replace(reviewedPlanningRoute(preview.id));
+      return true;
+    });
   };
 
   const handleStartTrial = async (premiumFlow: PremiumFlow) => {
-    if (!onboarding.saved || !entry.owner || !await entry.confirmOnboarding(entry.owner)) {
-      Alert.alert(t('common.error'),t('onboarding.entryNotVerified',{defaultValue:'We could not verify your setup. Please try again.'}));
-      return;
-    }
-    if (onboardingReviewedEnabled) {
-      const preview = reviewed.preview;
-      if (!preview || preview.owner !== entry.owner || canChooseDays) return;
-      const route = premiumEntry('onboarding_complete', false, premiumFlow);
-      router.push({...route,params:{...route.params,reviewedPreview:preview.id,reviewedOwner:preview.owner}});
-      return;
-    }
-    await trackPaywallActionOnce('trial', sessionIdRef.current ?? undefined);
-    router.push(premiumEntry('onboarding_complete', false, premiumFlow));
+    await runVerifiedExit(true, false, false, owner => {
+      if (onboardingReviewedEnabled) {
+        const preview = reviewed.preview;
+        if (!preview || preview.owner !== owner || canChooseDays) return false;
+        const route = premiumEntry('onboarding_complete', false, premiumFlow);
+        router.push({...route,params:{...route.params,reviewedPreview:preview.id,reviewedOwner:preview.owner}});
+        return true;
+      }
+      router.push(premiumEntry('onboarding_complete', false, premiumFlow));
+      recordPaywallExit('trial', owner);
+      return true;
+    });
   };
 
   const handleSkipTrial = async () => {
-    console.log('[Onboarding] Skip trial pressed');
-    await trackPaywallActionOnce('skip', sessionIdRef.current ?? undefined);
-    console.log('[Onboarding] Skip trial → open first-meal registration');
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!onboarding.saved || user?.id !== entry.owner || !await enterSavedAccount(true)) return;
-    void AsyncStorage.setItem(`first_launch_done_${user.id}`, 'true').catch(() => {});
+    await enterSavedAccount(true);
   };
 
   // ─── Helpers ───────────────────────────────────────────────────────────────
