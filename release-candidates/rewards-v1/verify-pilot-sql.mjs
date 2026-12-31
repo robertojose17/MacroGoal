@@ -21,7 +21,14 @@ create function public.common_premium_read_scope_v1(uuid,text) returns jsonb lan
 for(const f of ['FOUNDATION','PILOT','PAID-INGRESS','PAID-WORKER'])await db.exec(fs.readFileSync(new URL('./'+f+'.CANDIDATE.sql',import.meta.url),'utf8'));
 let n=0;async function test(name,f){await f();console.log('PASS',name);n++}
 const read=async(q,p=[])=> (await db.query(q,p)).rows[0];
-const owners=(await db.query("select gen_random_uuid() id from generate_series(1,30)")).rows.map(x=>x.id);
+// Fixed synthetic IDs; deliberately exercise one control and two treatments
+// before capacity. Random first four control IDs could make this regression fail.
+const rows=(await db.query("select md5('reward-pilot-fixture:'||n)::uuid id,(hashtextextended((md5('reward-pilot-fixture:'||n)::uuid)::text,741831)&1)=0 treatment from generate_series(1,30) n order by n")).rows;
+const first=rows.slice(0,6), rest=rows.slice(6);
+const treatedFixtures=rest.filter(x=>x.treatment),controlFixtures=rest.filter(x=>!x.treatment);
+assert.ok(treatedFixtures.length>=2&&controlFixtures.length>=1);
+const explicit=[treatedFixtures[0],controlFixtures[0],treatedFixtures[1]];
+const owners=[...first,...explicit,...rest.filter(x=>!explicit.includes(x))].map(x=>x.id);
 for(const a of owners){await db.query('insert into auth.users(id) values($1)',[a]);await db.query('insert into users(id) values($1)',[a]);}
 const [A,B,C,D,E,F]=owners, product='macrogoal_premium:01-monthly';
 const pre=async(a,store='android',p=product)=>(await read('select public.rewards_pilot_preflight_v1($1,$2,$3) v',[a,store,p])).v;

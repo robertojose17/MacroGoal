@@ -9,8 +9,19 @@ import {GOOGLE_MONTHLY as plan} from './verified-catalog.ts';
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
 const hash=(s:string)=>createHash('sha256').update(s,'utf8').digest('hex');
 type Credentials={rcReadKey:string;readToken:()=>Promise<string|null>;fetcher?:typeof fetch};
-type Result={state:'disabled'|'closed'|'checked'|'unavailable';tick:boolean;paid:number;award:'none'|'pending'|'confirmed'|'ambiguous'|'free_started'|'validated';unknown:number};
-const blank=(state:Result['state']):Result=>({state,tick:false,paid:0,award:'none',unknown:0});
+type Coverage={opened:number;settled:number;dueDays:number;missingTargets:number;readyRemaining:number;enabled:boolean;busy:boolean};
+type Result={state:'disabled'|'closed'|'checked'|'unavailable';tick:boolean;coverage:Coverage|null;paid:number;award:'none'|'pending'|'confirmed'|'ambiguous'|'free_started'|'validated';unknown:number};
+const blank=(state:Result['state']):Result=>({state,tick:false,coverage:null,paid:0,award:'none',unknown:0});
+function readCoverage(raw:unknown):Coverage|null{
+ if(!raw||typeof raw!=='object')return null;
+ const v=raw as Partial<Coverage>;
+ const isCount=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
+ if(typeof v.enabled!=='boolean'||typeof v.busy!=='boolean'||!isCount(v.opened)||!isCount(v.settled)||
+   !isCount(v.dueDays)||!isCount(v.missingTargets)||!isCount(v.readyRemaining)||v.opened>20||v.settled>20||
+   v.dueDays!==v.opened+v.missingTargets+v.readyRemaining||
+   ((!v.enabled||v.busy)&&(v.dueDays!==0||v.settled!==0)))return null;
+ return {enabled:v.enabled,busy:v.busy,opened:v.opened,settled:v.settled,dueDays:v.dueDays,missingTargets:v.missingTargets,readyRemaining:v.readyRemaining};
+}
 async function data(port:ServiceRpc,fn:string,args:Record<string,unknown>){
  const response=await port.rpc(fn,args);if(response.error)throw Error('rpc_failed');return response.data;
 }
@@ -26,8 +37,15 @@ export async function runAndroidFulfillment(port:ServiceRpc,enabled:boolean,allo
   // Bounded day snapshot/settlement. Schedule at <=1 min only after capacity
   // verification; the existing tick can open a day only in 23:55-00:00 local.
   if(allowApply===true){
-   const tick=await tickRewards(port,20) as {enabled?:unknown};
-   result.tick=tick?.enabled===true;
+   const coverage=readCoverage(await tickRewards(port,20));
+   if(!coverage)return {...result,state:'unavailable'};
+   result.coverage=coverage;
+   result.tick=coverage.enabled&&!coverage.busy;
+   if(coverage.busy)return {...result,state:'unavailable'};
+   // Ready snapshot work has a five-minute deadline. Release the worker lease
+   // promptly so the next scheduled tick can drain it before provider I/O.
+   // Missing goals alone do not stop an unrelated already-earned award.
+   if(coverage.readyRemaining>0)return result;
    const paid=await runDueGooglePaid(port,creds,now);
    result.paid=paid.registered;
   }

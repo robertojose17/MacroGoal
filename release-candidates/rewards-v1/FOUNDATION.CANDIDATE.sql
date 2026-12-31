@@ -322,28 +322,53 @@ BEGIN
 END $$;
 
 -- Bounded private worker tick (scheduler not installed in this candidate).
--- Snapshot the currently accepted single active target just before local midnight;
--- no reconstruction from editable past goals. If a target is ambiguous or a tick
--- misses the boundary, expose missing coverage for remediation, never invent points.
+-- Determine prospective full-day eligibility and the unique accepted active target
+-- BEFORE limiting writes. Missing/ambiguous goals never monopolize the batch; a
+-- corrected goal is eligible on the next tick before midnight, never after it.
+-- Counts are a per-tick gauge of distinct pending cycle-days, not additive events.
 CREATE FUNCTION rewards_private.tick(p_limit integer DEFAULT 50) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
-DECLARE r record; n integer:=0; opened integer:=0; settled integer:=0; missing integer:=0; cal float8; prot float8; lim integer;
+DECLARE r record; opened integer:=0; settled integer:=0; due_days integer:=0;
+ missing integer:=0; lim integer; t timestamptz:=statement_timestamp();
 BEGIN
  lim:=least(100,greatest(1,coalesce(p_limit,50)));
  IF NOT EXISTS(SELECT 1 FROM rewards_private.program WHERE singleton AND capture_enabled) THEN
-   RETURN jsonb_build_object('opened',0,'settled',0,'missingTargets',0,'enabled',false);
+   RETURN jsonb_build_object('opened',0,'settled',0,'dueDays',0,'missingTargets',0,'readyRemaining',0,'enabled',false,'busy',false);
  END IF;
- -- Restrict to enrolled cycles about to cross midnight; no scans of generic accounts.
- FOR r IN SELECT c.id,c.owner,((statement_timestamp() AT TIME ZONE c.timezone)::date+1) as next_day
-   FROM rewards_private.cycles c WHERE c.status='active' AND c.cycle_end>statement_timestamp()
-   AND ((statement_timestamp() AT TIME ZONE c.timezone)::time)>=time '23:55'
-   AND NOT EXISTS(SELECT 1 FROM rewards_private.days d WHERE d.cycle_id=c.id AND d.day=(statement_timestamp() AT TIME ZONE c.timezone)::date+1)
-   ORDER BY c.id LIMIT lim
+ -- Serialize standalone ticks without waiting behind an overlapping scheduler.
+ IF NOT pg_try_advisory_xact_lock(741834,1) THEN
+   RETURN jsonb_build_object('opened',0,'settled',0,'dueDays',0,'missingTargets',0,'readyRemaining',0,'enabled',true,'busy',true);
+ END IF;
+ -- Only the capped pilot's active cycles, not generic accounts. Compute the same
+ -- local full-day bounds as open_day, including DST and the 30-day cutoff.
+ FOR r IN
+   WITH pending AS MATERIALIZED (
+     SELECT c.id,c.owner,l.next_day
+     FROM rewards_private.cycles c
+     CROSS JOIN LATERAL (SELECT (t AT TIME ZONE c.timezone)::date+1 AS next_day) l
+     CROSS JOIN LATERAL (SELECT l.next_day::timestamp AT TIME ZONE c.timezone AS a,
+       (l.next_day+1)::timestamp AT TIME ZONE c.timezone AS b) bounds
+     WHERE c.status='active' AND c.cycle_end>t
+     AND (t AT TIME ZONE c.timezone)::time>=time '23:55'
+     AND t>=bounds.a-interval '5 minutes' AND t<=bounds.a
+     AND bounds.a>=c.cycle_start AND bounds.b<=c.cycle_end
+     AND l.next_day >= (c.cycle_end AT TIME ZONE c.timezone)::date-30
+     AND NOT EXISTS(SELECT 1 FROM rewards_private.days d WHERE d.cycle_id=c.id AND d.day=l.next_day)
+   ), targets AS MATERIALIZED (
+     SELECT p.id,p.next_day,g.cal,g.prot,
+       coalesce(g.n=1 AND g.cal>0 AND g.cal<'Infinity'::float8 AND g.prot>0 AND g.prot<'Infinity'::float8,false) AS valid
+     FROM pending p
+     CROSS JOIN LATERAL (
+       SELECT count(*) n,min(g.daily_calories)::float8 cal,min(g.protein_g)::float8 prot
+       FROM public.goals g WHERE g.user_id=p.owner AND g.is_active IS TRUE
+     ) g
+   )
+   SELECT id,next_day,cal,prot,valid,count(*) OVER () AS due_count,
+     count(*) FILTER(WHERE NOT valid) OVER () AS missing_count
+   FROM targets ORDER BY valid DESC,id LIMIT lim
  LOOP
-  SELECT count(*),min(g.daily_calories)::float8,min(g.protein_g)::float8 INTO n,cal,prot
-   FROM public.goals g WHERE g.user_id=r.owner AND g.is_active IS TRUE;
-  IF n<>1 OR cal IS NULL OR prot IS NULL OR cal<=0 OR prot<=0 THEN missing:=missing+1;
-  ELSIF rewards_private.open_day(r.id,r.next_day,cal,prot) THEN opened:=opened+1; END IF;
+   due_days:=r.due_count; missing:=r.missing_count;
+   IF r.valid AND rewards_private.open_day(r.id,r.next_day,r.cal,r.prot) THEN opened:=opened+1; END IF;
  END LOOP;
  FOR r IN SELECT d.cycle_id,d.day FROM rewards_private.days d JOIN rewards_private.cycles c ON c.id=d.cycle_id
    WHERE c.status IN ('active','closed') AND d.closed_at IS NULL AND d.ends_at<=statement_timestamp()
@@ -351,7 +376,8 @@ BEGIN
  LOOP
    IF rewards_private.close_day(r.cycle_id,r.day) THEN settled:=settled+1; END IF;
  END LOOP;
- RETURN jsonb_build_object('opened',opened,'settled',settled,'missingTargets',missing,'enabled',true);
+ RETURN jsonb_build_object('opened',opened,'settled',settled,'dueDays',due_days,'missingTargets',missing,
+   'readyRemaining',greatest(0,due_days-missing-opened),'enabled',true,'busy',false);
 END $$;
 
 -- Store mutation reservation. Trusted worker must hold this state before calling

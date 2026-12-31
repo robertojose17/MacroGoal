@@ -19,9 +19,21 @@ all gates are verified; do not use a real customer token for testing.
 - Eventual scheduler should invoke the private endpoint without a body, no more than
   once per minute, to catch the existing local-midnight snapshot window. It must
   honor the three-minute lease, time budget and kill switches. A tick is capped at
-  20 opened and 20 closed days, paid intake at 3, awards at 1. If throughput falls
-  behind or a target snapshot is missing, alert and pause enrollment rather than
-  backdate a day. No pg_cron entry is part of this candidate.
+  20 opened and 20 closed days, paid intake at 3, awards at 1. Snapshot selection
+  filters partial or out-of-window days before the limit and prioritizes valid
+  unique targets; missing targets cannot starve healthy members. Corrected targets
+  retry only before their local cutoff. The service endpoint returns coverage
+  counters: dueDays (distinct unopened eligible cycle-days at tick start),
+  missingTargets (unavailable/ambiguous target subset), opened and readyRemaining.
+  Treat these as gauges per tick, never a sum of missing-target retry events.
+  A busy or invalid tick is unavailable, not successful. While ready snapshots
+  remain, release the lease without provider I/O so the next minute can drain
+  them. Missing goals alone never starve unrelated already-earned awards.
+  Alert on unresolved
+  coverage at the end of a local window, missed ticks, or growing backlog; pause
+  enrollment rather than backdate a day. A 50-member pilot at most needs three
+  successful 20-write ticks per window; never enlarge the pilot without measured
+  capacity and margin for missed ticks. No pg_cron entry is part of this candidate.
 - Exact order ID, positive processed order, SKU, package, owner, active subscription,
   lineage hash, ETag and expiry are reread. A successful validateOnly must match the
   intended expiry. Following the lease/erasure-fenced reservation, at most one
@@ -53,7 +65,9 @@ verify aggregate equivalence with raw ledger and preserve the earned-day/award a
 Only after settlement/dispute retention is approved, use a bounded, service-only,
 idempotent cleanup for raw rows whose closed aggregate is confirmed and whose
 period is settled, preserving erasure handling and all proof/award records.
-No raw entries are deleted by this candidate. A DELETE alone does not shrink
+Never broadly delete source cycles to save storage: their linked free cycles and
+proof/earned records can cascade away. No raw entries are deleted by this
+candidate. A DELETE alone does not shrink
 Postgres allocated disk; assess autovacuum/dead tuple pressure and growth
 before any retention plan or maintenance. Reconcile the storage budget or delay
 enrollment; do not upgrade billing without Roberto's approval.
