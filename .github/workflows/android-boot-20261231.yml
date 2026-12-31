@@ -1,0 +1,47 @@
+name: Android native QA environment (one-time)
+on:
+  push:
+    branches: [qa/android-boot-20261231]
+    paths: ['.github/workflows/android-boot-20261231.yml']
+permissions: {}
+concurrency:
+  group: android-boot-20261231
+  cancel-in-progress: true
+jobs:
+  boot:
+    if: github.repository == 'robertojose17/MacroGoal' && github.event_name == 'push' && !github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Check standard runner KVM and boot an empty Android image
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          sdk="${ANDROID_HOME:?required Android SDK}"
+          emulator="$sdk/emulator/emulator"
+          adb="$sdk/platform-tools/adb"
+          manager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+          avdmanager="$sdk/cmdline-tools/latest/bin/avdmanager"
+          image='system-images;android-35;google_apis_playstore;x86_64'
+          test -x "$emulator" && test -x "$adb" && test -x "$manager" && test -x "$avdmanager"
+          "$emulator" -accel-check
+          timeout 340 "$manager" --install "$image" </dev/null
+          printf 'no\n' | "$avdmanager" create avd --force --name macro_goal_boot_smoke --package "$image"
+          "$emulator" -avd macro_goal_boot_smoke -port 5554 -accel on -no-window -no-audio -no-boot-anim -no-snapshot -wipe-data -gpu swiftshader_indirect -netdelay none -netspeed full >"$RUNNER_TEMP/emulator-boot.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; "$adb" kill-server >/dev/null 2>&1 || true' EXIT
+          for attempt in $(seq 1 48); do
+            if ! kill -0 "$pid" 2>/dev/null; then echo "Emulator exited"; exit 1; fi
+            state="$(timeout 5 "$adb" -s emulator-5554 get-state 2>/dev/null || true)"
+            if [[ "$state" == device ]] && [[ "$(timeout 5 "$adb" -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)" == 1 ]]; then
+              echo 'PASS: native Android emulator booted with KVM'
+              "$adb" -s emulator-5554 shell getprop ro.build.version.sdk
+              "$adb" -s emulator-5554 shell getprop ro.product.cpu.abi
+              "$adb" -s emulator-5554 shell pm path com.android.vending
+              exit 0
+            fi
+            sleep 5
+          done
+          echo 'FAIL: Android boot not confirmed within bounded check'; exit 1
