@@ -34,6 +34,9 @@ import Constants from 'expo-constants';
 import Purchases, { LOG_LEVEL, isPurchasesAvailable, withRevenueCatUser, revenueCatLeaseCurrent, getRevenueCatOffering } from '@/utils/purchases';
 import type { RevenueCatLease } from '@/utils/purchases';
 import { usePremium } from '@/hooks/usePremium';
+import { useRewardStatus } from '@/features/rewards/useRewardStatus';
+import { mayAdvertiseReward } from '@/features/rewards/contract';
+import { rewardOfferCopy } from '@/features/rewards/presentation';
 import { premiumEntitlement } from '@/utils/premiumEntitlement';
 import { validateAndAttributeCode } from '@/utils/affiliateApi';
 import { syncPremiumMembership } from '@/utils/premiumSync';
@@ -134,6 +137,7 @@ export default function SubscriptionScreen() {
   const [activePlan, setActivePlan] = useState<'monthly' | 'yearly'>('yearly');
   const [selectedFeature, setSelectedFeature] = useState<FeatureKey | null>(null);
   const [showAllFeatures, setShowAllFeatures] = useState(false);
+  const [showRewardDetails, setShowRewardDetails] = useState(false);
   const params = useLocalSearchParams<{ autoStart?: string; source?: string; flowId?: string; originScreen?: string; planningOffer?: string;
     recipePlanId?: string; recipePlanDate?: string; recipePlanMeal?: string; recipePlanOwner?: string; reviewedPreview?: string; reviewedOwner?: string }>();
   const { autoStart, source, flowId, originScreen, planningOffer } = params;
@@ -201,6 +205,8 @@ export default function SubscriptionScreen() {
     ['P1Y', 'P12M'].includes(pkg.product?.subscriptionPeriod) ||
     (!pkg.product?.subscriptionPeriod && pkg.packageType === 'ANNUAL')
   );
+  const {status: rewardOfferStatus} = useRewardStatus(!isPremium && !premiumLoading && !purchasing && Boolean(resolvedMonthlyPkg?.product?.identifier), null, resolvedMonthlyPkg?.product?.identifier ?? null);
+
 
   // All native SDK identity mutations go through the shared coordinator.
   const initializationRef = React.useRef(0);
@@ -885,6 +891,8 @@ export default function SubscriptionScreen() {
     },
   ];
 
+  const rewardCopy = rewardOfferCopy(esPlanning, Platform.OS==='ios'?'ios':'android');
+  const showRewardOfferDetails = mayAdvertiseReward(rewardOfferStatus, resolvedMonthlyPkg?.product?.subscriptionPeriod, resolvedMonthlyPkg?.product?.identifier);
   return (
     <>
       <View style={styles.newRoot}>
@@ -991,6 +999,16 @@ export default function SubscriptionScreen() {
                 <Text style={styles.nativePlanPeriod}>
                   {t(plan === 'yearly' ? 'subscription.billedYearly' : 'subscription.billedMonthly')}
                 </Text>
+                {plan === 'monthly' && mayAdvertiseReward(rewardOfferStatus, pkg.product?.subscriptionPeriod, pkg.product?.identifier) && (
+                  <View style={{marginTop:8,gap:4}}>
+                    <Text style={{color:'#77D9A0',fontSize:15,fontWeight:'700'}}>
+                      {rewardCopy.title}
+                    </Text>
+                    <Text style={{color:'#ddd',fontSize:12,lineHeight:17}}>
+                      {rewardCopy.qualifier}
+                    </Text>
+                  </View>
+                )}
                 {plan === 'yearly' && yearlyMonthlyEquiv && (
                   <Text style={styles.nativePlanEquivalent}>
                     {'≈ '}{yearlyMonthlyEquiv}{t('subscription.perMonth')}
@@ -1000,6 +1018,23 @@ export default function SubscriptionScreen() {
             ))}
           </View>
 
+          {showRewardOfferDetails && (
+            <View style={{marginHorizontal:16,marginTop:8,gap:6}}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityState={{expanded:showRewardDetails,disabled:purchasing}}
+                disabled={purchasing}
+                onPress={()=>setShowRewardDetails(prev=>!prev)}
+                style={{minHeight:44,justifyContent:'center'}}
+              >
+                <Text style={{color:'#80BDCB',fontSize:14,fontWeight:'600'}}>{rewardCopy.detailsLabel} {showRewardDetails?'▲':'▼'}</Text>
+              </TouchableOpacity>
+              {showRewardDetails && <>
+                <Text style={{color:'#ddd',fontSize:13,lineHeight:19}}>{rewardCopy.details}</Text>
+                <Text style={{color:'#ddd',fontSize:13,lineHeight:19}}>{rewardCopy.management}</Text>
+              </>}
+            </View>
+          )}
           {/* Native code entry is temporarily hidden; attribution and purchase handlers are retained. */}
 
           <View style={styles.newCtaSection}>
