@@ -25,21 +25,30 @@ jobs:
           manager="$sdk/cmdline-tools/latest/bin/sdkmanager"
           avdmanager="$sdk/cmdline-tools/latest/bin/avdmanager"
           image='system-images;android-35;google_apis_playstore;x86_64'
-          test -x "$emulator" && test -x "$adb" && test -x "$manager" && test -x "$avdmanager"
+          if [[ ! -x "$manager" ]]; then
+            manager="$(find "$sdk/cmdline-tools" -mindepth 3 -maxdepth 3 -type f -name sdkmanager | sort | tail -1)"
+            test -n "$manager" && test -x "$manager" || { echo 'SDK manager unavailable'; exit 1; }
+            avdmanager="$(dirname "$manager")/avdmanager"
+          fi
+          test -x "$manager"
+          test -x "$avdmanager"
+          # Runner image does not preinstall the emulator. Use only the official SDK manager.
+          timeout 390 "$manager" --install emulator platform-tools "$image" </dev/null
+          test -x "$emulator"
+          test -x "$adb"
           "$emulator" -accel-check
-          timeout 340 "$manager" --install "$image" </dev/null
           printf 'no\n' | "$avdmanager" create avd --force --name macro_goal_boot_smoke --package "$image"
-          "$emulator" -avd macro_goal_boot_smoke -port 5554 -accel on -no-window -no-audio -no-boot-anim -no-snapshot -wipe-data -gpu swiftshader_indirect -netdelay none -netspeed full >"$RUNNER_TEMP/emulator-boot.log" 2>&1 &
+          "$emulator" -avd macro_goal_boot_smoke -port 5554 -accel on -no-window -no-audio -no-boot-anim -no-snapshot -wipe-data -gpu swiftshader -netdelay none -netspeed full >"$RUNNER_TEMP/emulator-boot.log" 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true; "$adb" kill-server >/dev/null 2>&1 || true' EXIT
           for attempt in $(seq 1 48); do
             if ! kill -0 "$pid" 2>/dev/null; then echo "Emulator exited"; exit 1; fi
             state="$(timeout 5 "$adb" -s emulator-5554 get-state 2>/dev/null || true)"
             if [[ "$state" == device ]] && [[ "$(timeout 5 "$adb" -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)" == 1 ]]; then
-              echo 'PASS: native Android emulator booted with KVM'
               "$adb" -s emulator-5554 shell getprop ro.build.version.sdk
               "$adb" -s emulator-5554 shell getprop ro.product.cpu.abi
               "$adb" -s emulator-5554 shell pm path com.android.vending
+              echo 'PASS: native Android emulator booted with KVM'
               exit 0
             fi
             sleep 5
