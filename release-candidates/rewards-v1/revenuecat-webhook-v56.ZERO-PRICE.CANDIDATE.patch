@@ -1,0 +1,30 @@
+--- revenuecat-webhook-v56/index.ts
++++ revenuecat-webhook-v56/index.ts
+@@ -4,15 +4,14 @@
+ function getAmountUSD(event) {
+   // Official RevenueCat promotional grants are free, never sales.
+   if (event.store === 'PROMOTIONAL' || event.period_type === 'PROMOTIONAL') return 0;
++  // A zero, missing, negative or malformed provider price is not a paid
++  // transaction. Do not manufacture revenue for an earned free period.
+   const raw = event.price_in_purchased_currency;
+-  const currency = (event.currency || 'USD').toUpperCase();
+-  if (raw && raw > 0) return Number(raw);
+-  const pid = (event.product_id || '').toLowerCase();
+-  if (pid.includes('year') || pid.includes('annual')) return 49.99;
+-  return 9.99;
++  return typeof raw === 'number' && Number.isFinite(raw) && raw > 0 ? raw : 0;
+ }
+ 
+ async function processReferralCommission(supabase, event, amountUSD) {
++  if (!Number.isFinite(amountUSD) || amountUSD <= 0) return;
+   const appUserId = event.app_user_id;
+   const productId = event.product_id || '';
+   console.log(`[Referral] Checking referral for user ${appUserId}`);
+@@ -50,6 +49,7 @@
+ 
+ // ─── Affiliate commission logic (INITIAL_PURCHASE, annual + non-trial only) ───
+ async function processAffiliateCommission(supabase, event, amountUSD, priceInPurchasedCurrency, currency, purchasedDate) {
++  if (!Number.isFinite(amountUSD) || amountUSD <= 0 || !Number.isFinite(priceInPurchasedCurrency) || priceInPurchasedCurrency <= 0) return;
+   try {
+     const appUserId = event.app_user_id;
+     const productId = event.product_id || '';
