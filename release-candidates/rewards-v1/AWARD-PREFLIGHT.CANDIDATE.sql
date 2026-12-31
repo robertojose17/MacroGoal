@@ -15,15 +15,16 @@ BEGIN
  SELECT e.cycle_id AS award_id,t.id AS target_id,s.owner,s.lineage_hash,
   t.cycle_start AS target_start,t.billing_at,t.period_kind, e.expected_old_expiry,
   e.expected_new_expiry,e.expected_etag_hash,e.google_order_hash,e.google_response_hash,
-  CASE WHEN e.state='processing' THEN 'receipt' ELSE 'earned' END AS mode,
-  row_number() OVER(PARTITION BY s.owner ORDER BY (e.state='processing') DESC,s.cycle_start,s.id) AS position
+  CASE WHEN e.state IN ('processing','confirmed') THEN 'receipt' ELSE 'earned' END AS mode,
+ CASE WHEN e.state='confirmed' THEN 'free' WHEN e.state='processing' THEN 'confirm' ELSE 'apply' END AS action,
+  row_number() OVER(PARTITION BY s.owner ORDER BY (e.state='confirmed') DESC,(e.state='processing') DESC,s.cycle_start,s.id) AS position
  FROM rewards_private.earned e
  JOIN rewards_private.cycles s ON s.id=e.cycle_id AND s.store='android'
   AND s.product_id='macrogoal_premium:01-monthly' AND s.status IN ('active','closed')
  JOIN rewards_private.cycles t ON t.owner=s.owner AND t.store=s.store AND t.product_id=s.product_id
   AND t.lineage_hash=s.lineage_hash AND t.cycle_start>=s.cycle_start AND
   ((e.state='earned' AND t.status='active') OR
-   (e.state='processing' AND t.id=e.reserved_target_cycle_id AND t.status IN ('active','closed')))
+   (e.state IN ('processing','confirmed') AND t.id=e.reserved_target_cycle_id AND t.status IN ('active','closed')))
  JOIN rewards_private.lineages l ON l.store=s.store AND l.product_id=s.product_id
   AND l.lineage_hash=s.lineage_hash AND l.owner=s.owner
  JOIN rewards_private.pilot_members m ON m.owner=s.owner AND m.treatment
@@ -48,6 +49,11 @@ BEGIN
  (e.state='processing' AND e.google_response_hash IS NOT NULL AND e.google_order_hash IS NOT NULL
   AND e.expected_etag_hash IS NOT NULL AND e.expected_old_expiry=t.billing_at
   AND e.expected_new_expiry>statement_timestamp())
+ OR
+ (e.state='confirmed' AND e.google_response_hash=e.confirmation_ref_hash AND e.google_order_hash IS NOT NULL
+  AND e.expected_etag_hash IS NOT NULL AND e.expected_old_expiry=t.cycle_end AND e.expected_old_expiry=t.billing_at
+  AND e.expected_old_expiry<=statement_timestamp() AND e.confirmed_next_charge_at=e.expected_new_expiry
+  AND e.expected_new_expiry>statement_timestamp() AND NOT EXISTS(SELECT 1 FROM rewards_private.cycles f WHERE f.source_reward_cycle_id=e.cycle_id))
  )
  ), bound AS (
  SELECT c.*, paid.order_id,paid.paid_start,paid.paid_end
@@ -68,7 +74,7 @@ BEGIN
  SELECT coalesce(jsonb_agg(jsonb_build_object(
   'awardCycleId',award_id,'targetCycleId',target_id,'owner',owner,'lineageHash',lineage_hash,
   'targetStart',target_start,'billingAt',billing_at,'periodKind',period_kind,
-  'mode',mode,'orderId',order_id,'paidStart',paid_start,'paidEnd',paid_end,
+  'mode',mode,'action',action,'orderId',order_id,'paidStart',paid_start,'paidEnd',paid_end,
   'oldExpiry',expected_old_expiry,'newExpiry',expected_new_expiry,'originalEtagHash',expected_etag_hash,
   'orderHash',google_order_hash,'proofHash',google_response_hash
  ) ORDER BY (mode='receipt') DESC,billing_at,award_id),'[]'::jsonb) INTO rows FROM bound;

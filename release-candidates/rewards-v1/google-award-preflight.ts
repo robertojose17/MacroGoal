@@ -6,7 +6,7 @@
 import {createHash} from 'node:crypto';
 import {GOOGLE_MONTHLY as plan,RC_PROJECT} from './verified-catalog.ts';
 import {normalizeGoogleForDeferral,verifyGoogleOrderForReward,type ServiceRpc} from './worker-service.ts';
-import {planGoogleDeferral,type GoogleIntent} from './billing.ts';
+import {planGoogleDeferral,type GoogleIntent,type GoogleMonthlyPurchase} from './billing.ts';
 
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const hashPattern=/^[a-f0-9]{64}$/;
@@ -20,6 +20,8 @@ type Base={
 export type AwardPreflightBinding=Base&({mode:'earned';oldExpiry:null;newExpiry:null;originalEtagHash:null;orderHash:null;proofHash:null}
  |{mode:'receipt';oldExpiry:string;newExpiry:string;originalEtagHash:string;orderHash:string;proofHash:string});
 type Preflight='ready'|'verified_receipt'|'pending';
+// Private in-memory observation for service worker only; never returned to clients.
+export type AwardObservation={binding:AwardPreflightBinding;token:string;intent:GoogleIntent;live:GoogleMonthlyPurchase};
 const date=(x:unknown)=>typeof x==='string'?Date.parse(x):NaN;
 function parseBinding(raw:unknown,now:number):AwardPreflightBinding|null {
  if(!raw||typeof raw!=='object'||Array.isArray(raw)||!Number.isFinite(now))return null;
@@ -70,7 +72,7 @@ async function getJson(fetcher:typeof fetch,url:string,secret:string,signal:Abor
 // Independently re-read current RevenueCat owner and exact paid order, then
 // Google current subscription. A generic extension event/date alone is never
 // sufficient. Nothing mutable, no secret or provider data is returned.
-export async function preflightGoogleAward(raw:unknown,credentials:Credentials,now:number):Promise<Preflight>{
+export async function preflightGoogleAward(raw:unknown,credentials:Credentials,now:number,onVerified?:(v:AwardObservation)=>void):Promise<Preflight>{
  const b=parseBinding(raw,now);if(!b||typeof credentials.rcReadKey!=='string'||typeof credentials.playAccessToken!=='string'
   ||!credentials.rcReadKey.trim()||!credentials.playAccessToken.trim())return 'pending';
  const expectedExpiry=b.mode==='receipt'?b.newExpiry:b.billingAt;
@@ -87,9 +89,9 @@ export async function preflightGoogleAward(raw:unknown,credentials:Credentials,n
     s.product_id!==plan.rcCatalogProductId||s.store_subscription_identifier!==b.orderId||s.store!=='play_store'||
     s.environment!=='production'||s.ownership!=='purchased'||s.pending_payment!==false||s.gives_access!==true||
     s.status!=='active'||s.auto_renewal_status!=='will_renew'||s.pending_changes!=null||
-    !Number.isSafeInteger(s.current_period_starts_at)||s.current_period_starts_at>date(b.targetStart)||
+    !Number.isSafeInteger(s.current_period_starts_at)||s.current_period_starts_at>(b.mode==='receipt'&&now>=date(b.billingAt)?date(b.billingAt):date(b.targetStart))||
     s.current_period_ends_at!==date(expectedExpiry))return 'pending';
-  if(b.periodKind==='paid'&&s.current_period_starts_at!==date(b.targetStart))return 'pending';
+  if(b.periodKind==='paid'&&s.current_period_starts_at!==date(b.targetStart)&&!(b.mode==='receipt'&&now>=date(b.billingAt)&&s.current_period_starts_at===date(b.billingAt)))return 'pending';
   const app='https://androidpublisher.googleapis.com/androidpublisher/v3/applications/'+encodeURIComponent(plan.bundleOrPackage);
   const order=await getJson(fetcher,app+'/orders/'+encodeURIComponent(b.orderId),credentials.playAccessToken,signal);
   const token=order?.purchaseToken;
@@ -109,11 +111,12 @@ export async function preflightGoogleAward(raw:unknown,credentials:Credentials,n
   if(!verifyGoogleOrderForReward(order,b.orderId,token,intent))return 'pending';
   if(b.mode==='receipt'){
    // Do not reapply; validate the persisted exact provider response and readback.
-   return b.originalEtagHash!==hash(live.etag)&&googleAwardResponseHash(b,b.originalEtagHash,next)===b.proofHash
-     ?'verified_receipt':'pending';
+   if(b.originalEtagHash===hash(live.etag)||googleAwardResponseHash(b,b.originalEtagHash,next)!==b.proofHash)return 'pending';
+   onVerified?.({binding:b,token,intent,live});return 'verified_receipt';
   }
   // Pure planning only. Never invokes even validateOnly here.
-  return planGoogleDeferral(intent,{...live,latestOrderHash:hash(b.orderId)},now).outcome==='ready'?'ready':'pending';
+  if(planGoogleDeferral(intent,{...live,latestOrderHash:hash(b.orderId)},now).outcome!=='ready')return 'pending';
+  onVerified?.({binding:b,token,intent,live});return 'ready';
  }catch{return 'pending';}
 }
 type Summary={state:'disabled'|'closed'|'idle'|'checked'|'unavailable';candidates:number;ready:number;verifiedReceipts:number;pending:number;unknown:number};
