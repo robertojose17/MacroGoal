@@ -13,6 +13,9 @@ export function createFirstMealOffer() {
     available(owner: string, now = Date.now()) {
       return pending?.owner === owner && pending.expiresAt > now;
     },
+    expiresAt(owner: string) {
+      return pending?.owner === owner ? pending.expiresAt : null;
+    },
     consume(owner: string, now = Date.now()) {
       if (!pending || pending.owner !== owner || pending.expiresAt <= now) return false;
       pending = null;

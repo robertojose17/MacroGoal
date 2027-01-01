@@ -9,6 +9,7 @@ const rn={...tokens,Platform:{get OS(){return platform}},StyleSheet:{create:x=>x
 const mocks={
  react:{__esModule:true,default:React,...React},'react-native':rn,'expo-router':{Tabs,Redirect,useSegments:()=>segments,useRouter:()=>({push:r=>pushes.push(r)})},
  'react-i18next':{useTranslation:()=>({t:x=>x,i18n:{resolvedLanguage:'en'}})},'@/features/onboarding/entryContext':{OnboardingEntry:{}},
+ '@/hooks/useFirstMealOfferExpiry':{useFirstMealOfferExpiry:()=>{}},
  '@/hooks/useFirstAppNotificationPrompt':{useFirstAppNotificationPrompt:v=>notification.push(v)},'@/components/IconSymbol':{IconSymbol:Icon},'@/styles/commonStyles':{colors:{}},'@/hooks/useColorScheme':{useColorScheme:()=> 'light'},
  '@/components/AdBannerFooter':{AdBannerFooter:Footer},'@/components/OnboardingFirstMealPrompt':{__esModule:true,default:Legacy},
 };

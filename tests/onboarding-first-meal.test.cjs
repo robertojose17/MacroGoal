@@ -69,6 +69,7 @@ function mountTabs({ owner = 'new', state = 'verified', stage = true, segment = 
     '@/features/onboarding/entryContext': { OnboardingEntry: entry },
     '@/features/onboarding/entryGate': gate,
     '@/features/onboarding/firstMealOffer': { ...helpers, firstMealOffer: offer, firstMealAutoOpen: offer },
+    '@/hooks/useFirstMealOfferExpiry': { useFirstMealOfferExpiry: () => {} },
     '@/hooks/useFirstAppNotificationPrompt': { useFirstAppNotificationPrompt: state => suspended.push(state) },
     'react-native': { View: 'View', ActivityIndicator: 'ActivityIndicator', Platform:{OS:platform} },
     'expo-router': { Redirect: 'Redirect', Tabs: { Screen: 'Tab' }, useRouter: () => ({ push: path => paths.push(path) }), useSegments: () => ['(tabs)', segment] },

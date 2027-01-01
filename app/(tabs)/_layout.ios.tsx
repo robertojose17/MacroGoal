@@ -3,6 +3,7 @@ import React, { useCallback, useContext, useEffect, useReducer, useRef } from 'r
 import { OnboardingEntry } from '@/features/onboarding/entryContext';
 import { mayOpenTabs } from '@/features/onboarding/entryGate';
 import { useFirstAppNotificationPrompt } from '@/hooks/useFirstAppNotificationPrompt';
+import { useFirstMealOfferExpiry } from '@/hooks/useFirstMealOfferExpiry';
 import { ActivityIndicator, View } from 'react-native';
 import { Redirect, Tabs, useRouter, useSegments } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -30,6 +31,7 @@ function VerifiedTabs({ owner }: { owner: string }) {
   const foodTab = segments[0] === '(tabs)' && segments[1] === '(home)' &&
     (segments.length === 2 || (segments.length === 3 && segments[2] === 'index'));
   const showFirstMeal = foodTab && firstMealAutoOpen.available(owner);
+  useFirstMealOfferExpiry(owner, showFirstMeal ? firstMealAutoOpen.expiresAt(owner) : null, refreshFirstMeal);
   const pendingAction = useRef<FirstMealFoodAction | null>(null);
   const hasCurrentOwner = useRef(false);
   useEffect(() => {
@@ -37,6 +39,7 @@ function VerifiedTabs({ owner }: { owner: string }) {
     return () => { hasCurrentOwner.current = false; pendingAction.current = null; };
   }, [owner]);
   const chooseFirstMeal = useCallback((action: FirstMealFoodAction) => {
+    if (!hasCurrentOwner.current) return;
     if (!foodTab || !firstMealAutoOpen.consume(owner)) {
       refreshFirstMeal();
       return;
