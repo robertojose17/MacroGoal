@@ -24,6 +24,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTranslation } from 'react-i18next';
 import { getPaywallTop } from '@/utils/paywallTopContent';
+import { FREE_RETENTION_COPY_VERIFIED } from '@/utils/freeRetentionPolicy';
 import { planRecipePaywallCopy, planRecipeResumeRoute } from '@/utils/planRecipePaywall';
 import { colors, spacing, borderRadius, typography } from '@/styles/commonStyles';
 import { useColorScheme } from '@/hooks/useColorScheme';
@@ -889,6 +890,12 @@ export default function SubscriptionScreen() {
       title: contextualTop?.benefits[2].title ?? t('subscription.stayOnTrack'),
       desc: contextualTop?.benefits[2].desc ?? t('subscription.sellingPoint3Desc'),
     },
+    ...(FREE_RETENTION_COPY_VERIFIED ? [{
+      ios: 'lock.fill',
+      android: 'lock' as const,
+      title: t('subscription.retentionSellingPointTitle'),
+      desc: t('subscription.retentionSellingPointDesc'),
+    }] : []),
   ];
 
   const rewardCopy = rewardOfferCopy(esPlanning, Platform.OS==='ios'?'ios':'android');

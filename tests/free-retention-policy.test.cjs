@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict');
+const fs=require('fs');
+const ts=require(process.env.TS_PATH||'typescript');
+const {test}=require('node:test');
+const ex={};new Function('exports',ts.transpileModule(fs.readFileSync('utils/freeRetentionPolicy.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(ex);
+const d=ex.FREE_RETENTION_DAY_MS,now=Date.UTC(2027,4,1),base={lastVerifiedActivityAt:now-100*d,freeSince:now-100*d,noticePolicyEffectiveAt:now-60*d,noticeDeliveredAt:now-40*d,finalNoticeDeliveredAt:now-8*d,accountClass:'free',protectedIdentity:false,admin:false,billingOrAffiliateUnresolved:false,activityEvidenceComplete:true,activeErasurePolicyVerified:true};
+const check=(e)=>ex.evaluateFreeRetention({...base,...e},now);
+test('copy disabled, no live effect',()=>assert.equal(ex.FREE_RETENTION_COPY_VERIFIED,false));
+test('verified Free, 90 days, two delivered notices',()=>assert.equal(check({}).eligible,true));
+test('active Premium protected',()=>assert.equal(check({accountClass:'premium'}).eligible,false));
+test('unknown entitlement protected',()=>assert.equal(check({accountClass:'unknown'}).eligible,false));
+test('protected test identity and admin',()=>{assert.equal(check({protectedIdentity:true}).eligible,false);assert.equal(check({admin:true}).eligible,false)});
+test('billing or affiliate uncertainty protected',()=>assert.equal(check({billingOrAffiliateUnresolved:true}).eligible,false));
+test('policy not live',()=>assert.equal(check({activeErasurePolicyVerified:false}).eligible,false));
+test('activity within 90 days or absent does not qualify',()=>{assert.equal(check({lastVerifiedActivityAt:now-89*d}).eligible,false);assert.equal(check({lastVerifiedActivityAt:null}).eligible,false);assert.equal(check({activityEvidenceComplete:false}).eligible,false)});
+test('newly Free after Premium does not immediately age out',()=>assert.equal(check({freeSince:now-20*d}).eligible,false));
+test('existing account not retroactive; notice and grace',()=>{assert.equal(check({noticePolicyEffectiveAt:now-10*d}).eligible,false);assert.equal(check({noticeDeliveredAt:now-25*d}).eligible,false);assert.equal(check({finalNoticeDeliveredAt:now-4*d}).eligible,false);assert.equal(check({finalNoticeDeliveredAt:null}).eligible,false)});
+test('new activity invalidates old notices',()=>assert.equal(check({lastVerifiedActivityAt:now-20*d}).reason,'notice_stale'));
