@@ -10,8 +10,10 @@ const readToken=createGooglePlayAccessTokenReader(()=>{
  const raw=JSON.parse(env('GOOGLE_REWARDS_SERVICE_ACCOUNT_JSON'));
  return {email:typeof raw.client_email==='string'?raw.client_email:'',privateKey:typeof raw.private_key==='string'?raw.private_key:'',expectedEmail:env('GOOGLE_REWARDS_SERVICE_ACCOUNT_EMAIL')};
 });
+const RELEASE_LOCKED=true;
 Deno.serve(async req=>{
  const reply=(status:number,body:unknown)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json','cache-control':'no-store'}});
+ if(RELEASE_LOCKED)return reply(503,{state:'disabled'});
  if(req.method!=='POST')return reply(405,{state:'closed'});
  const expected=env('REWARDS_ANDROID_PAID_WORKER_AUTHORIZATION'),provided=req.headers.get('authorization')??'';
  if(!expected||!provided||!timingSafeEqual(hash(provided),hash(expected)))return reply(401,{state:'closed'});

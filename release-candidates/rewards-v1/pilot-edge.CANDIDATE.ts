@@ -4,7 +4,8 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.83.0';
 import {createPilotHandler,verifyEmptyRevenueCatHistory,type PilotCheck} from './pilot-preassignment.ts';
 const url=Deno.env.get('SUPABASE_URL')??'',key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')??'';
-const enabled=()=>Deno.env.get('REWARDS_PILOT_ENTRY_ENABLED')==='true';
+const RELEASE_LOCKED=true;
+const enabled=()=>!RELEASE_LOCKED&&Deno.env.get('REWARDS_PILOT_ENTRY_ENABLED')==='true';
 const client=()=>createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
 Deno.serve(createPilotHandler({
  authenticate:async token=>{

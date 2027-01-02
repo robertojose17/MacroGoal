@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 import {preflightGoogleAward,type AwardPreflightBinding,type AwardObservation} from './google-award-preflight.ts';
 import {applyGoogleReward,tickRewards,type ServiceRpc} from './worker-service.ts';
 import {runDueGooglePaid} from './google-paid-runner.ts';
+import {createRewardsReadTransport,createBoundRewardsDeferralTransport} from './google-rewards-transport.ts';
 import {GOOGLE_MONTHLY as plan} from './verified-catalog.ts';
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
 const hash=(s:string)=>createHash('sha256').update(s,'utf8').digest('hex');
@@ -58,7 +59,7 @@ export async function runAndroidFulfillment(port:ServiceRpc,enabled:boolean,allo
   if(!['apply','confirm','free'].includes(String(raw?.action)))return result;
   if((raw.action==='apply'&&raw.mode!=='earned')||(raw.action!=='apply'&&raw.mode!=='receipt'))return result;
   const token=await creds.readToken();if(!token)return result;
-  const c={rcReadKey:creds.rcReadKey,playAccessToken:token,fetcher:creds.fetcher};
+  const c={rcReadKey:creds.rcReadKey,playAccessToken:token,fetcher:createRewardsReadTransport(creds.rcReadKey,token,creds.fetcher)};
   let obs:AwardObservation|null=null;
   const outcome=await preflightGoogleAward(raw,c,now(),v=>{obs=v});
   if(!obs||outcome==='pending')return result;
@@ -82,7 +83,7 @@ export async function runAndroidFulfillment(port:ServiceRpc,enabled:boolean,allo
    const {planGoogleDeferral,exactGoogleResponse}=await import('./billing.ts');
    const planned=planGoogleDeferral(intent,verified.live,now());
    if(planned.outcome==='ready'&&planned.validation){
-    const response=await createGoogleDeferralTransport({packageName:plan.bundleOrPackage,token:verified.token,accessToken:token,fetcher:creds.fetcher})(planned.validation);
+    const response=await createGoogleDeferralTransport({packageName:plan.bundleOrPackage,token:verified.token,accessToken:token,fetcher:createBoundRewardsDeferralTransport({token:verified.token,orderId:b.orderId,accessToken:token,expected:planned.validation.deferralContext,expectedExpiry:intent.newExpiry,allowApply:false,request:creds.fetcher})})(planned.validation);
     if(exactGoogleResponse(intent,response))result.award='validated';
    }
    return result;
@@ -103,20 +104,11 @@ export async function runAndroidFulfillment(port:ServiceRpc,enabled:boolean,allo
    }
    return port.rpc(name,args);
   }};
-  const request=creds.fetcher??fetch;
-  let applySent=false;
-  const guardedFetch:typeof fetch=async(input,init)=>{
-   // The existing adapter calls only provider GET and exact defer POST.
-   if(init?.method==='POST'){
-    const body=JSON.parse(String(init.body));const d=body?.deferralContext;
-    if(d?.validateOnly===false){
-     if(applySent||!await guard('apply'))throw Error('apply_guard_closed');
-     // No retries even for HTTP timeout/unknown result.
-     applySent=true;
-    }else if(d?.validateOnly!==true)throw Error('invalid_deferral_context');
-   }
-   return request(input,init);
-  };
+  const {planGoogleDeferral}=await import('./billing.ts');
+  const planned=planGoogleDeferral(intent,verified.live,now());
+  if(planned.outcome!=='ready'||!planned.validation)return result;
+  const guardedFetch=createBoundRewardsDeferralTransport({token:verified.token,orderId:b.orderId,accessToken:token,
+   expected:planned.validation.deferralContext,expectedExpiry:intent.newExpiry,allowApply:true,guardApply:()=>guard('apply'),request:creds.fetcher});
   const action=await applyGoogleReward(fenced,intent,b.targetCycleId,{packageName:plan.bundleOrPackage,token:verified.token,accessToken:token,fetcher:guardedFetch},now());
   result.award=action==='confirmed'?'confirmed':action==='ambiguous'?'ambiguous':'pending';
   return result;

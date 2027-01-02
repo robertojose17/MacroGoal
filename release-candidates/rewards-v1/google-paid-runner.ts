@@ -1,4 +1,5 @@
 import {processCapturedGooglePaid} from './paid-webhook-worker.ts';
+import {createRewardsReadTransport} from './google-rewards-transport.ts';
 import type {ServiceRpc} from './worker-service.ts';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export async function runDueGooglePaid(port:ServiceRpc,creds:{rcReadKey:string;readToken:()=>Promise<string|null>;fetcher?:typeof fetch},now=Date.now){
@@ -12,7 +13,7 @@ export async function runDueGooglePaid(port:ServiceRpc,creds:{rcReadKey:string;r
   let registered=0,pending=0;
   for(const id of list.data){
    try{
-    const result=await processCapturedGooglePaid(port,id,{rcReadKey:creds.rcReadKey,playAccessToken:token,fetcher:creds.fetcher},now());
+    const result=await processCapturedGooglePaid(port,id,{rcReadKey:creds.rcReadKey,playAccessToken:token,fetcher:createRewardsReadTransport(creds.rcReadKey,token,creds.fetcher)},now());
     if(typeof result==='string'&&uuid.test(result))registered++;else pending++;
    }catch{pending++;}
   }
